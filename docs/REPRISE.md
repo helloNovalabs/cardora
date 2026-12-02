@@ -130,3 +130,9 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
 - Serveur `api/alerts.ts` (fonction Vercel), lancé chaque matin à 7 h UTC (`crons` dans vercel.json ; `api/` exclu de la redirection vers index.html). Prix : Pokémon TCGdex, Magic Scryfall, Yu-Gi-Oh! YGOPRODeck, Lorcana Lorcast. Un seul e-mail par personne, via l'API Brevo. Table `alert_sent` (`supabase/003_alertes.sql`) : pas deux fois la même alerte ; si le prix remonte, la ligne est effacée.
 - Réglages à faire par l'utilisateur (sinon le serveur répond « Réglages manquants », rien n'est envoyé) : lancer 003_alertes.sql ; dans Vercel : SUPABASE_SECRET_KEY, BREVO_API_KEY, ALERT_FROM (expéditeur vérifié Brevo), CRON_SECRET ; puis redéployer. Test : Vercel > Settings > Cron Jobs > Run.
 - 02/12 : ALERT_FROM mis dans Vercel (Config, Production) = l'expéditeur vérifié Brevo. Restent à faire par l'utilisateur : SQL 003 (Chrome est connecté au Supabase de Nuro, pas de Cardora), BREVO_API_KEY, SUPABASE_SECRET_KEY, CRON_SECRET, puis republier.
+
+## 02/12 : Supabase relancé, SQL 003, jeux
+- Le projet Supabase Cardora était EN PAUSE (inactivité, offre gratuite) : relancé le 02/12. Il se remet en pause après ~1 semaine sans visite : à surveiller (ou passer Pro).
+- `alert_sent` créée (003 exécuté et vérifié). Restent BREVO_API_KEY, SUPABASE_SECRET_KEY, CRON_SECRET dans Vercel.
+- One Piece passe sur TCGplayer (catégorie 68) : toutes les extensions (OP18, EB06, decks ST, cartes d'événement), produits scellés avec photo. Les anciennes cartes (extensions « OP-01 » d'optcgapi) s'ouvrent encore (`oldOnePiece` dans games.ts). Les images portent « SAMPLE » partout (Bandai), aucune source propre gratuite.
+- 7 jeux ajoutés (TCGCSV) : UniVersus, Star Wars Destiny, Dragon Ball Z (Panini), Future Card Buddyfight, Transformers, Alpha Clash, Akora. WoW, KeyForge, Bakugan écartés (pas de numéros de cartes chez TCGplayer).

@@ -63,6 +63,13 @@ export const GAMES: GameMeta[] = [
   T('forceofwill', 'Force of Will', 17, '#FCD34D', 717953, 'more'),
   T('metazoo', 'MetaZoo', 66, '#86EFAC', 492065, 'more'),
   T('elestrals', 'Elestrals', 83, '#67E8F9', 583838, 'more'),
+  T('universus', 'UniVersus', 25, '#FB923C', 711201, 'more'),
+  T('swdestiny', 'Star Wars Destiny', 26, '#60A5FA', 194728, 'more'),
+  T('dbz', 'Dragon Ball Z (Panini)', 23, '#FBBF24', 124379, 'more'),
+  T('buddyfight', 'Future Card Buddyfight', 19, '#F87171', 222887, 'more'),
+  T('transformers', 'Transformers', 57, '#A5B4FC', 210687, 'more'),
+  T('alphaclash', 'Alpha Clash', 78, '#2DD4BF', 719500, 'more'),
+  T('akora', 'Akora', 75, '#F9A8D4', 530626, 'more'),
 ]
 
 /** Les jeux à montrer : Pokémon japonais n'est pas un jeu à part, c'est une langue de Pokémon. */
@@ -122,7 +129,9 @@ const num = (v: unknown): number | null => {
 
 // ---------- Extensions ----------
 
-export const isTcgOnly = (g: GameId) => !['pokemon', 'magic', 'yugioh', 'lorcana', 'onepiece'].includes(g) && !!gameMeta(g)?.tcg
+export const isTcgOnly = (g: GameId) => !['pokemon', 'magic', 'yugioh', 'lorcana'].includes(g) && !!gameMeta(g)?.tcg
+/** Anciennes extensions One Piece (optcgapi, codes « OP-01 ») : les cartes déjà enregistrées avec elles restent ouvrables. */
+const oldOnePiece = (game: GameId, setId: string) => game === 'onepiece' && !/^\d+$/.test(setId)
 const yr = (d?: string) => (d ? d.slice(0, 4) : 'Autres')
 
 /** Séries Pokémon (Écarlate et Violet, Épée et Bouclier…) pour ranger les extensions. */
@@ -139,6 +148,12 @@ async function pokemonSeries(): Promise<Map<string, { name: string; id: string }
 
 export async function listSets(game: GameId): Promise<SetInfo[]> {
   if (SPORT_SETS[game]) return SPORT_SETS[game]
+  if (game === 'onepiece') {
+    // Photos et prix TCGplayer (sans le mot « SAMPLE »), rangés par type de produit
+    const kind = (c = '') => (/\b(RE|PRE|ANN)\b/.test(c) ? 'Cartes d’événement' : /^OP/i.test(c) ? 'Boosters (OP)' : /^EB/i.test(c) ? 'Boosters extra (EB)' : /^PRB/i.test(c) ? 'Boosters premium (PRB)' : /^(ST|SD|LT)/i.test(c) ? 'Decks de démarrage (ST)' : 'Autres')
+    const order = ['À venir', 'Boosters (OP)', 'Boosters extra (EB)', 'Boosters premium (PRB)', 'Decks de démarrage (ST)', 'Cartes d’événement', 'Autres']
+    return (await tcgSets(68)).map(x => ({ ...x, group: x.soon ? 'À venir' : kind(x.code) })).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group))
+  }
   if (isTcgOnly(game)) return tcgSets(gameMeta(game)!.tcg!)
   if (game === 'pokemon') {
     type S = { id: string; name: string; logo?: string; cardCount: { total: number; official: number } }
@@ -172,13 +187,7 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
     const d = await cachedJson<{ results: S[] }>(`${LOR}/sets`, 72)
     return d.results.map(s => ({ id: s.code, name: s.name, total: 0, date: s.released_at, group: yr(s.released_at) })).reverse()
   }
-  type S = { set_id: string; set_name: string }
-  const d = await cachedJson<S[]>(`${OP}/allSets/`, 72)
-  const kind = (id: string) => (/^OP/i.test(id) ? 'Boosters (OP)' : /^EB/i.test(id) ? 'Boosters extra (EB)' : /^PRB/i.test(id) ? 'Boosters premium (PRB)' : /^ST/i.test(id) ? 'Decks de démarrage (ST)' : 'Autres')
-  const order = ['Boosters (OP)', 'Boosters extra (EB)', 'Boosters premium (PRB)', 'Decks de démarrage (ST)', 'Autres']
-  return d
-    .map(s => ({ id: s.set_id, name: s.set_name, total: 0, group: kind(s.set_id) }))
-    .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || b.id.localeCompare(a.id, 'en', { numeric: true }))
+  return []
 }
 
 export interface SetData {
@@ -191,7 +200,7 @@ export interface SetData {
 
 export async function loadSet(game: GameId, setId: string): Promise<SetData> {
   if (SPORT_SETS[game]) return { ...(await sportSet(game, setId)), prices: {} }
-  if (isTcgOnly(game)) return tcgSet(game, gameMeta(game)!.tcg!, setId)
+  if (isTcgOnly(game) && !oldOnePiece(game, setId)) return tcgSet(game, gameMeta(game)!.tcg!, setId)
   if (game === 'pokemon') {
     type C = { id: string; localId: string; name: string; image?: string }
     type S = { id: string; name: string; logo?: string; releaseDate?: string; cardCount: { official: number }; cards: C[] }
