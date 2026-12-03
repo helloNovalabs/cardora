@@ -154,3 +154,6 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
   Fiche carte, onglet Prix : « Historique du prix » (src/components/PriceHistory.tsx), 1 mois / 6 mois / 1 an / Tout.
 - SQL 004 lancé et vérifié le 03/12 (lecture publique OK, écriture refusée aux visiteurs). À FAIRE PAR L'UTILISATEUR :
   et coller les clés dans Vercel. L'historique commence le jour où les deux sont faits.
+- 03/12 soir : clés mises dans Vercel par l'utilisateur, republié. Lancement manuel (Vercel > Cron Jobs > Run) : réponse 200,
+  journal « Cardora matin : collections 0, cards 0 » : la clé est bonne, mais aucune collection n'est encore enregistrée en ligne
+  (personne n'est connecté avec des cartes). L'historique se remplira dès qu'un compte aura des cartes.
