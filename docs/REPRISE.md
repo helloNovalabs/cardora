@@ -143,3 +143,14 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
 - Ventes : State.sales (store.ts sellCard / cancelSale, fusion dans merge.ts), fenêtre SellSheet (fiche carte onglet Ma carte, et liste de /collection).
 - Investir : VsMarket, ByGame, Sales (src/components/InvestMore.tsx), bénéfice encaissé dans le haut.
 - Marché : MarketIndex (indice Pokémon), SetTrends (extensions qui bougent), GameTop (autres jeux : cartes les plus chères + prix d'un set complet, via TCGCSV).
+
+## 03/12/2026 (suite) : look pro + historique des prix
+- Retour de l'utilisateur : « trop coloré, fais quelque chose de pro ». Passe noir et blanc à la fin de src/theme.css :
+  plus de contours arc-en-ciel, plus d'éclat holo dans les cadres, barres blanches et grises, vert #3FB950 et rouge #F2555A calmes.
+  Le reflet holo reste seulement sur les cartes. Courbe de valeur en blanc.
+- Historique long des prix : supabase/004_historique_prix.sql (table price_history, lecture publique, écriture par le serveur).
+  api/alerts.ts (cron 7 h) relève chaque matin le prix de toutes les cartes possédées ou voulues (Pokémon, Magic, Yu-Gi-Oh!, Lorcana, jeux TCGplayer)
+  puis envoie les alertes si Brevo est réglé. Il faut seulement SUPABASE_SECRET_KEY + CRON_SECRET pour l'historique.
+  Fiche carte, onglet Prix : « Historique du prix » (src/components/PriceHistory.tsx), 1 mois / 6 mois / 1 an / Tout.
+- À FAIRE PAR L'UTILISATEUR : lancer le SQL 004 dans le Supabase de Cardora (le Chrome est connecté au compte Nuro),
+  et coller les clés dans Vercel. L'historique commence le jour où les deux sont faits.

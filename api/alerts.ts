@@ -1,14 +1,17 @@
 /**
- * Cardora : alertes « prix cible atteint », lancées chaque matin par Vercel (voir `crons` dans vercel.json).
- * Pour chaque compte qui a coché « Me prévenir par e-mail », on revérifie le prix des cartes voulues
- * et on envoie UN e-mail avec celles passées sous le prix cible. Chaque alerte n'est envoyée qu'une fois
- * (table alert_sent) ; si le prix remonte au-dessus de la cible, elle pourra repartir plus tard.
+ * Cardora : le travail du matin, lancé chaque jour par Vercel (voir `crons` dans vercel.json).
+ *  1. Historique des prix : pour toutes les cartes que quelqu'un possède ou veut, on relève le prix du jour
+ *     et on l'écrit dans la table price_history (une ligne par carte et par jour). C'est ce qui permet
+ *     d'afficher la courbe sur plusieurs mois et plusieurs années sur la fiche d'une carte.
+ *  2. Alertes « prix cible atteint » : pour chaque compte qui a coché « Me prévenir par e-mail »,
+ *     UN e-mail avec les cartes voulues passées sous le prix cible. Chaque alerte n'est envoyée qu'une fois
+ *     (table alert_sent) ; si le prix remonte au-dessus de la cible, elle pourra repartir plus tard.
  *
  * Réglages à mettre dans Vercel (Settings > Environment Variables), jamais dans le code :
- *   SUPABASE_SECRET_KEY  clé secrète Supabase (Project Settings > API Keys > Secret keys)
- *   BREVO_API_KEY        clé API Brevo (SMTP & API > API Keys)
- *   ALERT_FROM           adresse d'expéditeur vérifiée dans Brevo
- *   CRON_SECRET          un mot de passe au hasard (Vercel l'envoie tout seul au lancement du matin)
+ *   SUPABASE_SECRET_KEY  clé secrète Supabase (Project Settings > API Keys > Secret keys)   (historique + alertes)
+ *   CRON_SECRET          un mot de passe au hasard (Vercel l'envoie tout seul au lancement du matin) (historique + alertes)
+ *   BREVO_API_KEY        clé API Brevo (SMTP & API > API Keys)                                (alertes seulement)
+ *   ALERT_FROM           adresse d'expéditeur vérifiée dans Brevo                              (alertes seulement)
  */
 
 export const maxDuration = 60
@@ -16,40 +19,69 @@ export const maxDuration = 60
 const SB = 'https://rjnodshmmhdkfskmqwbf.supabase.co'
 const SITE = 'https://cardora-ecru.vercel.app'
 const USD_TO_EUR = 0.92
+/** Jeux suivis par TCGplayer (via TCGCSV) : numéro de catégorie. Le même tableau que src/lib/games.ts. */
+const TCG: Record<string, number> = { riftbound: 89, pokemonjp: 85, dbfw: 80, swu: 79, digimon: 63, gundam: 86, fab: 62, unionarena: 81, weiss: 20, vanguard: 16, dbs: 27, fftcg: 24, sorcery: 77, grandarchive: 74, shadowverse: 73, hololive: 87, godzilla: 88, palworld: 91, cyberpunk: 92, cookierun: 90, battlespirits: 72, wixoss: 67, forceofwill: 17, metazoo: 66, elestrals: 83, universus: 25, swdestiny: 26, dbz: 23, buddyfight: 19, transformers: 57, alphaclash: 78, akora: 75, onepiece: 68 }
 
 type Card = { key: string; game: string; id: string; setId: string; name: string; image: string }
 type Wish = { card: Card; target: number | null }
-type Data = { wish?: Record<string, Wish>; alerts?: { email?: boolean } }
+type Data = { owned?: Record<string, { card: Card }>; wish?: Record<string, Wish>; alerts?: { email?: boolean } }
+/** Prix d'une carte dans sa monnaie d'origine (euros Cardmarket, ou dollars TCGplayer). */
+type P = { v: number; cur: 'EUR' | 'USD' }
 
 const n = (v: unknown): number | null => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : null }
+const eurOf = (p: P) => (p.cur === 'USD' ? Math.round(p.v * USD_TO_EUR * 100) / 100 : p.v)
+const chunks = <T,>(l: T[], k: number) => Array.from({ length: Math.ceil(l.length / k) }, (_, i) => l.slice(i * k, i * k + k))
+async function get(url: string, init?: RequestInit) {
+  const r = await fetch(url, { ...init, headers: { 'User-Agent': 'Cardora/1.0', Accept: 'application/json', ...(init?.headers as Record<string, string>) } })
+  return r.ok ? r.json() : null
+}
+async function pool<T>(list: T[], k: number, f: (x: T) => Promise<void>) {
+  let i = 0
+  await Promise.all(Array.from({ length: k }, async () => { while (i < list.length) { const x = list[i++]; try { await f(x) } catch { /* on passe */ } } }))
+}
 
-/** Prix du jour en euros, aux mêmes sources que l'appli. `null` si on ne sait pas (jeu non suivi, source en panne). */
-export async function priceNow(c: Card): Promise<number | null> {
-  const get = async (url: string) => {
-    const r = await fetch(url, { headers: { 'User-Agent': 'Cardora/1.0', Accept: 'application/json' } })
-    return r.ok ? r.json() : null
+/** Le prix du jour de toutes les cartes, en regroupant les demandes quand la source le permet. */
+export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
+  const out = new Map<string, P>()
+  const of = (g: string) => cards.filter(c => c.game === g)
+
+  // Pokémon : Cardmarket via TCGdex, carte par carte
+  await pool(of('pokemon'), 10, async c => {
+    const cm = (await get(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(c.id)}`))?.pricing?.cardmarket
+    const v = n(cm?.trend) ?? n(cm?.['trend-holo']) ?? n(cm?.avg)
+    if (v) out.set(c.key, { v, cur: 'EUR' })
+  })
+  // Magic : Scryfall, 75 cartes par demande
+  for (const part of chunks(of('magic'), 75)) {
+    const d = await get('https://api.scryfall.com/cards/collection', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifiers: part.map(c => ({ id: c.id })) }) }).catch(() => null)
+    for (const x of d?.data ?? []) { const v = n(x.prices?.eur) ?? n(x.prices?.eur_foil); if (v) out.set(`magic:${x.id}`, { v, cur: 'EUR' }) }
   }
-  try {
-    if (c.game === 'pokemon') {
-      const d = await get(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(c.id)}`)
-      const cm = d?.pricing?.cardmarket
-      return n(cm?.trend) ?? n(cm?.['trend-holo']) ?? n(cm?.avg)
+  // Yu-Gi-Oh! : YGOPRODeck, 50 cartes par demande
+  for (const part of chunks(of('yugioh'), 50)) {
+    const d = await get(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${part.map(c => encodeURIComponent(c.id)).join(',')}`).catch(() => null)
+    for (const x of d?.data ?? []) { const v = n(x.card_prices?.[0]?.cardmarket_price); if (v) out.set(`yugioh:${x.id}`, { v, cur: 'EUR' }) }
+  }
+  // Lorcana : Lorcast (TCGplayer, en dollars), carte par carte
+  await pool(of('lorcana'), 5, async c => {
+    const d = await get(`https://api.lorcast.com/v0/cards/${encodeURIComponent(c.id)}`)
+    const v = n(d?.prices?.usd) ?? n(d?.prices?.usd_foil)
+    if (v) out.set(c.key, { v, cur: 'USD' })
+  })
+  // Tous les jeux TCGplayer : un fichier de prix par extension
+  const groups = new Map<string, Card[]>()
+  for (const c of cards) if (TCG[c.game] && /^\d+$/.test(c.setId)) { const k = `${TCG[c.game]}/${c.setId}`; groups.set(k, [...(groups.get(k) ?? []), c]) }
+  await pool([...groups.entries()], 6, async ([k, list]) => {
+    const d = await get(`https://tcgcsv.com/tcgplayer/${k}/prices`)
+    const best = new Map<number, { v: number; normal: boolean }>()
+    for (const p of d?.results ?? []) {
+      const v = n(p.marketPrice) ?? n(p.midPrice)
+      const normal = p.subTypeName === 'Normal'
+      const cur = best.get(p.productId)
+      if (v && (!cur || (normal && !cur.normal))) best.set(p.productId, { v, normal })
     }
-    if (c.game === 'magic') {
-      const d = await get(`https://api.scryfall.com/cards/${encodeURIComponent(c.id)}`)
-      return n(d?.prices?.eur) ?? n(d?.prices?.eur_foil)
-    }
-    if (c.game === 'yugioh') {
-      const d = await get(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${encodeURIComponent(c.id)}`)
-      return n(d?.data?.[0]?.card_prices?.[0]?.cardmarket_price)
-    }
-    if (c.game === 'lorcana') {
-      const d = await get(`https://api.lorcast.com/v0/cards/${encodeURIComponent(c.id)}`)
-      const usd = n(d?.prices?.usd) ?? n(d?.prices?.usd_foil)
-      return usd == null ? null : Math.round(usd * USD_TO_EUR * 100) / 100
-    }
-  } catch { /* source en panne : on réessaiera demain */ }
-  return null
+    for (const c of list) { const b = best.get(Number(c.id)); if (b) out.set(c.key, { v: b.v, cur: 'USD' }) }
+  })
+  return out
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!)
@@ -62,15 +94,15 @@ export function mailHtml(hits: { card: Card; price: number; target: number }[]) 
       <a href="${link(h.card)}" style="color:#fff;text-decoration:none;display:flex;gap:14px;align-items:center">
         ${h.card.image ? `<img src="${esc(h.card.image.replace(/\.webp$/, '.png'))}" width="56" style="border-radius:4px;display:block" alt="">` : ''}
         <span><b style="font-size:16px">${esc(h.card.name)}</b><br>
-        <span style="color:#3DFF9C;font-size:15px">${eur(h.price)}</span>
-        <span style="color:#8C8C92;font-size:13px"> · ta cible : ${eur(h.target)}</span></span>
+        <span style="color:#3FB950;font-size:15px">${eur(h.price)}</span>
+        <span style="color:#8C8C92;font-size:13px">, ta cible : ${eur(h.target)}</span></span>
       </a></td></tr>`).join('')
   return `<!doctype html><html><body style="margin:0;background:#000;color:#fff;font-family:Helvetica,Arial,sans-serif">
   <div style="max-width:520px;margin:0 auto;padding:28px 20px">
     <p style="font-size:13px;letter-spacing:.14em;color:#8C8C92;margin:0 0 6px">CARDORA</p>
     <h1 style="font-size:26px;margin:0 0 18px">${hits.length === 1 ? 'Une carte de tes envies est à ton prix' : `${hits.length} cartes de tes envies sont à ton prix`}</h1>
     <table style="width:100%;border-collapse:collapse">${rows}</table>
-    <p style="font-size:13px;color:#8C8C92;margin:18px 0 0">Prix Cardmarket du jour (Lorcana : TCGplayer converti en euros). Ce n'est pas un conseil d'achat : vérifie l'offre avant d'acheter.</p>
+    <p style="font-size:13px;color:#8C8C92;margin:18px 0 0">Prix du jour (Cardmarket, ou TCGplayer converti en euros). Ce n'est pas un conseil d'achat : vérifie l'offre avant d'acheter.</p>
     <p style="margin:20px 0"><a href="${SITE}/investir" style="background:#fff;color:#000;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700">Voir mes envies</a></p>
     <p style="font-size:12px;color:#8C8C92">Tu reçois cet e-mail parce que tu as coché « Me prévenir par e-mail » dans Cardora. Pour arrêter, décoche-le dans Investir &gt; Mes envies.</p>
   </div></body></html>`
@@ -78,8 +110,8 @@ export function mailHtml(hits: { card: Card; price: number; target: number }[]) 
 
 export async function GET(req: Request) {
   const env = process.env
-  const key = env.SUPABASE_SECRET_KEY, brevo = env.BREVO_API_KEY, from = env.ALERT_FROM, cron = env.CRON_SECRET
-  if (!key || !brevo || !from || !cron) return Response.json({ error: 'Réglages manquants dans Vercel' }, { status: 500 })
+  const key = env.SUPABASE_SECRET_KEY, cron = env.CRON_SECRET
+  if (!key || !cron) return Response.json({ error: 'Réglages manquants dans Vercel' }, { status: 500 })
   if (req.headers.get('authorization') !== `Bearer ${cron}`) return Response.json({ error: 'Non autorisé' }, { status: 401 })
 
   const h: Record<string, string> = { apikey: key, 'Content-Type': 'application/json' }
@@ -87,52 +119,68 @@ export async function GET(req: Request) {
   const sb = async (path: string, init?: RequestInit) => {
     const r = await fetch(`${SB}${path}`, { ...init, headers: { ...h, ...(init?.headers as Record<string, string>) } })
     if (!r.ok) throw new Error(`Supabase ${r.status} ${await r.text()}`)
-    return r.status === 204 ? null : r.json()
+    return r.status === 204 || r.status === 201 ? null : r.json()
   }
 
-  // Les comptes qui ont demandé l'e-mail, leurs adresses, et les alertes déjà envoyées
-  const cols = (await sb(`/rest/v1/collections?select=user_id,data&data->alerts->>email=eq.true`)) as { user_id: string; data: Data }[]
-  if (!cols.length) return Response.json({ users: 0, sent: 0 })
-  const users = (await sb(`/auth/v1/admin/users?per_page=1000`)) as { users: { id: string; email?: string }[] }
-  const mailOf = new Map(users.users.map(u => [u.id, u.email]))
-  const sentRows = (await sb(`/rest/v1/alert_sent?select=user_id,card_key,target`)) as { user_id: string; card_key: string; target: number }[]
-  const sent = new Set(sentRows.map(r => `${r.user_id}|${r.card_key}|${Number(r.target)}`))
+  // 1. Toutes les cartes possédées ou voulues, chez tout le monde
+  const cols = (await sb(`/rest/v1/collections?select=user_id,data`)) as { user_id: string; data: Data }[]
+  const cards = new Map<string, Card>()
+  for (const c of cols) {
+    for (const o of Object.values(c.data?.owned ?? {})) if (o?.card?.key) cards.set(o.card.key, o.card)
+    for (const w of Object.values(c.data?.wish ?? {})) if (w?.card?.key) cards.set(w.card.key, w.card)
+  }
+  const prices = await pricesNow([...cards.values()])
 
-  const prices = new Map<string, Promise<number | null>>()
-  const price = (c: Card) => { if (!prices.has(c.key)) prices.set(c.key, priceNow(c)); return prices.get(c.key)! }
+  // 2. Un point par carte pour aujourd'hui (heure de Paris), remplacé s'il existe déjà
+  const d = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
+  const rows = [...prices.entries()].map(([card_key, p]) => ({ card_key, d, v: Math.round(p.v * 100) / 100, cur: p.cur }))
+  for (const part of chunks(rows, 500)) {
+    await sb(`/rest/v1/price_history?on_conflict=card_key,d`, { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(part) })
+  }
 
+  // 3. Alertes par e-mail (seulement si Brevo est réglé)
+  const brevo = env.BREVO_API_KEY, from = env.ALERT_FROM
+  const asked = cols.filter(c => c.data?.alerts?.email)
   let mails = 0
-  for (const col of cols) {
-    const email = mailOf.get(col.user_id)
-    const wishes = Object.values(col.data.wish ?? {}).filter(w => w.target != null && w.card?.key)
-    if (!email || !wishes.length) continue
-    const hits: { card: Card; price: number; target: number }[] = []
-    const back: string[] = []
-    for (const w of wishes) {
-      const p = await price(w.card)
-      if (p == null) continue
-      const tag = `${col.user_id}|${w.card.key}|${Number(w.target)}`
-      if (p <= w.target!) { if (!sent.has(tag)) hits.push({ card: w.card, price: p, target: w.target! }) }
-      else if (sent.has(tag)) back.push(w.card.key) // repassée au-dessus : elle pourra repartir
-    }
-    for (const k of back) await sb(`/rest/v1/alert_sent?user_id=eq.${col.user_id}&card_key=eq.${encodeURIComponent(k)}`, { method: 'DELETE' })
-    if (!hits.length) continue
+  if (brevo && from && asked.length) {
+    const users = (await sb(`/auth/v1/admin/users?per_page=1000`)) as { users: { id: string; email?: string }[] }
+    const mailOf = new Map(users.users.map(u => [u.id, u.email]))
+    const sentRows = (await sb(`/rest/v1/alert_sent?select=user_id,card_key,target`)) as { user_id: string; card_key: string; target: number }[]
+    const sent = new Set(sentRows.map(r => `${r.user_id}|${r.card_key}|${Number(r.target)}`))
 
-    const r = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: { 'api-key': brevo, 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({
-        sender: { name: 'Cardora', email: from }, to: [{ email }],
-        subject: hits.length === 1 ? `${hits[0].card.name} est à ton prix (${eur(hits[0].price)})` : `${hits.length} cartes de tes envies sont à ton prix`,
-        htmlContent: mailHtml(hits),
-      }),
-    })
-    if (!r.ok) continue
-    mails++
-    await sb(`/rest/v1/alert_sent`, {
-      method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates' },
-      body: JSON.stringify(hits.map(x => ({ user_id: col.user_id, card_key: x.card.key, target: x.target }))),
-    })
+    for (const col of asked) {
+      const email = mailOf.get(col.user_id)
+      const wishes = Object.values(col.data.wish ?? {}).filter(w => w.target != null && w.card?.key)
+      if (!email || !wishes.length) continue
+      const hits: { card: Card; price: number; target: number }[] = []
+      const back: string[] = []
+      for (const w of wishes) {
+        const p = prices.get(w.card.key)
+        if (!p) continue
+        const v = eurOf(p)
+        const tag = `${col.user_id}|${w.card.key}|${Number(w.target)}`
+        if (v <= w.target!) { if (!sent.has(tag)) hits.push({ card: w.card, price: v, target: w.target! }) }
+        else if (sent.has(tag)) back.push(w.card.key) // repassée au-dessus : elle pourra repartir
+      }
+      for (const k of back) await sb(`/rest/v1/alert_sent?user_id=eq.${col.user_id}&card_key=eq.${encodeURIComponent(k)}`, { method: 'DELETE' })
+      if (!hits.length) continue
+
+      const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: { 'api-key': brevo, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          sender: { name: 'Cardora', email: from }, to: [{ email }],
+          subject: hits.length === 1 ? `${hits[0].card.name} est à ton prix (${eur(hits[0].price)})` : `${hits.length} cartes de tes envies sont à ton prix`,
+          htmlContent: mailHtml(hits),
+        }),
+      })
+      if (!r.ok) continue
+      mails++
+      await sb(`/rest/v1/alert_sent`, {
+        method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+        body: JSON.stringify(hits.map(x => ({ user_id: col.user_id, card_key: x.card.key, target: x.target }))),
+      })
+    }
   }
-  return Response.json({ users: cols.length, cards: prices.size, sent: mails })
+  return Response.json({ cards: cards.size, priced: prices.size, day: d, alerts: brevo && from ? mails : 'Brevo pas réglé' })
 }

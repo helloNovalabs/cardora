@@ -57,8 +57,8 @@ export function PriceChart({ points, currency }: { points: { label: string; v: n
     <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={`Évolution du prix : ${pts.map(p => `${p.label} ${fmt(p.v, currency)}`).join(', ')}`}>
       <defs>
         <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={up ? '#4ADE80' : '#FB7185'} stopOpacity=".35" />
-          <stop offset="1" stopColor={up ? '#4ADE80' : '#FB7185'} stopOpacity="0" />
+          <stop offset="0" stopColor={up ? '#3FB950' : '#F2555A'} stopOpacity=".35" />
+          <stop offset="1" stopColor={up ? '#3FB950' : '#F2555A'} stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={area} fill="url(#cg)" />
@@ -154,7 +154,7 @@ export function Seg<T extends string>({ value, onChange, options, full = false }
 
 
 /** Courbe de la valeur jour après jour. On touche ou survole la courbe pour lire un jour précis. */
-export function ValueChart({ points }: { points: { d: string; v: number }[] }) {
+export function ValueChart({ points, currency = 'EUR', label = 'Valeur de la collection' }: { points: { d: string; v: number }[]; currency?: 'EUR' | 'USD'; label?: string }) {
   const [hover, setHover] = useState<number | null>(null)
   const W = 640, H = 190, PX = 8, PT = 18, PB = 26
   const vals = points.map(p => p.v)
@@ -167,7 +167,8 @@ export function ValueChart({ points }: { points: { d: string; v: number }[] }) {
   ])
   const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
   const area = `${line} L${xy[xy.length - 1][0]},${H - PB} L${xy[0][0]},${H - PB} Z`
-  const day = (d: string) => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  const long = points.length > 1 && Date.parse(points[points.length - 1].d) - Date.parse(points[0].d) > 300 * 864e5
+  const day = (d: string) => new Date(d + 'T12:00').toLocaleDateString('fr-FR', long ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' })
   const h = hover ?? points.length - 1
   const pick = (e: React.PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
@@ -179,17 +180,16 @@ export function ValueChart({ points }: { points: { d: string; v: number }[] }) {
   return (
     <div className="vchart">
       <div className="vchart-tip" style={{ left: `${Math.min(90, Math.max(10, (xy[h][0] / W) * 100))}%` }}>
-        <b>{fmt(points[h].v)}</b><span>{day(points[h].d)}</span>
+        <b>{fmt(points[h].v, currency)}</b><span>{day(points[h].d)}</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Valeur de la collection : ${day(points[0].d)} ${fmt(points[0].v)}, ${day(points[points.length - 1].d)} ${fmt(points[points.length - 1].v)}`}
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label} : ${day(points[0].d)} ${fmt(points[0].v, currency)}, ${day(points[points.length - 1].d)} ${fmt(points[points.length - 1].v, currency)}`}
         onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setHover(null)}>
         <defs>
-          <linearGradient id="vline" x1="0" x2="1"><stop offset="0" stopColor="#FF3D6E" /><stop offset=".35" stopColor="#FFD23D" /><stop offset=".7" stopColor="#3DFF9C" /><stop offset="1" stopColor="#3DC8FF" /></linearGradient>
           <linearGradient id="varea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".16" /><stop offset="1" stopColor="#FFFFFF" stopOpacity="0" /></linearGradient>
         </defs>
         {[0.25, 0.5, 0.75].map(k => <line key={k} x1="0" x2={W} y1={PT + k * (H - PT - PB)} y2={PT + k * (H - PT - PB)} className="vgrid" />)}
         {points.length > 1 && <path d={area} fill="url(#varea)" />}
-        {points.length > 1 && <path d={line} fill="none" stroke="url(#vline)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="chart-line" />}
+        {points.length > 1 && <path d={line} fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="chart-line" />}
         <line x1={xy[h][0]} x2={xy[h][0]} y1={PT - 6} y2={H - PB} className="vcursor" />
         <circle cx={xy[h][0]} cy={xy[h][1]} r="6" fill="#000" stroke="#FFFFFF" strokeWidth="3" />
         <text x={PX} y={H - 6} className="chart-l" textAnchor="start">{day(points[0].d)}</text>

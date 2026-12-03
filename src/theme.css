@@ -473,3 +473,42 @@ select.field { border-radius: 12px; }
 .mk-idx-best { color: #fff; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 12px 8px 8px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, .35); }
 .mk-idx-best em { font-style: normal; font-weight: 800; }
 @media (min-width: 760px) { .mk-index { grid-template-columns: 1fr 1fr; padding: 26px 28px; } .mk-idx-main strong { font-size: 88px; } }
+
+/* =========================================================
+   Passe « pro » (03/12/2026) : l'appli est en noir et blanc.
+   La couleur ne sert plus qu'à dire si ça monte (vert) ou si ça baisse (rouge),
+   avec des teintes calmes. Le reflet holo reste seulement sur les cartes elles-mêmes.
+   ========================================================= */
+:root { --up: #3FB950; --down: #F2555A; --foil: #FFFFFF; }
+.delta.up { background: rgba(63, 185, 80, .12); } .delta.down { background: rgba(242, 85, 90, .12); }
+
+/* Boutons principaux : blanc plein, plus de contour arc-en-ciel */
+.btn.primary, .nav a.add, .fab { background: #fff; border-color: #fff; animation: none; }
+.nav a.on::before { background: #fff; }
+
+/* Cadres : plus d'éclat holo dans le coin */
+.panel::before { display: none; }
+.panel::after { opacity: .5; }
+
+/* Barres, pastilles, onglets : blanc et gris */
+.bar > span, .scan .bar span, .mix-bar span:first-child, .mix .dot.c { background: #fff; }
+.mix-bar { background: rgba(255, 255, 255, .06); }
+.mix-bar span:last-child, .mix .dot.s { background: #55555B; opacity: 1; }
+.mk-tabs button[aria-selected='true'] { border-image: none; border-bottom-color: #fff; }
+.sealed-tile .qty, .soon-tag { background: #fff; color: #000; }
+.game-tile.all-games { background: var(--card); }
+.wish-alert { background: #0B0B0C; border: 1px solid var(--line-2); animation: none; }
+
+/* Répartition par jeu (accueil et Investir) : des gris, pas les couleurs des jeux */
+.hm-mix span { background: #fff !important; }
+.hm-mix span:nth-child(2) { opacity: .62; } .hm-mix span:nth-child(3) { opacity: .4; } .hm-mix span:nth-child(n+4) { opacity: .24; }
+.bg-bar u { background: #fff !important; opacity: .85; }
+.bg-name i { background: #55555B !important; }
+
+/* Indice du marché, comparaison : à plat, sans halo de couleur */
+.mk-index, .mk-index.down { background: #0A0A0B; }
+.mk-breadth .up { background: var(--up); } .mk-breadth .down { background: #3A3A40; }
+.mk-bar .up, .mk-bar .down { background: #fff; opacity: .8; }
+.ph-title { margin: 22px 0 8px; }
+.ph-start { padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--line-2); }
+.ph .vchart { padding-top: 40px; }

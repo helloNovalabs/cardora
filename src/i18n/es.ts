@@ -502,6 +502,17 @@ const d: Record<string, string> = {
  "Plus forte hausse": "Mayor subida",
  "Bénéfice déjà encaissé avec tes ventes :": "Ganancia ya cobrada con tus ventas:",
  "par rapport à ce que tu as payé ({p}, sur {n} objets)": "respecto a lo que pagaste ({p}, en {n} objetos)",
- "par rapport à ce que tu as payé ({p}, sur {n} objet)": "respecto a lo que pagaste ({p}, en {n} objeto)"
+ "par rapport à ce que tu as payé ({p}, sur {n} objet)": "respecto a lo que pagaste ({p}, en {n} objeto)",
+ "Historique du prix": "Historial del precio",
+ "Cardora relève le prix de cette carte chaque matin : la courbe sur plusieurs mois se remplit à partir de maintenant.": "Cardora anota el precio de esta carta cada mañana: la curva de varios meses se llena a partir de ahora.",
+ "Ajoute-la à ta collection ou à tes envies : Cardora relèvera son prix chaque matin et tu verras sa courbe sur plusieurs mois.": "Añádela a tu colección o a tus deseos: Cardora anotará su precio cada mañana y verás su curva de varios meses.",
+ "sur la période": "en el periodo",
+ "1 mois": "1 mes",
+ "6 mois": "6 meses",
+ "1 an": "1 año",
+ "Plus haut": "Máximo",
+ "Plus bas": "Mínimo",
+ "Suivie depuis": "Seguida desde",
+ "Prix de la carte": "Precio de la carta"
 }
 export default d
