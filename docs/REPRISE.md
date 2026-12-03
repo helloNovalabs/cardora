@@ -160,3 +160,11 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
 - 03/12 soir : le relevé suit aussi les cartes du Marché, même sans propriétaire (marketCards dans api/alerts.ts) :
   cartes rares Pokémon des 16 dernières extensions + les 15 plus chères des 4 dernières extensions One Piece et Riftbound (≈ 285 cartes).
 - Premier relevé réel le 03/12 : 280 prix écrits dans price_history (vérifié en lecture publique).
+
+## 03/12 (suite) : un prix pour chaque carte, prix gradés (1695654)
+- Fiche carte Pokémon : prix TCGplayer si Cardmarket manque (aussi dans le relevé du matin), tableau « Selon la version » (Normale, Holo, Reverse, 1re édition) Cardmarket + TCGplayer.
+- « Gradée, elle vaut » : médiane des ventes eBay par note (PSA 10, PSA 9, CGC, BGS…) via Pokémon Price Tracker. Fonction api/graded.ts, cache 5 jours dans la table graded_prices (SQL 005), 45 appels par jour au maximum.
+- Ma carte gradée : valeur remplie toute seule (médiane −8 %) si l'utilisateur n'a rien mis. Calculateur de gradation : utilise la vraie médiane PSA/CGC 10.
+- Autres jeux : boutons vers les ventes eBay terminées (PSA 10, PSA 9, CGC 10, PCA 10).
+- RESTE : lancer SQL 005 dans Supabase Cardora ; l'utilisateur crée un compte gratuit pokemonpricetracker.com et colle PPT_API_KEY (Secret) dans Vercel, puis redéploie.
+- Concurrents : docs/concurrents.md section 5. Prochains manques : état de la carte, centrage, EV d'un display, collection partagée par lien, population PSA.
