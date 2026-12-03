@@ -168,3 +168,10 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
 - Autres jeux : boutons vers les ventes eBay terminées (PSA 10, PSA 9, CGC 10, PCA 10).
 - RESTE : lancer SQL 005 dans Supabase Cardora ; l'utilisateur crée un compte gratuit pokemonpricetracker.com et colle PPT_API_KEY (Secret) dans Vercel, puis redéploie.
 - Concurrents : docs/concurrents.md section 5. Prochains manques : état de la carte, centrage, EV d'un display, collection partagée par lien, population PSA.
+
+## 03/12 (nuit) : deux espaces, Collection et Investissement (d4a801a)
+- Interrupteur en haut (téléphone) / sous le logo (ordinateur), chaque espace a son menu de 5 onglets. src/lib/mode.ts retient l'espace et la dernière page de chacun.
+- Collection : / (accueil), /collection, /jeux, /envies (Wishes.tsx), /stats (Stats.tsx).
+- Investissement : /investir (Portefeuille, Invest.tsx), /investir/positions (prix payé modifiable dans le tableau), /investir/scelle (SealedPage.tsx + components/SealedSheet.tsx), /investir/journal (achats datés du jour d'ajout + ventes), /boutique (Marché + outil d'échange).
+- Calculs communs : src/lib/portfolio.ts (positions, perf par période, summary).
+- Idées suivantes : date d'achat réelle (aujourd'hui = date d'ajout), courbe « investi » à côté de la valeur, état de la carte, centrage, EV d'un display, collection partagée par lien, population PSA.
