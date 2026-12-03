@@ -5,7 +5,8 @@ import { getPokeLang } from './pokeLang'
 /** `buy` = prix payé pour UNE carte (facultatif, saisi par la personne). */
 export interface Owned { card: Card; qty: number; price: Price | null; addedAt: number; buy?: number | null; grade?: Grade | null; lang?: string }
 /** Carte gradée : société (PSA, CGC…), note, et sa valeur gradée notée par la personne (en euros). */
-export interface Grade { by: string; g: string; value?: number | null }
+export interface Grade { by: string; g: string; value?: number | null; auto?: boolean }
+/* auto = valeur prise des ventes eBay par Cardora (remplacée dès que la personne note la sienne) */
 
 /** Ce que vaut UNE carte : sa valeur gradée si elle est notée, sinon le prix du marché (brut). */
 export const unitValue = (o: Owned) => o.grade?.value ?? toEur(o.price)

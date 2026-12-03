@@ -76,3 +76,30 @@ Idées vues chez les outils d'investissement : rentabilité d'un display (EV), p
 - **Par jeu** : valeur et rendement de chaque jeu.
 - **Indice du marché Pokémon** et **ta collection contre le marché**.
 - Marché pour **tous les jeux** : cartes les plus chères des dernières sorties, prix d'un set complet ; extensions Pokémon qui bougent.
+
+## 5. Qui fait quoi (03/12/2026) : Cardora doit faire au moins aussi bien
+✔ = Cardora l'a, ◐ = en partie, ✗ = manque. Concurrents de référence entre parenthèses.
+
+| Fonction | Cardora | Qui le fait |
+|---|---|---|
+| Prix de chaque carte (brute) | ◐ → ✔ avec 2e source TCGplayer (03/12) | tous |
+| Prix par variante (normale, holo, reverse, 1re édition) | ✗ → ✔ (03/12) | Dex, Collectr, PokeData |
+| Plusieurs sources côte à côte (Cardmarket, TCGplayer, eBay) | ✗ → ✔ Cardmarket + TCGplayer, lien eBay (03/12) | PokeData, CollectHolo, Dragon Shield, PokéItem |
+| Prix des cartes gradées par note (PSA, CGC, BGS, SGC) | ✗ → ✔ Pokémon via ventes eBay (Pokémon Price Tracker), autres jeux : lien eBay | Collectr, PokeData, PriceCharting, Card Ladder, PokéItem |
+| Valeur auto d'une carte gradée de la collection | ✗ → ✔ Pokémon (03/12) | Collectr, PokeData, Card Ladder |
+| Calcul « ça vaut le coup de grader » avec vrais prix | ◐ → ✔ (03/12) | Pokémon Price Tracker, DoubleHolo, TCGrader |
+| Historique long des prix | ✔ (03/12, se remplit chaque jour) | PriceCharting, PokeData, Collectr Pro |
+| Alertes de prix | ✔ (e-mail) | PokeData, Market Movers, TCGSniper |
+| Portefeuille, plus-value, ventes, bénéfice réel | ✔ | Collectr, Cardixo, CardDex |
+| Scellé avec prix auto | ✔ (TCGplayer) | Collectr, TCG Crew, BoostaCote |
+| Indice du marché, tendances | ✔ Pokémon | TCGIndex, CardDex, PokeTop10 |
+| Import CSV / export Excel | ✔ | TurnZero HQ, Dragon Shield |
+| Scanner | ✔ | ZebraDex, Cardzia, Pokefolio, TCGplayer |
+| Classeurs, master set, envies, échange | ✔ | ZebraDex, PokéCardex |
+| État de la carte (NM, LP…) | ✗ | Cardzia, PokéItem, PokéCardex |
+| Outil de centrage | ✗ | ZebraDex, Shiny, BankTCG |
+| Population PSA, vérif numéro de certificat | ✗ (API PSA, compte requis) | PokéItem, DoubleHolo |
+| Rentabilité d'un display (EV) | ✗ | Pokémon Price Tracker, DoubleHolo |
+| Profil / collection partagée par lien | ✗ | Collectr, ZebraDex |
+
+Prochains à faire, dans l'ordre : état de la carte, outil de centrage, EV d'un display, collection partagée, population PSA.

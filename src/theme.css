@@ -512,3 +512,21 @@ select.field { border-radius: 12px; }
 .ph-title { margin: 22px 0 8px; }
 .ph-start { padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--line-2); }
 .ph .vchart { padding-top: 40px; }
+
+/* ----- Fiche carte : versions, prix gradés ----- */
+.pm-block { display: grid; gap: 10px; margin-top: 22px; }
+.pm-block h3 { margin: 0; }
+.pm-table { display: grid; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.pm-row { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 10px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 14px; }
+.pm-row:first-child { border-top: 0; }
+.pm-row.head { background: #0A0A0B; color: var(--muted); font-size: 12px; font-weight: 700; }
+.pm-row b { font-size: 17px; display: grid; }
+.pm-row b small { font-family: var(--font); color: var(--muted); font-size: 11.5px; }
+.pm-grades { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.pm-grade { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; background: #0A0A0B; border: 1px solid var(--line); color: #fff; }
+.pm-grade:hover { border-color: rgba(255, 255, 255, .35); }
+.pm-grade span { font-size: 12.5px; font-weight: 800; color: var(--muted); }
+.pm-grade b { font-size: 26px; line-height: 1.05; }
+.pm-grade small { font-size: 12px; color: var(--muted); }
+.pm-grade.mine { border-color: #fff; }
+.pm-grade.mine span { color: #fff; }

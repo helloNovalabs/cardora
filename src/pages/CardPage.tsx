@@ -2,10 +2,11 @@ import { WishBox } from '../components/InvestTools'
 import { t as tr } from '../lib/i18n'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { gameColor, imgLarge, loadCard } from '../lib/games'
+import { gameColor, imgLarge, loadCard, pokemonDetail, type PokeDetail } from '../lib/games'
 import { SellSheet } from '../components/SellSheet'
 import { PriceHistory } from '../components/PriceHistory'
-import { addCard, defaultLang, fmt, removeCard, setBuy, setCardLang, setGrade, toEur, useCollection, type Grade } from '../lib/store'
+import { GradedPrices, Variants, useGraded, type Graded } from '../components/PriceMore'
+import { addCard, defaultLang, fmt, removeCard, setBuy, setCardLang, setGrade, toEur, useCollection, USD_TO_EUR, type Grade } from '../lib/store'
 import { LangPicker, buyLinks, langOf } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
 import type { Card, GameId, Price } from '../lib/types'
@@ -31,11 +32,24 @@ export default function CardPage() {
   const [tab, setTab] = useState<Tab>('price')
   const [bump, setBump] = useState(0)
   const [selling, setSelling] = useState(false)
+  const [detail, setDetail] = useState<PokeDetail | null>(null)
 
   useEffect(() => {
-    setCard(null); setErr(false); setTab('price')
+    setCard(null); setErr(false); setTab('price'); setDetail(null)
     loadCard(game, setId, id).then(r => { setCard(r.card); setPrice(r.price) }).catch(() => setErr(true))
+    if (game === 'pokemon') pokemonDetail(id).then(setDetail).catch(() => {})
   }, [game, setId, id])
+  // Ventes eBay des cartes gradées : Pokémon (numéro TCGplayer donné par TCGdex) et Pokémon japonais (déjà un produit TCGplayer)
+  const graded = useGraded(game === 'pokemon' ? detail?.tp : game === 'pokemonjp' ? Number(id) : undefined)
+  const own = col.owned[`${game}:${id}`]
+  // Ma carte gradée sans valeur notée : elle prend la médiane des ventes de sa note
+  useEffect(() => {
+    const gr = own?.grade
+    const hit = gr && graded?.grades?.[`${gr.by} ${gr.g}`]
+    if (!gr || !hit || (gr.value != null && !gr.auto)) return
+    const v = Math.round(hit.median * USD_TO_EUR * 100) / 100
+    if (gr.value !== v) setGrade(own.card.key, { ...gr, value: v, auto: true })
+  }, [graded, own?.grade?.by, own?.grade?.g])
 
   if (err) return <div className="stack"><button className="back" onClick={() => nav(-1)}><IBack />{tr('Retour')}</button><p className="down">{tr("Carte introuvable pour l'instant.")}</p></div>
   if (!card) return (
@@ -106,7 +120,10 @@ export default function CardPage() {
 
           <div className="cp-pane" role="tabpanel" key={pane}>
             {pane === 'price' && (price?.value == null ? (
-              <p className="muted small">{tr('Tu peux quand même regarder les offres dans l’onglet Acheter.')}</p>
+              <>
+                <p className="muted small">{tr('Tu peux quand même regarder les offres dans l’onglet Acheter.')}</p>
+                <GradedPrices card={card} data={graded} mine={grade ? `${grade.by} ${grade.g}` : undefined} />
+              </>
             ) : (
               <>
                 {(price.avg30 || price.avg7) && <PriceChart currency={price.currency} points={[
@@ -117,6 +134,8 @@ export default function CardPage() {
                   {figures.filter(([, v]) => v != null && v > 0).map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{fmt(v, price.currency)}</dd></div>)}
                 </dl>
                 <p className="muted tiny">{tr('Prix de la carte sans boîtier de gradation, en bon état. Source : {s}.', { s: price.source ?? '' })}</p>
+                {detail && <Variants list={detail.variants} />}
+                <GradedPrices card={card} data={graded} mine={grade ? `${grade.by} ${grade.g}` : undefined} />
                 <h3 className="small ph-title">{tr('Historique du prix')}</h3>
                 <PriceHistory cardKey={card.key} price={price} tracked={q > 0 || !!col.wish?.[card.key]} />
               </>
@@ -129,7 +148,7 @@ export default function CardPage() {
                 <button className="btn sell-btn" onClick={() => setSelling(true)}>{tr('J’ai vendu cette carte')}</button>
               </>
             )}
-            {pane === 'grade' && <GradeCalc card={card} price={price} />}
+            {pane === 'grade' && <GradeCalc card={card} price={price} graded={graded?.grades ?? null} />}
           </div>
         </div>
       </div>
@@ -166,7 +185,7 @@ function GradePicker({ card, grade }: { card: Card; grade: Grade | null }) {
   useEffect(() => { setV(grade?.value != null ? String(grade.value) : '') }, [card.key, grade?.value])
   const pick = (by: string | null, g?: string) => {
     if (!by) return setGrade(card.key, null)
-    setGrade(card.key, { by, g: g ?? grade?.g ?? '10', value: grade?.value ?? null })
+    setGrade(card.key, { by, g: g ?? grade?.g ?? '10', value: grade?.auto ? null : grade?.value ?? null })
   }
   const commit = () => {
     if (!grade) return
@@ -230,14 +249,17 @@ function BuyPrice({ cardKey, qty, buy, now }: { cardKey: string; qty: number; bu
   )
 }
 
-function GradeCalc({ card, price }: { card: Card; price: Price | null }) {
+function GradeCalc({ card, price, graded }: { card: Card; price: Price | null; graded: Graded | null }) {
   const [gid, setGid] = useState(GRADERS[0].id)
   const g = GRADERS.find(x => x.id === gid)!
   const [cost, setCost] = useState(String(GRADERS[0].cost))
-  const [graded, setGraded] = useState('')
+  const [seen, setSeen] = useState('')
   const raw = toEur(price)
   const c = parseFloat(cost.replace(',', '.')) || 0
-  const gv = parseFloat(graded.replace(',', '.'))
+  const sold = graded?.[`${g.name} 10`]
+  const soldEur = sold ? Math.round(sold.median * USD_TO_EUR) : null
+  const typed = parseFloat(seen.replace(',', '.'))
+  const gv = Number.isFinite(typed) ? typed : soldEur ?? NaN
   const breakEven = raw != null ? raw + c : null
   const gain = raw != null && Number.isFinite(gv) ? gv - raw - c : null
   const search = encodeURIComponent(`${card.name} ${card.number} ${g.name} 10`)
@@ -268,9 +290,10 @@ function GradeCalc({ card, price }: { card: Card; price: Price | null }) {
       <a className="btn sm" target="_blank" rel="noreferrer" href={`https://www.ebay.fr/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`}>
         {tr('Voir les ventes en {g} 10 sur eBay ↗', { g: g.name })}
       </a>
+      {sold && <p className="small">{tr('Ventes eBay en {g} 10 : {p} (médiane de {n} ventes)', { g: g.name, p: fmt(soldEur), n: sold.count })}</p>}
       <label className="small muted">
         {tr('Prix vu en {g} 10, en euros', { g: g.name })}
-        <input className="field" inputMode="decimal" placeholder="150" value={graded} onChange={e => setGraded(e.target.value)} style={{ marginTop: 6 }} />
+        <input className="field" inputMode="decimal" placeholder={soldEur != null ? String(soldEur) : '150'} value={seen} onChange={e => setSeen(e.target.value)} style={{ marginTop: 6 }} />
       </label>
       {gain != null && (
         <div className={'verdict ' + (gain > 0 ? 'up' : 'down')}>

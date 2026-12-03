@@ -282,23 +282,50 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
 type CM = { avg?: number; trend?: number; avg1?: number; 'avg1-holo'?: number; avg7?: number; avg30?: number; low?: number; updated?: string;
   'trend-holo'?: number; 'avg30-holo'?: number; 'avg7-holo'?: number; 'low-holo'?: number }
 
-export interface PokeDetail { rarity?: string; price: Price }
+/** Une variante d'impression et son prix chez chaque vendeur (Cardmarket en euros, TCGplayer en dollars). */
+export interface Variant { label: string; cm?: number | null; tp?: number | null }
+export interface PokeDetail { rarity?: string; price: Price; variants: Variant[]; tp?: number }
+
+type TP = { productId?: number; marketPrice?: number; midPrice?: number; lowPrice?: number }
+/** Noms des variantes TCGplayer, en français */
+const TP_NAMES: [string, string][] = [['normal', 'Normale'], ['holofoil', 'Holo'], ['reverseHolofoil', 'Reverse'], ['1stEditionHolofoil', '1re édition holo'],
+  ['1stEditionNormal', '1re édition'], ['unlimitedHolofoil', 'Holo (illimitée)'], ['unlimited', 'Illimitée']]
 
 export async function pokemonDetail(id: string): Promise<PokeDetail> {
-  const d = await pokeJson<{ rarity?: string; pricing?: { cardmarket?: CM } }>(`/cards/${encodeURIComponent(id)}`, 12)
+  type D = { rarity?: string; pricing?: { cardmarket?: CM; tcgplayer?: Record<string, TP | string> } }
+  let d = await pokeJson<D>(`/cards/${encodeURIComponent(id)}`, 12)
+  // Pas de prix dans cette langue : on essaie la fiche anglaise (mêmes cartes, mêmes prix)
+  if (!d.pricing?.cardmarket && !d.pricing?.tcgplayer) d = await cachedJson<D>(`${tcgdexAt('en')}/cards/${encodeURIComponent(id)}`, 12).catch(() => d)
   const cm = d.pricing?.cardmarket
+  const tps = Object.entries(d.pricing?.tcgplayer ?? {}).filter((e): e is [string, TP] => typeof e[1] === 'object' && e[1] != null)
+  const tpOf = (x?: TP) => num(x?.marketPrice) ?? num(x?.midPrice)
   const pick = (a?: number, b?: number) => num(a) ?? num(b)
-  return {
-    rarity: d.rarity,
-    price: {
-      value: pick(cm?.trend, cm?.['trend-holo']) ?? num(cm?.avg),
-      avg1: pick(cm?.avg1, cm?.['avg1-holo']),
-      avg7: pick(cm?.avg7, cm?.['avg7-holo']),
-      avg30: pick(cm?.avg30, cm?.['avg30-holo']),
-      low: pick(cm?.low, cm?.['low-holo']),
-      currency: 'EUR', source: 'Cardmarket (via TCGdex)', updated: cm?.updated,
-    },
+
+  // Les variantes : Cardmarket ne distingue que « normale » et « brillante », TCGplayer donne chaque impression
+  const variants: Variant[] = []
+  const tpBy = new Map(tps.map(([k, v]) => [k, tpOf(v)]))
+  for (const [k, label] of TP_NAMES) if (tpBy.has(k)) variants.push({ label, tp: tpBy.get(k) })
+  for (const [k, v] of tps) if (!TP_NAMES.some(n => n[0] === k)) variants.push({ label: k, tp: tpOf(v) })
+  const cmN = num(cm?.trend) ?? num(cm?.avg), cmH = num(cm?.['trend-holo'])
+  const shiny = variants.find(v => v.label === 'Reverse') ?? variants.find(v => v.label === 'Holo')
+  const plain = variants.find(v => v.label === 'Normale') ?? variants.find(v => v.label === 'Holo')
+  if (cmN != null) { if (plain) plain.cm = cmN; else variants.unshift({ label: 'Normale', cm: cmN }) }
+  if (cmH != null) { if (shiny && shiny !== plain) shiny.cm = cmH; else variants.push({ label: 'Brillante (holo ou reverse)', cm: cmH }) }
+
+  const firstTp = tps.map(([, v]) => v).find(v => tpOf(v) != null)
+  const cmValue = pick(cm?.trend, cm?.['trend-holo']) ?? num(cm?.avg)
+  const price: Price = cmValue != null ? {
+    value: cmValue,
+    avg1: pick(cm?.avg1, cm?.['avg1-holo']),
+    avg7: pick(cm?.avg7, cm?.['avg7-holo']),
+    avg30: pick(cm?.avg30, cm?.['avg30-holo']),
+    low: pick(cm?.low, cm?.['low-holo']),
+    currency: 'EUR', source: 'Cardmarket (via TCGdex)', updated: cm?.updated,
+  } : {
+    // Pas de prix Cardmarket : le prix TCGplayer, pour que chaque carte ait un prix
+    value: tpOf(firstTp) ?? null, low: num(firstTp?.lowPrice), currency: 'USD', source: 'TCGplayer (via TCGdex)',
   }
+  return { rarity: d.rarity, price, variants, tp: tps.map(([, v]) => v.productId).find(x => x != null) }
 }
 
 /** Remplit les prix manquants d'une liste de cartes. Appelle onProgress au fil de l'eau. */

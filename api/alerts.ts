@@ -47,9 +47,15 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
 
   // Pokémon : Cardmarket via TCGdex, carte par carte
   await pool(of('pokemon'), 10, async c => {
-    const cm = (await get(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(c.id)}`))?.pricing?.cardmarket
+    const pr = (await get(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(c.id)}`))?.pricing
+    const cm = pr?.cardmarket
     const v = n(cm?.trend) ?? n(cm?.['trend-holo']) ?? n(cm?.avg)
-    if (v) out.set(c.key, { v, cur: 'EUR' })
+    if (v) { out.set(c.key, { v, cur: 'EUR' }); return }
+    // Pas de prix Cardmarket : le prix TCGplayer (comme dans l'appli)
+    for (const x of Object.values(pr?.tcgplayer ?? {}) as { marketPrice?: number; midPrice?: number }[]) {
+      const u = n(x?.marketPrice) ?? n(x?.midPrice)
+      if (u) { out.set(c.key, { v: u, cur: 'USD' }); return }
+    }
   })
   // Magic : Scryfall, 75 cartes par demande
   for (const part of chunks(of('magic'), 75)) {
