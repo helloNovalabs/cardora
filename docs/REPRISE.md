@@ -157,3 +157,5 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
 - 03/12 soir : clés mises dans Vercel par l'utilisateur, republié. Lancement manuel (Vercel > Cron Jobs > Run) : réponse 200,
   journal « Cardora matin : collections 0, cards 0 » : la clé est bonne, mais aucune collection n'est encore enregistrée en ligne
   (personne n'est connecté avec des cartes). L'historique se remplira dès qu'un compte aura des cartes.
+- 03/12 soir : le relevé suit aussi les cartes du Marché, même sans propriétaire (marketCards dans api/alerts.ts) :
+  cartes rares Pokémon des 16 dernières extensions + les 15 plus chères des 4 dernières extensions One Piece et Riftbound (≈ 285 cartes).

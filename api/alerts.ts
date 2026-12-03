@@ -84,6 +84,44 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
   return out
 }
 
+/** Les cartes du Marché, suivies chaque jour même si personne ne les possède :
+ *  Pokémon (cartes rares des 16 dernières extensions, comme src/lib/market.ts),
+ *  One Piece et Riftbound (les 15 plus chères des 4 dernières extensions, comme le Marché de l'appli). */
+const RARES = ['Illustration spéciale rare', 'Méga Hyper Rare', 'Hyper rare', 'Magnifique rare']
+export async function marketCards(): Promise<Card[]> {
+  const out: Card[] = []
+  const blank = { name: '', image: '' }
+  try {
+    const sets = ((await get('https://api.tcgdex.net/v2/fr/sets')) ?? []) as { id: string }[] // de la plus ancienne à la plus récente
+    const order = new Map(sets.map((x, i) => [x.id, i]))
+    const lists = await Promise.all(RARES.map(r => get(`https://api.tcgdex.net/v2/fr/cards?rarity=eq:${encodeURIComponent(r)}`).catch(() => null)))
+    const setOf = (id: string) => id.slice(0, id.lastIndexOf('-'))
+    const ids = [...new Set(lists.flatMap(l => (Array.isArray(l) ? l : []) as { id: string }[]).map(c => c.id))]
+    const recent = new Set([...new Set(ids.map(setOf))].sort((a, b) => (order.get(b) ?? -1) - (order.get(a) ?? -1)).slice(0, 16))
+    for (const id of ids) if (recent.has(setOf(id))) out.push({ key: `pokemon:${id}`, game: 'pokemon', id, setId: setOf(id), ...blank })
+  } catch { /* TCGdex en panne : on garde le reste */ }
+  const today = new Date().toISOString().slice(0, 10)
+  for (const game of ['onepiece', 'riftbound']) {
+    try {
+      const cat = TCG[game]
+      const groups = (((await get(`https://tcgcsv.com/tcgplayer/${cat}/groups`))?.results ?? []) as { groupId: number; publishedOn: string }[])
+        .filter(g => g.publishedOn.slice(0, 10) <= today).sort((a, b) => b.groupId - a.groupId).slice(0, 4)
+      for (const g of groups) {
+        const [prod, pr] = await Promise.all([get(`https://tcgcsv.com/tcgplayer/${cat}/${g.groupId}/products`), get(`https://tcgcsv.com/tcgplayer/${cat}/${g.groupId}/prices`)])
+        const isCard = new Set(((prod?.results ?? []) as { productId: number; extendedData: { name: string }[] }[])
+          .filter(p => p.extendedData.some(e => e.name === 'Number' || e.name === 'Rarity')).map(p => p.productId))
+        const best = new Map<number, number>()
+        for (const p of (pr?.results ?? []) as { productId: number; marketPrice: number | null }[]) {
+          const v = n(p.marketPrice)
+          if (v && isCard.has(p.productId)) best.set(p.productId, Math.max(best.get(p.productId) ?? 0, v))
+        }
+        for (const [id] of [...best.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15)) out.push({ key: `${game}:${id}`, game, id: String(id), setId: String(g.groupId), ...blank })
+      }
+    } catch { /* TCGCSV en panne : on garde le reste */ }
+  }
+  return out
+}
+
 const esc = (s: string) => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!)
 const eur = (v: number) => v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
 const link = (c: Card) => `${SITE}/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
@@ -134,6 +172,8 @@ export async function GET(req: Request) {
     for (const o of Object.values(c.data?.owned ?? {})) if (o?.card?.key) cards.set(o.card.key, o.card)
     for (const w of Object.values(c.data?.wish ?? {})) if (w?.card?.key) cards.set(w.card.key, w.card)
   }
+  const mine = cards.size
+  for (const c of await marketCards()) if (!cards.has(c.key)) cards.set(c.key, c)
   const prices = await pricesNow([...cards.values()])
 
   // 2. Un point par carte pour aujourd'hui (heure de Paris), remplacé s'il existe déjà
@@ -187,7 +227,7 @@ export async function GET(req: Request) {
       })
     }
   }
-  const result = { collections: cols.length, cards: cards.size, priced: prices.size, day: d, alerts: brevo && from ? mails : 'Brevo pas réglé' }
+  const result = { collections: cols.length, cards: mine, market: cards.size - mine, priced: prices.size, day: d, alerts: brevo && from ? mails : 'Brevo pas réglé' }
   console.log('Cardora matin :', JSON.stringify(result))
   return Response.json(result)
 }
