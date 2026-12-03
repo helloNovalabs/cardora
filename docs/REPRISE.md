@@ -175,3 +175,9 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
 - Investissement : /investir (Portefeuille, Invest.tsx), /investir/positions (prix payé modifiable dans le tableau), /investir/scelle (SealedPage.tsx + components/SealedSheet.tsx), /investir/journal (achats datés du jour d'ajout + ventes), /boutique (Marché + outil d'échange).
 - Calculs communs : src/lib/portfolio.ts (positions, perf par période, summary).
 - Idées suivantes : date d'achat réelle (aujourd'hui = date d'ajout), courbe « investi » à côté de la valeur, état de la carte, centrage, EV d'un display, collection partagée par lien, population PSA.
+
+## 03/12 (nuit, suite) : vraie date d'achat (b2769c7)
+- Owned.boughtAt / Sealed.boughtAt / Sale.boughtAt (facultatifs). `boughtOn(x)` = date notée, sinon date d'ajout. Gardés à la fusion des collections.
+- Se note : fiche carte onglet Ma carte (« Achetée le »), fiche scellé (« Acheté le »), Positions (sous le prix payé, en gris tant que pas notée).
+- Sert : Journal (achats au vrai jour, ventes « gardée 1 an »), rendement par an après 3 mois (`annualize` dans portfolio.ts) par position et pour le portefeuille, durée moyenne de placement (ligne pf-held), filtre « Sans date d'achat », tris Achat récent / ancien / Rendement par an, export Excel + import CSV (colonne date).
+- Idées suivantes : courbe « investi » à côté de la valeur, état de la carte, centrage, EV d'un display, collection partagée par lien, population PSA.
