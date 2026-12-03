@@ -181,3 +181,11 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
 - Se note : fiche carte onglet Ma carte (« Achetée le »), fiche scellé (« Acheté le »), Positions (sous le prix payé, en gris tant que pas notée).
 - Sert : Journal (achats au vrai jour, ventes « gardée 1 an »), rendement par an après 3 mois (`annualize` dans portfolio.ts) par position et pour le portefeuille, durée moyenne de placement (ligne pf-held), filtre « Sans date d'achat », tris Achat récent / ancien / Rendement par an, export Excel + import CSV (colonne date).
 - Idées suivantes : courbe « investi » à côté de la valeur, état de la carte, centrage, EV d'un display, collection partagée par lien, population PSA.
+
+## 03/12 (nuit, fin) : design (b8b2571) puis mode clair par défaut (d02fcc3)
+- L'utilisateur trouvait l'appli « trop sombre, en bêta ». Choix fait par lui : clair par défaut + bouton sombre.
+- Couleurs en variables dans src/theme.css : `:root` = clair, `:root[data-theme='dark']` = sombre d'avant. Utiliser `rgb(var(--ink))` / `rgba(var(--ink), a)` (encre), `rgb(var(--paper))` (texte sur encre), `var(--card)`, `var(--card-2)`, `var(--text-2)`, `var(--muted)`, `var(--dim)`, `var(--up)`, `var(--down)`, `var(--shadow)`. Ne plus écrire #fff / #000 en dur.
+- src/lib/theme.ts + components/ThemeToggle.tsx ; index.html applique le choix avant l'affichage (clé localStorage cardora-theme).
+- Bulles de confirmation : src/lib/toast.ts (`toast(texte, { img, action })`) + components/Toaster.tsx.
+- fmt() remplace l'espace fine par une insécable (Anton n'a pas l'espace fine) ; `nb()` pour les nombres.
+- index.css / invest.css / cards.css gardent de vieilles couleurs violettes, presque toutes écrasées par theme.css ; vérifié page par page en clair avec un script (restent les pastilles sombres posées sur les images, voulues).
