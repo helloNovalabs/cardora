@@ -1,0 +1,131 @@
+import { t as tr } from '../lib/i18n'
+import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import { GAMES, gameName } from '../lib/games'
+import { fmt, ownedInSet, unitValue, useCollection, type Owned } from '../lib/store'
+import { CardFace } from '../components/CardFace'
+
+const cardUrl = (o: Owned) => `/carte/${o.card.game}/${encodeURIComponent(o.card.setId)}/${encodeURIComponent(o.card.id)}`
+const langName = (code: string) => { try { const n = new Intl.DisplayNames(['fr'], { type: 'language' }).of(code); return n ? n[0].toUpperCase() + n.slice(1) : code } catch { return code } }
+function count<T>(list: T[], key: (x: T) => string | undefined | null, w: (x: T) => number = () => 1) {
+  const m = new Map<string, number>()
+  for (const x of list) { const k = key(x); if (k) m.set(k, (m.get(k) ?? 0) + w(x)) }
+  return [...m.entries()].sort((a, b) => b[1] - a[1])
+}
+
+/** Les chiffres de la collection : combien, de quoi, d'où, et comment elle a grandi. */
+export default function Stats() {
+  const s = useCollection()
+  const owned = Object.values(s.owned)
+  const st = useMemo(() => {
+    const qty = owned.reduce((n, o) => n + o.qty, 0)
+    const doubles = owned.reduce((n, o) => n + Math.max(0, o.qty - 1), 0)
+    const graded = owned.filter(o => o.grade)
+    const sets = new Set(owned.map(o => o.card.game + o.card.setId))
+    const games = GAMES.map(g => ({ id: g.id, label: g.name, n: owned.filter(o => o.card.game === g.id).reduce((k, o) => k + o.qty, 0) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)
+    const rarity = count(owned, o => o.card.rarity, o => o.qty).slice(0, 10)
+    const bySet = count(owned, o => `${gameName(o.card.game)} : ${o.card.setName ?? o.card.setId}`).slice(0, 10)
+    const langs = count(owned, o => o.lang, o => o.qty)
+    const byCompany = count(graded, o => o.grade!.by, o => o.qty)
+    const tens = graded.filter(o => o.grade!.g === '10').reduce((n, o) => n + o.qty, 0)
+    // Ajouts des 12 derniers mois
+    const now = new Date()
+    const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1); return { k: `${d.getFullYear()}-${d.getMonth()}`, label: d.toLocaleDateString('fr-FR', { month: 'short' }), n: 0 } })
+    for (const o of owned) { const d = new Date(o.addedAt); const m = months.find(x => x.k === `${d.getFullYear()}-${d.getMonth()}`); if (m) m.n += o.qty }
+    const priced = owned.filter(o => unitValue(o) != null)
+    const records = {
+      dear: [...priced].sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0))[0],
+      last: [...owned].sort((a, b) => b.addedAt - a.addedAt)[0],
+      first: [...owned].sort((a, b) => a.addedAt - b.addedAt)[0],
+      most: [...owned].sort((a, b) => b.qty - a.qty)[0],
+    }
+    const binders = s.followed.map(f => {
+      const mine = ownedInSet(s, f.game, f.setId).length
+      return { f, mine, pct: f.total ? Math.min(100, (mine / f.total) * 100) : 0 }
+    }).sort((a, b) => b.pct - a.pct)
+    return { qty, uniq: owned.length, doubles, graded: graded.reduce((n, o) => n + o.qty, 0), tens, sets: sets.size, games, rarity, bySet, langs, byCompany, months, records, binders }
+  }, [s])
+
+  if (!owned.length) {
+    return (
+      <div className="stack fade-in" style={{ gap: 16 }}>
+        <h1>{tr('Statistiques')}</h1>
+        <p className="muted box small">{tr('Ajoute tes premières cartes : tu verras ici de quoi est faite ta collection.')}</p>
+      </div>
+    )
+  }
+  const maxM = Math.max(1, ...st.months.map(m => m.n))
+  const done = st.binders.filter(b => b.pct >= 100).length
+  const avg = st.binders.length ? st.binders.reduce((n, b) => n + b.pct, 0) / st.binders.length : 0
+
+  return (
+    <div className="stack fade-in" style={{ gap: 26 }}>
+      <h1>{tr('Statistiques')}</h1>
+      <section className="st-kpis">
+        <div><b className="num">{st.qty.toLocaleString('fr-FR')}</b><span>{tr('cartes en tout')}</span></div>
+        <div><b className="num">{st.uniq.toLocaleString('fr-FR')}</b><span>{tr('cartes différentes')}</span></div>
+        <div><Link to="/collection?voir=Doubles"><b className="num">{st.doubles.toLocaleString('fr-FR')}</b><span>{tr('doubles')}</span></Link></div>
+        <div><Link to="/collection?voir=Gradées"><b className="num">{st.graded}</b><span>{tr('gradées')}</span></Link></div>
+        <div><b className="num">{st.sets}</b><span>{tr('extensions')}</span></div>
+        <div><b className="num">{st.games.length}</b><span>{tr(st.games.length > 1 ? 'jeux' : 'jeu')}</span></div>
+      </section>
+
+      {st.binders.length > 0 && (
+        <section className="stack">
+          <div className="sec-h"><h2>{tr('Mes classeurs')}</h2><span className="muted small">{tr('{d} complets, {a} % en moyenne', { d: done, a: Math.round(avg) })}</span></div>
+          <div className="box st-bars">
+            {st.binders.map(b => (
+              <Link key={b.f.game + b.f.setId} to={`/jeux/${b.f.game}/${encodeURIComponent(b.f.setId)}`}>
+                <span className="ellipsis">{b.f.name}</span><i><u style={{ width: b.pct + '%' }} /></i><b className="num">{Math.round(b.pct)} %</b><small className="muted">{b.mine} / {b.f.total || '?'}</small>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="stack">
+        <div className="sec-h"><h2>{tr('Ajouts sur 12 mois')}</h2></div>
+        <div className="box st-months" role="img" aria-label={st.months.map(m => `${m.label} ${m.n}`).join(', ')}>
+          {st.months.map(m => <div key={m.k}><i style={{ height: (m.n / maxM) * 100 + '%' }}>{m.n > 0 && <em>{m.n}</em>}</i><span>{m.label}</span></div>)}
+        </div>
+      </section>
+
+      <div className="pf-two">
+        <Block title="Par jeu" rows={st.games.map(g => [g.label, g.n, `/collection?jeu=${g.id}`])} total={st.qty} />
+        {st.rarity.length > 0 && <Block title="Par rareté" rows={st.rarity.map(([k, n]) => [k, n])} total={st.qty} />}
+        <Block title="Extensions les plus remplies" rows={st.bySet.map(([k, n]) => [k, n])} total={st.uniq} unit="différentes" />
+        {st.langs.length > 0 && <Block title="Par langue" rows={st.langs.map(([k, n]) => [langName(k), n])} total={st.qty} />}
+        {st.byCompany.length > 0 && <Block title="Gradées par société" rows={st.byCompany.map(([k, n]) => [k, n])} total={st.graded} note={st.tens ? tr('{n} en note 10', { n: st.tens }) : undefined} />}
+      </div>
+
+      <section className="stack">
+        <div className="sec-h"><h2>{tr('Records')}</h2></div>
+        <div className="st-records">
+          {([['La plus chère', st.records.dear, st.records.dear ? fmt(unitValue(st.records.dear)) : ''], ['La dernière arrivée', st.records.last, st.records.last ? new Date(st.records.last.addedAt).toLocaleDateString('fr-FR') : ''], ['La toute première', st.records.first, st.records.first ? new Date(st.records.first.addedAt).toLocaleDateString('fr-FR') : ''], ['Le plus d’exemplaires', st.records.most, st.records.most ? `× ${st.records.most.qty}` : '']] as [string, Owned | undefined, string][])
+            .filter(([, o]) => o).map(([l, o, v]) => (
+              <Link key={l} to={cardUrl(o!)} className="st-rec">
+                <span className="st-pic"><CardFace card={o!.card} /></span>
+                <span className="muted tiny">{tr(l)}</span>
+                <b className="ellipsis">{o!.card.name}</b>
+                <span className="num small">{v}</span>
+              </Link>
+            ))}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function Block({ title, rows, total, unit, note }: { title: string; rows: [string, number, string?][]; total: number; unit?: string; note?: string }) {
+  return (
+    <section className="stack">
+      <div className="sec-h"><h2>{tr(title)}</h2>{note && <span className="muted small">{note}</span>}</div>
+      <div className="box st-bars">
+        {rows.map(([k, n, to]) => {
+          const inner = <><span className="ellipsis">{k}</span><i><u style={{ width: (total ? (n / total) * 100 : 0) + '%' }} /></i><b className="num">{n.toLocaleString('fr-FR')}</b><small className="muted">{unit ? tr(unit) : `${Math.round(total ? (n / total) * 100 : 0)} %`}</small></>
+          return to ? <Link key={k} to={to}>{inner}</Link> : <div key={k}>{inner}</div>
+        })}
+      </div>
+    </section>
+  )
+}

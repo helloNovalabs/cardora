@@ -139,8 +139,17 @@ export function Seg<T extends string>({ value, onChange, options, full = false }
   const ref = useRef<HTMLDivElement>(null)
   const [ind, setInd] = useState({ left: 4, width: 0 })
   useLayoutEffect(() => {
-    const el = ref.current?.querySelector<HTMLButtonElement>(`[data-v="${value}"]`)
-    if (el) setInd({ left: el.offsetLeft, width: el.offsetWidth })
+    const box = ref.current
+    if (!box) return
+    const place = () => {
+      const el = box.querySelector<HTMLButtonElement>(`[data-v="${value}"]`)
+      if (el) setInd({ left: el.offsetLeft, width: el.offsetWidth })
+    }
+    place()
+    // La page peut s'afficher après coup (chargement, police) : on recale le fond quand la taille change
+    const ro = new ResizeObserver(place)
+    ro.observe(box)
+    return () => ro.disconnect()
   }, [value, options.map(o => o[1]).join()])
   return (
     <div className={'seg' + (full ? ' full' : '')} ref={ref} role="tablist">

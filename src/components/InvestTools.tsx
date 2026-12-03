@@ -167,11 +167,11 @@ export function WishAlert() {
   const hits = wishHits(col)
   if (!hits.length) return null
   return (
-    <Link to="/investir" className="wish-alert">
+    <Link to="/envies" className="wish-alert">
       <span className="wa-pics">{hits.slice(0, 3).map(w => <span key={w.card.key}><CardFace card={w.card} /></span>)}</span>
       <span className="wa-txt">
         <b>{hits.length === 1 ? tr('{c} est à ton prix', { c: hits[0].card.name }) : tr('{n} cartes de tes envies sont à ton prix', { n: hits.length })}</b>
-        <span className="tiny muted">{hits.length === 1 ? tr('{p} aujourd’hui, ta cible : {t}', { p: fmt(toEur(hits[0].price)), t: fmt(hits[0].target) }) : tr('Va voir tes envies dans Investir.')}</span>
+        <span className="tiny muted">{hits.length === 1 ? tr('{p} aujourd’hui, ta cible : {t}', { p: fmt(toEur(hits[0].price)), t: fmt(hits[0].target) }) : tr('Va voir tes envies.')}</span>
       </span>
     </Link>
   )

@@ -16,3 +16,9 @@ export const IStar = () => <svg {...P} width="16" height="16"><path d="m12 3 2.6
 export const IBag = () => <svg {...P}><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8L5 8Z" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" /></svg>
 export const IChart = () => <svg {...P}><path d="M4 19h16" /><path d="m5 15 4.5-4.5 3.5 3L19.5 7" /><path d="M15 7h4.5v4.5" /></svg>
 export const ICards = () => <svg {...P}><rect x="3" y="4" width="8" height="11" rx="1.5" /><rect x="13" y="4" width="8" height="11" rx="1.5" /><path d="M5 19h14" /></svg>
+export const IHeart = () => <svg {...P}><path d="M12 20.5S3.5 15.4 3.5 9A4.7 4.7 0 0 1 12 6.4 4.7 4.7 0 0 1 20.5 9c0 6.4-8.5 11.5-8.5 11.5Z" /></svg>
+export const IPie = () => <svg {...P}><path d="M12 3a9 9 0 1 0 9 9h-9z" /><path d="M15 3.5A9 9 0 0 1 20.5 9H15z" /></svg>
+export const IList = () => <svg {...P}><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6h1M4 12h1M4 18h1" /></svg>
+export const IBox = () => <svg {...P}><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z" /><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9" /></svg>
+export const IReceipt = () => <svg {...P}><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6M9 16h3" /></svg>
+export const IWallet = () => <svg {...P}><rect x="3" y="6" width="18" height="14" rx="2.5" /><path d="M3 10h18M16 15h2" /><path d="M6 6V5a1 1 0 0 1 1.2-1l10 1.5" /></svg>

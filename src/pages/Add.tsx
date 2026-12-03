@@ -74,7 +74,7 @@ export default function Add() {
     <div className="stack fade-in" style={{ gap: 16 }}>
       <div className="stack" style={{ gap: 6 }}>
         <h1>{tr('Ajouter une carte')}</h1>
-        <p className="muted small">{tr("Tape le nom de la carte, puis touche-la pour l'ajouter.")}</p>
+        <p className="muted small">{tr("Tape le nom de la carte, puis touche-la pour l'ajouter.")} <Link to="/investir/scelle?voir=nouveau" className="link">{tr('Un booster, un display, un coffret ? Ajoute-le au scellé.')}</Link></p>
       </div>
 
       <div className="chips">

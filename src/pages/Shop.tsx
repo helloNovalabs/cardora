@@ -1,6 +1,7 @@
 import { t as tr } from '../lib/i18n'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { TradeCheck } from '../components/InvestTools'
 import { PICK_GAMES, gameColor, gameMeta } from '../lib/games'
 import { tcgSealed, tcgSets, type TcgSealed } from '../lib/tcg'
 import { canSearch, priceFor, searchCards } from '../lib/games'
@@ -169,7 +170,7 @@ export default function Shop() {
                     <div className="prod-act">
                       {cm && <a className="btn sm primary" href={cm} target="_blank" rel="noreferrer">Cardmarket</a>}
                       <a className={'btn sm' + (cm ? '' : ' primary')} href={`https://www.tcgplayer.com/product/${x.id}`} target="_blank" rel="noreferrer">TCGplayer</a>
-                      <button className="btn sm ghost" disabled={have} onClick={() => addMine(x, set)} title={tr("L'ajouter à ton scellé, page Investir")}>{have ? tr('✓ Dans mon scellé') : tr("Je l'ai")}</button>
+                      <button className="btn sm ghost" disabled={have} onClick={() => addMine(x, set)} title={tr("L'ajouter à ton scellé")}>{have ? tr('✓ Dans mon scellé') : tr("Je l'ai")}</button>
                     </div>
                   </article>
                 )
@@ -179,8 +180,9 @@ export default function Shop() {
         )
       })}
       {shelves && shelves.length > 0 && (
-        <p className="muted tiny">{tr("Prix TCGplayer (via TCGCSV) convertis en euros, mis à jour chaque jour. Sur Cardmarket le prix peut être différent. « Je l'ai » range le produit dans ton scellé, sur la page")} <Link to="/investir">{tr('Investir')}</Link>.</p>
+        <p className="muted tiny">{tr("Prix TCGplayer (via TCGCSV) convertis en euros, mis à jour chaque jour. Sur Cardmarket le prix peut être différent. « Je l'ai » range le produit dans ton scellé, sur la page")} <Link to="/investir/scelle">{tr('Scellé')}</Link>.</p>
       )}
+      <TradeCheck />
     </div>
   )
 }
