@@ -5,6 +5,7 @@ import { GAMES } from '../lib/games'
 import { cancelSale, fmt, saleGain, saleNet, sealedUnit, unitValue, useCollection } from '../lib/store'
 import { useMarketIndex } from './Market'
 import { CardFace } from './CardFace'
+import { toast } from '../lib/toast'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 const signed = (n: number) => (n >= 0 ? '+' : '−') + fmt(Math.abs(n))
@@ -48,7 +49,7 @@ export function Sales() {
                 <b className="num">{fmt(saleNet(x))}</b>
                 {g != null && <small className={g >= 0 ? 'up' : 'down'}>{signed(g)}</small>}
               </span>
-              <button className="btn sm ghost" onClick={() => { if (confirm(tr('Annuler cette vente ? La carte revient dans ta collection.'))) cancelSale(x.id) }}>{tr('Annuler')}</button>
+              <button className="btn sm ghost" onClick={() => { if (confirm(tr('Annuler cette vente ? La carte revient dans ta collection.'))) { cancelSale(x.id); toast(tr('Vente annulée, la carte est revenue dans ta collection')) } }}>{tr('Annuler')}</button>
             </div>
           )
         })}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { t as tr } from '../lib/i18n'
 import { fmt, sellCard, unitValue, type Owned } from '../lib/store'
 import { CardFace } from './CardFace'
+import { toast } from '../lib/toast'
 
 /** Frais du site de vente, en pourcentage du prix. */
 const FEES: [string, number][] = [['Sans frais', 0], ['Cardmarket', 5], ['eBay', 13], ['Vinted', 0]]
@@ -70,7 +71,7 @@ export function SellSheet({ o, onClose }: { o: Owned; onClose: () => void }) {
 
         <div className="row" style={{ gap: 10 }}>
           <button className="btn ghost" style={{ marginLeft: 'auto' }} onClick={onClose}>{tr('Annuler')}</button>
-          <button className="btn primary" disabled={!ok} onClick={() => { sellCard(o.card.key, qty, p!, fees); onClose() }}>{tr('Enregistrer la vente')}</button>
+          <button className="btn primary" disabled={!ok} onClick={() => { sellCard(o.card.key, qty, p!, fees); onClose(); toast(gain != null ? tr('Vente enregistrée, bénéfice {g}', { g: (gain >= 0 ? '+' : '−') + fmt(Math.abs(gain)) }) : tr('Vente enregistrée'), { img: o.card.image }) }}>{tr('Enregistrer la vente')}</button>
         </div>
       </div>
     </div>

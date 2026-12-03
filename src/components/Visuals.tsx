@@ -57,15 +57,15 @@ export function PriceChart({ points, currency }: { points: { label: string; v: n
     <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={`Évolution du prix : ${pts.map(p => `${p.label} ${fmt(p.v, currency)}`).join(', ')}`}>
       <defs>
         <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={up ? '#3FB950' : '#F2555A'} stopOpacity=".35" />
-          <stop offset="1" stopColor={up ? '#3FB950' : '#F2555A'} stopOpacity="0" />
+          <stop offset="0" stopColor={c} stopOpacity=".3" />
+          <stop offset="1" stopColor={c} stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={area} fill="url(#cg)" />
       <path d={line} fill="none" stroke={c} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="chart-line" />
       {xy.map(([x, y], i) => (
         <g key={i}>
-          <circle cx={x} cy={y} r={i === xy.length - 1 ? 5 : 3.5} fill={i === xy.length - 1 ? c : '#0D0B14'} stroke={c} strokeWidth="2" />
+          <circle cx={x} cy={y} r={i === xy.length - 1 ? 5 : 3.5} fill={i === xy.length - 1 ? c : 'var(--card)'} stroke={c} strokeWidth="2" />
           <text x={x} y={y - 10} textAnchor="middle" className="chart-v">{fmt(pts[i].v, currency)}</text>
           <text x={x} y={H - 4} textAnchor="middle" className="chart-l">{pts[i].label}</text>
         </g>
@@ -88,7 +88,7 @@ export function Ring({ pct, size = 54, stroke = 6, color, children }: { pct: num
             <stop offset="0" stopColor="#FF3D6E" /><stop offset=".33" stopColor="#FFD23D" /><stop offset=".66" stopColor="#3DFF9C" /><stop offset="1" stopColor="#3DC8FF" />
           </linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(196,181,253,.12)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(var(--ink), .1)" strokeWidth={stroke} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color ?? `url(#r${id})`} strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={C} strokeDashoffset={C * (1 - p / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} style={{ transition: 'stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)' }} />
       </svg>
@@ -106,7 +106,7 @@ export function Donut({ parts, size = 132, children }: { parts: { label: string;
   return (
     <div className="donut-wrap" style={{ width: size, height: size }}>
     <svg width={size} height={size} className="donut" role="img" aria-label={parts.map(p => `${p.label} ${Math.round((p.value / total) * 100)} %`).join(', ')}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(196,181,253,.1)" strokeWidth="14" />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(var(--ink), .08)" strokeWidth="14" />
       {parts.map(p => {
         const len = (p.value / total) * C
         const el = (
@@ -194,13 +194,13 @@ export function ValueChart({ points, currency = 'EUR', label = 'Valeur de la col
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label} : ${day(points[0].d)} ${fmt(points[0].v, currency)}, ${day(points[points.length - 1].d)} ${fmt(points[points.length - 1].v, currency)}`}
         onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setHover(null)}>
         <defs>
-          <linearGradient id="varea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".16" /><stop offset="1" stopColor="#FFFFFF" stopOpacity="0" /></linearGradient>
+          <linearGradient id="varea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="rgb(var(--ink))" stopOpacity=".14" /><stop offset="1" stopColor="rgb(var(--ink))" stopOpacity="0" /></linearGradient>
         </defs>
         {[0.25, 0.5, 0.75].map(k => <line key={k} x1="0" x2={W} y1={PT + k * (H - PT - PB)} y2={PT + k * (H - PT - PB)} className="vgrid" />)}
         {points.length > 1 && <path d={area} fill="url(#varea)" />}
-        {points.length > 1 && <path d={line} fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="chart-line" />}
+        {points.length > 1 && <path d={line} fill="none" stroke="rgb(var(--ink))" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="chart-line" />}
         <line x1={xy[h][0]} x2={xy[h][0]} y1={PT - 6} y2={H - PB} className="vcursor" />
-        <circle cx={xy[h][0]} cy={xy[h][1]} r="6" fill="#000" stroke="#FFFFFF" strokeWidth="3" />
+        <circle cx={xy[h][0]} cy={xy[h][1]} r="6" fill="var(--card)" stroke="rgb(var(--ink))" strokeWidth="3" />
         <text x={PX} y={H - 6} className="chart-l" textAnchor="start">{day(points[0].d)}</text>
         {points.length > 1 && <text x={W - PX} y={H - 6} className="chart-l" textAnchor="end">{day(points[points.length - 1].d)}</text>}
       </svg>

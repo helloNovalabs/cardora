@@ -10,6 +10,7 @@ import { gameColor } from '../lib/games'
 import { IPlus, ISearch } from '../components/Icons'
 import { ImportBox } from '../components/ImportBox'
 import type { CSSProperties } from 'react'
+import { toast } from '../lib/toast'
 
 const OPTIONS: { id: GameId; name: string }[] = [
   { id: 'pokemon', name: 'Pokémon' },
@@ -27,7 +28,6 @@ export default function Add() {
   const [q, setQ] = useState(() => params.get('q') ?? '')
   const [res, setRes] = useState<Card[] | null>(null)
   const [busy, setBusy] = useState(false)
-  const [toast, setToast] = useState<{ text: string; img: string } | null>(null)
   const t = useRef<number | undefined>(undefined)
 
   useEffect(() => {
@@ -65,8 +65,7 @@ export default function Add() {
   const shown = res && hint ? [...res].sort((a, b) => Number(sameNo(b)) - Number(sameNo(a))) : res
 
   const add = async (c: Card) => {
-    setToast({ text: tr('{c} ajoutée ✓', { c: c.name }), img: c.image })
-    window.setTimeout(() => setToast(null), 1800)
+    toast(tr('{c} ajoutée', { c: c.name }), { img: c.image })
     addCard(c, await priceFor(c))
   }
 
@@ -135,7 +134,6 @@ export default function Add() {
           })}
         </div>
       )}
-      {toast && <div className="toast" role="status">{toast.img && <img src={toast.img} alt="" />}{toast.text}</div>}
     </div>
   )
 }

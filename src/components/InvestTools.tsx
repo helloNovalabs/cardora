@@ -6,6 +6,7 @@ import { fmt, getState, setEmailAlerts, setWishPrice, setWishTarget, toEur, togg
 import { useAccount } from '../lib/sync'
 import type { Card, Price } from '../lib/types'
 import { CardFace } from './CardFace'
+import { toast } from '../lib/toast'
 
 const url = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 const toNum = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null }
@@ -17,7 +18,7 @@ export function WishBox({ card, price }: { card: Card; price: Price | null }) {
   const [v, setV] = useState(w?.target != null ? String(w.target) : '')
   return (
     <div className="wish-box">
-      <button className={'wish-btn' + (w ? ' on' : '')} aria-pressed={!!w} onClick={() => toggleWish(card, price)}>
+      <button className={'wish-btn' + (w ? ' on' : '')} aria-pressed={!!w} onClick={() => { toggleWish(card, price); toast(w ? tr('Retirée de tes envies') : tr('Ajoutée à tes envies'), { img: card.image }) }}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path d="M12 20.5S3.5 15.4 3.5 9A4.7 4.7 0 0 1 12 6.4 4.7 4.7 0 0 1 20.5 9c0 6.4-8.5 11.5-8.5 11.5Z" /></svg>
         {w ? tr('Dans mes envies') : tr('Je la veux')}
       </button>

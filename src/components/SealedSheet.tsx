@@ -4,6 +4,7 @@ import { PICK_GAMES, gameColor, gameMeta, gameName, listSets } from '../lib/game
 import { dayInput, deleteSealed, fromDayInput, saveSealed, type Sealed, type SealedKind } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
 import { KINDS, SealedArt, kindLabel } from './Sealed'
+import { toast } from '../lib/toast'
 
 export const cardmarketSearch = (game: GameId, q: string) => {
   const cm = gameMeta(game)?.cm
@@ -51,6 +52,7 @@ export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: (
       boughtAt: day === dayInput(item?.boughtAt ?? item?.addedAt ?? Date.now()) ? (item?.boughtAt ?? null) : day ? fromDayInput(day) : null,
     })
     onClose()
+    toast(item ? tr('Objet scellé enregistré') : tr('Ajouté à ton scellé'))
   }
 
   return (
@@ -134,7 +136,7 @@ export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: (
         <p className="muted tiny">{tr('Sans prix du jour, on compte le prix que tu as payé. Pense à le mettre à jour de temps en temps.')}</p>
 
         <div className="row" style={{ gap: 10, marginTop: 4 }}>
-          {item && <button className="btn ghost down" onClick={() => { if (confirm(tr('Retirer cet objet de ta collection ?'))) { deleteSealed(item.id); onClose() } }}>{tr('Retirer')}</button>}
+          {item && <button className="btn ghost down" onClick={() => { if (confirm(tr('Retirer cet objet de ta collection ?'))) { deleteSealed(item.id); onClose(); toast(tr('Retiré de ton scellé')) } }}>{tr('Retirer')}</button>}
           <button className="btn ghost" style={{ marginLeft: 'auto' }} onClick={onClose}>{tr('Annuler')}</button>
           <button className="btn primary" onClick={save}>{item ? tr('Enregistrer') : tr('Ajouter')}</button>
         </div>

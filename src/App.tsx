@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { IBag, IBinder, IBox, ICards, IChart, IHeart, IHome, IList, IPie, IPlus, IReceipt, IUser } from './components/Icons'
+import { ThemeToggle } from './components/ThemeToggle'
 import { Brand } from './components/Brand'
 import { fmt, snapshot, totals, useCollection } from './lib/store'
 import { useAccount } from './lib/sync'
 import { t as tr, useAppLang } from './lib/i18n'
 import { lastIn, useMode, type Mode } from './lib/mode'
 import Home from './pages/Home'
+import { Toaster } from './components/Toaster'
 const Explore = lazy(() => import('./pages/Explore'))
 const Sets = lazy(() => import('./pages/Sets'))
 const SetPage = lazy(() => import('./pages/SetPage'))
@@ -102,6 +104,7 @@ export default function App() {
               <span className="tiny muted">{tr('{n} classeurs suivis', { n: col.followed.length })}</span>
             </Link>
           ) : null}
+          <ThemeToggle withLabel />
           <NavLink to="/compte" className={({ isActive }) => 'me' + (isActive ? ' on' : '')}>
             <Avatar />
             <div className="grow">
@@ -115,8 +118,10 @@ export default function App() {
       <main className="main">
         <header className="mob-head">
           <ModeSwitch mode={mode} />
+          <ThemeToggle />
           <Link to="/compte" aria-label={tr('Mon compte')}><Avatar /></Link>
         </header>
+        <Toaster />
         <Suspense key={appLang} fallback={<div className="stack" style={{ gap: 16 }}><div className="skel" style={{ height: 60 }} /><div className="skel" style={{ height: 320 }} /></div>}>
         <Routes>
           <Route path="/" element={<Home />} />

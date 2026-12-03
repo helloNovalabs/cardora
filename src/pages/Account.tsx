@@ -34,7 +34,7 @@ export default function Account() {
             </div>
           </div>
           <p className="small"><b className="num" style={{ fontSize: 22 }}>{nb}</b> carte{nb > 1 ? 's' : ''} dans ta collection</p>
-          <p className={'small ' + (acc.status === 'error' ? '' : 'lav')} style={acc.status === 'error' ? { color: '#FB7185' } : undefined}>{tr(STATUS[acc.status])}</p>
+          <p className={'small ' + (acc.status === 'error' ? '' : 'lav')} style={acc.status === 'error' ? { color: 'var(--down)' } : undefined}>{tr(STATUS[acc.status])}</p>
         </div>
         <div className="box stack">
           <p className="small muted">{tr('Sur un autre appareil (ordinateur, nouveau téléphone), ouvre Cardora, va dans « Mon compte » et connecte-toi avec la même adresse : tu retrouves tout.')}</p>
@@ -84,7 +84,7 @@ export default function Account() {
           <p className="small muted">{tr("Rien reçu après une minute ? Regarde dans les courriers indésirables. Si l'e-mail contient un lien au lieu d'un code, ouvre-le sur cet appareil.")}</p>
         </form>
       )}
-      {err && <p className="small" style={{ color: '#FB7185' }}>{tr(err)}</p>}
+      {err && <p className="small" style={{ color: 'var(--down)' }}>{tr(err)}</p>}
     </div>
   )
 }
@@ -121,7 +121,7 @@ function DeleteAccount() {
       </label>
       <button type="button" className="btn danger" disabled={busy} onClick={go}>{busy ? tr('Suppression…') : tr('Oui, supprimer mon compte')}</button>
       <button type="button" className="btn" disabled={busy} onClick={() => { setOpen(false); setErr(null) }}>{tr('Annuler')}</button>
-      {err && <p className="small" style={{ color: '#FB7185' }}>{tr(err)}</p>}
+      {err && <p className="small" style={{ color: 'var(--down)' }}>{tr(err)}</p>}
     </div>
   )
 }

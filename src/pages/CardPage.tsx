@@ -13,6 +13,7 @@ import { CardFace } from '../components/CardFace'
 import type { Card, GameId, Price } from '../lib/types'
 import { IBack, IGrade, IPlus } from '../components/Icons'
 import { HoloCard, PriceChart, Seg } from '../components/Visuals'
+import { toast } from '../lib/toast'
 
 // Coûts indicatifs tout compris (envoi + assurance), modifiables par l'utilisateur.
 const GRADERS = [
@@ -60,7 +61,7 @@ export default function CardPage() {
   const q = col.owned[card.key]?.qty ?? 0
   const grade = col.owned[card.key]?.grade ?? null
   const trend = price?.value != null && price.avg30 ? Math.round(((price.value - price.avg30) / price.avg30) * 100) : null
-  const add = () => { addCard(card, price); setBump(b => b + 1); if (navigator.vibrate) navigator.vibrate(12) }
+  const add = () => { addCard(card, price); setBump(b => b + 1); if (navigator.vibrate) navigator.vibrate(12); toast(q > 0 ? tr('Un exemplaire de plus') : tr('Ajoutée à ta collection'), { img: card.image }) }
 
   const face = <HoloCard src={card.image ? imgLarge(card) : ''} face={card.image ? undefined : <CardFace card={card} big />} alt={card.name} rare={!/^(common|commune|c)$/i.test(card.rarity ?? '')} className={grade ? undefined : 'card-big'} />
   const pane = tab === 'mine' && q === 0 ? 'price' : tab
@@ -112,7 +113,7 @@ export default function CardPage() {
           <div className="cp-act">
             {q > 0 ? (
               <div className="qty-ctl">
-                <button className="btn" onClick={() => removeCard(card.key)} aria-label={tr('En retirer une')}>−</button>
+                <button className="btn" onClick={() => { removeCard(card.key); toast(q > 1 ? tr('Un exemplaire de moins') : tr('Retirée de ta collection'), { action: { label: tr('Annuler'), run: add } }) }} aria-label={tr('En retirer une')}>−</button>
                 <div className="q"><b key={bump} className="fade-in" style={{ display: 'block' }}>{q}</b>{tr('dans ta collection')}</div>
                 <button className="btn primary" onClick={add} aria-label={tr('En ajouter une')}><IPlus /></button>
               </div>
@@ -234,7 +235,8 @@ function BuyPrice({ cardKey, qty, buy, now, boughtAt, addedAt }: { cardKey: stri
   useEffect(() => { setV(buy != null ? String(buy) : '') }, [cardKey, buy])
   const commit = () => {
     const n = parseFloat(v.replace(',', '.'))
-    setBuy(cardKey, Number.isFinite(n) && n >= 0 ? n : null)
+    const next = Number.isFinite(n) && n >= 0 ? n : null
+    if (next !== buy) { setBuy(cardKey, next); toast(next == null ? tr('Prix d’achat retiré') : tr('Prix d’achat enregistré')) }
   }
   const gain = buy != null && now != null ? (now - buy) * qty : null
   const p = buy && gain != null ? Math.round((gain / (buy * qty)) * 100) : null
@@ -251,7 +253,7 @@ function BuyPrice({ cardKey, qty, buy, now, boughtAt, addedAt }: { cardKey: stri
         <label className="stack" style={{ gap: 6 }}>
           <span className="kicker">{tr('Achetée le')}</span>
           <input className="field" type="date" max={dayInput(Date.now())} value={dayInput(boughtAt ?? addedAt)}
-            onChange={e => setBought(cardKey, e.target.value ? fromDayInput(e.target.value) : null)} />
+            onChange={e => { setBought(cardKey, e.target.value ? fromDayInput(e.target.value) : null); toast(tr('Date d’achat enregistrée')) }} />
         </label>
       </div>
       {gain != null ? (

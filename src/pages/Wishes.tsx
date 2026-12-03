@@ -6,6 +6,7 @@ import { fmt, getState, setWishPrice, setWishTarget, toEur, toggleWish, useColle
 import { CardFace } from '../components/CardFace'
 import { EmailAlerts } from '../components/InvestTools'
 import { Seg } from '../components/Visuals'
+import { toast } from '../lib/toast'
 
 const url = (w: Wish) => `/carte/${w.card.game}/${encodeURIComponent(w.card.setId)}/${encodeURIComponent(w.card.id)}`
 const toNum = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null }
@@ -70,7 +71,7 @@ export default function Wishes() {
                   </div>
                   <div className="wl-act">
                     <Target w={w} />
-                    <button className="btn sm ghost" onClick={() => toggleWish(w.card, w.price)}>{tr('Retirer')}</button>
+                    <button className="btn sm ghost" onClick={() => { toggleWish(w.card, w.price); toast(tr('Retirée de tes envies'), { action: { label: tr('Annuler'), run: () => toggleWish(w.card, w.price) } }) }}>{tr('Retirer')}</button>
                   </div>
                 </div>
               )

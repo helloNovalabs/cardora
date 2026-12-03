@@ -4,8 +4,8 @@
   "description": "Ta collection de cartes : ce qu'il te manque, combien pour finir, et si ça vaut le coup de grader.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0D0B14",
-  "theme_color": "#0D0B14",
+  "background_color": "#F3F3F0",
+  "theme_color": "#F3F3F0",
   "lang": "fr",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },

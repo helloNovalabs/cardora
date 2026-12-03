@@ -13,6 +13,7 @@ import { toEur } from '../lib/store'
 import type { Card, Price } from '../lib/types'
 import { fmt, guessKind, saveSealed, USD_TO_EUR, useCollection } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
+import { toast } from '../lib/toast'
 
 const MAIN: GameId[] = ['pokemon', 'onepiece', 'lorcana', 'magic', 'yugioh', 'riftbound']
 const OTHERS = PICK_GAMES.filter(g => g.tcg && !MAIN.includes(g.id))
@@ -76,11 +77,14 @@ export default function Shop() {
     return () => { live = false }
   }, [game])
 
-  const addMine = (x: TcgSealed, set: SetInfo) => saveSealed({
-    id: `tcg-${x.id}`, game, kind: guessKind(x.name), name: x.name, setName: set.name, logo: set.logo,
-    qty: 1, buy: null, value: x.price?.value != null ? Math.round(x.price.value * USD_TO_EUR * 100) / 100 : null,
-    valueAt: x.price ? Date.now() : null, addedAt: Date.now(), image: x.image || undefined, src: x.src,
-  })
+  const addMine = (x: TcgSealed, set: SetInfo) => {
+    saveSealed({
+      id: `tcg-${x.id}`, game, kind: guessKind(x.name), name: x.name, setName: set.name, logo: set.logo,
+      qty: 1, buy: null, value: x.price?.value != null ? Math.round(x.price.value * USD_TO_EUR * 100) / 100 : null,
+      valueAt: x.price ? Date.now() : null, addedAt: Date.now(), image: x.image || undefined, src: x.src,
+    })
+    toast(tr('Ajouté à ton scellé'), { img: x.image || undefined })
+  }
 
   return (
     <div className="stack fade-in shop" style={{ gap: 18, '--gc': gameColor(game) } as CSSProperties}>

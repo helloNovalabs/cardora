@@ -7,6 +7,7 @@ import { pctTxt, positions, posUrl, signed, type Position } from '../lib/portfol
 import { exportCsv } from '../components/InvestTools'
 import { PosPic } from './Invest'
 import { ISearch } from '../components/Icons'
+import { toast } from '../lib/toast'
 
 const VIEWS: [string, string, (p: Position) => boolean][] = [
   ['tout', 'Tout', () => true],
@@ -34,13 +35,16 @@ function BuyCell({ p }: { p: Position }) {
   const [v, setV] = useState(p.buy != null ? String(p.buy).replace('.', ',') : '')
   const commit = () => {
     const n = toNum(v)
-    if (p.sealed) { const cur = (getState().sealed ?? []).find(x => x.id === p.id); if (cur && cur.buy !== n) saveSealed({ ...cur, buy: n }) }
+    if (n === p.buy) return
+    if (p.sealed) { const cur = (getState().sealed ?? []).find(x => x.id === p.id); if (cur) saveSealed({ ...cur, buy: n }) }
     else setBuy(p.id, n)
+    toast(n == null ? tr('Prix d’achat retiré') : tr('Prix d’achat enregistré : {c}', { c: p.name }))
   }
   const setDay = (d: string) => {
     const at = d ? fromDayInput(d) : null
     if (p.sealed) { const cur = (getState().sealed ?? []).find(x => x.id === p.id); if (cur) saveSealed({ ...cur, boughtAt: at }) }
     else setBought(p.id, at)
+    toast(tr('Date d’achat enregistrée : {c}', { c: p.name }))
   }
   return (
     <span className="ps-paid">

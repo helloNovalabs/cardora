@@ -8,6 +8,7 @@ import { SealedArt, kindLabel } from '../components/Sealed'
 import { gameColor, gameName } from '../lib/games'
 import { Seg } from '../components/Visuals'
 import type { Card } from '../lib/types'
+import { toast } from '../lib/toast'
 
 type Line = { id: string; type: 'buy' | 'sell'; at: number; name: string; sub: string; qty: number; amount: number; fees?: number; gain?: number | null; card?: Card; sealedKey?: string; pic?: React.ReactNode; saleId?: string; held?: number }
 const money = (n: number) => signed(n, fmt)
@@ -78,7 +79,7 @@ export default function Journal() {
                     {l.type === 'sell' && l.gain != null && <small className={l.gain >= 0 ? 'up' : 'down'}>{tr('bénéfice')} {money(l.gain)}</small>}
                     {l.type === 'sell' && !!l.fees && <small className="muted">{tr('frais')} {fmt(l.fees)}</small>}
                     {l.held != null && <small className="muted">{tr('gardée {d}', { d: since(l.held, tr) })}</small>}
-                    {l.saleId && <button className="link tiny jr-undo" onClick={() => { if (confirm(tr('Annuler cette vente ? La carte revient dans ta collection.'))) cancelSale(l.saleId!) }}>{tr('Annuler la vente')}</button>}
+                    {l.saleId && <button className="link tiny jr-undo" onClick={() => { if (confirm(tr('Annuler cette vente ? La carte revient dans ta collection.'))) { cancelSale(l.saleId!); toast(tr('Vente annulée, la carte est revenue dans ta collection')) } }}>{tr('Annuler la vente')}</button>}
                   </span>
                 </div>
               ))}
