@@ -152,5 +152,5 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
   api/alerts.ts (cron 7 h) relève chaque matin le prix de toutes les cartes possédées ou voulues (Pokémon, Magic, Yu-Gi-Oh!, Lorcana, jeux TCGplayer)
   puis envoie les alertes si Brevo est réglé. Il faut seulement SUPABASE_SECRET_KEY + CRON_SECRET pour l'historique.
   Fiche carte, onglet Prix : « Historique du prix » (src/components/PriceHistory.tsx), 1 mois / 6 mois / 1 an / Tout.
-- À FAIRE PAR L'UTILISATEUR : lancer le SQL 004 dans le Supabase de Cardora (le Chrome est connecté au compte Nuro),
+- SQL 004 lancé et vérifié le 03/12 (lecture publique OK, écriture refusée aux visiteurs). À FAIRE PAR L'UTILISATEUR :
   et coller les clés dans Vercel. L'historique commence le jour où les deux sont faits.
