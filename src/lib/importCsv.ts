@@ -9,7 +9,7 @@ import type { Card, GameId, Price } from './types'
  * une carte n'est ajoutée que si le numéro correspond, pour ne pas en mettre une fausse.
  */
 
-export interface Row { line: number; name: string; set: string; number: string; qty: number; buy: number | null; grade: Grade | null; lang?: string; game: GameId | null }
+export interface Row { line: number; name: string; set: string; number: string; qty: number; buy: number | null; grade: Grade | null; lang?: string; game: GameId | null; boughtAt?: number | null }
 export interface Result { found: Imported[]; missing: Row[] }
 
 const COLS: Record<string, string[]> = {
@@ -22,6 +22,7 @@ const COLS: Record<string, string[]> = {
   grader: ['grading company', 'grader', 'société de gradation'],
   lang: ['language', 'langue', 'lang'],
   game: ['category', 'game', 'tcg', 'jeu'],
+  date: ['date d’achat', "date d'achat", 'acheté le', 'achetée le', 'purchase date', 'date purchased', 'date bought', 'acquired', 'date acquired', 'date'],
 }
 
 /** Découpe un CSV (virgules ou points-virgules, guillemets, retours à la ligne dans les guillemets). */
@@ -59,6 +60,19 @@ const money = (v: string): number | null => {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
+/** « 03/12/2026 », « 2026-12-03 », « 3.12.26 » : jour avant mois sauf si c'est impossible. */
+const dateOf = (v: string): number | null => {
+  const s = v.trim()
+  let y: number, m: number, d: number
+  const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)
+  const dmy = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/)
+  if (iso) { y = +iso[1]; m = +iso[2]; d = +iso[3] }
+  else if (dmy) { d = +dmy[1]; m = +dmy[2]; y = +dmy[3]; if (y < 100) y += 2000; if (m > 12 && d <= 12) [d, m] = [m, d] }
+  else return null
+  const t = new Date(y, m - 1, d, 12).getTime()
+  return m >= 1 && m <= 12 && d >= 1 && d <= 31 && y > 1990 && t <= Date.now() ? t : null
+}
+
 const LANGS: [RegExp, string][] = [[/^(fr|fra|french|français|francais)/i, 'fr'], [/^(en|eng|english|anglais)/i, 'en'], [/^(ja|jp|jap|japanese|japonais)/i, 'ja'], [/^(de|ger|german|allemand)/i, 'de'], [/^(es|spa|spanish|espagnol)/i, 'es'], [/^(it|ita|italian|italien)/i, 'it'], [/^(pt|por|portuguese|portugais)/i, 'pt'], [/^(ko|kor|korean|coréen)/i, 'ko'], [/^(zh|chi|chinese|chinois)/i, 'zh']]
 
 const gameOf = (v: string): GameId | null =>
@@ -87,7 +101,7 @@ export function readRows(text: string): Row[] | null {
       line: i + 2, name: get(r, 'name'), set: get(r, 'set'), number: get(r, 'number'),
       qty: Math.max(1, Math.round(Number(get(r, 'qty').replace(',', '.')) || 1)),
       buy: money(get(r, 'buy')), grade: gradeOf(get(r, 'grade'), get(r, 'grader')),
-      lang: LANGS.find(([re]) => re.test(l))?.[1], game: gameOf(get(r, 'game')),
+      lang: LANGS.find(([re]) => re.test(l))?.[1], game: gameOf(get(r, 'game')), boughtAt: dateOf(get(r, 'date')),
     }
   }).filter(r => r.name)
 }
@@ -158,7 +172,7 @@ export async function matchRows(rows: Row[], onProgress: (done: number) => void)
       }
       if (!hit) { missing.push(r); return }
       const { card, price } = hit
-      found.push({ card, price, qty: r.qty, buy: r.buy, grade: r.grade, lang: r.lang })
+      found.push({ card, price, qty: r.qty, buy: r.buy, grade: r.grade, lang: r.lang, boughtAt: r.boughtAt })
     } catch {
       missing.push(r)
     } finally {

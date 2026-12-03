@@ -3,7 +3,14 @@ import type { Card, GameId, Price } from './types'
 import { getPokeLang } from './pokeLang'
 
 /** `buy` = prix payé pour UNE carte (facultatif, saisi par la personne). */
-export interface Owned { card: Card; qty: number; price: Price | null; addedAt: number; buy?: number | null; grade?: Grade | null; lang?: string }
+export interface Owned { card: Card; qty: number; price: Price | null; addedAt: number; buy?: number | null; grade?: Grade | null; lang?: string
+  /** Vraie date d'achat notée par la personne (sinon on prend la date d'ajout dans Cardora). */
+  boughtAt?: number | null }
+/** Date d'achat : celle notée par la personne, sinon le jour où l'objet a été ajouté. */
+export const boughtOn = (x: { boughtAt?: number | null; addedAt: number }) => x.boughtAt ?? x.addedAt
+/** Une date en « 2026-12-03 » (pour les champs date) et l'inverse (midi, heure locale). */
+export const dayInput = (t: number) => new Date(t).toLocaleDateString('sv-SE')
+export const fromDayInput = (v: string) => { const t = new Date(v + 'T12:00').getTime(); return Number.isFinite(t) ? Math.min(t, Date.now()) : null }
 /** Carte gradée : société (PSA, CGC…), note, et sa valeur gradée notée par la personne (en euros). */
 export interface Grade { by: string; g: string; value?: number | null; auto?: boolean }
 /* auto = valeur prise des ventes eBay par Cardora (remplacée dès que la personne note la sienne) */
@@ -17,6 +24,7 @@ export type SealedKind = 'booster' | 'display' | 'etb' | 'coffret' | 'tin' | 'de
 export interface Sealed {
   id: string; game: GameId; kind: SealedKind; name: string; setName?: string; logo?: string
   qty: number; buy: number | null; value: number | null; valueAt: number | null; addedAt: number
+  boughtAt?: number | null
   /** Vraie photo du produit (TCGplayer) */
   image?: string
   /** Produit TCGplayer « jeu/extension/produit » : le prix se met à jour tout seul */
@@ -26,7 +34,7 @@ export interface Sealed {
 export interface Snap { d: string; v: number; cards: number; sealed: number }
 export interface State { owned: Record<string, Owned>; followed: Followed[]; sealed?: Sealed[]; history?: Snap[]; wish?: Record<string, Wish>; alerts?: Alerts; sales?: Sale[] }
 /** Une vente : combien de cartes, à quel prix (pour une), les frais (en tout) et ce qu'elles avaient coûté (pour une, si noté). */
-export interface Sale { id: string; card: Card; qty: number; price: number; fees: number; buy: number | null; at: number; grade?: Grade | null; lang?: string }
+export interface Sale { id: string; card: Card; qty: number; price: number; fees: number; buy: number | null; at: number; grade?: Grade | null; lang?: string; boughtAt?: number }
 /** Alertes : `email` = la personne veut un e-mail quand une envie atteint son prix cible (accord donné dans l'appli). */
 export interface Alerts { email?: boolean }
 /** Une carte voulue, et le prix auquel on veut l'acheter. */
@@ -122,6 +130,11 @@ export function setBuy(key: string, buy: number | null) {
   if (!cur || cur.buy === buy) return
   save({ ...state, owned: { ...state.owned, [key]: { ...cur, buy } } })
 }
+export function setBought(key: string, at: number | null) {
+  const cur = state.owned[key]
+  if (!cur || (cur.boughtAt ?? null) === at) return
+  save({ ...state, owned: { ...state.owned, [key]: { ...cur, boughtAt: at } } })
+}
 
 // ----- Envies -----
 export function toggleWish(card: Card, price: Price | null) {
@@ -207,7 +220,7 @@ export function guessKind(n: string): SealedKind {
 }
 
 /** Une carte reprise d'une autre appli (import d'un fichier). */
-export interface Imported { card: Card; price: Price | null; qty: number; buy: number | null; grade: Grade | null; lang?: string }
+export interface Imported { card: Card; price: Price | null; qty: number; buy: number | null; grade: Grade | null; lang?: string; boughtAt?: number | null }
 /** Ajoute d'un coup les cartes importées (les quantités s'ajoutent à celles déjà là). */
 export function importCards(list: Imported[]) {
   const owned = { ...state.owned }
@@ -215,7 +228,7 @@ export function importCards(list: Imported[]) {
     const cur = owned[x.card.key]
     owned[x.card.key] = {
       card: x.card, price: x.price ?? cur?.price ?? null, qty: (cur?.qty ?? 0) + x.qty, addedAt: cur?.addedAt ?? Date.now(),
-      buy: cur?.buy ?? x.buy, grade: cur?.grade ?? x.grade, lang: cur?.lang ?? x.lang ?? defaultLang(x.card.game),
+      buy: cur?.buy ?? x.buy, grade: cur?.grade ?? x.grade, lang: cur?.lang ?? x.lang ?? defaultLang(x.card.game), boughtAt: cur?.boughtAt ?? x.boughtAt ?? null,
     }
   }
   save({ ...state, owned })
@@ -247,7 +260,7 @@ export function sellCard(key: string, qty: number, price: number, fees: number) 
   const owned = { ...state.owned }
   if (cur.qty > n) owned[key] = { ...cur, qty: cur.qty - n }
   else delete owned[key]
-  const sale: Sale = { id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), card: cur.card, qty: n, price, fees, buy: cur.buy ?? null, at: Date.now(), grade: cur.grade ?? null, lang: cur.lang }
+  const sale: Sale = { id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), card: cur.card, qty: n, price, fees, buy: cur.buy ?? null, at: Date.now(), grade: cur.grade ?? null, lang: cur.lang, boughtAt: boughtOn(cur) }
   save({ ...state, owned, sales: [sale, ...(state.sales ?? [])] })
 }
 /** Annule une vente : les cartes reviennent dans la collection. */
@@ -255,7 +268,7 @@ export function cancelSale(id: string) {
   const x = (state.sales ?? []).find(y => y.id === id)
   if (!x) return
   const cur = state.owned[x.card.key]
-  const owned = { ...state.owned, [x.card.key]: cur ? { ...cur, qty: cur.qty + x.qty } : { card: x.card, qty: x.qty, price: null, addedAt: Date.now(), buy: x.buy, grade: x.grade ?? null, lang: x.lang ?? defaultLang(x.card.game) } }
+  const owned = { ...state.owned, [x.card.key]: cur ? { ...cur, qty: cur.qty + x.qty } : { card: x.card, qty: x.qty, price: null, addedAt: Date.now(), buy: x.buy, grade: x.grade ?? null, lang: x.lang ?? defaultLang(x.card.game), boughtAt: x.boughtAt ?? null } }
   save({ ...state, owned, sales: (state.sales ?? []).filter(y => y.id !== id) })
 }
 /** Ce qu'une vente a rapporté (frais déduits), et son bénéfice si le prix d'achat est connu. */

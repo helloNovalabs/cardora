@@ -6,7 +6,8 @@ import { gameColor, imgLarge, loadCard, pokemonDetail, type PokeDetail } from '.
 import { SellSheet } from '../components/SellSheet'
 import { PriceHistory } from '../components/PriceHistory'
 import { GradedPrices, Variants, useGraded, type Graded } from '../components/PriceMore'
-import { addCard, defaultLang, fmt, removeCard, setBuy, setCardLang, setGrade, toEur, useCollection, USD_TO_EUR, type Grade } from '../lib/store'
+import { annualize, pctTxt, since } from '../lib/portfolio'
+import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setGrade, toEur, useCollection, USD_TO_EUR, type Grade } from '../lib/store'
 import { LangPicker, buyLinks, langOf } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
 import type { Card, GameId, Price } from '../lib/types'
@@ -143,7 +144,7 @@ export default function CardPage() {
             {pane === 'buy' && <LangBox card={card} owned={q > 0} lang={col.owned[card.key]?.lang} />}
             {pane === 'mine' && (
               <>
-                <BuyPrice cardKey={card.key} qty={q} buy={col.owned[card.key]?.buy ?? null} now={toEur(price)} />
+                <BuyPrice cardKey={card.key} qty={q} buy={col.owned[card.key]?.buy ?? null} now={col.owned[card.key]?.grade?.value ?? toEur(price)} boughtAt={col.owned[card.key]?.boughtAt ?? null} addedAt={col.owned[card.key]?.addedAt ?? Date.now()} />
                 <GradePicker card={card} grade={grade} />
                 <button className="btn sell-btn" onClick={() => setSelling(true)}>{tr('J’ai vendu cette carte')}</button>
               </>
@@ -220,8 +221,8 @@ function GradePicker({ card, grade }: { card: Card; grade: Grade | null }) {
   )
 }
 
-/** « J'ai payé » : prix d'achat d'une carte, pour suivre la plus-value. */
-function BuyPrice({ cardKey, qty, buy, now }: { cardKey: string; qty: number; buy: number | null; now: number | null }) {
+/** « J'ai payé » : prix et date d'achat d'une carte, pour suivre la plus-value (et le rendement par an). */
+function BuyPrice({ cardKey, qty, buy, now, boughtAt, addedAt }: { cardKey: string; qty: number; buy: number | null; now: number | null; boughtAt: number | null; addedAt: number }) {
   const [v, setV] = useState(buy != null ? String(buy) : '')
   useEffect(() => { setV(buy != null ? String(buy) : '') }, [cardKey, buy])
   const commit = () => {
@@ -230,13 +231,22 @@ function BuyPrice({ cardKey, qty, buy, now }: { cardKey: string; qty: number; bu
   }
   const gain = buy != null && now != null ? (now - buy) * qty : null
   const p = buy && gain != null ? Math.round((gain / (buy * qty)) * 100) : null
+  const days = Math.max(0, Math.floor((Date.now() - (boughtAt ?? addedAt)) / 864e5))
+  const yearly = buy != null && now != null ? annualize(now * qty, buy * qty, days) : null
   return (
     <section className="box buy">
-      <label className="stack" style={{ gap: 6 }}>
-        <span className="kicker">{tr('J’ai payé (pour une carte), en euros')}</span>
-        <input className="field" inputMode="decimal" placeholder={tr('Par ex. 12')} value={v} onChange={e => setV(e.target.value)}
-          onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
-      </label>
+      <div className="buy-fields">
+        <label className="stack" style={{ gap: 6 }}>
+          <span className="kicker">{tr('J’ai payé (pour une carte), en euros')}</span>
+          <input className="field" inputMode="decimal" placeholder={tr('Par ex. 12')} value={v} onChange={e => setV(e.target.value)}
+            onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
+        </label>
+        <label className="stack" style={{ gap: 6 }}>
+          <span className="kicker">{tr('Achetée le')}</span>
+          <input className="field" type="date" max={dayInput(Date.now())} value={dayInput(boughtAt ?? addedAt)}
+            onChange={e => setBought(cardKey, e.target.value ? fromDayInput(e.target.value) : null)} />
+        </label>
+      </div>
       {gain != null ? (
         <div className={'verdict ' + (gain >= 0 ? 'up' : 'down')}>
           <b className={gain >= 0 ? 'up' : 'down'}>{gain >= 0 ? '+' : '−'}{fmt(Math.abs(gain))}{p != null ? ` (${p >= 0 ? '+' : ''}${p} %)` : ''}</b>
@@ -245,6 +255,11 @@ function BuyPrice({ cardKey, qty, buy, now }: { cardKey: string; qty: number; bu
       ) : (
         <p className="muted tiny">{tr('Note ton prix d’achat : Cardora calcule ta plus-value ici et dans Investissement.')}</p>
       )}
+      <p className="muted tiny">
+        {tr('Tu l’as depuis {d}.', { d: since(days, tr) })}
+        {yearly != null && <> {tr('Ça fait {p} par an.', { p: pctTxt(yearly) })}</>}
+        {boughtAt == null && <> {tr('Pour l’instant, c’est la date où tu l’as ajoutée dans Cardora.')}</>}
+      </p>
     </section>
   )
 }

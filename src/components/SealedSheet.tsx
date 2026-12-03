@@ -1,7 +1,7 @@
 import { t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { PICK_GAMES, gameColor, gameMeta, gameName, listSets } from '../lib/games'
-import { deleteSealed, saveSealed, type Sealed, type SealedKind } from '../lib/store'
+import { dayInput, deleteSealed, fromDayInput, saveSealed, type Sealed, type SealedKind } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
 import { KINDS, SealedArt, kindLabel } from './Sealed'
 
@@ -22,6 +22,7 @@ export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: (
   const [qty, setQty] = useState(item?.qty ?? 1)
   const [buy, setBuy] = useState(item?.buy != null ? String(item.buy) : '')
   const [value, setValue] = useState(item?.value != null ? String(item.value) : '')
+  const [day, setDay] = useState(dayInput(item?.boughtAt ?? item?.addedAt ?? Date.now()))
   const [sets, setSets] = useState<SetInfo[]>([])
   const [focus, setFocus] = useState(false)
 
@@ -46,6 +47,8 @@ export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: (
       game, kind, name: `${kindLabel(kind)} ${setName}`.trim(), setName: setName.trim() || undefined, logo,
       qty, buy: toNum(buy), value: v, valueAt: v == null ? null : (item && item.value === v ? item.valueAt : Date.now()),
       addedAt: item?.addedAt ?? Date.now(), image: item?.image, src: item?.src,
+      // Date pas touchée : on garde ce qui était noté (ou « pas notée ») ; changée : c'est la vraie date d'achat
+      boughtAt: day === dayInput(item?.boughtAt ?? item?.addedAt ?? Date.now()) ? (item?.boughtAt ?? null) : day ? fromDayInput(day) : null,
     })
     onClose()
   }
@@ -109,6 +112,10 @@ export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: (
               <button className="btn sm" onClick={() => setQty(q => q + 1)} aria-label={tr('Un de plus')}>+</button>
             </div>
           </div>
+          <label className="stack grow" style={{ gap: 8 }}>
+            <span className="kicker">{tr('Acheté le')}</span>
+            <input className="field" type="date" max={dayInput(Date.now())} value={day} onChange={e => setDay(e.target.value)} />
+          </label>
         </div>
 
         <div className="two">

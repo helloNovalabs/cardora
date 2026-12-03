@@ -118,9 +118,9 @@ export function TradeCheck() {
 const cell = (v: unknown) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"` }
 /** Télécharge toute la collection dans un fichier pour Excel ou Numbers. */
 export function exportCsv(s: State) {
-  const rows: unknown[][] = [['Type', 'Jeu', 'Nom', 'Extension', 'Numéro', 'Langue', 'Quantité', 'Gradation', 'Prix payé (€)', 'Valeur (€)']]
-  for (const o of Object.values(s.owned)) rows.push(['Carte', o.card.game, o.card.name, o.card.setName ?? o.card.setId, o.card.number, o.lang ?? '', o.qty, o.grade ? `${o.grade.by} ${o.grade.g}` : '', o.buy ?? '', unitValue(o) ?? ''])
-  for (const x of s.sealed ?? []) rows.push(['Scellé', x.game, x.name, x.setName ?? '', '', '', x.qty, '', x.buy ?? '', x.value ?? ''])
+  const rows: unknown[][] = [['Type', 'Jeu', 'Nom', 'Extension', 'Numéro', 'Langue', 'Quantité', 'Gradation', 'Prix payé (€)', 'Valeur (€)', 'Date d’achat']]
+  for (const o of Object.values(s.owned)) rows.push(['Carte', o.card.game, o.card.name, o.card.setName ?? o.card.setId, o.card.number, o.lang ?? '', o.qty, o.grade ? `${o.grade.by} ${o.grade.g}` : '', o.buy ?? '', unitValue(o) ?? '', o.boughtAt ? new Date(o.boughtAt).toLocaleDateString('fr-FR') : ''])
+  for (const x of s.sealed ?? []) rows.push(['Scellé', x.game, x.name, x.setName ?? '', '', '', x.qty, '', x.buy ?? '', x.value ?? '', x.boughtAt ? new Date(x.boughtAt).toLocaleDateString('fr-FR') : ''])
   const blob = new Blob(['﻿' + rows.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)

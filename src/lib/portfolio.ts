@@ -1,5 +1,5 @@
 import { GAMES, gameName } from './games'
-import { saleGain, saleNet, sealedUnit, unitValue, type Owned, type Sealed, type Snap, type State } from './store'
+import { boughtOn, saleGain, saleNet, sealedUnit, unitValue, type Owned, type Sealed, type Snap, type State } from './store'
 import type { Card } from './types'
 
 export type PosKind = 'card' | 'graded' | 'sealed'
@@ -8,13 +8,25 @@ export interface Position {
   id: string; kind: PosKind; name: string; sub: string; game: string
   qty: number; unit: number | null; value: number; buy: number | null; cost: number | null
   gain: number | null; pct: number | null; ch30: number | null; addedAt: number
+  /** Date d'achat (vraie si notée, sinon date d'ajout), `dated` = notée par la personne, `annual` = rendement par an */
+  bought: number; dated: boolean; days: number; annual: number | null
   card?: Card; owned?: Owned; sealed?: Sealed
+}
+
+const DAY = 864e5
+/** Rendement ramené à un an. Seulement après 3 mois : avant, le chiffre ne veut rien dire. */
+export const annualize = (value: number, cost: number | null, days: number) =>
+  cost && cost > 0 && value > 0 && days >= 90 ? (Math.pow(value / cost, 365 / days) - 1) * 100 : null
+const when = (x: { boughtAt?: number | null; addedAt: number }) => {
+  const bought = boughtOn(x)
+  return { bought, dated: x.boughtAt != null, days: Math.max(0, Math.floor((Date.now() - bought) / DAY)) }
 }
 
 export function positions(s: State): Position[] {
   const out: Position[] = []
   for (const o of Object.values(s.owned)) {
     const unit = unitValue(o)
+    const w = when(o)
     const value = (unit ?? 0) * o.qty
     const cost = o.buy != null ? o.buy * o.qty : null
     const gain = cost != null && unit != null ? value - cost : null
@@ -25,17 +37,19 @@ export function positions(s: State): Position[] {
       sub: [o.card.setName ?? o.card.setId, o.card.number && `n° ${o.card.number}`].filter(Boolean).join(', '),
       game: o.card.game, qty: o.qty, unit, value, buy: o.buy ?? null, cost, gain,
       pct: gain != null && cost ? (gain / cost) * 100 : null, ch30, addedAt: o.addedAt, card: o.card, owned: o,
+      ...w, annual: unit != null ? annualize(value, cost, w.days) : null,
     })
   }
   for (const x of s.sealed ?? []) {
     const unit = sealedUnit(x)
+    const w = when(x)
     const value = unit * x.qty
     const cost = x.buy != null ? x.buy * x.qty : null
     const gain = cost != null ? value - cost : null
     out.push({
       id: x.id, kind: 'sealed', name: x.setName || gameName(x.game), sub: x.name, game: x.game,
       qty: x.qty, unit, value, buy: x.buy, cost, gain, pct: gain != null && cost ? (gain / cost) * 100 : null,
-      ch30: null, addedAt: x.addedAt, sealed: x,
+      ch30: null, addedAt: x.addedAt, sealed: x, ...w, annual: annualize(value, cost, w.days),
     })
   }
   return out
@@ -70,7 +84,10 @@ export function summary(s: State) {
   const latent = worth - cost
   const soldCost = sold.reduce((n, x) => n + (x.buy ?? 0) * x.qty, 0)
   const totalPct = cost + soldCost > 0 ? ((latent + realized) / (cost + soldCost)) * 100 : null
+  // Depuis combien de temps l'argent est placé, en moyenne (pondéré par ce qui a été payé)
+  const held = cost > 0 ? Math.round(known.reduce((n, p) => n + (p.cost ?? 0) * p.days, 0) / cost) : null
   return {
+    held, annual: held != null ? annualize(worth, cost, held) : null, dated: pos.filter(p => p.dated).length,
     pos, value, cost, worth, latent, latentPct: cost > 0 ? (latent / cost) * 100 : null,
     realized, cashed, fees, totalPct, missing: pos.filter(p => p.cost == null).length,
     byKind: (['card', 'graded', 'sealed'] as PosKind[]).map(k => ({ k, v: pos.filter(p => p.kind === k).reduce((n, p) => n + p.value, 0) })),
@@ -82,3 +99,14 @@ export const KIND_LABEL: Record<PosKind, string> = { card: 'Cartes brutes', grad
 export const signed = (n: number, f: (v: number) => string) => (n >= 0 ? '+' : '−') + f(Math.abs(n))
 export const pctTxt = (n: number | null) => n == null ? '—' : `${n >= 0 ? '+' : '−'}${Math.abs(n).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(n) < 10 ? 1 : 0 })} %`
 export const posUrl = (p: Position) => p.card ? `/carte/${p.card.game}/${encodeURIComponent(p.card.setId)}/${encodeURIComponent(p.card.id)}` : `/investir/scelle?voir=${p.id}`
+
+/** « 3 mois », « 1 an et 2 mois », « 12 jours » */
+export function since(days: number, tr: (k: string, v?: Record<string, string | number>) => string) {
+  if (days < 31) return tr(days > 1 ? '{n} jours' : '{n} jour', { n: days })
+  const m = Math.floor(days / 30.44)
+  const mo = (n: number) => (n > 1 ? tr('{n} mois', { n }) : tr('1 mois'))
+  if (m < 12) return mo(m)
+  const y = Math.floor(m / 12), r = m % 12
+  const ys = tr(y > 1 ? '{n} ans' : '{n} an', { n: y })
+  return r ? tr('{a} et {m}', { a: ys, m: mo(r) }) : ys
+}

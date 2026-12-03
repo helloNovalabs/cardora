@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { tcgSealedPrice } from '../lib/tcg'
 import { fmt, getState, saveSealed, toEur, useCollection } from '../lib/store'
-import { KIND_LABEL, pctTxt, perf, posUrl, signed, summary, type Position } from '../lib/portfolio'
+import { KIND_LABEL, pctTxt, perf, posUrl, signed, since, summary, type Position } from '../lib/portfolio'
 import { CountUp } from '../components/Brand'
 import { Seg, ValueChart } from '../components/Visuals'
 import { CardFace } from '../components/CardFace'
@@ -96,6 +96,14 @@ export default function Invest() {
         <div><span>{tr('Bénéfice réalisé')}</span><b className={'num ' + (sum.realized >= 0 ? 'up' : 'down')}>{(s.sales ?? []).length ? money(sum.realized) : '—'}</b><small>{tr('avec tes ventes, frais déduits')}</small></div>
         <div><span>{tr('Rendement total')}</span><b className={'num ' + ((sum.totalPct ?? 0) >= 0 ? 'up' : 'down')}>{pctTxt(sum.totalPct)}</b><small>{tr('latent + réalisé, sur ce que tu as investi')}</small></div>
       </section>
+
+      {sum.held != null && (
+        <p className="pf-held small">
+          {tr('Ton argent est placé depuis {d} en moyenne.', { d: since(sum.held, tr) })}
+          {sum.annual != null && <> {tr('Ça fait')} <b className={sum.annual >= 0 ? 'up' : 'down'}>{tr('{p} par an', { p: pctTxt(sum.annual) })}</b>.</>}
+          {sum.dated < sum.pos.length && <> <Link to="/investir/positions?voir=nondate" className="link">{tr(sum.pos.length - sum.dated > 1 ? '{n} dates d’achat à noter' : '{n} date d’achat à noter', { n: sum.pos.length - sum.dated })}</Link></>}
+        </p>
+      )}
 
       {sum.missing > 0 && (
         <Link to="/investir/positions?voir=sans" className="pf-missing">

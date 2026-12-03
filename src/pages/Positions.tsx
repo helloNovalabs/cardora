@@ -2,7 +2,7 @@ import { t as tr } from '../lib/i18n'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { GAMES } from '../lib/games'
-import { fmt, getState, saveSealed, setBuy, useCollection } from '../lib/store'
+import { dayInput, fmt, fromDayInput, getState, saveSealed, setBought, setBuy, useCollection } from '../lib/store'
 import { pctTxt, positions, posUrl, signed, type Position } from '../lib/portfolio'
 import { exportCsv } from '../components/InvestTools'
 import { PosPic } from './Invest'
@@ -14,13 +14,16 @@ const VIEWS: [string, string, (p: Position) => boolean][] = [
   ['gradees', 'Gradées', p => p.kind === 'graded'],
   ['scelle', 'Scellé', p => p.kind === 'sealed'],
   ['sans', 'Sans prix d’achat', p => p.cost == null],
+  ['nondate', 'Sans date d’achat', p => !p.dated],
 ]
 const SORTS: [string, (a: Position, b: Position) => number][] = [
   ['Valeur', (a, b) => b.value - a.value],
   ['Plus-value (€)', (a, b) => (b.gain ?? -Infinity) - (a.gain ?? -Infinity)],
   ['Plus-value (%)', (a, b) => (b.pct ?? -Infinity) - (a.pct ?? -Infinity)],
   ['Variation 30 jours', (a, b) => (b.ch30 ?? -Infinity) - (a.ch30 ?? -Infinity)],
-  ['Ajout récent', (a, b) => b.addedAt - a.addedAt],
+  ['Achat récent', (a, b) => b.bought - a.bought],
+  ['Achat ancien', (a, b) => a.bought - b.bought],
+  ['Rendement par an', (a, b) => (b.annual ?? -Infinity) - (a.annual ?? -Infinity)],
   ['Nom', (a, b) => a.name.localeCompare(b.name)],
 ]
 const toNum = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null }
@@ -34,7 +37,19 @@ function BuyCell({ p }: { p: Position }) {
     if (p.sealed) { const cur = (getState().sealed ?? []).find(x => x.id === p.id); if (cur && cur.buy !== n) saveSealed({ ...cur, buy: n }) }
     else setBuy(p.id, n)
   }
-  return <input className="ps-buy" inputMode="decimal" aria-label={tr('Prix payé pour un : {c}', { c: p.name })} placeholder={tr('Payé ?')} value={v} onChange={e => setV(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
+  const setDay = (d: string) => {
+    const at = d ? fromDayInput(d) : null
+    if (p.sealed) { const cur = (getState().sealed ?? []).find(x => x.id === p.id); if (cur) saveSealed({ ...cur, boughtAt: at }) }
+    else setBought(p.id, at)
+  }
+  return (
+    <span className="ps-paid">
+      <input className="ps-buy" inputMode="decimal" aria-label={tr('Prix payé pour un : {c}', { c: p.name })} placeholder={tr('Payé ?')} value={v} onChange={e => setV(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
+      <input className={'ps-date' + (p.dated ? '' : ' guess')} type="date" max={dayInput(Date.now())} aria-label={tr('Date d’achat : {c}', { c: p.name })}
+        title={p.dated ? undefined : tr('Date d’ajout dans Cardora. Change-la si tu l’as achetée un autre jour.')}
+        value={dayInput(p.bought)} onChange={e => setDay(e.target.value)} />
+    </span>
+  )
 }
 
 export default function Positions() {
@@ -90,7 +105,7 @@ export default function Positions() {
       {list.length === 0 ? <p className="muted box small">{tr('Rien ici.')}</p> : (
         <div className="ps-table" role="table">
           <div className="ps-row head" role="row">
-            <span>{tr('Objet')}</span><span>{tr('Qté')}</span><span>{tr('Payé (pour un)')}</span><span>{tr('Prix du jour')}</span><span>{tr('Valeur')}</span><span>{tr('Plus-value')}</span><span>{tr('30 j')}</span><span>{tr('Poids')}</span>
+            <span>{tr('Objet')}</span><span>{tr('Qté')}</span><span>{tr('Payé (pour un), le')}</span><span>{tr('Prix du jour')}</span><span>{tr('Valeur')}</span><span>{tr('Plus-value')}</span><span>{tr('30 j')}</span><span>{tr('Poids')}</span>
           </div>
           {list.slice(0, 300).map(p => (
             <div key={p.id} className="ps-row" role="row">
@@ -102,7 +117,7 @@ export default function Positions() {
               <span data-l={tr('Payé')}><BuyCell key={p.id + (p.buy ?? '')} p={p} /></span>
               <span className="num ps-hide" data-l={tr('Prix')}>{fmt(p.unit)}</span>
               <span className="num ps-v" data-l={tr('Valeur')}>{fmt(p.value)}</span>
-              <span className={'num ' + (p.gain == null ? 'muted' : p.gain >= 0 ? 'up' : 'down')} data-l={tr('Plus-value')}>{p.gain == null ? '—' : <>{money(p.gain)}<small>{pctTxt(p.pct)}</small></>}</span>
+              <span className={'num ' + (p.gain == null ? 'muted' : p.gain >= 0 ? 'up' : 'down')} data-l={tr('Plus-value')}>{p.gain == null ? '—' : <>{money(p.gain)}<small>{pctTxt(p.pct)}</small>{p.annual != null && <small className="muted">{tr('{p} par an', { p: pctTxt(p.annual) })}</small>}</>}</span>
               <span className={'num ps-hide ' + (p.ch30 == null ? 'muted' : p.ch30 >= 0 ? 'up' : 'down')} data-l="30 j">{pctTxt(p.ch30)}</span>
               <span className="num muted ps-hide" data-l={tr('Poids')}>{total ? ((p.value / total) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : 0} %</span>
             </div>
@@ -110,7 +125,7 @@ export default function Positions() {
         </div>
       )}
       {list.length > 300 && <p className="muted tiny">{tr('Les 300 premières lignes sont affichées. Cherche ou filtre pour voir les autres.')}</p>}
-      <p className="muted tiny">{tr('Touche la case « Payé » pour noter ton prix d’achat. Le prix du jour d’une carte gradée est sa valeur gradée. 30 j : prix du jour comparé à la moyenne des 30 derniers jours.')}</p>
+      <p className="muted tiny">{tr('Touche la case « Payé » pour noter ton prix d’achat, et la date en dessous pour le jour où tu l’as acheté (en gris tant que c’est la date d’ajout dans Cardora). Le rendement par an s’affiche après 3 mois. Le prix du jour d’une carte gradée est sa valeur gradée. 30 j : prix du jour comparé à la moyenne des 30 derniers jours.')}</p>
     </div>
   )
 }
