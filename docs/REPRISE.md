@@ -159,3 +159,4 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
   (personne n'est connecté avec des cartes). L'historique se remplira dès qu'un compte aura des cartes.
 - 03/12 soir : le relevé suit aussi les cartes du Marché, même sans propriétaire (marketCards dans api/alerts.ts) :
   cartes rares Pokémon des 16 dernières extensions + les 15 plus chères des 4 dernières extensions One Piece et Riftbound (≈ 285 cartes).
+- Premier relevé réel le 03/12 : 280 prix écrits dans price_history (vérifié en lecture publique).
