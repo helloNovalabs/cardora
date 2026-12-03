@@ -113,6 +113,11 @@ export async function GET(req: Request) {
   const key = env.SUPABASE_SECRET_KEY, cron = env.CRON_SECRET
   if (!key || !cron) return Response.json({ error: 'Réglages manquants dans Vercel' }, { status: 500 })
   if (req.headers.get('authorization') !== `Bearer ${cron}`) return Response.json({ error: 'Non autorisé' }, { status: 401 })
+  // La clé publique ne voit aucune collection (RLS) : on le dit clairement au lieu de ne rien faire
+  if (!key.startsWith('sb_secret_') && !key.startsWith('eyJ')) {
+    console.log('Cardora matin : SUPABASE_SECRET_KEY n’est pas une clé secrète (elle doit commencer par sb_secret_)')
+    return Response.json({ error: 'SUPABASE_SECRET_KEY doit être la clé secrète (sb_secret_…)' }, { status: 500 })
+  }
 
   const h: Record<string, string> = { apikey: key, 'Content-Type': 'application/json' }
   if (key.startsWith('eyJ')) h.Authorization = `Bearer ${key}`
@@ -182,5 +187,7 @@ export async function GET(req: Request) {
       })
     }
   }
-  return Response.json({ cards: cards.size, priced: prices.size, day: d, alerts: brevo && from ? mails : 'Brevo pas réglé' })
+  const result = { collections: cols.length, cards: cards.size, priced: prices.size, day: d, alerts: brevo && from ? mails : 'Brevo pas réglé' }
+  console.log('Cardora matin :', JSON.stringify(result))
+  return Response.json(result)
 }
