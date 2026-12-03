@@ -66,7 +66,7 @@ export default function Journal() {
         const net = ls.reduce((n, l) => n + (l.type === 'sell' ? l.amount : -l.amount), 0)
         return (
           <section key={m} className="stack" style={{ gap: 8 }}>
-            <div className="jr-month"><h3>{m}</h3><span className={'num small ' + (net >= 0 ? 'up' : 'down')}>{money(net)}</span></div>
+            <div className="jr-month"><h3>{m}</h3><span className="num small muted" title={tr('Ventes moins achats du mois')}>{money(net)}</span></div>
             <div className="box pf-list">
               {ls.map(l => (
                 <div key={l.id} className="jr-row">
@@ -78,8 +78,8 @@ export default function Journal() {
                     {l.type === 'sell' && l.gain != null && <small className={l.gain >= 0 ? 'up' : 'down'}>{tr('bénéfice')} {money(l.gain)}</small>}
                     {l.type === 'sell' && !!l.fees && <small className="muted">{tr('frais')} {fmt(l.fees)}</small>}
                     {l.held != null && <small className="muted">{tr('gardée {d}', { d: since(l.held, tr) })}</small>}
+                    {l.saleId && <button className="link tiny jr-undo" onClick={() => { if (confirm(tr('Annuler cette vente ? La carte revient dans ta collection.'))) cancelSale(l.saleId!) }}>{tr('Annuler la vente')}</button>}
                   </span>
-                  {l.saleId && <button className="btn sm ghost" onClick={() => { if (confirm(tr('Annuler cette vente ? La carte revient dans ta collection.'))) cancelSale(l.saleId!) }}>{tr('Annuler')}</button>}
                 </div>
               ))}
             </div>

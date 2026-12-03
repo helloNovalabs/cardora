@@ -694,6 +694,15 @@ const d: Record<string, string> = {
  "Ton argent est placé depuis {d} en moyenne.": "Tu dinero lleva invertido {d} de media.",
  "Ça fait": "Eso es",
  "{n} dates d’achat à noter": "{n} fechas de compra por anotar",
- "{n} date d’achat à noter": "{n} fecha de compra por anotar"
+ "{n} date d’achat à noter": "{n} fecha de compra por anotar",
+ "carte en tout": "carta en total",
+ "carte différente": "carta distinta",
+ "double": "repetida",
+ "gradée": "gradada",
+ "extension": "expansión",
+ "{d} complet, {a} % en moyenne": "{d} completo, {a} % de media",
+ "Ventes moins achats du mois": "Ventas menos compras del mes",
+ "Annuler la vente": "Anular la venta",
+ "Prix sans gradation. La tienne, {g}, vaut": "Precio sin gradar. La tuya, {g}, vale"
 }
 export default d

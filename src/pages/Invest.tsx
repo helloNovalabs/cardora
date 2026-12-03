@@ -153,12 +153,6 @@ export default function Invest() {
         </div>
       )}
 
-      <nav className="pf-go">
-        <Link to="/investir/positions"><b>{tr('Positions')}</b><span className="muted small">{tr('Chaque carte et chaque objet, ligne par ligne')}</span></Link>
-        <Link to="/investir/scelle"><b>{tr('Scellé')}</b><span className="muted small">{tr('Boosters, displays, coffrets')}</span></Link>
-        <Link to="/investir/journal"><b>{tr('Achats et ventes')}</b><span className="muted small">{tr('Tout ce que tu as acheté et vendu, mois par mois')}</span></Link>
-        <Link to="/boutique"><b>{tr('Marché')}</b><span className="muted small">{tr('Les prix et les tendances de chaque jeu')}</span></Link>
-      </nav>
     </div>
   )
 }

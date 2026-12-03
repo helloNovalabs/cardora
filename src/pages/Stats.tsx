@@ -2,7 +2,7 @@ import { t as tr } from '../lib/i18n'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { GAMES, gameName } from '../lib/games'
-import { fmt, ownedInSet, unitValue, useCollection, type Owned } from '../lib/store'
+import { fmt, nb, ownedInSet, unitValue, useCollection, type Owned } from '../lib/store'
 import { CardFace } from '../components/CardFace'
 
 const cardUrl = (o: Owned) => `/carte/${o.card.game}/${encodeURIComponent(o.card.setId)}/${encodeURIComponent(o.card.id)}`
@@ -62,17 +62,17 @@ export default function Stats() {
     <div className="stack fade-in" style={{ gap: 26 }}>
       <h1>{tr('Statistiques')}</h1>
       <section className="st-kpis">
-        <div><b className="num">{st.qty.toLocaleString('fr-FR')}</b><span>{tr('cartes en tout')}</span></div>
-        <div><b className="num">{st.uniq.toLocaleString('fr-FR')}</b><span>{tr('cartes différentes')}</span></div>
-        <div><Link to="/collection?voir=Doubles"><b className="num">{st.doubles.toLocaleString('fr-FR')}</b><span>{tr('doubles')}</span></Link></div>
-        <div><Link to="/collection?voir=Gradées"><b className="num">{st.graded}</b><span>{tr('gradées')}</span></Link></div>
-        <div><b className="num">{st.sets}</b><span>{tr('extensions')}</span></div>
+        <div><b className="num">{nb(st.qty)}</b><span>{tr(st.qty > 1 ? 'cartes en tout' : 'carte en tout')}</span></div>
+        <div><b className="num">{nb(st.uniq)}</b><span>{tr(st.uniq > 1 ? 'cartes différentes' : 'carte différente')}</span></div>
+        <div><Link to="/collection?voir=Doubles"><b className="num">{nb(st.doubles)}</b><span>{tr(st.doubles > 1 ? 'doubles' : 'double')}</span></Link></div>
+        <div><Link to="/collection?voir=Gradées"><b className="num">{st.graded}</b><span>{tr(st.graded > 1 ? 'gradées' : 'gradée')}</span></Link></div>
+        <div><b className="num">{st.sets}</b><span>{tr(st.sets > 1 ? 'extensions' : 'extension')}</span></div>
         <div><b className="num">{st.games.length}</b><span>{tr(st.games.length > 1 ? 'jeux' : 'jeu')}</span></div>
       </section>
 
       {st.binders.length > 0 && (
         <section className="stack">
-          <div className="sec-h"><h2>{tr('Mes classeurs')}</h2><span className="muted small">{tr('{d} complets, {a} % en moyenne', { d: done, a: Math.round(avg) })}</span></div>
+          <div className="sec-h"><h2>{tr('Mes classeurs')}</h2><span className="muted small">{tr(done > 1 ? '{d} complets, {a} % en moyenne' : '{d} complet, {a} % en moyenne', { d: done, a: Math.round(avg) })}</span></div>
           <div className="box st-bars">
             {st.binders.map(b => (
               <Link key={b.f.game + b.f.setId} to={`/jeux/${b.f.game}/${encodeURIComponent(b.f.setId)}`}>
@@ -86,7 +86,7 @@ export default function Stats() {
       <section className="stack">
         <div className="sec-h"><h2>{tr('Ajouts sur 12 mois')}</h2></div>
         <div className="box st-months" role="img" aria-label={st.months.map(m => `${m.label} ${m.n}`).join(', ')}>
-          {st.months.map(m => <div key={m.k}><i style={{ height: (m.n / maxM) * 100 + '%' }}>{m.n > 0 && <em>{m.n}</em>}</i><span>{m.label}</span></div>)}
+          {st.months.map(m => <div key={m.k} className={m.n === maxM && m.n > 0 ? 'top' : undefined}><i style={{ height: (m.n / maxM) * 100 + '%' }}>{m.n > 0 && <em>{m.n}</em>}</i><span>{m.label}</span></div>)}
         </div>
       </section>
 

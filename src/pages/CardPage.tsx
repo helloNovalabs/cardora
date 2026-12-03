@@ -98,7 +98,14 @@ export default function CardPage() {
               <strong>{fmt(price.value, price.currency)}</strong>
               {trend != null && trend !== 0 && <em className={trend > 0 ? 'up' : 'down'}>{tr('{s}{n} % en 30 jours', { s: trend > 0 ? '+' : '−', n: Math.abs(trend) })}</em>}
             </div>
-          ) : (
+          ) : null}
+          {price?.value != null && col.owned[card.key]?.grade?.value != null ? (
+            <p className="cp-mine">
+              <span>{tr('Prix sans gradation. La tienne, {g}, vaut', { g: `${col.owned[card.key]!.grade!.by} ${col.owned[card.key]!.grade!.g}` })}</span>
+              <b className="num">{fmt(col.owned[card.key]!.grade!.value)}</b>
+            </p>
+          ) : null}
+          {price?.value != null ? null : (
             <p className="cp-noprice">{tr('Pas de prix fiable pour cette carte. On préfère ne rien inventer.')}</p>
           )}
 

@@ -324,6 +324,8 @@ select.field { border-radius: 12px; }
 .cp-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
 .cp-price strong { font-family: var(--display); font-weight: 400; font-size: clamp(62px, 13vw, 118px); line-height: 1; white-space: nowrap; }
 .cp-price em { font-style: normal; font-weight: 800; font-size: 16px; }
+.cp-mine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: -4px 0 0; color: var(--muted); font-size: 14px; }
+.cp-mine b { color: #fff; font-size: 30px; line-height: 1; }
 .cp-noprice { margin: 0; color: #C8C8CD; font-size: 16px; line-height: 1.45; max-width: 30em; }
 .cp-act { display: grid; gap: 10px; }
 .cp-tabs { display: flex; gap: clamp(16px, 3vw, 28px); margin-top: 8px; border-bottom: 1px solid var(--line-2); overflow-x: auto; scrollbar-width: none; }
@@ -593,9 +595,6 @@ a.pf-row:hover { background: rgba(255, 255, 255, .04); }
 .pf-val { display: grid; justify-items: end; gap: 1px; flex-shrink: 0; }
 .pf-val b { font-size: 17px; }
 .pf-val small { font-size: 12px; }
-.pf-go { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.pf-go a { display: grid; gap: 4px; padding: 16px; border-radius: 14px; border: 1px solid var(--line); background: #0A0A0B; }
-.pf-go a:hover { border-color: rgba(255, 255, 255, .35); }
 
 /* Positions */
 .ps-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -640,6 +639,8 @@ a.pf-row:hover { background: rgba(255, 255, 255, .04); }
 .jr-month h3 { text-transform: capitalize; margin: 0; }
 .jr-tag { flex-shrink: 0; width: 58px; text-align: center; font-size: 11.5px; font-weight: 800; padding: 4px 0; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .2); color: var(--muted); }
 .jr-tag.sell { background: #fff; color: #000; border-color: #fff; }
+.jr-undo { margin-top: 2px; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; justify-self: end; }
+.jr-undo:hover { color: #fff; }
 @media (max-width: 560px) { .jr-tag { display: none; } }
 
 /* Envies */
@@ -664,7 +665,9 @@ a.pf-row:hover { background: rgba(255, 255, 255, .04); }
 @media (max-width: 860px) { .st-kpis { grid-template-columns: repeat(3, 1fr); } .st-kpis b { font-size: 24px; } }
 .st-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 170px; padding: 16px 14px 10px; align-items: end; }
 .st-months > div { display: grid; grid-template-rows: 1fr auto; height: 100%; gap: 6px; text-align: center; }
-.st-months i { align-self: end; position: relative; min-height: 2px; border-radius: 5px 5px 2px 2px; background: #fff; }
+.st-months i { align-self: end; justify-self: center; width: min(100%, 34px); position: relative; min-height: 2px; border-radius: 6px 6px 2px 2px; background: rgba(255, 255, 255, .2); transition: background .2s; }
+.st-months > div:hover i, .st-months > .top i { background: #fff; }
+.st-months > div:hover em, .st-months > .top em { color: #fff; }
 .st-months em { position: absolute; top: -18px; left: 0; right: 0; font-style: normal; font-size: 11px; color: var(--muted); font-weight: 700; }
 .st-months span { font-size: 11px; color: var(--muted); }
 .st-records { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }

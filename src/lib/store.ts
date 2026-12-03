@@ -205,8 +205,10 @@ export const toEur = (p: Price | null | undefined) => (p?.value == null ? null :
 
 export function fmt(v: number | null | undefined, cur: 'EUR' | 'USD' = 'EUR') {
   if (v == null) return '—'
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: cur, maximumFractionDigits: v < 10 ? 2 : 0 }).format(v)
+  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: cur, maximumFractionDigits: v < 10 ? 2 : 0 }).format(v).replace(/\u202f/g, '\u00a0')
 }
+/** Un nombre à la française (« 1 646 »), lisible aussi dans la police des chiffres. */
+export const nb = (v: number) => v.toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0')
 
 /** Le type d'un produit scellé d'après son nom (anglais, TCGplayer). */
 export function guessKind(n: string): SealedKind {

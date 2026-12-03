@@ -694,6 +694,15 @@ const d: Record<string, string> = {
  "Ton argent est placé depuis {d} en moyenne.": "Your money has been invested for {d} on average.",
  "Ça fait": "That's",
  "{n} dates d’achat à noter": "{n} purchase dates to enter",
- "{n} date d’achat à noter": "{n} purchase date to enter"
+ "{n} date d’achat à noter": "{n} purchase date to enter",
+ "carte en tout": "card in all",
+ "carte différente": "different card",
+ "double": "duplicate",
+ "gradée": "graded",
+ "extension": "set",
+ "{d} complet, {a} % en moyenne": "{d} complete, {a}% on average",
+ "Ventes moins achats du mois": "Sales minus purchases this month",
+ "Annuler la vente": "Undo the sale",
+ "Prix sans gradation. La tienne, {g}, vaut": "Ungraded price. Yours, {g}, is worth"
 }
 export default d
