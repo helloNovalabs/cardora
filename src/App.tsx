@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { IBag, IBinder, IChart, IHome, IPlus, IUser } from './components/Icons'
+import { IBag, IBinder, ICards, IChart, IHome, IPlus, IUser } from './components/Icons'
 import { Brand } from './components/Brand'
 import { snapshot, totals, useCollection } from './lib/store'
 import { useAccount } from './lib/sync'
@@ -15,10 +15,11 @@ const Account = lazy(() => import('./pages/Account'))
 const Invest = lazy(() => import('./pages/Invest'))
 const Landing = lazy(() => import('./pages/Landing'))
 const Shop = lazy(() => import('./pages/Shop'))
+const Collection = lazy(() => import('./pages/Collection'))
 
 const cls = ({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')
 const TABS = [
-  { to: '/', label: 'Collection', icon: <IHome />, match: (p: string) => p === '/' || p.startsWith('/carte') },
+  { to: '/', label: 'Collection', icon: <IHome />, match: (p: string) => p === '/' || p.startsWith('/carte') || p.startsWith('/collection') },
   { to: '/jeux', label: 'Classeurs', icon: <IBinder />, match: (p: string) => p.startsWith('/jeux') },
   { to: '/boutique', label: 'Marché', icon: <IBag />, match: (p: string) => p.startsWith('/boutique') },
   { to: '/investir', label: 'Investir', icon: <IChart />, match: (p: string) => p.startsWith('/investir') },
@@ -40,6 +41,8 @@ export default function App() {
   const value = totals(col).total
   // Une photo de la valeur par jour, pour la courbe de la page Investir
   useEffect(() => { const id = window.setTimeout(snapshot, 1500); return () => window.clearTimeout(id) }, [value])
+  // Les prix de toutes les cartes, remis à jour une fois par jour
+  useEffect(() => { const id = window.setTimeout(() => { import('./lib/refresh').then(m => m.refreshPrices()).catch(() => {}) }, 4000); return () => window.clearTimeout(id) }, [])
   const active = TABS.findIndex(t => t.match(pathname))
   const appLang = useAppLang()
 
@@ -51,6 +54,7 @@ export default function App() {
         <Link to="/" aria-label="Cardora"><Brand /></Link>
         <nav className="nav">
           <NavLink to="/" end className={cls}><IHome />{tr('Ma collection')}</NavLink>
+          <NavLink to="/collection" className={cls}><ICards />{tr('Toutes mes cartes')}</NavLink>
           <NavLink to="/jeux" className={cls}><IBinder />{tr('Classeurs')}</NavLink>
           <NavLink to="/boutique" className={cls}><IBag />{tr('Marché')}</NavLink>
           <NavLink to="/investir" className={cls}><IChart />{tr('Investissement')}</NavLink>
@@ -81,6 +85,7 @@ export default function App() {
           <Route path="/jeux/:game/:setId" element={<SetPage />} />
           <Route path="/carte/:game/:setId/:id" element={<CardPage />} />
           <Route path="/ajouter" element={<Add />} />
+          <Route path="/collection" element={<Collection />} />
           <Route path="/investir" element={<Invest />} />
           <Route path="/boutique" element={<Shop />} />
           <Route path="/compte" element={<Account />} />

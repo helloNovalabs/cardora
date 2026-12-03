@@ -136,3 +136,10 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
 - `alert_sent` créée (003 exécuté et vérifié). Restent BREVO_API_KEY, SUPABASE_SECRET_KEY, CRON_SECRET dans Vercel.
 - One Piece passe sur TCGplayer (catégorie 68) : toutes les extensions (OP18, EB06, decks ST, cartes d'événement), produits scellés avec photo. Les anciennes cartes (extensions « OP-01 » d'optcgapi) s'ouvrent encore (`oldOnePiece` dans games.ts). Les images portent « SAMPLE » partout (Bandai), aucune source propre gratuite.
 - 7 jeux ajoutés (TCGCSV) : UniVersus, Star Wars Destiny, Dragon Ball Z (Panini), Future Card Buddyfight, Transformers, Alpha Clash, Akora. WoW, KeyForge, Bakugan écartés (pas de numéros de cartes chez TCGplayer).
+
+## 03/12/2026 : Marché, Collection, Investir
+- Nouvelle page /collection « Toutes mes cartes » (src/pages/Collection.tsx), lien dans le menu ordinateur et sur l'accueil.
+- src/lib/refresh.ts : prix de toutes les cartes remis à jour une fois par jour (clé locale cardora-prices-at), bouton « Mettre à jour ».
+- Ventes : State.sales (store.ts sellCard / cancelSale, fusion dans merge.ts), fenêtre SellSheet (fiche carte onglet Ma carte, et liste de /collection).
+- Investir : VsMarket, ByGame, Sales (src/components/InvestMore.tsx), bénéfice encaissé dans le haut.
+- Marché : MarketIndex (indice Pokémon), SetTrends (extensions qui bougent), GameTop (autres jeux : cartes les plus chères + prix d'un set complet, via TCGCSV).

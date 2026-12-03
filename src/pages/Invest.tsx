@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { PICK_GAMES, gameColor, gameMeta, gameName, listSets } from '../lib/games'
 import { tcgSealedPrice } from '../lib/tcg'
-import { deleteSealed, fmt, getState, saveSealed, toEur, sealedUnit, totals, unitValue, useCollection, type Sealed, type SealedKind } from '../lib/store'
+import { deleteSealed, fmt, getState, saleGain, saveSealed, toEur, sealedUnit, totals, unitValue, useCollection, type Sealed, type SealedKind } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
 import { CountUp } from '../components/Brand'
 import { Seg, ValueChart } from '../components/Visuals'
@@ -11,6 +11,7 @@ import { KINDS, SealedArt, kindLabel } from '../components/Sealed'
 import { IPlus } from '../components/Icons'
 import { CardFace } from '../components/CardFace'
 import { TradeCheck, WishList, exportCsv, useRepartition } from '../components/InvestTools'
+import { ByGame, Sales, VsMarket } from '../components/InvestMore'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 const signed = (n: number) => (n >= 0 ? '+' : '−') + fmt(Math.abs(n))
@@ -67,6 +68,8 @@ export default function Invest() {
   const cardsShare = t.total > 0 ? (t.cards / t.total) * 100 : 0
   const gp = pct(t.gain, t.paid)
   const rep = useRepartition(s)
+  const sold = (s.sales ?? []).filter(x => saleGain(x) != null)
+  const realized = sold.length ? sold.reduce((n, x) => n + saleGain(x)!, 0) : null
 
   return (
     <div className="stack fade-in" style={{ gap: 28 }}>
@@ -77,9 +80,11 @@ export default function Invest() {
           {t.tracked > 0 ? (
             <p className="gain-line">
               <span className={'delta ' + (t.gain >= 0 ? 'up' : 'down')}>{signed(t.gain)}{gp != null ? ` (${gp >= 0 ? '+' : ''}${gp} %)` : ''}</span>
-              <span className="muted small">par rapport à ce que tu as payé ({fmt(t.paid)}, sur {t.tracked} objet{t.tracked > 1 ? 's' : ''})</span>
+              <span className="muted small">{tr(t.tracked > 1 ? 'par rapport à ce que tu as payé ({p}, sur {n} objets)' : 'par rapport à ce que tu as payé ({p}, sur {n} objet)', { p: fmt(t.paid), n: t.tracked })}</span>
             </p>
-          ) : (
+          ) : null}
+          {realized != null && <p className="muted small">{tr('Bénéfice déjà encaissé avec tes ventes :')} <b className={realized >= 0 ? 'up' : 'down'}>{signed(realized)}</b></p>}
+          {t.tracked === 0 && (
             <p className="muted small" style={{ maxWidth: 440 }}>{tr('Note ce que tu as payé (sur la fiche d’une carte ou d’un objet scellé) pour voir combien tu gagnes.')}</p>
           )}
         </div>
@@ -105,6 +110,9 @@ export default function Invest() {
           </div>
         )}
       </section>
+
+      <VsMarket />
+      <ByGame />
 
       <section className="stack">
         <div className="sec-h"><h2>{tr('Mes objets scellés')}</h2>{sealed.length > 0 && <button className="link" onClick={() => setEdit('new')}>{tr('Ajouter')}</button>}</div>
@@ -177,6 +185,8 @@ export default function Invest() {
           </div>
         )}
       </section>
+
+      <Sales />
 
       <TradeCheck />
 

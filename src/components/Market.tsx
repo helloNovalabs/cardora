@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
-import { marketCached, marketCards, type MarketCard } from '../lib/market'
-import { fmt } from '../lib/store'
+import { gameTop, marketCached, marketCards, setIndex, type MarketCard, type SetCost, type TopCard } from '../lib/market'
+import { fmt, USD_TO_EUR } from '../lib/store'
+import type { GameId } from '../lib/types'
 import { CardFace } from './CardFace'
 
 const url = (c: MarketCard['card']) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
-const pctText = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(Math.abs(n) < 10 ? 1 : 0)} %`
+const pctText = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(Math.abs(n) < 10 ? 1 : 0).replace('.', ',')} %`
 
 function useMarket() {
   const [list, setList] = useState<MarketCard[] | null>(marketCached)
@@ -89,6 +90,130 @@ export function MarketRail() {
             <span className="delta up">{pctText(m.trend!)}</span>
           </Link>
         ))}
+      </div>
+    </section>
+  )
+}
+
+/** Pokémon : les extensions qui montent (moyenne de leurs cartes rares). */
+export function SetTrends() {
+  const list = useMarket()
+  const sets = useMemo(() => setIndex(list ?? []), [list])
+  if (sets.length < 2) return null
+  const max = Math.max(...sets.map(x => Math.abs(x.trend)), 1)
+  return (
+    <section className="stack" style={{ gap: 10 }}>
+      <div className="sec-h"><h2>{tr('Les extensions qui bougent')}</h2></div>
+      <div className="mk-sets">
+        {sets.map(x => (
+          <Link key={x.setId} to={`/jeux/pokemon/${encodeURIComponent(x.setId)}`} className="mk-set">
+            <span className="mk-set-pics">{x.pics.map(c => <span key={c.key}><CardFace card={c} /></span>)}</span>
+            <span className="mk-set-txt">
+              <b className="ellipsis">{x.setName}</b>
+              <small>{tr('{n} cartes rares suivies', { n: x.n })}</small>
+              <span className="mk-bar"><span className={x.trend >= 0 ? 'up' : 'down'} style={{ width: Math.max(4, (Math.abs(x.trend) / max) * 100) + '%' }} /></span>
+            </span>
+            <em className={x.trend >= 0 ? 'up' : 'down'}>{pctText(x.trend)}</em>
+          </Link>
+        ))}
+      </div>
+      <p className="muted tiny">{tr('Moyenne des cartes rares de chaque extension : prix des 7 derniers jours comparé aux 30 derniers jours.')}</p>
+    </section>
+  )
+}
+
+/** Les autres jeux : les cartes les plus chères des dernières sorties, et ce que coûte chaque extension complète. */
+export function GameTop({ game }: { game: GameId }) {
+  const [d, setD] = useState<{ cards: TopCard[]; sets: SetCost[] } | null>(null)
+  const [err, setErr] = useState(false)
+  useEffect(() => {
+    let live = true
+    setD(null); setErr(false)
+    gameTop(game).then(x => live && setD(x)).catch(() => live && setErr(true))
+    return () => { live = false }
+  }, [game])
+  if (err) return null
+  const own = !['magic', 'yugioh', 'lorcana'].includes(game) // ces trois-là ont leurs propres fiches (autres identifiants)
+  const eur = (usd: number) => fmt(usd * USD_TO_EUR)
+  return (
+    <section className="stack mk" style={{ gap: 14 }}>
+      <div className="sec-h"><h2>{tr('Les cartes les plus chères des dernières sorties')}</h2></div>
+      {!d ? <div className="mk-grid">{Array.from({ length: 5 }, (_, i) => <div key={i} className={'skel' + (i ? '' : ' mk-skel')} style={{ minHeight: 150 }} />)}</div>
+        : d.cards.length === 0 ? <p className="muted small">{tr('Pas encore de prix pour ce jeu.')}</p>
+        : <div className="mk-grid">{d.cards.slice(0, 9).map((x, i) => {
+          const body = <>
+            <span className="mk-pic"><CardFace card={i === 0 ? { ...x.card, image: x.card.image.replace('_400w', '_in_1000x1000') } : x.card} /></span>
+            <span className="mk-rank">{i + 1}</span>
+            <span className="mk-info">
+              <b className="ellipsis">{x.card.name}</b>
+              <small className="ellipsis">{x.setName}{x.card.rarity ? `, ${x.card.rarity}` : ''}</small>
+              <span className="mk-num"><strong>{eur(x.usd)}</strong><small>{fmt(x.usd, 'USD')}</small></span>
+            </span>
+          </>
+          return own
+            ? <Link key={x.card.key} to={url(x.card)} className={'mk-item' + (i === 0 ? ' first' : '')}>{body}</Link>
+            : <a key={x.card.key} href={`https://www.tcgplayer.com/product/${x.card.id}`} target="_blank" rel="noreferrer" className={'mk-item' + (i === 0 ? ' first' : '')}>{body}</a>
+        })}</div>}
+      {d && d.sets.length > 0 && (
+        <>
+          <h3 className="small" style={{ marginTop: 6 }}>{tr('Combien coûte une extension complète')}</h3>
+          <div className="mk-cost">
+            {d.sets.map(x => (
+              <Link key={x.set.id} to={`/jeux/${game}/${encodeURIComponent(x.set.id)}`} className="mk-cost-row">
+                <span className="ellipsis"><b>{x.set.name}</b><small>{tr('{n} cartes', { n: x.n })}{x.best ? `, ${tr('la plus chère')} ${eur(x.best.usd)}` : ''}</small></span>
+                <strong>{eur(x.full)}</strong>
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="muted tiny">{tr('Prix du marché TCGplayer (via TCGCSV) convertis en euros, une carte de chaque. Sur Cardmarket le prix peut être différent. Ce n’est pas un conseil d’achat.')}</p>
+    </section>
+  )
+}
+
+/** L'indice du marché Pokémon : la moyenne des cartes rares des dernières extensions. */
+export function useMarketIndex() {
+  const list = useMarket()
+  return useMemo(() => {
+    const l = (list ?? []).filter(m => m.trend != null)
+    if (l.length < 8) return null
+    const d30 = l.filter(m => m.price.avg30 && m.price.value != null)
+    return {
+      avg7: l.reduce((n, m) => n + m.trend!, 0) / l.length,
+      avg30: d30.length ? d30.reduce((n, m) => n + ((m.price.value! - m.price.avg30!) / m.price.avg30!) * 100, 0) / d30.length : 0,
+      up: l.filter(m => m.trend! > 0).length, down: l.filter(m => m.trend! < 0).length, n: l.length,
+      best: [...l].sort((a, b) => b.trend! - a.trend!)[0],
+      worth: l.reduce((n, m) => n + (m.price.value ?? 0), 0),
+    }
+  }, [list])
+}
+
+/** En tête du Marché : l'indice, combien montent, combien baissent, et la carte qui monte le plus. */
+export function MarketIndex() {
+  const idx = useMarketIndex()
+  if (!idx) return <div className="skel" style={{ height: 150, borderRadius: 16 }} />
+  const up = idx.avg7 >= 0
+  const share = (idx.up / idx.n) * 100
+  return (
+    <section className={'mk-index ' + (up ? 'up' : 'down')}>
+      <div className="mk-idx-main">
+        <span className="kicker">{tr('Indice du marché Pokémon')}</span>
+        <strong className="num">{pctText(idx.avg7)}</strong>
+        <small className="muted">{tr('Les {n} cartes rares les plus récentes, cette semaine comparée au mois', { n: idx.n })}</small>
+      </div>
+      <div className="mk-idx-side">
+        <div className="mk-breadth" aria-label={tr('{u} montent, {d} baissent', { u: idx.up, d: idx.down })}>
+          <span className="up" style={{ width: share + '%' }} /><span className="down" style={{ width: 100 - share + '%' }} />
+        </div>
+        <p className="small"><b className="up">{idx.up}</b> {tr('montent')}, <b className="down">{idx.down}</b> {tr('baissent')}</p>
+        {idx.best && (
+          <Link to={url(idx.best.card)} className="mk-idx-best">
+            <span className="mk-set-pics"><span><CardFace card={idx.best.card} /></span></span>
+            <span className="ellipsis small">{tr('Plus forte hausse')} : <b>{idx.best.card.name}</b></span>
+            <em className="up">{pctText(idx.best.trend!)}</em>
+          </Link>
+        )}
       </div>
     </section>
   )

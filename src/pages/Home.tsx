@@ -46,6 +46,7 @@ export default function Home() {
             <b>{count}</b> {tr(count > 1 ? 'cartes' : 'carte')}<i /><b>{s.followed.length}</b> {tr(s.followed.length > 1 ? 'classeurs' : 'classeur')}
             {best && <><i />{tr('la plus chère')} <b>{fmt(unitValue(best))}</b></>}
           </p>
+          {count > 0 && <Link to="/collection" className="link hm-all">{tr('Voir toutes mes cartes')}</Link>}
           {byGame.length > 1 && value > 0 && (
             <div className="hm-mix" aria-label={byGame.map(p => `${p.label} ${fmt(p.value)}`).join(', ')}>
               {byGame.map(p => <span key={p.label} title={`${p.label} : ${fmt(p.value)}`} style={{ flexGrow: Math.max(p.value, value * .02), background: p.color }} />)}
@@ -94,7 +95,7 @@ export default function Home() {
 
       {top.length > 3 && (
         <section className="stack" style={{ gap: 6 }}>
-          <div className="sec-h"><h2>{tr('Mes cartes les plus chères')}</h2></div>
+          <div className="sec-h"><h2>{tr('Mes cartes les plus chères')}</h2><Link to="/collection">{tr('Toutes mes cartes')}</Link></div>
           <div className="rail">
             {top.map((o, i) => (
               <Link key={o.card.key} to={cardUrl(o.card)} className="mini">

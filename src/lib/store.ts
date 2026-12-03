@@ -23,7 +23,9 @@ export interface Sealed {
 }
 /** Une photo par jour de ce que vaut tout (cartes + scellé), et de ce qui a été payé. */
 export interface Snap { d: string; v: number; cards: number; sealed: number }
-export interface State { owned: Record<string, Owned>; followed: Followed[]; sealed?: Sealed[]; history?: Snap[]; wish?: Record<string, Wish>; alerts?: Alerts }
+export interface State { owned: Record<string, Owned>; followed: Followed[]; sealed?: Sealed[]; history?: Snap[]; wish?: Record<string, Wish>; alerts?: Alerts; sales?: Sale[] }
+/** Une vente : combien de cartes, à quel prix (pour une), les frais (en tout) et ce qu'elles avaient coûté (pour une, si noté). */
+export interface Sale { id: string; card: Card; qty: number; price: number; fees: number; buy: number | null; at: number; grade?: Grade | null; lang?: string }
 /** Alertes : `email` = la personne veut un e-mail quand une envie atteint son prix cible (accord donné dans l'appli). */
 export interface Alerts { email?: boolean }
 /** Une carte voulue, et le prix auquel on veut l'acheter. */
@@ -224,3 +226,37 @@ export function setEmailAlerts(on: boolean) {
 }
 /** Les envies dont le prix du jour est au prix cible ou en dessous. */
 export const wishHits = (s: State) => Object.values(s.wish ?? {}).filter(w => { const p = toEur(w.price); return w.target != null && p != null && p <= w.target })
+
+/** Change le nombre d'exemplaires d'une carte (0 = la retirer). */
+export function setQty(key: string, qty: number) {
+  const cur = state.owned[key]
+  if (!cur) return
+  const owned = { ...state.owned }
+  if (qty <= 0) delete owned[key]
+  else owned[key] = { ...cur, qty }
+  save({ ...state, owned })
+}
+
+// ----- Ventes -----
+/** Enregistre une vente : les cartes sortent de la collection et le bénéfice réel est gardé. */
+export function sellCard(key: string, qty: number, price: number, fees: number) {
+  const cur = state.owned[key]
+  if (!cur || qty < 1) return
+  const n = Math.min(qty, cur.qty)
+  const owned = { ...state.owned }
+  if (cur.qty > n) owned[key] = { ...cur, qty: cur.qty - n }
+  else delete owned[key]
+  const sale: Sale = { id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), card: cur.card, qty: n, price, fees, buy: cur.buy ?? null, at: Date.now(), grade: cur.grade ?? null, lang: cur.lang }
+  save({ ...state, owned, sales: [sale, ...(state.sales ?? [])] })
+}
+/** Annule une vente : les cartes reviennent dans la collection. */
+export function cancelSale(id: string) {
+  const x = (state.sales ?? []).find(y => y.id === id)
+  if (!x) return
+  const cur = state.owned[x.card.key]
+  const owned = { ...state.owned, [x.card.key]: cur ? { ...cur, qty: cur.qty + x.qty } : { card: x.card, qty: x.qty, price: null, addedAt: Date.now(), buy: x.buy, grade: x.grade ?? null, lang: x.lang ?? defaultLang(x.card.game) } }
+  save({ ...state, owned, sales: (state.sales ?? []).filter(y => y.id !== id) })
+}
+/** Ce qu'une vente a rapporté (frais déduits), et son bénéfice si le prix d'achat est connu. */
+export const saleNet = (x: Sale) => x.price * x.qty - x.fees
+export const saleGain = (x: Sale) => (x.buy == null ? null : saleNet(x) - x.buy * x.qty)

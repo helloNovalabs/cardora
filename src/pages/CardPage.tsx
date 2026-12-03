@@ -3,6 +3,7 @@ import { t as tr } from '../lib/i18n'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { gameColor, imgLarge, loadCard } from '../lib/games'
+import { SellSheet } from '../components/SellSheet'
 import { addCard, defaultLang, fmt, removeCard, setBuy, setCardLang, setGrade, toEur, useCollection, type Grade } from '../lib/store'
 import { LangPicker, buyLinks, langOf } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
@@ -28,6 +29,7 @@ export default function CardPage() {
   const [err, setErr] = useState(false)
   const [tab, setTab] = useState<Tab>('price')
   const [bump, setBump] = useState(0)
+  const [selling, setSelling] = useState(false)
 
   useEffect(() => {
     setCard(null); setErr(false); setTab('price')
@@ -121,12 +123,14 @@ export default function CardPage() {
               <>
                 <BuyPrice cardKey={card.key} qty={q} buy={col.owned[card.key]?.buy ?? null} now={toEur(price)} />
                 <GradePicker card={card} grade={grade} />
+                <button className="btn sell-btn" onClick={() => setSelling(true)}>{tr('J’ai vendu cette carte')}</button>
               </>
             )}
             {pane === 'grade' && <GradeCalc card={card} price={price} />}
           </div>
         </div>
       </div>
+      {selling && col.owned[card.key] && <SellSheet o={{ ...col.owned[card.key], price: price ?? col.owned[card.key].price }} onClose={() => setSelling(false)} />}
     </div>
   )
 }

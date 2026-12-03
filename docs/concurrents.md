@@ -58,7 +58,7 @@ Attention : ces comparatifs sont écrits par des concurrents, chacun se met prem
 
 ## 4. Ce qui manque à Cardora (idées, par ordre d'intérêt)
 1. ~~**Importer une collection** depuis Collectr, Dex ou Dragon Shield (fichier CSV)~~ : fait le 28/11 (page Ajouter).
-2. **Alerte par e-mail** quand une carte des envies atteint le prix cible (Brevo est déjà en place).
+2. ~~**Alerte par e-mail** quand une carte des envies atteint le prix cible~~ : codée le 28/11 (clés Vercel à coller).
 3. **Historique long des prix** enregistré chaque jour côté serveur (déjà prévu).
 4. **Outil de centrage** (ZebraDex l'a ; utile avant de grader).
 5. **Variantes séparées** (normale, reverse, holo) pour le master set.
@@ -68,3 +68,11 @@ Attention : ces comparatifs sont écrits par des concurrents, chacun se met prem
 Repères de prix : les abonnements vont de 3,99 $ (Dex) à 7,99 $ (Collectr, PokeData) par mois ; 9,99 € pour TCGinvest.
 
 Idées vues chez les outils d'investissement : rentabilité d'un display (EV), population PSA, alertes de prix, indices du marché, suivi des ventes (bénéfice réel).
+
+## Fait le 03/12/2026
+- Page **Toutes mes cartes** (/collection) : recherche, tri, filtres (doubles, gradées, prix payé), liste ou cartes, liste de doubles à copier.
+- **Prix de toute la collection remis à jour** une fois par jour (avant : seulement en ouvrant l'extension).
+- **Ventes** et **bénéfice réel** frais déduits (Cardmarket 5 %, eBay 13 %), comme Cardixo.
+- **Par jeu** : valeur et rendement de chaque jeu.
+- **Indice du marché Pokémon** et **ta collection contre le marché**.
+- Marché pour **tous les jeux** : cartes les plus chères des dernières sorties, prix d'un set complet ; extensions Pokémon qui bougent.

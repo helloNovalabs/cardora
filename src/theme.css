@@ -370,3 +370,106 @@ select.field { border-radius: 12px; }
 .alert-toggle { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.04); }
 .alert-toggle input { width: 20px; height: 20px; margin-top: 2px; accent-color: #fff; flex: none; }
 .alert-toggle > span { display: flex; flex-direction: column; gap: 2px; }
+
+/* ----- Toutes mes cartes ----- */
+.col-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.col-head h1 { margin: 0 0 4px; }
+.col-price { display: flex; align-items: center; gap: 10px; }
+.col-price .spin { display: inline-block; width: 14px; height: 14px; margin: 0 4px -2px 0; border-width: 2px; border-color: rgba(255, 255, 255, .2); border-top-color: #fff; }
+.col-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.col-tools .search { min-width: 220px; flex: 1; }
+.col-tools select.field { width: auto; height: 44px; padding: 0 16px; }
+.col-view button.on { background: #fff; color: #000; }
+.col-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 18px 12px; }
+@media (min-width: 900px) { .col-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+.col-card { width: auto; }
+.col-qty { position: absolute; right: 5px; bottom: 5px; z-index: 4; padding: 2px 7px; border-radius: 7px; background: #fff; color: #000; font-size: 12px; font-weight: 900; }
+.col-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-top: -4px; }
+.col-sub b { font-size: 14px; }
+.col-sub small, .col-val small { font-size: 12px; font-weight: 800; }
+.col-list { display: grid; gap: 8px; }
+.col-row { display: grid; grid-template-columns: 46px 1fr auto auto auto; gap: 12px; align-items: center; padding: 7px 10px 7px 7px; border-radius: 12px; background: #0A0A0B; border: 1px solid var(--line); }
+.col-pic { display: block; aspect-ratio: 63 / 88; border-radius: 4px; overflow: hidden; }
+.col-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.col-txt { display: grid; gap: 2px; min-width: 0; }
+.col-txt small { color: var(--muted); font-size: 12px; }
+.col-txt small i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.col-val { display: grid; justify-items: end; }
+.col-row .qty-mini { gap: 6px; }
+.col-row .qty-mini .btn { width: 34px; height: 34px; font-size: 17px; }
+.col-row .qty-mini b { font-size: 18px; min-width: 20px; }
+@media (max-width: 560px) { .col-row { grid-template-columns: 42px 1fr auto; } .col-row .qty-mini { grid-column: 3; justify-self: end; } .col-row .col-sell { grid-column: 2; justify-self: start; } .sale-row > button { grid-column: 3; justify-self: end; } }
+.hm-all { display: inline-block; margin-top: 10px; font-weight: 700; }
+
+/* ----- Marché : extensions et sets complets ----- */
+.mk-sets { display: grid; gap: 8px; }
+@media (min-width: 900px) { .mk-sets { grid-template-columns: repeat(2, 1fr); } }
+.mk-set { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 10px 14px 10px 10px; border-radius: 12px; background: #0A0A0B; border: 1px solid var(--line); min-width: 0; }
+.mk-set:hover { border-color: rgba(255, 255, 255, .35); }
+.mk-set-pics { display: flex; }
+.mk-set-pics > span { display: block; width: 34px; aspect-ratio: 63 / 88; border-radius: 3px; overflow: hidden; box-shadow: 0 4px 10px rgba(0, 0, 0, .7); }
+.mk-set-pics > span + span { margin-left: -14px; }
+.mk-set-pics img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mk-set-txt { display: grid; gap: 3px; min-width: 0; }
+.mk-set-txt small { color: var(--muted); font-size: 12px; }
+.mk-bar { display: block; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.mk-bar span { display: block; height: 100%; border-radius: 4px; }
+.mk-bar .up { background: var(--up); } .mk-bar .down { background: var(--down); }
+.mk-set em { font-style: normal; font-weight: 800; font-size: 15px; }
+.mk-num small { color: var(--muted); font-size: 12px; }
+.mk-cost { display: grid; gap: 6px; }
+.mk-cost-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: #0A0A0B; border: 1px solid var(--line); }
+.mk-cost-row:hover { border-color: rgba(255, 255, 255, .35); }
+.mk-cost-row span { display: grid; gap: 2px; min-width: 0; }
+.mk-cost-row small { color: var(--muted); font-size: 12px; }
+.mk-cost-row strong { font-family: var(--display); font-weight: 400; font-size: 24px; white-space: nowrap; }
+
+.sale-row { grid-template-columns: 46px 1fr auto auto; }
+
+/* ----- Vendre ----- */
+.sell-top { display: flex; gap: 14px; align-items: center; }
+.sell-top h2 { margin: 0 0 2px; }
+.sell-pic { display: block; width: 64px; flex: none; aspect-ratio: 63 / 88; border-radius: 5px; overflow: hidden; box-shadow: 0 8px 20px rgba(0, 0, 0, .7); }
+.sell-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sell-sum, .sale-sum { display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; background: #0A0A0B; border: 1px solid var(--line); }
+.sell-sum > div, .sale-sum > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.sell-sum span, .sale-sum span { color: var(--muted); font-size: 14px; }
+.sell-sum b { font-size: 20px; }
+.sale-sum { grid-template-columns: 1fr 1fr; }
+.sale-sum > div { flex-direction: column; align-items: flex-start; gap: 2px; }
+.sale-sum b { font-family: var(--display); font-weight: 400; font-size: 32px; }
+.sell-btn { width: 100%; margin-top: 14px; }
+.sell .qty-mini { gap: 10px; }
+
+/* ----- Par jeu ----- */
+.bygame { display: grid; gap: 6px; }
+.bygame-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(60px, 1fr) auto minmax(72px, auto); gap: 14px; align-items: center; padding: 11px 16px; border-radius: 12px; background: #0A0A0B; border: 1px solid var(--line); }
+.bygame-row:hover { border-color: rgba(255, 255, 255, .35); }
+.bg-name { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.bg-name i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.bg-name small { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.bg-bar { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+.bg-bar u { display: block; height: 100%; border-radius: 6px; }
+.bg-gain { text-align: right; font-weight: 800; font-size: 14px; white-space: nowrap; }
+@media (max-width: 560px) { .bygame-row { grid-template-columns: 1fr auto minmax(56px, auto); } .bg-bar { grid-column: 1 / -1; grid-row: 2; } }
+
+/* ----- Ma collection contre le marché ----- */
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+.vs-col { display: grid; gap: 2px; }
+.vs-col span { color: var(--muted); font-size: 13px; }
+.vs-col b { font-family: var(--display); font-weight: 400; font-size: 38px; line-height: 1; }
+.vs p { grid-column: 1 / -1; margin: 0; }
+
+/* ----- Indice du marché ----- */
+.mk-index { display: grid; gap: 18px; padding: 20px; border-radius: 18px; border: 1px solid var(--line); background: radial-gradient(120% 140% at 0% 0%, rgba(61, 255, 156, .10), #0A0A0B 60%); }
+.mk-index.down { background: radial-gradient(120% 140% at 0% 0%, rgba(255, 77, 109, .12), #0A0A0B 60%); }
+.mk-idx-main { display: grid; gap: 4px; }
+.mk-idx-main strong { font-family: var(--display); font-weight: 400; font-size: 64px; line-height: .95; }
+.mk-index.up .mk-idx-main strong { color: var(--up); } .mk-index.down .mk-idx-main strong { color: var(--down); }
+.mk-idx-side { display: grid; gap: 10px; align-content: center; }
+.mk-idx-side p { margin: 0; }
+.mk-breadth { display: flex; height: 10px; border-radius: 10px; overflow: hidden; gap: 3px; }
+.mk-breadth .up { background: var(--up); } .mk-breadth .down { background: var(--down); }
+.mk-idx-best { color: #fff; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 12px 8px 8px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, .35); }
+.mk-idx-best em { font-style: normal; font-weight: 800; }
+@media (min-width: 760px) { .mk-index { grid-template-columns: 1fr 1fr; padding: 26px 28px; } .mk-idx-main strong { font-size: 88px; } }

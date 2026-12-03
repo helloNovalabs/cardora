@@ -15,3 +15,4 @@ export const IRight = () => <svg {...P} width="20" height="20"><path d="m9 18 6-
 export const IStar = () => <svg {...P} width="16" height="16"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" /></svg>
 export const IBag = () => <svg {...P}><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8L5 8Z" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" /></svg>
 export const IChart = () => <svg {...P}><path d="M4 19h16" /><path d="m5 15 4.5-4.5 3.5 3L19.5 7" /><path d="M15 7h4.5v4.5" /></svg>
+export const ICards = () => <svg {...P}><rect x="3" y="4" width="8" height="11" rx="1.5" /><rect x="13" y="4" width="8" height="11" rx="1.5" /><path d="M5 19h14" /></svg>

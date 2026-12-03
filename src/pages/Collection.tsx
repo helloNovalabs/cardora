@@ -1,0 +1,191 @@
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { t as tr } from '../lib/i18n'
+import { GAMES, gameColor, gameName } from '../lib/games'
+import { fmt, setQty, unitValue, useCollection, type Owned } from '../lib/store'
+import { onRefresh, pricesAt, refreshPrices } from '../lib/refresh'
+import { CardFace } from '../components/CardFace'
+import { SellSheet } from '../components/SellSheet'
+import { ISearch } from '../components/Icons'
+
+const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
+const signed = (n: number) => (n >= 0 ? '+' : '−') + fmt(Math.abs(n))
+
+const FILTERS: [string, (o: Owned) => boolean][] = [
+  ['Toutes', () => true],
+  ['Doubles', o => o.qty > 1],
+  ['Gradées', o => !!o.grade],
+  ['Avec prix payé', o => o.buy != null],
+  ['Sans prix', o => unitValue(o) == null],
+]
+const gainOf = (o: Owned) => (o.buy != null && unitValue(o) != null ? ((unitValue(o) ?? 0) - o.buy) * o.qty : null)
+const SORTS: [string, (a: Owned, b: Owned) => number][] = [
+  ['Les plus chères', (a, b) => (unitValue(b) ?? -1) - (unitValue(a) ?? -1)],
+  ['Ajoutées récemment', (a, b) => b.addedAt - a.addedAt],
+  ['Plus-value', (a, b) => (gainOf(b) ?? -Infinity) - (gainOf(a) ?? -Infinity)],
+  ['Nom', (a, b) => a.card.name.localeCompare(b.card.name)],
+  ['Extension', (a, b) => (a.card.setName ?? a.card.setId).localeCompare(b.card.setName ?? b.card.setId) || a.card.number.localeCompare(b.card.number, 'en', { numeric: true })],
+]
+
+const ago = (t: number) => {
+  if (!t) return tr('jamais')
+  const m = Math.round((Date.now() - t) / 60000)
+  if (m < 2) return tr('à l’instant')
+  if (m < 60) return tr('il y a {n} min', { n: m })
+  const h = Math.round(m / 60)
+  return h < 24 ? tr('il y a {n} h', { n: h }) : tr('il y a {n} j', { n: Math.round(h / 24) })
+}
+
+export default function Collection() {
+  const s = useCollection()
+  const [params, setParams] = useSearchParams()
+  const [q, setQ] = useState('')
+  const game = params.get('jeu') ?? ''
+  const filter = Math.max(0, FILTERS.findIndex(f => f[0] === params.get('voir')))
+  const [sort, setSort] = useState(0)
+  const [list, setList] = useState(() => localStorage.getItem('cardora-col-view') === 'list')
+  const [prog, setProg] = useState<[number, number] | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [sell, setSell] = useState<Owned | null>(null)
+  const set = (k: string, v: string) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p, { replace: true }) }
+
+  useEffect(() => onRefresh((d, t) => setProg(d < 0 ? null : [d, t])), [])
+  useEffect(() => { refreshPrices() }, [])
+  useEffect(() => { localStorage.setItem('cardora-col-view', list ? 'list' : 'grid') }, [list])
+
+  const owned = Object.values(s.owned)
+  const games = GAMES.filter(g => owned.some(o => o.card.game === g.id))
+  const shown = useMemo(() => {
+    const t = q.trim().toLowerCase()
+    return owned
+      .filter(o => (!game || o.card.game === game) && FILTERS[filter][1](o))
+      .filter(o => !t || o.card.name.toLowerCase().includes(t) || (o.card.setName ?? '').toLowerCase().includes(t) || o.card.number.toLowerCase() === t)
+      .sort(SORTS[sort][1])
+  }, [owned, q, game, filter, sort])
+
+  const n = shown.reduce((x, o) => x + o.qty, 0)
+  const v = shown.reduce((x, o) => x + (unitValue(o) ?? 0) * o.qty, 0)
+  const dbl = owned.filter(o => o.qty > 1)
+
+  const copyDoubles = () => {
+    const txt = dbl.sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0))
+      .map(o => `${o.qty - 1} × ${o.card.name} (${o.card.setName ?? o.card.setId}, n° ${o.card.number})${unitValue(o) != null ? `, ${fmt(unitValue(o))}` : ''}`).join('\n')
+    navigator.clipboard?.writeText(`${tr('Mes doubles sur Cardora')} :\n${txt}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) })
+  }
+
+  if (!owned.length) {
+    return (
+      <div className="stack fade-in" style={{ gap: 16 }}>
+        <h1>{tr('Toutes mes cartes')}</h1>
+        <p className="muted">{tr('Tu n’as pas encore de carte.')} <Link className="link" to="/ajouter">{tr('Ajouter une carte')}</Link></p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="stack fade-in col" style={{ gap: 16 }}>
+      <div className="col-head">
+        <div>
+          <h1>{tr('Toutes mes cartes')}</h1>
+          <p className="muted small">
+            <b className="num">{n}</b> {tr(n > 1 ? 'cartes' : 'carte')}, <b className="num">{fmt(v)}</b>
+            {(game || filter || q.trim()) ? <span> {tr('(sur {n} en tout)', { n: owned.reduce((x, o) => x + o.qty, 0) })}</span> : null}
+          </p>
+        </div>
+        <div className="col-price">
+          {prog ? (
+            <span className="small"><span className="spin" aria-hidden /> {tr('Mise à jour des prix')} {prog[1] ? `${prog[0]} / ${prog[1]}` : ''}</span>
+          ) : (
+            <>
+              <span className="tiny muted">{tr('Prix mis à jour')} {ago(pricesAt())}</span>
+              <button className="btn sm" onClick={() => refreshPrices(true)}>{tr('Mettre à jour')}</button>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="col-tools">
+        <div className="search grow"><ISearch /><input className="field" placeholder={tr('Chercher dans ma collection')} value={q} onChange={e => setQ(e.target.value)} aria-label={tr('Chercher dans ma collection')} /></div>
+        <select className="field" value={sort} onChange={e => setSort(Number(e.target.value))} aria-label={tr('Trier')}>
+          {SORTS.map(([l], i) => <option key={l} value={i}>{tr(l)}</option>)}
+        </select>
+        <div className="seg col-view" role="group" aria-label={tr('Affichage')}>
+          <button className={list ? '' : 'on'} aria-pressed={!list} onClick={() => setList(false)}>{tr('Cartes')}</button>
+          <button className={list ? 'on' : ''} aria-pressed={list} onClick={() => setList(true)}>{tr('Liste')}</button>
+        </div>
+      </div>
+
+      {games.length > 1 && (
+        <div className="chips">
+          <button className={'chip' + (!game ? ' on' : '')} onClick={() => set('jeu', '')}>{tr('Tous les jeux')}</button>
+          {games.map(g => (
+            <button key={g.id} className={'chip' + (game === g.id ? ' on' : '')} style={{ '--gc': g.color } as CSSProperties} onClick={() => set('jeu', g.id)}><i />{g.name}</button>
+          ))}
+        </div>
+      )}
+      <div className="chips">
+        {FILTERS.map(([l, f], i) => {
+          const c = owned.filter(f).length
+          if (i && !c) return null
+          return <button key={l} className="chip-btn" aria-pressed={filter === i} onClick={() => set('voir', i ? l : '')}>{tr(l)}{i ? ` (${c})` : ''}</button>
+        })}
+      </div>
+
+      {filter === 1 && dbl.length > 0 && (
+        <div className="box row between wrap" style={{ gap: 10 }}>
+          <span className="small">{tr('Tes doubles, à échanger ou à vendre. Copie la liste pour l’envoyer à un ami.')}</span>
+          <button className="btn sm primary" onClick={copyDoubles}>{copied ? tr('Liste copiée') : tr('Copier ma liste de doubles')}</button>
+        </div>
+      )}
+
+      {shown.length === 0 ? <p className="muted small">{tr('Aucune carte ne correspond.')}</p>
+        : list ? (
+          <div className="col-list">
+            {shown.map(o => {
+              const g = gainOf(o)
+              return (
+                <div key={o.card.key} className="col-row">
+                  <Link to={cardUrl(o.card)} className="col-pic"><CardFace card={o.card} /></Link>
+                  <Link to={cardUrl(o.card)} className="col-txt">
+                    <b className="ellipsis">{o.card.name}</b>
+                    <small className="ellipsis"><i style={{ background: gameColor(o.card.game) }} />{o.card.setName ?? gameName(o.card.game)}, n° {o.card.number}{o.grade ? `, ${o.grade.by} ${o.grade.g}` : ''}</small>
+                  </Link>
+                  <span className="col-val">
+                    <b className="num">{fmt(unitValue(o))}</b>
+                    {g != null && Math.round(g) !== 0 && <small className={g > 0 ? 'up' : 'down'}>{signed(g)}</small>}
+                  </span>
+                  <button className="btn sm ghost col-sell" onClick={() => setSell(o)}>{tr('Vendue')}</button>
+                  <span className="qty-mini">
+                    <button className="btn sm" onClick={() => { if (o.qty > 1 || confirm(tr('Retirer cette carte de ta collection ?'))) setQty(o.card.key, o.qty - 1) }} aria-label={tr('Un de moins')}>−</button>
+                    <b>{o.qty}</b>
+                    <button className="btn sm" onClick={() => setQty(o.card.key, o.qty + 1)} aria-label={tr('Un de plus')}>+</button>
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="col-grid">
+            {shown.map(o => {
+              const g = gainOf(o)
+              return (
+                <Link key={o.card.key} to={cardUrl(o.card)} className="mini col-card">
+                  <div className="pic">
+                    <CardFace card={o.card} />
+                    {o.grade && <span className="grade-badge">{o.grade.by} {o.grade.g}</span>}
+                    {o.qty > 1 && <span className="col-qty">×{o.qty}</span>}
+                  </div>
+                  <span className="nm ellipsis">{o.card.name}</span>
+                  <span className="col-sub">
+                    <b className="num">{fmt(unitValue(o))}</b>
+                    {g != null && Math.round(g) !== 0 && <small className={g > 0 ? 'up' : 'down'}>{signed(g)}</small>}
+                  </span>
+                </Link>
+              )
+            })}
+          </div>
+        )}
+      {sell && <SellSheet o={sell} onClose={() => setSell(null)} />}
+    </div>
+  )
+}

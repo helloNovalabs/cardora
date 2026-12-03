@@ -1,4 +1,4 @@
-import type { Sealed, Snap, State } from './store'
+import type { Sale, Sealed, Snap, State } from './store'
 
 /** Réunit deux collections sans rien perdre : pour chaque carte on garde la plus grande quantité
  *  (et le prix d'achat noté d'un côté ou de l'autre), tous les classeurs suivis (ceux de `a` d'abord),
@@ -23,5 +23,8 @@ export function mergeStates(a: State, b: State): State {
 
   const wish = { ...b.wish, ...a.wish }
   const alerts = a.alerts ?? b.alerts
-  return { owned, followed, sealed, history, ...(Object.keys(wish).length ? { wish } : {}), ...(alerts ? { alerts } : {}) }
+  const sales: Sale[] = [...(a.sales ?? [])]
+  for (const x of b.sales ?? []) if (!sales.some(y => y.id === x.id)) sales.push(x)
+  sales.sort((x, y) => y.at - x.at)
+  return { owned, followed, sealed, history, ...(Object.keys(wish).length ? { wish } : {}), ...(alerts ? { alerts } : {}), ...(sales.length ? { sales } : {}) }
 }

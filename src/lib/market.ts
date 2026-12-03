@@ -1,7 +1,8 @@
-import { listSets, pokemonDetail, pokeJson } from './games'
+import { gameMeta, listSets, pokemonDetail, pokeJson } from './games'
+import { tcgSet, tcgSets } from './tcg'
 import { cachedJson } from './cache'
 import { getPokeLang } from './pokeLang'
-import type { Card, Price } from './types'
+import type { Card, GameId, Price, SetInfo } from './types'
 
 export interface MarketCard { card: Card; price: Price; trend: number | null }
 
@@ -45,4 +46,51 @@ export function marketCards(onProgress?: (l: MarketCard[]) => void): Promise<Mar
   })().finally(() => running.delete(lang))
   running.set(lang, job)
   return job
+}
+
+// ---------- Tous les jeux : les cartes les plus chères des dernières sorties (TCGplayer) ----------
+export interface TopCard { card: Card; usd: number; setName: string }
+export interface SetCost { set: SetInfo; full: number; n: number; best: TopCard | null }
+const tops = new Map<string, Promise<{ cards: TopCard[]; sets: SetCost[] }>>()
+
+/** Les 4 dernières extensions sorties d'un jeu : leurs cartes les plus chères, et ce que coûte le set complet. */
+export function gameTop(game: GameId) {
+  if (!tops.has(game)) {
+    const job = (async () => {
+      const cat = gameMeta(game)?.tcg
+      if (!cat) return { cards: [], sets: [] }
+      const today = new Date().toISOString().slice(0, 10)
+      // Rangées par ordre d'ajout chez TCGplayer (leurs dates sont parfois changées pour de vieilles extensions)
+      const all = (await tcgSets(cat)).filter(s => (s.date ?? '') <= today).sort((a, b) => Number(b.id) - Number(a.id))
+      const cards: TopCard[] = []
+      const sets: SetCost[] = []
+      for (const s of all.slice(0, 8)) {
+        if (sets.length >= 4) break
+        const d = await tcgSet(game, cat, s.id).catch(() => null)
+        if (!d) continue
+        const priced = d.cards.map(c => ({ card: c, usd: d.prices[c.key]?.value ?? 0, setName: s.name })).filter(x => x.usd > 0)
+        if (priced.length < 10) continue // promos, lots : pas une vraie extension
+        priced.sort((a, b) => b.usd - a.usd)
+        cards.push(...priced.slice(0, 12))
+        sets.push({ set: s, full: priced.reduce((n, x) => n + x.usd, 0), n: d.cards.length, best: priced[0] ?? null })
+      }
+      cards.sort((a, b) => b.usd - a.usd)
+      return { cards: cards.slice(0, 12), sets }
+    })()
+    job.catch(() => tops.delete(game))
+    tops.set(game, job)
+  }
+  return tops.get(game)!
+}
+
+/** Pokémon : les extensions dont les cartes rares montent ou baissent (moyenne des cartes suivies). */
+export function setIndex(list: MarketCard[]) {
+  const by = new Map<string, MarketCard[]>()
+  for (const m of list) if (m.trend != null) by.set(m.card.setId, [...(by.get(m.card.setId) ?? []), m])
+  return [...by.entries()].filter(([, l]) => l.length >= 2).map(([setId, l]) => ({
+    setId, setName: l[0].card.setName ?? setId, n: l.length,
+    trend: l.reduce((n, m) => n + m.trend!, 0) / l.length,
+    value: l.reduce((n, m) => n + (m.price.value ?? 0), 0),
+    pics: [...l].sort((a, b) => (b.price.value ?? 0) - (a.price.value ?? 0)).slice(0, 3).map(m => m.card),
+  })).sort((a, b) => b.trend - a.trend)
 }

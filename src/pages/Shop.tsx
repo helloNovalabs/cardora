@@ -6,7 +6,7 @@ import { tcgSealed, tcgSets, type TcgSealed } from '../lib/tcg'
 import { canSearch, priceFor, searchCards } from '../lib/games'
 import { LangPicker, buyLinks } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
-import { MarketTrends } from '../components/Market'
+import { GameTop, MarketIndex, MarketTrends, SetTrends } from '../components/Market'
 import { ISearch } from '../components/Icons'
 import { toEur } from '../lib/store'
 import type { Card, Price } from '../lib/types'
@@ -104,7 +104,8 @@ export default function Shop() {
           {OTHERS.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
         </select>
       </div>
-      {q.trim().length < 2 && game === 'pokemon' && <MarketTrends />}
+      {q.trim().length < 2 && game === 'pokemon' && <><MarketIndex /><MarketTrends /><SetTrends /></>}
+      {q.trim().length < 2 && game !== 'pokemon' && <GameTop game={game} />}
       {q.trim().length < 2 && <h2 style={{ marginTop: 8 }}>{tr('Les dernières sorties')}</h2>}
       {q.trim().length < 2 && <div className="chips" role="group" aria-label={tr('Type de produit')}>
         {KINDS.map(([, l], i) => <button key={l} className="chip-btn" aria-pressed={kind === i} onClick={() => setKind(i)}>{tr(l)}</button>)}
