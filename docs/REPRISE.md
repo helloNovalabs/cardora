@@ -196,3 +196,9 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
 - Flèches carte précédente / suivante de l'extension (« 6 sur 207 »), aussi au clavier.
 - Résumé « Ta carte » cliquable (ouvre l'onglet Ma carte), bouton Partager (partage du téléphone ou lien copié).
 - Titre « Tendance sur 30 jours » + date de mise à jour du prix.
+
+
+## 04/12/2026 soir : investissement à part + logos (ec692f4, en ligne)
+- L'utilisateur ne voulait PAS l'interrupteur Collection/Investissement partout : ancien menu remis, une seule entrée « Investissement » avec ses onglets (`InvestTabs` dans App.tsx). `mode.ts` retient encore d'où l'on vient : l'onglet Investissement d'une carte n'apparaît que si on vient de /investir.
+- `src/components/Marks.tsx` : `SetMark` (logo/symbole d'extension, Pokémon `symbol` ajouté à SetInfo), `GradeTag` (étiquettes PSA/CGC/BGS/SGC/PCA/CollectAura/TAG/ACE), `SealedPic` (photo TCGplayer trouvée par extension + type, cache localStorage `cardora-sealed-pics`).
+- Courbe 30 j interactive (`PriceChart` + ligne du prix payé), comparatif de toutes les sociétés dans Gradation.
