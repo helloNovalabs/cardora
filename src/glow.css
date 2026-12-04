@@ -29,8 +29,7 @@
   .tb-link:hover svg { transform: translateY(-1px) scale(1.12); }
   .tb-link.on { color: rgb(var(--paper)); }
   .tb-end { display: flex; align-items: center; gap: 6px; margin-left: 6px; }
-  .tb-add { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px 0 12px; border-radius: 999px; font-weight: 800; font-size: 14px; color: rgb(var(--ink)); position: relative; isolation: isolate;
-    background: linear-gradient(rgb(var(--paper)), rgb(var(--paper))) padding-box, conic-gradient(from var(--a, 0deg), var(--holo)) border-box; border: 2px solid transparent; animation: holo-ring 4s linear infinite; transition: transform .25s var(--spring); }
+  .tb-add { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px 0 12px; border-radius: 999px; font-weight: 800; font-size: 14px; color: rgb(var(--paper)); background: rgb(var(--ink)); transition: transform .25s var(--spring); }
   .tb-add:hover { transform: scale(1.05); }
   .tb-add:active { transform: scale(.96); }
   .tb-add svg { width: 17px; height: 17px; }
@@ -190,6 +189,6 @@ h2 { letter-spacing: .01em; }
 @keyframes sk2 { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .page-in, .deck-card.top, .marquee-in, .sec-h h2::before, .tb-add { animation: none !important; }
+  .page-in, .deck-card.top, .marquee-in, .sec-h h2::before { animation: none !important; }
 }
 .src-logo.s-psa img { background: #E31837; }
