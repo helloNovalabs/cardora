@@ -11,6 +11,7 @@ import type { Card, GameId, Price } from '../lib/types'
 import { IBack, ICheck, ILeft, IRight } from '../components/Icons'
 import { Confetti, Ring, Seg } from '../components/Visuals'
 import { CountUp } from '../components/Brand'
+import { GradeTag } from '../components/Marks'
 
 type Filter = 'all' | 'have' | 'miss'
 type Order = 'num' | 'down' | 'up' | 'name'
@@ -121,7 +122,7 @@ export default function SetPage() {
       <button key={c.key} className={'slot ' + (q ? 'have' : 'miss') + (popped === c.key && q ? ' pop' : '')} onClick={() => tap(c)} aria-label={`${c.name} n° ${c.number}${q ? tr(', dans ta collection') : tr(', manquante')}`}>
         <CardFace card={c} />
         {q > 0 && col.owned[c.key]?.lang && col.owned[c.key].lang !== defaultLang(game) && <span className="slot-lang"><LangTag code={col.owned[c.key].lang} small /></span>}
-        {col.owned[c.key]?.grade && <span className="grade-badge">{col.owned[c.key].grade!.by} {col.owned[c.key].grade!.g}</span>}
+        {col.owned[c.key]?.grade && <GradeTag by={col.owned[c.key].grade!.by} g={col.owned[c.key].grade!.g} size="xs" className="on-card" />}
         <span className="ok"><ICheck /></span>
         {q > 1 && <span className="qty">×{q}</span>}
         {!sport && <span className="tag">{pr?.value != null ? fmt(pr.value, pr.currency) : `n° ${c.number}`}</span>}

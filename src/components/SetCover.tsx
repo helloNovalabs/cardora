@@ -7,7 +7,7 @@ const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/
 const groupsWait = new Map<number, Promise<SetInfo[]>>()
 
 /** Trouve l'extension TCGplayer qui correspond (même id, même code ou même nom). */
-async function groupFor(game: GameId, set: SetInfo): Promise<string | null> {
+export async function groupFor(game: GameId, set: SetInfo): Promise<string | null> {
   const cat = gameMeta(game)?.tcg
   if (!cat) return null
   if (isTcgOnly(game)) return set.id // déjà un id TCGplayer

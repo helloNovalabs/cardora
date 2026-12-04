@@ -3,11 +3,13 @@ import { t as tr } from '../lib/i18n'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { gameColor, gameName, imgLarge, loadCard, loadSet, pokemonDetail, type PokeDetail } from '../lib/games'
-import { SellSheet } from '../components/SellSheet'
+import { FEES, SellSheet } from '../components/SellSheet'
+import { GradeTag, SetMark } from '../components/Marks'
+import { currentMode } from '../lib/mode'
 import { PriceHistory } from '../components/PriceHistory'
 import { GradedPrices, Variants, useGraded, type Graded } from '../components/PriceMore'
 import { annualize, pctTxt, since } from '../lib/portfolio'
-import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setGrade, toEur, useCollection, USD_TO_EUR, type Grade } from '../lib/store'
+import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setGrade, toEur, totals, useCollection, USD_TO_EUR, type Grade, type Owned } from '../lib/store'
 import { LangPicker, buyLinks, langOf } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
 import type { Card, GameId, Price, SetInfo } from '../lib/types'
@@ -20,9 +22,12 @@ const GRADERS = [
   { id: 'pca', name: 'PCA', cost: 20, note: 'Français, envoi simple' },
   { id: 'collectaura', name: 'CollectAura', cost: 20, note: 'Français' },
   { id: 'psa', name: 'PSA', cost: 45, note: 'Américain, souvent via un intermédiaire' },
+  { id: 'cgc', name: 'CGC', cost: 35, note: 'Américain' },
+  { id: 'bgs', name: 'BGS', cost: 40, note: 'Américain (Beckett), notes détaillées par critère' },
+  { id: 'sgc', name: 'SGC', cost: 30, note: 'Américain' },
 ]
 
-type Tab = 'price' | 'buy' | 'mine' | 'grade'
+type Tab = 'price' | 'inv' | 'buy' | 'mine' | 'grade'
 const cardUrl = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
 export default function CardPage() {
@@ -39,7 +44,8 @@ export default function CardPage() {
   const [around, setAround] = useState<{ prev?: Card; next?: Card; idx: number; count: number; set: SetInfo } | null>(null)
 
   useEffect(() => {
-    setCard(null); setErr(false); setTab('price'); setDetail(null)
+    setCard(null); setErr(false); setDetail(null)
+    setTab(currentMode() === 'inv' && col.owned[`${game}:${id}`] ? 'inv' : 'price')
     loadCard(game, setId, id).then(r => { setCard(r.card); setPrice(r.price) }).catch(() => setErr(true))
     if (game === 'pokemon') pokemonDetail(id).then(setDetail).catch(() => {})
     // La carte d'avant et celle d'après dans l'extension (l'extension est déjà en cache la plupart du temps)
@@ -85,8 +91,12 @@ export default function CardPage() {
   const add = () => { addCard(card, price); setBump(b => b + 1); if (navigator.vibrate) navigator.vibrate(12); toast(q > 0 ? tr('Un exemplaire de plus') : tr('Ajoutée à ta collection'), { img: card.image }) }
 
   const face = <HoloCard src={card.image ? imgLarge(card) : ''} face={card.image ? undefined : <CardFace card={card} big />} alt={card.name} rare={!/^(common|commune|c)$/i.test(card.rarity ?? '')} className={grade ? undefined : 'card-big'} />
-  const pane = tab === 'mine' && q === 0 ? 'price' : tab
-  const tabs: [Tab, string][] = [['price', tr('Prix')], ['buy', tr('Acheter')], ...(q > 0 ? [['mine', tr('Ma carte')] as [Tab, string]] : []), ['grade', tr('Grader')]]
+  const invSide = currentMode() === 'inv' && q > 0
+  const pane = (tab === 'mine' || tab === 'inv') && q === 0 ? 'price' : tab === 'inv' && !invSide ? 'price' : tab
+  const tabs: [Tab, string][] = [
+    ...(invSide ? [['inv', tr('Investissement')] as [Tab, string]] : []),
+    ['price', tr('Prix')], ['buy', tr('Acheter')], ...(q > 0 ? [['mine', tr('Ma carte')] as [Tab, string]] : []), ['grade', tr('Gradation')],
+  ]
   const total = around?.set.total
   const released = around?.set.date ? new Date(around.set.date + 'T12:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : null
   const facts = ([
@@ -149,8 +159,7 @@ export default function CardPage() {
         <div className="cp-info">
           <h1>{card.name}</h1>
           <p className="cp-meta">
-            <span className="gdot-s" style={{ background: gameColor(game) }} />
-            <Link to={`/jeux/${game}/${encodeURIComponent(card.setId)}`}>{card.setName ?? card.setId}</Link>
+            <Link to={`/jeux/${game}/${encodeURIComponent(card.setId)}`} className="cp-set"><SetMark game={game} setId={card.setId} name={card.setName} big /><span>{card.setName ?? card.setId}</span></Link>
             <span>n° {card.number}</span>
             {card.rarity && <span>{card.rarity}</span>}
           </p>
@@ -163,14 +172,14 @@ export default function CardPage() {
           ) : null}
           {price?.value != null && col.owned[card.key]?.grade?.value != null ? (
             <p className="cp-mine">
-              <span>{tr('Prix sans gradation. La tienne, {g}, vaut', { g: `${col.owned[card.key]!.grade!.by} ${col.owned[card.key]!.grade!.g}` })}</span>
+              <span>{tr('Prix sans gradation. La tienne vaut')}</span><GradeTag by={col.owned[card.key]!.grade!.by} g={col.owned[card.key]!.grade!.g} />
               <b className="num">{fmt(col.owned[card.key]!.grade!.value)}</b>
             </p>
           ) : null}
           {mine && (
             <button type="button" className="cp-own" onClick={() => setTab('mine')}>
               <span className="cp-own-k">{tr('Ta carte')}</span>
-              <span>{mine.qty > 1 ? tr('{n} exemplaires', { n: mine.qty }) : tr('1 exemplaire')}{mine.grade ? `, ${mine.grade.by} ${mine.grade.g}` : ''}</span>
+              <span>{mine.qty > 1 ? tr('{n} exemplaires', { n: mine.qty }) : tr('1 exemplaire')}</span>{mine.grade && <GradeTag by={mine.grade.by} g={mine.grade.g} size="xs" />}
               {mine.buy != null ? <span>{tr('payée {p}', { p: fmt(mine.buy) })}</span> : <span className="link">{tr('Note ton prix d’achat')}</span>}
               {mineGain != null && <b className={mineGain >= 0 ? 'up' : 'down'}>{mineGain >= 0 ? '+' : '−'}{fmt(Math.abs(mineGain))}{mine.buy ? ` (${pctTxt(((mineValue! - mine.buy) / mine.buy) * 100)})` : ''}</b>}
               <span className="muted">{tr('depuis {d}', { d: since(Math.max(0, Math.floor((Date.now() - (mine.boughtAt ?? mine.addedAt)) / 864e5)), tr) })}</span>
@@ -196,7 +205,7 @@ export default function CardPage() {
             </div>
           </div>
 
-          <div className="cp-tabs" role="tablist" aria-label={tr('Détails de la carte')}>
+          <div className={'cp-tabs' + (tabs.length > 4 ? ' many' : '')} role="tablist" aria-label={tr('Détails de la carte')}>
             {tabs.map(([k, label]) => <button key={k} role="tab" aria-selected={pane === k} onClick={() => setTab(k)}>{label}</button>)}
           </div>
 
@@ -208,8 +217,8 @@ export default function CardPage() {
               </>
             ) : (
               <>
-                {(price.avg30 || price.avg7) && <h3 className="small ph-title">{tr('Tendance sur 30 jours')}</h3>}
-                {(price.avg30 || price.avg7) && <PriceChart currency={price.currency} points={[
+                {(price.avg30 || price.avg7) && <h3 className="small ph-title">{tr('Tendance sur 30 jours')}<span className="muted"> {tr('Touche un point pour voir son prix.')}</span></h3>}
+                {(price.avg30 || price.avg7) && <PriceChart currency={price.currency} mark={mine?.buy != null && price.currency === 'EUR' && !mine.grade ? { v: mine.buy, label: tr('Payée') } : undefined} points={[
                   { label: tr('Moy. 30 j'), v: price.avg30 }, { label: tr('Moy. 7 j'), v: price.avg7 },
                   { label: tr('Hier'), v: price.avg1 }, { label: tr("Aujourd'hui"), v: price.value },
                 ]} />}
@@ -223,6 +232,7 @@ export default function CardPage() {
                 <PriceHistory cardKey={card.key} price={price} tracked={q > 0 || !!col.wish?.[card.key]} />
               </>
             ))}
+            {pane === 'inv' && mine && <InvestPane o={mine} price={price} graded={graded?.grades ?? null} onSell={() => setSelling(true)} />}
             {pane === 'buy' && <LangBox card={card} owned={q > 0} lang={col.owned[card.key]?.lang} />}
             {pane === 'mine' && (
               <>
@@ -258,7 +268,7 @@ function LangBox({ card, owned, lang }: { card: Card; owned: boolean; lang?: str
   )
 }
 
-const COMPANIES = ['PSA', 'CGC', 'BGS', 'SGC', 'PCA', 'CollectAura']
+const COMPANIES = ['PSA', 'CGC', 'BGS', 'SGC', 'PCA', 'CollectAura', 'TAG', 'ACE']
 const NOTES = ['10', '9.5', '9', '8.5', '8', '7', '6']
 const GRADE_WORD: Record<string, string> = { '10': 'GEM MINT', '9.5': 'GEM MINT', '9': 'MINT', '8.5': 'NM-MT+', '8': 'NM-MT', '7': 'NEAR MINT', '6': 'EX-MT' }
 
@@ -281,7 +291,7 @@ function GradePicker({ card, grade }: { card: Card; grade: Grade | null }) {
       <div className="row" style={{ gap: 10 }}><span className="lav"><IGrade /></span><h2>{tr('Ma carte est gradée ?')}</h2></div>
       <div className="chips wrap" role="group" aria-label={tr('Société de gradation')}>
         <button className="chip-btn" aria-pressed={!grade} onClick={() => pick(null)}>{tr('Non gradée')}</button>
-        {COMPANIES.map(c => <button key={c} className="chip-btn" aria-pressed={grade?.by === c} onClick={() => pick(c)}>{c}</button>)}
+        {COMPANIES.map(c => <button key={c} className="chip-btn gco" aria-pressed={grade?.by === c} onClick={() => pick(c)} aria-label={c}><GradeTag by={c} /></button>)}
       </div>
       {grade && (
         <>
@@ -366,9 +376,28 @@ function GradeCalc({ card, price, graded }: { card: Card; price: Price | null; g
     <section className="box stack" style={{ gap: 14 }}>
       <div className="row" style={{ gap: 10 }}><span className="lav"><IGrade /></span><h2>{tr('Ça vaut le coup de la grader ?')}</h2></div>
 
-      <Seg full value={gid} onChange={v => { setGid(v); setCost(String(GRADERS.find(x => x.id === v)!.cost)) }} options={GRADERS.map(x => [x.id, x.name] as [string, string])} />
+      {raw != null && (
+        <div className="gc-compare">
+          <span className="kicker">{tr('Chaque société, si elle obtient 10')}</span>
+          {GRADERS.map(x => {
+            const s10 = graded?.[`${x.name} 10`], s9 = graded?.[`${x.name} 9`]
+            const v10 = s10 ? s10.median * USD_TO_EUR : null
+            const net = v10 != null ? v10 - raw - x.cost : null
+            return (
+              <button key={x.id} type="button" className={'gc-row' + (x.id === gid ? ' on' : '')} onClick={() => { setGid(x.id); setCost(String(x.cost)) }}>
+                <GradeTag by={x.name} g="10" />
+                <span className="gc-cost">{tr('environ {p}', { p: fmt(x.cost) })}</span>
+                <span className="gc-val num">{v10 != null ? fmt(v10) : <span className="muted">{tr('pas de ventes')}</span>}{s9 ? <small>{tr('en 9 : {p}', { p: fmt(s9.median * USD_TO_EUR) })}</small> : null}</span>
+                <b className={'gc-net ' + (net == null ? 'muted' : net > 0 ? 'up' : 'down')}>{net == null ? '—' : `${net > 0 ? '+' : '−'}${fmt(Math.abs(net))}`}</b>
+              </button>
+            )
+          })}
+          <p className="muted tiny">{tr('Ventes eBay réelles (médiane), moins le prix brut et le coût de la gradation. Touche une société pour faire le calcul en détail.')}</p>
+        </div>
+      )}
+      {raw == null && <Seg full value={gid} onChange={v => { setGid(v); setCost(String(GRADERS.find(x => x.id === v)!.cost)) }} options={GRADERS.map(x => [x.id, x.name] as [string, string])} />}
       <label className="small muted">
-        {tr('Coût de la gradation tout compris, en euros.')} {tr(g.note)}.
+        <span className="gc-pick"><GradeTag by={g.name} size="md" /> {tr('Coût de la gradation tout compris, en euros.')} {tr(g.note)}.</span>
         <input className="field" inputMode="decimal" value={cost} onChange={e => setCost(e.target.value)} style={{ marginTop: 6 }} />
       </label>
 
@@ -403,5 +432,72 @@ function GradeCalc({ card, price, graded }: { card: Card; price: Price | null; g
         {tr("Une note 9 se vend souvent bien moins cher qu'un 10. Vérifie bien les bords, les coins et la surface avant d'envoyer.")}
       </p>
     </section>
+  )
+}
+
+/** Onglet Investissement (seulement quand on vient de la partie Investissement) : ce que la carte rapporte, et à quel prix la vendre. */
+function InvestPane({ o, price, graded, onSell }: { o: Owned; price: Price | null; graded: Graded | null; onSell: () => void }) {
+  const col = useCollection()
+  const unit = o.grade?.value ?? toEur(price)
+  const value = unit != null ? unit * o.qty : null
+  const paid = o.buy != null ? o.buy * o.qty : null
+  const gain = value != null && paid != null ? value - paid : null
+  const days = Math.max(0, Math.floor((Date.now() - (o.boughtAt ?? o.addedAt)) / 864e5))
+  const yearly = value != null && paid ? annualize(value, paid, days) : null
+  const all = totals(col).total
+  const weight = value != null && all > 0 ? (value / all) * 100 : null
+  const raw = toEur(price)
+  const vs30 = price?.value != null && price.avg30 ? ((price.value - price.avg30) / price.avg30) * 100 : null
+  const vs7 = price?.avg7 && price.avg30 ? ((price.avg7 - price.avg30) / price.avg30) * 100 : null
+  const psa10 = graded?.['PSA 10'] ? graded['PSA 10'].median * USD_TO_EUR : null
+  const sign = (n: number) => (n >= 0 ? '+' : '−')
+  const pct = (n: number) => `${sign(n)}${Math.abs(n).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(n) < 10 ? 1 : 0 })} %`
+  const sites = FEES.filter(([n]) => n !== 'Sans frais')
+
+  return (
+    <div className="stack" style={{ gap: 14 }}>
+      <section className="box inv-figs">
+        <div><span>{tr('Valeur aujourd’hui')}</span><b className="num">{fmt(value)}</b>{o.qty > 1 && unit != null && <small>{tr('{p} pour une', { p: fmt(unit) })}</small>}</div>
+        <div><span>{tr('Payé')}</span><b className="num">{paid != null ? fmt(paid) : '—'}</b>{paid == null && <small className="muted">{tr('prix d’achat non noté')}</small>}</div>
+        <div><span>{tr('Plus-value')}</span><b className={'num ' + (gain == null ? '' : gain >= 0 ? 'up' : 'down')}>{gain != null ? `${sign(gain)}${fmt(Math.abs(gain))}` : '—'}</b>{gain != null && paid ? <small className={gain >= 0 ? 'up' : 'down'}>{pct((gain / paid) * 100)}</small> : null}</div>
+        <div><span>{tr('Par an')}</span><b className={'num ' + (yearly == null ? '' : yearly >= 0 ? 'up' : 'down')}>{yearly != null ? pct(yearly) : '—'}</b><small className="muted">{yearly == null ? tr('après 3 mois') : tr('rendement annuel')}</small></div>
+        <div><span>{tr('Gardée depuis')}</span><b className="num">{since(days, tr)}</b><small className="muted">{o.boughtAt ? tr('date d’achat') : tr('date d’ajout')}</small></div>
+        <div><span>{tr('Poids')}</span><b className="num">{weight != null ? `${weight.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %` : '—'}</b><small className="muted">{tr('de ton portefeuille')}</small></div>
+      </section>
+
+      {value != null && (
+        <section className="box stack" style={{ gap: 10 }}>
+          <h2 style={{ fontSize: 20 }}>{tr('Si tu la vends aujourd’hui')}</h2>
+          <div className="inv-sell">
+            <div className="inv-sell-h"><span>{tr('Site')}</span><span>{tr('Tu touches')}</span><span>{tr('Bénéfice')}</span>{o.buy != null && <span>{tr('Prix pour rentrer dans tes frais')}</span>}</div>
+            {sites.map(([n, f]) => {
+              const net = value * (1 - f / 100)
+              const g = paid != null ? net - paid : null
+              return (
+                <div key={n}>
+                  <span>{tr(n)}{f ? <small> {f} %</small> : <small> {tr('sans frais')}</small>}</span>
+                  <b className="num">{fmt(net)}</b>
+                  <b className={'num ' + (g == null ? 'muted' : g >= 0 ? 'up' : 'down')}>{g == null ? '—' : `${sign(g)}${fmt(Math.abs(g))}`}</b>
+                  {o.buy != null && <span className="num"><small className="m-only">{tr('Sans perte à partir de')} </small>{fmt(o.buy / (1 - f / 100))}</span>}
+                </div>
+              )
+            })}
+          </div>
+          <p className="muted tiny">{tr('Frais du site retirés, envoi non compté. Le dernier chiffre est le prix (pour une) en dessous duquel tu perds de l’argent.')}</p>
+          <button className="btn sell-btn" onClick={onSell}>{tr('J’ai vendu cette carte')}</button>
+        </section>
+      )}
+
+      <section className="box stack" style={{ gap: 10 }}>
+        <h2 style={{ fontSize: 20 }}>{tr('Le marché de cette carte')}</h2>
+        <ul className="inv-signals">
+          {vs30 != null && <li><b className={vs30 >= 0 ? 'up' : 'down'}>{pct(vs30)}</b><span>{vs30 >= 0 ? tr('au-dessus de sa moyenne sur 30 jours : plutôt un moment pour vendre.') : tr('sous sa moyenne sur 30 jours : plutôt un moment pour acheter.')}</span></li>}
+          {vs7 != null && <li><b className={vs7 >= 0 ? 'up' : 'down'}>{pct(vs7)}</b><span>{vs7 >= 0 ? tr('la semaine passée était plus chère que le mois : ça monte.') : tr('la semaine passée était moins chère que le mois : ça baisse.')}</span></li>}
+          {price?.low != null && raw != null && price.value ? <li><b>{fmt(price.low, price.currency)}</b><span>{tr('l’offre la moins chère en ligne, {p} sous le prix du jour.', { p: `${Math.max(0, Math.round((1 - price.low / price.value) * 100))} %` })}</span></li> : null}
+          {psa10 != null && raw ? <li><GradeTag by="PSA" g="10" /><span>{tr('vaut {p}, soit {x} fois le prix brut.', { p: fmt(psa10), x: (psa10 / raw).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) })}</span></li> : null}
+        </ul>
+        <Link to="/investir/positions" className="link small">{tr('Voir toutes mes positions')}</Link>
+      </section>
+    </div>
   )
 }

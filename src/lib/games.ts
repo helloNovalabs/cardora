@@ -156,12 +156,12 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
   }
   if (isTcgOnly(game)) return tcgSets(gameMeta(game)!.tcg!)
   if (game === 'pokemon') {
-    type S = { id: string; name: string; logo?: string; cardCount: { total: number; official: number } }
+    type S = { id: string; name: string; logo?: string; symbol?: string; cardCount: { total: number; official: number } }
     const [d, series] = await Promise.all([cachedJson<S[]>(`${tcgdex()}/sets`, 72), pokemonSeries().catch(() => new Map<string, { name: string; id: string }>())])
     // Pokémon Pocket (jeu sur téléphone) n'a pas de vraies cartes : on l'enlève
     return d
       .filter(s => s.cardCount?.official > 0 && (series.size === 0 || series.has(s.id)))
-      .map(s => ({ id: s.id, name: s.name, total: s.cardCount.official, last: s.cardCount.total, logo: s.logo ? s.logo + '.webp' : undefined, group: series.get(s.id)?.name ?? 'Autres',
+      .map(s => ({ id: s.id, name: s.name, total: s.cardCount.official, last: s.cardCount.total, logo: s.logo ? s.logo + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, group: series.get(s.id)?.name ?? 'Autres',
         art: series.has(s.id) ? `https://assets.tcgdex.net/${getPokeLang() === 'ja' ? 'fr' : getPokeLang()}/${series.get(s.id)!.id}/${s.id}` : undefined }))
       .reverse()
   }
@@ -203,13 +203,13 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
   if (isTcgOnly(game) && !oldOnePiece(game, setId)) return tcgSet(game, gameMeta(game)!.tcg!, setId)
   if (game === 'pokemon') {
     type C = { id: string; localId: string; name: string; image?: string }
-    type S = { id: string; name: string; logo?: string; releaseDate?: string; cardCount: { official: number }; cards: C[] }
+    type S = { id: string; name: string; logo?: string; symbol?: string; releaseDate?: string; cardCount: { official: number }; cards: C[] }
     const s = await pokeJson<S>(`/sets/${encodeURIComponent(setId)}`, 72)
     const cards: Card[] = s.cards.map(c => ({
       key: `pokemon:${c.id}`, game, id: c.id, setId: s.id, setName: s.name, number: c.localId, name: c.name,
       image: c.image ? `${c.image}/low.webp` : '',
     }))
-    return { set: { id: s.id, name: s.name, total: s.cardCount.official || cards.length, logo: s.logo ? s.logo + '.webp' : undefined, date: s.releaseDate }, cards, prices: {} }
+    return { set: { id: s.id, name: s.name, total: s.cardCount.official || cards.length, logo: s.logo ? s.logo + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, date: s.releaseDate }, cards, prices: {} }
   }
   if (game === 'magic') {
     type C = { id: string; name: string; printed_name?: string; collector_number: string; rarity: string; set: string; set_name: string;

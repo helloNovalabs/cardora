@@ -10,6 +10,8 @@ export interface SetInfo {
   /** Dossier des images de ses cartes (Pokémon) */
   art?: string
   logo?: string
+  /** Petit symbole de l'extension (Pokémon) */
+  symbol?: string
   date?: string
   code?: string
   /** Rangement dans la liste : série (Pokémon), année, type de produit… */

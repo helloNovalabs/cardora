@@ -7,6 +7,7 @@ import { CardFace } from '../components/CardFace'
 import { EmailAlerts } from '../components/InvestTools'
 import { Seg } from '../components/Visuals'
 import { toast } from '../lib/toast'
+import { SetMark } from '../components/Marks'
 
 const url = (w: Wish) => `/carte/${w.card.game}/${encodeURIComponent(w.card.setId)}/${encodeURIComponent(w.card.id)}`
 const toNum = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null }
@@ -64,7 +65,7 @@ export default function Wishes() {
               return (
                 <div key={w.card.key} className={'wl-card' + (hit ? ' hit' : '')}>
                   <Link to={url(w)} className="wl-pic"><CardFace card={w.card} /></Link>
-                  <Link to={url(w)} className="wl-txt"><b className="ellipsis">{w.card.name}</b><small className="ellipsis muted">{w.card.setName ?? w.card.setId}</small></Link>
+                  <Link to={url(w)} className="wl-txt"><b className="ellipsis">{w.card.name}</b><small className="ellipsis muted set-line"><SetMark game={w.card.game} setId={w.card.setId} name={w.card.setName} />{w.card.setName ?? w.card.setId}</small></Link>
                   <div className="wl-price">
                     <b className="num">{fmt(p)}</b>
                     {hit ? <small className="up">{tr('Prix atteint')}</small> : Number.isFinite(g) ? <small className="muted">{tr('encore {p} %', { p: Math.round(g) })}</small> : <small className="muted">{tr('prix du jour')}</small>}

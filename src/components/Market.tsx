@@ -5,6 +5,7 @@ import { gameTop, marketCached, marketCards, setIndex, type MarketCard, type Set
 import { fmt, USD_TO_EUR } from '../lib/store'
 import type { GameId } from '../lib/types'
 import { CardFace } from './CardFace'
+import { SetMark } from './Marks'
 
 const url = (c: MarketCard['card']) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 const pctText = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(Math.abs(n) < 10 ? 1 : 0).replace('.', ',')} %`
@@ -35,7 +36,7 @@ function Item({ m, rank }: { m: MarketCard; rank: number }) {
       <span className="mk-rank">{rank}</span>
       <span className="mk-info">
         <b className="ellipsis">{m.card.name}</b>
-        <small className="ellipsis">{m.card.setName}</small>
+        <small className="ellipsis set-line"><SetMark game={m.card.game} setId={m.card.setId} name={m.card.setName} />{m.card.setName}</small>
         <Spark m={m} />
         <span className="mk-num"><strong>{fmt(m.price.value)}</strong>{m.trend != null && <em className={m.trend >= 0 ? 'up' : 'down'}>{pctText(m.trend)}</em>}</span>
       </span>
@@ -146,7 +147,7 @@ export function GameTop({ game }: { game: GameId }) {
             <span className="mk-rank">{i + 1}</span>
             <span className="mk-info">
               <b className="ellipsis">{x.card.name}</b>
-              <small className="ellipsis">{x.setName}{x.card.rarity ? `, ${x.card.rarity}` : ''}</small>
+              <small className="ellipsis set-line"><SetMark game={x.card.game} setId={x.card.setId} name={x.setName} />{x.setName}{x.card.rarity ? `, ${x.card.rarity}` : ''}</small>
               <span className="mk-num"><strong>{eur(x.usd)}</strong><small>{fmt(x.usd, 'USD')}</small></span>
             </span>
           </>

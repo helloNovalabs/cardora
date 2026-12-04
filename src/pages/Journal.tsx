@@ -4,11 +4,12 @@ import { Link } from 'react-router-dom'
 import { boughtOn, cancelSale, fmt, saleGain, saleNet, useCollection, type State } from '../lib/store'
 import { signed, since } from '../lib/portfolio'
 import { CardFace } from '../components/CardFace'
-import { SealedArt, kindLabel } from '../components/Sealed'
-import { gameColor, gameName } from '../lib/games'
+import { kindLabel } from '../components/Sealed'
+import { gameName } from '../lib/games'
 import { Seg } from '../components/Visuals'
 import type { Card } from '../lib/types'
 import { toast } from '../lib/toast'
+import { SealedPic, SetMark } from '../components/Marks'
 
 type Line = { id: string; type: 'buy' | 'sell'; at: number; name: string; sub: string; qty: number; amount: number; fees?: number; gain?: number | null; card?: Card; sealedKey?: string; pic?: React.ReactNode; saleId?: string; held?: number }
 const money = (n: number) => signed(n, fmt)
@@ -20,7 +21,7 @@ const DAY = (t: number) => new Date(t).toLocaleDateString('fr-FR', { day: 'numer
 function lines(s: State): Line[] {
   const out: Line[] = []
   for (const o of Object.values(s.owned)) if (o.buy != null) out.push({ id: 'b' + o.card.key, type: 'buy', at: boughtOn(o), name: o.card.name, sub: o.card.setName ?? o.card.setId, qty: o.qty, amount: o.buy * o.qty, card: o.card })
-  for (const x of s.sealed ?? []) if (x.buy != null) out.push({ id: 'b' + x.id, type: 'buy', at: boughtOn(x), name: x.setName || gameName(x.game), sub: tr(kindLabel(x.kind)), qty: x.qty, amount: x.buy * x.qty, sealedKey: x.id, pic: x.image ? <img className="sealed-photo" src={x.image} alt="" /> : <SealedArt kind={x.kind} color={gameColor(x.game)} logo={x.logo} label="" size={40} /> })
+  for (const x of s.sealed ?? []) if (x.buy != null) out.push({ id: 'b' + x.id, type: 'buy', at: boughtOn(x), name: x.setName || gameName(x.game), sub: tr(kindLabel(x.kind)), qty: x.qty, amount: x.buy * x.qty, sealedKey: x.id, pic: <SealedPic x={x} size={40} /> })
   for (const x of s.sales ?? []) out.push({ id: 's' + x.id, type: 'sell', at: x.at, name: x.card.name, sub: x.card.setName ?? x.card.setId, qty: x.qty, amount: saleNet(x), fees: x.fees, gain: saleGain(x), card: x.card, saleId: x.id, held: x.boughtAt ? Math.max(0, Math.floor((x.at - x.boughtAt) / 864e5)) : undefined })
   return out.sort((a, b) => b.at - a.at)
 }
@@ -73,7 +74,7 @@ export default function Journal() {
                 <div key={l.id} className="jr-row">
                   <span className={'jr-tag ' + l.type}>{l.type === 'buy' ? tr('Achat') : tr('Vente')}</span>
                   {l.card ? <Link to={cardUrl(l.card)} className="pf-pic"><CardFace card={l.card} /></Link> : <Link to={`/investir/scelle?voir=${l.sealedKey}`} className="pf-pic">{l.pic}</Link>}
-                  <span className="pf-txt"><b className="ellipsis">{l.qty > 1 ? `${l.qty} × ` : ''}{l.name}</b><small className="ellipsis muted">{DAY(l.at)}, {l.sub}</small></span>
+                  <span className="pf-txt"><b className="ellipsis">{l.qty > 1 ? `${l.qty} × ` : ''}{l.name}</b><small className="ellipsis muted set-line">{l.card && <SetMark game={l.card.game} setId={l.card.setId} name={l.card.setName} />}{DAY(l.at)}, {l.sub}</small></span>
                   <span className="pf-val">
                     <b className="num">{l.type === 'buy' ? '−' : '+'}{fmt(l.amount)}</b>
                     {l.type === 'sell' && l.gain != null && <small className={l.gain >= 0 ? 'up' : 'down'}>{tr('bénéfice')} {money(l.gain)}</small>}

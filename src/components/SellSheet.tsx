@@ -3,9 +3,10 @@ import { t as tr } from '../lib/i18n'
 import { fmt, sellCard, unitValue, type Owned } from '../lib/store'
 import { CardFace } from './CardFace'
 import { toast } from '../lib/toast'
+import { SetMark } from './Marks'
 
 /** Frais du site de vente, en pourcentage du prix. */
-const FEES: [string, number][] = [['Sans frais', 0], ['Cardmarket', 5], ['eBay', 13], ['Vinted', 0]]
+export const FEES: [string, number][] = [['Sans frais', 0], ['Cardmarket', 5], ['eBay', 13], ['Vinted', 0]]
 const toNum = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null }
 
 /** « J'ai vendu cette carte » : combien, à quel prix, sur quel site. Le bénéfice réel est gardé dans Investir. */
@@ -34,7 +35,7 @@ export function SellSheet({ o, onClose }: { o: Owned; onClose: () => void }) {
           <span className="sell-pic"><CardFace card={o.card} /></span>
           <div>
             <h2>{tr('J’ai vendu cette carte')}</h2>
-            <p className="muted small">{o.card.name}, {o.card.setName ?? o.card.setId}</p>
+            <p className="muted small set-line"><SetMark game={o.card.game} setId={o.card.setId} name={o.card.setName} />{o.card.name}, {o.card.setName ?? o.card.setId}</p>
           </div>
         </div>
 

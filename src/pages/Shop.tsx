@@ -14,6 +14,7 @@ import type { Card, Price } from '../lib/types'
 import { fmt, guessKind, saveSealed, USD_TO_EUR, useCollection } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
 import { toast } from '../lib/toast'
+import { SetMark } from '../components/Marks'
 
 const MAIN: GameId[] = ['pokemon', 'onepiece', 'lorcana', 'magic', 'yugioh', 'riftbound']
 const OTHERS = PICK_GAMES.filter(g => g.tcg && !MAIN.includes(g.id))
@@ -135,7 +136,7 @@ export default function Shop() {
                   <article key={c.key} className="prod hunt-card">
                     <Link to={`/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`} className="hunt-pic"><CardFace card={c} /></Link>
                     <h3 title={c.name}>{c.name}</h3>
-                    <span className="tiny muted">{c.setName ?? c.setId.toUpperCase()} · n° {c.number}</span>
+                    <span className="tiny muted set-line"><SetMark game={c.game} setId={c.setId} name={c.setName} />{c.setName ?? c.setId.toUpperCase()}, n° {c.number}</span>
                     <div className="prod-price">{p === undefined ? <span className="tiny muted">{tr('Prix…')}</span> : p ? <><b>{fmt(toEur(p) ?? 0)}</b><span className="tiny muted">{tr('prix du marché, toutes langues')}</span></> : <span className="tiny muted">{tr('Pas de prix connu')}</span>}</div>
                     <div className="prod-act">{buyLinks(c.game, c.name, lang, c.number).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}</div>
                   </article>

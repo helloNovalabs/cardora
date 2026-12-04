@@ -3,10 +3,10 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { IBag, IBinder, IBox, ICards, IChart, IHeart, IHome, IList, IPie, IPlus, IReceipt, IUser } from './components/Icons'
 import { ThemeToggle } from './components/ThemeToggle'
 import { Brand } from './components/Brand'
-import { fmt, snapshot, totals, useCollection } from './lib/store'
+import { snapshot, totals, useCollection } from './lib/store'
 import { useAccount } from './lib/sync'
 import { t as tr, useAppLang } from './lib/i18n'
-import { lastIn, useMode, type Mode } from './lib/mode'
+import { useMode } from './lib/mode'
 import Home from './pages/Home'
 import { Toaster } from './components/Toaster'
 const Explore = lazy(() => import('./pages/Explore'))
@@ -26,32 +26,31 @@ const Shop = lazy(() => import('./pages/Shop'))
 const Collection = lazy(() => import('./pages/Collection'))
 
 type Tab = { to: string; label: string; short: string; icon: ReactNode; match: (p: string) => boolean }
-/** Le menu de chaque espace : 5 onglets chacun. */
-const MENUS: Record<Mode, Tab[]> = {
-  col: [
-    { to: '/', label: 'Accueil', short: 'Accueil', icon: <IHome />, match: p => p === '/' },
-    { to: '/collection', label: 'Toutes mes cartes', short: 'Cartes', icon: <ICards />, match: p => p.startsWith('/collection') || p.startsWith('/carte') },
-    { to: '/jeux', label: 'Classeurs', short: 'Classeurs', icon: <IBinder />, match: p => p.startsWith('/jeux') },
-    { to: '/envies', label: 'Mes envies', short: 'Envies', icon: <IHeart />, match: p => p.startsWith('/envies') },
-    { to: '/stats', label: 'Statistiques', short: 'Stats', icon: <IPie />, match: p => p.startsWith('/stats') },
-  ],
-  inv: [
-    { to: '/investir', label: 'Portefeuille', short: 'Portefeuille', icon: <IChart />, match: p => p === '/investir' || p.startsWith('/carte') },
-    { to: '/investir/positions', label: 'Positions', short: 'Positions', icon: <IList />, match: p => p.startsWith('/investir/positions') },
-    { to: '/investir/scelle', label: 'Scellé', short: 'Scellé', icon: <IBox />, match: p => p.startsWith('/investir/scelle') },
-    { to: '/investir/journal', label: 'Achats et ventes', short: 'Journal', icon: <IReceipt />, match: p => p.startsWith('/investir/journal') },
-    { to: '/boutique', label: 'Marché', short: 'Marché', icon: <IBag />, match: p => p.startsWith('/boutique') },
-  ],
-}
+/** Le menu de l'appli (comme avant les deux espaces). L'investissement a une seule entrée, et ses onglets à lui. */
+const MENU: Tab[] = [
+  { to: '/', label: 'Ma collection', short: 'Accueil', icon: <IHome />, match: p => p === '/' },
+  { to: '/collection', label: 'Toutes mes cartes', short: 'Cartes', icon: <ICards />, match: p => p.startsWith('/collection') || p.startsWith('/carte') },
+  { to: '/jeux', label: 'Classeurs', short: 'Classeurs', icon: <IBinder />, match: p => p.startsWith('/jeux') },
+  { to: '/envies', label: 'Mes envies', short: 'Envies', icon: <IHeart />, match: p => p.startsWith('/envies') },
+  { to: '/stats', label: 'Statistiques', short: 'Stats', icon: <IPie />, match: p => p.startsWith('/stats') },
+  { to: '/boutique', label: 'Marché', short: 'Marché', icon: <IBag />, match: p => p.startsWith('/boutique') },
+  { to: '/investir', label: 'Investissement', short: 'Investir', icon: <IChart />, match: p => p.startsWith('/investir') },
+]
+/** Au téléphone, 5 places dans la barre du bas. Envies et Stats s'ouvrent depuis « Toutes mes cartes ». */
+const DOCK = ['/', '/collection', '/jeux', '/boutique', '/investir']
+const INV_TABS: Tab[] = [
+  { to: '/investir', label: 'Portefeuille', short: 'Portefeuille', icon: <IChart />, match: p => p === '/investir' },
+  { to: '/investir/positions', label: 'Positions', short: 'Positions', icon: <IList />, match: p => p.startsWith('/investir/positions') },
+  { to: '/investir/scelle', label: 'Scellé', short: 'Scellé', icon: <IBox />, match: p => p.startsWith('/investir/scelle') },
+  { to: '/investir/journal', label: 'Achats et ventes', short: 'Journal', icon: <IReceipt />, match: p => p.startsWith('/investir/journal') },
+]
 
-/** Le grand interrupteur entre les deux espaces. */
-function ModeSwitch({ mode }: { mode: Mode }) {
+/** Les onglets de la partie Investissement, en haut de ses pages. */
+function InvestTabs({ path }: { path: string }) {
   return (
-    <div className={'mode-sw ' + mode} role="tablist" aria-label={tr('Espace')}>
-      <span className="mode-ind" />
-      <Link to={mode === 'col' ? '/' : lastIn('col')} role="tab" aria-selected={mode === 'col'} className={mode === 'col' ? 'on' : ''}>{tr('Collection')}</Link>
-      <Link to={mode === 'inv' ? '/investir' : lastIn('inv')} role="tab" aria-selected={mode === 'inv'} className={mode === 'inv' ? 'on' : ''}>{tr('Investissement')}</Link>
-    </div>
+    <nav className="inv-tabs" aria-label={tr('Investissement')}>
+      {INV_TABS.map(x => <Link key={x.to} to={x.to} className={x.match(path) ? 'on' : ''} aria-current={x.match(path) ? 'page' : undefined}>{x.icon}{tr(x.label)}</Link>)}
+    </nav>
   )
 }
 
@@ -67,43 +66,37 @@ export default function App() {
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   const col = useCollection()
   const acc = useAccount()
-  const t = totals(col)
-  const value = t.total
-  const mode = useMode(pathname, search)
+  const value = totals(col).total
+  // Retient d'où l'on vient (collection ou investissement) : la page d'une carte s'adapte
+  useMode(pathname, search)
   // Une photo de la valeur par jour, pour la courbe de la page Investir
   useEffect(() => { const id = window.setTimeout(snapshot, 1500); return () => window.clearTimeout(id) }, [value])
   // Les prix de toutes les cartes, remis à jour une fois par jour
   useEffect(() => { const id = window.setTimeout(() => { import('./lib/refresh').then(m => m.refreshPrices()).catch(() => {}) }, 4000); return () => window.clearTimeout(id) }, [])
-  const menu = MENUS[mode]
-  const active = menu.findIndex(x => x.match(pathname))
+  const active = MENU.findIndex(x => x.match(pathname))
+  const dock = MENU.filter(x => DOCK.includes(x.to))
+  const dockOn = dock.findIndex(x => x.match(pathname))
   const appLang = useAppLang()
   const cardsN = Object.values(col.owned).reduce((n, o) => n + o.qty, 0)
 
   if (pathname === '/decouvrir') return <Suspense fallback={null}><Landing key={appLang} /></Suspense>
 
   return (
-    <div className={'shell m-' + mode}>
+    <div className="shell">
       <aside className="side">
-        <Link to={mode === 'inv' ? '/investir' : '/'} aria-label="Cardora"><Brand /></Link>
-        <ModeSwitch mode={mode} />
-        <nav className="nav" key={mode}>
-          {menu.map((x, i) => <NavLink key={x.to} to={x.to} className={() => (i === active ? 'on' : '')} end={x.to === '/' || x.to === '/investir'}>{x.icon}{tr(x.label)}</NavLink>)}
-          <NavLink to="/ajouter" className={({ isActive }) => 'add' + (isActive ? ' on' : '')}><IPlus />{tr(mode === 'inv' ? 'Ajouter un achat' : 'Ajouter une carte')}</NavLink>
+        <Link to="/" aria-label="Cardora"><Brand /></Link>
+        <nav className="nav">
+          {MENU.map((x, i) => <NavLink key={x.to} to={x.to} className={() => (i === active ? 'on' : '')} end={x.to === '/'}>{x.icon}{tr(x.label)}</NavLink>)}
+          <NavLink to="/ajouter" className={({ isActive }) => 'add' + (isActive ? ' on' : '')}><IPlus />{tr('Ajouter une carte')}</NavLink>
         </nav>
         <div className="side-foot">
-          {mode === 'inv' ? (
-            <Link to="/investir" className="wallet">
-              <span className="tiny muted">{tr('Portefeuille')}</span>
-              <span className="num">{fmt(t.total)}</span>
-              {t.tracked > 0 && <span className={'tiny ' + (t.gain >= 0 ? 'up' : 'down')}>{t.gain >= 0 ? '+' : '−'}{fmt(Math.abs(t.gain))} {tr('de plus-value')}</span>}
-            </Link>
-          ) : cardsN > 0 ? (
+          {cardsN > 0 && (
             <Link to="/stats" className="wallet">
               <span className="tiny muted">{tr('Ma collection')}</span>
               <span className="num">{cardsN.toLocaleString('fr-FR')} <small className="muted">{tr(cardsN > 1 ? 'cartes' : 'carte')}</small></span>
               <span className="tiny muted">{tr('{n} classeurs suivis', { n: col.followed.length })}</span>
             </Link>
-          ) : null}
+          )}
           <ThemeToggle withLabel />
           <NavLink to="/compte" className={({ isActive }) => 'me' + (isActive ? ' on' : '')}>
             <Avatar />
@@ -117,10 +110,12 @@ export default function App() {
 
       <main className="main">
         <header className="mob-head">
-          <ModeSwitch mode={mode} />
+          <Link to="/" aria-label="Cardora"><Brand /></Link>
+          <span className="grow" />
           <ThemeToggle />
           <Link to="/compte" aria-label={tr('Mon compte')}><Avatar /></Link>
         </header>
+        {pathname.startsWith('/investir') && <InvestTabs path={pathname} />}
         <Toaster />
         <Suspense key={appLang} fallback={<div className="stack" style={{ gap: 16 }}><div className="skel" style={{ height: 60 }} /><div className="skel" style={{ height: 320 }} /></div>}>
         <Routes>
@@ -146,9 +141,9 @@ export default function App() {
 
       <nav className="dock" aria-label="Menu">
         <div className="dock-bar">
-          <span className="dock-pill" style={{ transform: `translateX(${Math.max(0, active) * 100}%)`, opacity: active < 0 ? 0 : 1 }} />
-          {menu.map((x, i) => (
-            <Link key={x.to} to={x.to} className={'tab' + (i === active ? ' on' : '')} aria-current={i === active ? 'page' : undefined}>{x.icon}{tr(x.short)}</Link>
+          <span className="dock-pill" style={{ transform: `translateX(${Math.max(0, dockOn) * 100}%)`, opacity: dockOn < 0 ? 0 : 1 }} />
+          {dock.map((x, i) => (
+            <Link key={x.to} to={x.to} className={'tab' + (i === dockOn ? ' on' : '')} aria-current={i === dockOn ? 'page' : undefined}>{x.icon}{tr(x.short)}</Link>
           ))}
         </div>
         <NavLink to="/ajouter" className={({ isActive }) => 'fab' + (isActive ? ' on' : '')} aria-label={tr('Ajouter une carte')}><IPlus /></NavLink>

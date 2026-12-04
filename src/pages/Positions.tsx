@@ -8,6 +8,7 @@ import { exportCsv } from '../components/InvestTools'
 import { PosPic } from './Invest'
 import { ISearch } from '../components/Icons'
 import { toast } from '../lib/toast'
+import { GradeTag, SetMark } from '../components/Marks'
 
 const VIEWS: [string, string, (p: Position) => boolean][] = [
   ['tout', 'Tout', () => true],
@@ -115,7 +116,7 @@ export default function Positions() {
             <div key={p.id} className="ps-row" role="row">
               <Link to={posUrl(p)} className="ps-item">
                 <span className="pf-pic"><PosPic p={p} /></span>
-                <span className="pf-txt"><b className="ellipsis">{p.name}</b><small className="ellipsis muted">{p.owned?.grade ? <em className="ps-grade">{p.owned.grade.by} {p.owned.grade.g}</em> : null}{p.sub}</small></span>
+                <span className="pf-txt"><b className="ellipsis">{p.name}</b><small className="ellipsis muted set-line">{p.card && <SetMark game={p.card.game} setId={p.card.setId} name={p.card.setName} />}{p.owned?.grade && <GradeTag by={p.owned.grade.by} g={p.owned.grade.g} size="xs" />}{p.sub}</small></span>
               </Link>
               <span className="num ps-qty" data-l={tr('Qté')}>{p.qty}</span>
               <span data-l={tr('Payé')}><BuyCell key={p.id + (p.buy ?? '')} p={p} /></span>

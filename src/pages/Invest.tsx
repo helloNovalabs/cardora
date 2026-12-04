@@ -7,9 +7,9 @@ import { KIND_LABEL, pctTxt, perf, posUrl, signed, since, summary, type Position
 import { CountUp } from '../components/Brand'
 import { Seg, ValueChart } from '../components/Visuals'
 import { CardFace } from '../components/CardFace'
-import { SealedArt } from '../components/Sealed'
-import { gameColor, gameName } from '../lib/games'
+import { gameName } from '../lib/games'
 import { VsMarket } from '../components/InvestMore'
+import { GradeTag, SealedPic, SetMark } from '../components/Marks'
 
 const money = (n: number) => signed(n, fmt)
 const PERIODS: [string, string, number | null][] = [['1', 'Hier', 1], ['7', '7 jours', 7], ['30', '30 jours', 30], ['365', '1 an', 365], ['all', 'Depuis le début', null]]
@@ -18,7 +18,7 @@ const PERIODS: [string, string, number | null][] = [['1', 'Hier', 1], ['7', '7 j
 export function PosPic({ p }: { p: Position }) {
   if (p.card) return <CardFace card={p.card} />
   const x = p.sealed!
-  return x.image ? <img className="sealed-photo" src={x.image} alt="" loading="lazy" /> : <SealedArt kind={x.kind} color={gameColor(x.game)} logo={x.logo} label={x.setName ?? gameName(x.game)} size={44} invert={x.game === 'magic'} />
+  return <SealedPic x={x} size={44} label={x.setName ?? gameName(x.game)} />
 }
 
 export default function Invest() {
@@ -173,7 +173,7 @@ function Row({ p, right }: { p: Position; right: React.ReactNode }) {
   return (
     <Link to={posUrl(p)} className="pf-row">
       <span className="pf-pic"><PosPic p={p} /></span>
-      <span className="pf-txt"><b className="ellipsis">{p.qty > 1 ? `${p.qty} × ` : ''}{p.name}</b><small className="ellipsis muted">{p.owned?.grade ? `${p.owned.grade.by} ${p.owned.grade.g}, ` : ''}{p.sub}</small></span>
+      <span className="pf-txt"><b className="ellipsis">{p.qty > 1 ? `${p.qty} × ` : ''}{p.name}</b><small className="ellipsis muted set-line">{p.card && <SetMark game={p.card.game} setId={p.card.setId} name={p.card.setName} />}{p.owned?.grade && <GradeTag by={p.owned.grade.by} g={p.owned.grade.g} size="xs" />}{p.sub}</small></span>
       <span className="pf-val">{right}</span>
     </Link>
   )

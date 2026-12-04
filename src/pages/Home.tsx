@@ -11,6 +11,7 @@ import { ISearch } from '../components/Icons'
 import { CountUp } from '../components/Brand'
 import GameTiles from '../components/GameTiles'
 import { WishAlert } from '../components/InvestTools'
+import { GradeTag } from '../components/Marks'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
@@ -101,7 +102,7 @@ export default function Home() {
               <Link key={o.card.key} to={cardUrl(o.card)} className="mini">
                 <div className="pic">
                   <CardFace card={o.card} />
-                  {o.grade && <span className="grade-badge">{o.grade.by} {o.grade.g}</span>}
+                  {o.grade && <GradeTag by={o.grade.by} g={o.grade.g} size="xs" className="on-card" />}
                   <span className={'rank' + (i === 0 ? ' r1' : '')}>{i + 1}</span>
                 </div>
                 <span className="nm ellipsis">{o.card.name}{o.qty > 1 ? ` ×${o.qty}` : ''}</span>

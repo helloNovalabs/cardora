@@ -7,6 +7,7 @@ import { SealedArt, kindLabel, KINDS } from '../components/Sealed'
 import { SealedSheet } from '../components/SealedSheet'
 import { IPlus } from '../components/Icons'
 import { pctTxt, signed } from '../lib/portfolio'
+import { SealedPic } from '../components/Marks'
 
 const money = (n: number) => signed(n, fmt)
 
@@ -59,7 +60,7 @@ export default function SealedPage() {
           const old = !x.src && x.valueAt != null && Date.now() - x.valueAt > 30 * 864e5
           return (
             <button key={x.id} className="sealed-tile" style={{ '--gc': gameColor(x.game) } as CSSProperties} onClick={() => setEdit(x)}>
-              <div className="stage">{x.image ? <img className="sealed-photo" src={x.image} alt="" loading="lazy" /> : <SealedArt kind={x.kind} color={gameColor(x.game)} logo={x.logo} label={x.setName ?? gameName(x.game)} size={118} invert={x.game === 'magic'} />}</div>
+              <div className="stage"><SealedPic x={x} size={118} label={x.setName ?? gameName(x.game)} /></div>
               {x.qty > 1 && <span className="qty">×{x.qty}</span>}
               <span className="nm">{x.setName || gameName(x.game)}</span>
               <span className="muted tiny">{tr(kindLabel(x.kind))}{x.src ? `, ${tr('prix suivi')}` : ''}</span>

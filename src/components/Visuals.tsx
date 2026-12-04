@@ -1,3 +1,4 @@
+import { t as tr } from '../lib/i18n'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { fmt } from '../lib/store'
 
@@ -42,35 +43,61 @@ export function HoloCard({ src, alt, rare = true, className = '', style, face }:
 }
 
 /** Petite courbe : moyenne 30 j → 7 j → 1 j → aujourd'hui. */
-export function PriceChart({ points, currency }: { points: { label: string; v: number | null | undefined }[]; currency: 'EUR' | 'USD' }) {
+export function PriceChart({ points, currency, mark }: { points: { label: string; v: number | null | undefined }[]; currency: 'EUR' | 'USD'; mark?: { v: number; label: string } }) {
+  const [hover, setHover] = useState<number | null>(null)
   const pts = points.filter(p => p.v != null) as { label: string; v: number }[]
   if (pts.length < 2) return null
-  const W = 320, H = 120, P = 32
-  const min = Math.min(...pts.map(p => p.v)), max = Math.max(...pts.map(p => p.v))
+  const W = 320, H = 132, P = 32, TOP = 30, BOT = 22
+  const vals = pts.map(p => p.v).concat(mark ? [mark.v] : [])
+  const min = Math.min(...vals), max = Math.max(...vals)
   const span = max - min || max * 0.1 || 1
-  const xy = pts.map((p, i) => [P + (i * (W - P * 2)) / (pts.length - 1), H - 26 - ((p.v - min) / span) * (H - 50)])
+  const Y = (v: number) => H - BOT - ((v - min) / span) * (H - TOP - BOT)
+  const xy = pts.map((p, i) => [P + (i * (W - P * 2)) / (pts.length - 1), Y(p.v)])
   const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
-  const area = `${line} L${xy[xy.length - 1][0]},${H - 18} L${xy[0][0]},${H - 18} Z`
+  const area = `${line} L${xy[xy.length - 1][0]},${H - BOT + 4} L${xy[0][0]},${H - BOT + 4} Z`
   const up = pts[pts.length - 1].v >= pts[0].v
   const c = up ? 'var(--up)' : 'var(--down)'
+  const h = hover ?? pts.length - 1
+  const last = pts[pts.length - 1].v
+  const diff = h === pts.length - 1 ? null : ((last - pts[h].v) / pts[h].v) * 100
+  const pick = (e: React.PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    const x = ((e.clientX - r.left) / r.width) * W
+    let best = 0
+    xy.forEach(([px], i) => { if (Math.abs(px - x) < Math.abs(xy[best][0] - x)) best = i })
+    setHover(best)
+  }
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={`Évolution du prix : ${pts.map(p => `${p.label} ${fmt(p.v, currency)}`).join(', ')}`}>
-      <defs>
-        <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={c} stopOpacity=".3" />
-          <stop offset="1" stopColor={c} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={area} fill="url(#cg)" />
-      <path d={line} fill="none" stroke={c} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="chart-line" />
-      {xy.map(([x, y], i) => (
-        <g key={i}>
-          <circle cx={x} cy={y} r={i === xy.length - 1 ? 5 : 3.5} fill={i === xy.length - 1 ? c : 'var(--card)'} stroke={c} strokeWidth="2" />
-          <text x={x} y={y - 10} textAnchor="middle" className="chart-v">{fmt(pts[i].v, currency)}</text>
-          <text x={x} y={H - 4} textAnchor="middle" className="chart-l">{pts[i].label}</text>
-        </g>
-      ))}
-    </svg>
+    <div className="pchart">
+      <div className="pchart-tip" aria-live="polite">
+        <b>{fmt(pts[h].v, currency)}</b><span>{pts[h].label}</span>
+        {diff != null && Number.isFinite(diff) && <em className={diff >= 0 ? 'up' : 'down'}>{diff >= 0 ? '+' : '−'}{Math.abs(diff).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} % {tr('jusqu’à aujourd’hui')}</em>}
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={`${tr('Évolution du prix')} : ${pts.map(p => `${p.label} ${fmt(p.v, currency)}`).join(', ')}`}
+        onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setHover(null)}>
+        <defs>
+          <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={c} stopOpacity=".28" />
+            <stop offset="1" stopColor={c} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {mark && (
+          <g className="pchart-ref">
+            <line x1={8} x2={W - 8} y1={Y(mark.v)} y2={Y(mark.v)} />
+            <text x={W - 8} y={Y(mark.v) - 5} textAnchor="end">{mark.label} {fmt(mark.v, currency)}</text>
+          </g>
+        )}
+        <path d={area} fill="url(#cg)" />
+        <path d={line} fill="none" stroke={c} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="chart-line" />
+        <line x1={xy[h][0]} x2={xy[h][0]} y1={TOP - 14} y2={H - BOT + 4} className="vcursor" />
+        {xy.map(([x, y], i) => (
+          <g key={i}>
+            <circle cx={x} cy={y} r={i === h ? 6 : 3.5} fill={i === h ? c : 'var(--card)'} stroke={c} strokeWidth="2" style={{ transition: 'r .15s' }} />
+            <text x={x} y={H - 5} textAnchor="middle" className={'chart-l' + (i === h ? ' on' : '')}>{pts[i].label}</text>
+          </g>
+        ))}
+      </svg>
+    </div>
   )
 }
 

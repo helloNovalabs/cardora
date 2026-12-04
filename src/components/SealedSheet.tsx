@@ -4,6 +4,7 @@ import { PICK_GAMES, gameColor, gameMeta, gameName, listSets } from '../lib/game
 import { dayInput, deleteSealed, fromDayInput, saveSealed, type Sealed, type SealedKind } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
 import { KINDS, SealedArt, kindLabel } from './Sealed'
+import { SealedPic } from './Marks'
 import { toast } from '../lib/toast'
 
 export const cardmarketSearch = (game: GameId, q: string) => {
@@ -60,7 +61,9 @@ export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: (
       <div className="sheet" role="dialog" aria-modal="true" aria-label={item ? tr('Modifier l’objet scellé') : tr('Ajouter un objet scellé')} onClick={e => e.stopPropagation()} style={{ '--gc': color } as CSSProperties}>
         <div className="sheet-grip" />
         <div className="sheet-preview">
-          <SealedArt kind={kind} color={color} logo={logo} label={label} size={150} invert={game === 'magic'} />
+          {item?.image || sets.some(x => x.name === setName.trim())
+            ? <SealedPic key={`${game}/${setName}/${kind}`} x={{ ...(item ?? {}), game, kind, setName: setName.trim(), logo, image: kind === item?.kind ? item?.image : undefined } as Sealed} size={150} label={label} />
+            : <SealedArt kind={kind} color={color} logo={logo} label={label} size={150} invert={game === 'magic'} />}
         </div>
         <h2>{item ? tr('Modifier') : tr('Ajouter un objet scellé')}</h2>
 

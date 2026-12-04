@@ -3,6 +3,7 @@ import { t as tr } from '../lib/i18n'
 import type { Variant } from '../lib/games'
 import { fmt, USD_TO_EUR } from '../lib/store'
 import type { Card } from '../lib/types'
+import { GradeTag } from './Marks'
 
 /** Les prix selon la version imprimée, chez Cardmarket (euros) et TCGplayer (dollars), côte à côte. */
 export function Variants({ list }: { list: Variant[] }) {
@@ -73,7 +74,7 @@ export function GradedPrices({ card, data, mine }: { card: Card; data: Resp | nu
           <div className="pm-grades">
             {shown.map(([k, g]) => (
               <a key={k} className={'pm-grade' + (k === mine ? ' mine' : '')} href={ebaySold(card, k)} target="_blank" rel="noreferrer">
-                <span>{k}{k === mine ? ` · ${tr('la tienne')}` : ''}</span>
+                <span className="pm-grade-k"><GradeTag by={k.split(' ')[0]} g={k.split(' ').slice(1).join(' ')} />{k === mine && <em>{tr('la tienne')}</em>}</span>
                 <b className="num">{fmt(g.median * USD_TO_EUR)}</b>
                 <small>{tr(g.count > 1 ? '{n} ventes' : '{n} vente', { n: g.count })}</small>
               </a>
@@ -85,7 +86,7 @@ export function GradedPrices({ card, data, mine }: { card: Card; data: Resp | nu
       )}
       {(!pokemon || grades.length === 0) && (
         <div className="row wrap" style={{ gap: 8 }}>
-          {['PSA 10', 'PSA 9', 'CGC 10', 'PCA 10'].map(g => <a key={g} className="btn sm" href={ebaySold(card, g)} target="_blank" rel="noreferrer">{g}</a>)}
+          {['PSA 10', 'PSA 9', 'CGC 10', 'BGS 9.5', 'SGC 10', 'PCA 10'].map(g => <a key={g} className="grade-link" href={ebaySold(card, g)} target="_blank" rel="noreferrer" aria-label={tr('Ventes {g} sur eBay', { g })}><GradeTag by={g.split(' ')[0]} g={g.split(' ')[1]} /></a>)}
         </div>
       )}
     </div>
