@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { PICK_GAMES as GAMES, type GameMeta } from '../lib/games'
 import { useCollection } from '../lib/store'
 import { ISearch } from './Icons'
+import { GAME_LOGO, GameLogo } from './Logos'
 
 const SHELVES: { id: GameMeta['shelf']; title: string; hint: string }[] = [
   { id: 'big', title: 'Les plus collectionnés', hint: '' },
@@ -24,7 +25,7 @@ export default function GameTiles({ all = false }: { all?: boolean }) {
         <span className="art" style={{ backgroundImage: `url("${g.art}")`, backgroundPosition: g.artPos, backgroundSize: g.artPos ? '100% auto' : undefined }} />
       ) : <span className="art" />}
       {per[g.id] ? <span className="count">{per[g.id]} {tr(per[g.id] > 1 ? 'cartes' : 'carte')}</span> : null}
-      <h3>{g.name}</h3>
+      {GAME_LOGO[g.id] ? <><GameLogo game={g.id} name={g.name} className="on-tile" /><h3 className="with-logo">{g.name}</h3></> : <h3>{g.name}</h3>}
     </Link>
   )
 

@@ -12,6 +12,8 @@ import { CountUp } from '../components/Brand'
 import GameTiles from '../components/GameTiles'
 import { WishAlert } from '../components/InvestTools'
 import { GradeTag } from '../components/Marks'
+import { Deck, type DeckCard } from '../components/Deck'
+import { LogoMarquee, TrustStrip } from '../components/Logos'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
@@ -33,12 +35,11 @@ export default function Home() {
   const hist = s.history ?? []
   const prev = hist.length > 1 ? hist[hist.length - 2].v : null
   const diff = prev != null ? value + (s.sealed?.reduce((n, x) => n + (x.value ?? x.buy ?? 0) * x.qty, 0) ?? 0) - prev : 0
-  const show = top.slice(0, 3)
 
   return (
     <div className="stack fade-in hm" style={{ gap: 34 }}>
       <WishAlert />
-      <section className={'hm-hero' + (show.length ? '' : ' solo')}>
+      <section className={'hm-hero' + (top.length ? '' : ' solo')}>
         <div className="hm-val">
           <span>{s.sealed?.length ? tr('Tes cartes valent') : tr('Ta collection vaut')}</span>
           <CountUp value={value} className="value-big" />
@@ -54,14 +55,16 @@ export default function Home() {
             </div>
           )}
         </div>
-        {show.length > 0 && (
-          <div className={'hm-show n' + show.length}>
-            {(show.length === 3 ? [show[1], show[0], show[2]] : show).map(o => (
-              <Link key={o.card.key} to={cardUrl(o.card)} aria-label={o.card.name}><CardFace card={o.card} big /></Link>
-            ))}
-          </div>
+        {top.length > 0 && (
+          <Deck className="hm-deck" cards={top.slice(0, 8).map((o, i): DeckCard => ({
+            key: o.card.key, to: cardUrl(o.card), label: o.card.name,
+            sub: `${i + 1}${i ? 'e' : 're'} ${tr('plus chère')}, ${o.grade?.value != null ? fmt(o.grade.value) : fmt(o.price?.value, o.price?.currency)}`,
+            face: <CardFace card={o.card} big />,
+          }))} />
         )}
       </section>
+
+      <TrustStrip compact />
 
       <section className="stack">
         <div className="sec-h"><h2>{tr('Mes classeurs')}</h2><Link to="/jeux">{tr('Nouveau classeur')}</Link></div>
@@ -126,7 +129,7 @@ function Welcome() {
     <div className="stack fade-in hm" style={{ gap: 34 }}>
       <section className="hm-start">
         <CardWall columns={5} />
-        <div>
+        <div className="hm-start-txt">
           <h1>{tr('Quelle est ta première carte ?')}</h1>
           <form className="hm-search" onSubmit={e => { e.preventDefault(); nav(q.trim() ? `/ajouter?q=${encodeURIComponent(q.trim())}` : '/ajouter') }}>
             <ISearch />
@@ -135,7 +138,10 @@ function Welcome() {
           </form>
           <Link to="/decouvrir">{tr('Revoir la présentation de Cardora')}</Link>
         </div>
+        <Deck className="hm-start-deck" cards={DEMO} />
       </section>
+      <LogoMarquee games={GAMES} />
+      <TrustStrip />
       <section className="stack">
         <h2>{tr('Ou ouvre un classeur')}</h2>
         <GameTiles />
@@ -145,6 +151,17 @@ function Welcome() {
     </div>
   )
 }
+
+const TD = (p: string) => `https://assets.tcgdex.net/fr/${p}/high.webp`
+/** Le paquet de l'accueil vide : de vraies cartes rares à lancer. */
+const DEMO: DeckCard[] = [
+  ['sv/sv03.5/199', 'Dracaufeu-ex', '151'],
+  ['sv/sv08.5/156', 'Nymphali-ex', 'Évolutions Prismatiques'],
+  ['sv/sv08.5/166', 'Ire-Foudre-ex', 'Évolutions Prismatiques'],
+  ['sv/sv06.5/082', 'Félicanis-ex', 'Fable Nébuleuse'],
+  ['sv/sv08.5/146', 'Pyroli-ex', 'Évolutions Prismatiques'],
+  ['me/me01/161', 'Méga-Absol-ex', 'Méga-Évolution'],
+].map(([p, name, set]) => ({ key: p, label: name, sub: `Pokémon, ${set}`, to: `/ajouter?q=${encodeURIComponent(name)}`, face: <img src={TD(p)} alt="" draggable={false} /> }))
 
 /** Tout en bas : « Un projet de » + logo BRILVA Labs. */
 function Maker() {

@@ -5,10 +5,13 @@ import './index.css'
 import './invest.css'
 import './cards.css'
 import './theme.css'
+import './glow.css'
 import App from './App.tsx'
 import { startSync } from './lib/sync'
+import { startTilt } from './lib/tilt'
 
 startSync()
+startTilt()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

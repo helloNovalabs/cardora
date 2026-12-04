@@ -202,3 +202,10 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
 - L'utilisateur ne voulait PAS l'interrupteur Collection/Investissement partout : ancien menu remis, une seule entrée « Investissement » avec ses onglets (`InvestTabs` dans App.tsx). `mode.ts` retient encore d'où l'on vient : l'onglet Investissement d'une carte n'apparaît que si on vient de /investir.
 - `src/components/Marks.tsx` : `SetMark` (logo/symbole d'extension, Pokémon `symbol` ajouté à SetInfo), `GradeTag` (étiquettes PSA/CGC/BGS/SGC/PCA/CollectAura/TAG/ACE), `SealedPic` (photo TCGplayer trouvée par extension + type, cache localStorage `cardora-sealed-pics`).
 - Courbe 30 j interactive (`PriceChart` + ligne du prix payé), comparatif de toutes les sociétés dans Gradation.
+
+## 04/12/2026 nuit : refonte « Vitrine » (note de l'utilisateur : 3/10, « trop cubique »)
+- Plus de colonne à gauche. Ordinateur : barre de menu qui flotte en haut (`TopBar` dans App.tsx, pastille noire qui glisse sous l'onglet, remesurée quand les polices arrivent). Téléphone : en-tête vitré + barre du bas (petite vibration au toucher).
+- Paquet de cartes 3D `src/components/Deck.tsx` : on attrape la carte du dessus et on la lance (doigt ou souris), reflet holo sous le doigt, le paquet suit l'inclinaison du téléphone (iPhone : bouton qui demande la permission). Accueil vide : 6 vraies cartes rares ; accueil avec cartes : les 8 plus chères.
+- Toutes les cartes penchent et brillent : `src/lib/tilt.ts` (un seul écouteur, liste de sélecteurs SEL).
+- Vrais logos `src/components/Logos.tsx` : logos des jeux (Wikimedia) sur les tuiles et en bandeau qui défile, bandeau « Prix relevés chaque jour » avec Cardmarket, TCGplayer, eBay, PSA, CGC, Beckett.
+- Styles dans `src/glow.css` (chargé en dernier) : coins arrondis, apparitions au défilement (CSS `animation-timeline: view()`), arrivée douce des pages, chargements qui brillent.
