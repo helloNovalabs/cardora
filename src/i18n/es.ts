@@ -725,6 +725,26 @@ const d: Record<string, string> = {
  "Ajouté à ton scellé": "Añadido a tus sellados",
  "Retiré de ton scellé": "Quitado de tus sellados",
  "Vente annulée, la carte est revenue dans ta collection": "Venta anulada, la carta ha vuelto a tu colección",
- "{c} ajoutée": "{c} añadida"
+ "{c} ajoutée": "{c} añadida",
+ "Cartes de l’extension": "Cartas de la expansión",
+ "Carte d’avant : {c}": "Carta anterior: {c}",
+ "Carte d’après : {c}": "Carta siguiente: {c}",
+ "{i} sur {n}": "{i} de {n}",
+ "Numéro": "Número",
+ "Rareté": "Rareza",
+ "Sortie": "Salida",
+ "Illustration": "Ilustración",
+ "Points de vie": "Puntos de vida",
+ "Marque de règlement": "Marca de regulación",
+ "Lien de la carte copié": "Enlace de la carta copiado",
+ "Ta carte": "Tu carta",
+ "{n} exemplaires": "{n} ejemplares",
+ "1 exemplaire": "1 ejemplar",
+ "payée {p}": "pagada {p}",
+ "Note ton prix d’achat": "Anota tu precio de compra",
+ "depuis {d}": "desde hace {d}",
+ "Partager": "Compartir",
+ "Mis à jour le {d}.": "Actualizado el {d}.",
+ "Tendance sur 30 jours": "Tendencia a 30 días"
 }
 export default d

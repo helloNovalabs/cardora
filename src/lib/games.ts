@@ -284,7 +284,7 @@ type CM = { avg?: number; trend?: number; avg1?: number; 'avg1-holo'?: number; a
 
 /** Une variante d'impression et son prix chez chaque vendeur (Cardmarket en euros, TCGplayer en dollars). */
 export interface Variant { label: string; cm?: number | null; tp?: number | null }
-export interface PokeDetail { rarity?: string; price: Price; variants: Variant[]; tp?: number }
+export interface PokeDetail { rarity?: string; price: Price; variants: Variant[]; tp?: number; illustrator?: string; hp?: number; types?: string[]; stage?: string; mark?: string; category?: string }
 
 type TP = { productId?: number; marketPrice?: number; midPrice?: number; lowPrice?: number }
 /** Noms des variantes TCGplayer, en français */
@@ -292,8 +292,9 @@ const TP_NAMES: [string, string][] = [['normal', 'Normale'], ['holofoil', 'Holo'
   ['1stEditionNormal', '1re édition'], ['unlimitedHolofoil', 'Holo (illimitée)'], ['unlimited', 'Illimitée']]
 
 export async function pokemonDetail(id: string): Promise<PokeDetail> {
-  type D = { rarity?: string; pricing?: { cardmarket?: CM; tcgplayer?: Record<string, TP | string> } }
+  type D = { rarity?: string; illustrator?: string; hp?: number; types?: string[]; stage?: string; regulationMark?: string; category?: string; pricing?: { cardmarket?: CM; tcgplayer?: Record<string, TP | string> } }
   let d = await pokeJson<D>(`/cards/${encodeURIComponent(id)}`, 12)
+  const info = { illustrator: d.illustrator, hp: d.hp, types: d.types, stage: d.stage, mark: d.regulationMark, category: d.category }
   // Pas de prix dans cette langue : on essaie la fiche anglaise (mêmes cartes, mêmes prix)
   if (!d.pricing?.cardmarket && !d.pricing?.tcgplayer) d = await cachedJson<D>(`${tcgdexAt('en')}/cards/${encodeURIComponent(id)}`, 12).catch(() => d)
   const cm = d.pricing?.cardmarket
@@ -325,7 +326,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
     // Pas de prix Cardmarket : le prix TCGplayer, pour que chaque carte ait un prix
     value: tpOf(firstTp) ?? null, low: num(firstTp?.lowPrice), currency: 'USD', source: 'TCGplayer (via TCGdex)',
   }
-  return { rarity: d.rarity, price, variants, tp: tps.map(([, v]) => v.productId).find(x => x != null) }
+  return { rarity: d.rarity ?? undefined, price, variants, tp: tps.map(([, v]) => v.productId).find(x => x != null), ...info }
 }
 
 /** Remplit les prix manquants d'une liste de cartes. Appelle onProgress au fil de l'eau. */

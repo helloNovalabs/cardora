@@ -2,7 +2,7 @@ import { WishBox } from '../components/InvestTools'
 import { t as tr } from '../lib/i18n'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { gameColor, imgLarge, loadCard, pokemonDetail, type PokeDetail } from '../lib/games'
+import { gameColor, gameName, imgLarge, loadCard, loadSet, pokemonDetail, type PokeDetail } from '../lib/games'
 import { SellSheet } from '../components/SellSheet'
 import { PriceHistory } from '../components/PriceHistory'
 import { GradedPrices, Variants, useGraded, type Graded } from '../components/PriceMore'
@@ -10,8 +10,8 @@ import { annualize, pctTxt, since } from '../lib/portfolio'
 import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setGrade, toEur, useCollection, USD_TO_EUR, type Grade } from '../lib/store'
 import { LangPicker, buyLinks, langOf } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
-import type { Card, GameId, Price } from '../lib/types'
-import { IBack, IGrade, IPlus } from '../components/Icons'
+import type { Card, GameId, Price, SetInfo } from '../lib/types'
+import { IBack, IGrade, ILeft, IPlus, IRight, IShare } from '../components/Icons'
 import { HoloCard, PriceChart, Seg } from '../components/Visuals'
 import { toast } from '../lib/toast'
 
@@ -23,6 +23,7 @@ const GRADERS = [
 ]
 
 type Tab = 'price' | 'buy' | 'mine' | 'grade'
+const cardUrl = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
 export default function CardPage() {
   const { game, setId = '', id = '' } = useParams() as { game: GameId; setId: string; id: string }
@@ -35,12 +36,32 @@ export default function CardPage() {
   const [bump, setBump] = useState(0)
   const [selling, setSelling] = useState(false)
   const [detail, setDetail] = useState<PokeDetail | null>(null)
+  const [around, setAround] = useState<{ prev?: Card; next?: Card; idx: number; count: number; set: SetInfo } | null>(null)
 
   useEffect(() => {
     setCard(null); setErr(false); setTab('price'); setDetail(null)
     loadCard(game, setId, id).then(r => { setCard(r.card); setPrice(r.price) }).catch(() => setErr(true))
     if (game === 'pokemon') pokemonDetail(id).then(setDetail).catch(() => {})
+    // La carte d'avant et celle d'après dans l'extension (l'extension est déjà en cache la plupart du temps)
+    let live = true
+    setAround(null)
+    loadSet(game, setId).then(d => {
+      const i = d.cards.findIndex(c => c.id === id)
+      if (live && i >= 0) setAround({ prev: d.cards[i - 1], next: d.cards[i + 1], idx: i + 1, count: d.cards.length, set: d.set })
+    }).catch(() => {})
+    return () => { live = false }
   }, [game, setId, id])
+  // Flèches du clavier : carte d'avant / d'après
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || document.querySelector('.sheet-bg')) return
+      const c = e.key === 'ArrowLeft' ? around?.prev : e.key === 'ArrowRight' ? around?.next : undefined
+      if (c) nav(cardUrl(c), { replace: true })
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [around, nav])
   // Ventes eBay des cartes gradées : Pokémon (numéro TCGplayer donné par TCGdex) et Pokémon japonais (déjà un produit TCGplayer)
   const graded = useGraded(game === 'pokemon' ? detail?.tp : game === 'pokemonjp' ? Number(id) : undefined)
   const own = col.owned[`${game}:${id}`]
@@ -66,13 +87,47 @@ export default function CardPage() {
   const face = <HoloCard src={card.image ? imgLarge(card) : ''} face={card.image ? undefined : <CardFace card={card} big />} alt={card.name} rare={!/^(common|commune|c)$/i.test(card.rarity ?? '')} className={grade ? undefined : 'card-big'} />
   const pane = tab === 'mine' && q === 0 ? 'price' : tab
   const tabs: [Tab, string][] = [['price', tr('Prix')], ['buy', tr('Acheter')], ...(q > 0 ? [['mine', tr('Ma carte')] as [Tab, string]] : []), ['grade', tr('Grader')]]
+  const total = around?.set.total
+  const released = around?.set.date ? new Date(around.set.date + 'T12:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : null
+  const facts = ([
+    [tr('Numéro'), total && /^\d+$/.test(card.number) ? `${card.number}/${String(total).padStart(card.number.length, '0')}` : card.number],
+    [tr('Extension'), card.setName ?? around?.set.name],
+    [tr('Jeu'), gameName(game)],
+    [tr('Rareté'), detail?.rarity ?? card.rarity],
+    [tr('Sortie'), released],
+    [tr('Illustration'), detail?.illustrator],
+    [tr('Points de vie'), detail?.hp ? String(detail.hp) : null],
+    [tr('Type'), detail?.types?.join(', ')],
+    [tr('Marque de règlement'), detail?.mark],
+  ] as [string, string | null | undefined][]).filter((x): x is [string, string] => !!x[1])
+  const mine = col.owned[card.key]
+  const mineValue = mine ? (mine.grade?.value ?? toEur(price)) : null
+  const mineGain = mine?.buy != null && mineValue != null ? (mineValue - mine.buy) * mine.qty : null
+  const share = async () => {
+    const url = location.origin + cardUrl(card)
+    const text = price?.value != null ? `${card.name}, ${fmt(price.value, price.currency)}` : card.name
+    try {
+      if (navigator.share) await navigator.share({ title: card.name, text, url })
+      else { await navigator.clipboard.writeText(url); toast(tr('Lien de la carte copié')) }
+    } catch { /* partage annulé */ }
+  }
   const figures: [string, number | null | undefined][] = price ? [[tr('La moins chère'), price.low], [tr('Moyenne 7 jours'), price.avg7], [tr('Moyenne 30 jours'), price.avg30]] : []
 
   return (
     <div className="cp fade-in" style={{ '--gc': gameColor(game) } as CSSProperties}>
       {card.image && <div className="cp-glow" aria-hidden><img src={card.image} alt="" referrerPolicy="no-referrer" /></div>}
-      <button className="back" onClick={() => nav(-1)}><IBack />{tr('Retour')}</button>
+      <div className="cp-top">
+        <button className="back" onClick={() => nav(-1)}><IBack />{tr('Retour')}</button>
+        {around && around.count > 1 && (
+          <nav className="cp-nav" aria-label={tr('Cartes de l’extension')}>
+            {around.prev ? <Link to={cardUrl(around.prev)} replace title={`${around.prev.number}  ${around.prev.name}`} aria-label={tr('Carte d’avant : {c}', { c: around.prev.name })}><ILeft /></Link> : <span className="off"><ILeft /></span>}
+            <Link to={`/jeux/${game}/${encodeURIComponent(card.setId)}`} className="cp-nav-pos">{tr('{i} sur {n}', { i: around.idx, n: around.count })}</Link>
+            {around.next ? <Link to={cardUrl(around.next)} replace title={`${around.next.number}  ${around.next.name}`} aria-label={tr('Carte d’après : {c}', { c: around.next.name })}><IRight /></Link> : <span className="off"><IRight /></span>}
+          </nav>
+        )}
+      </div>
       <div className="cp-grid">
+        <div className="cp-left">
         <div className="cp-stage">
           {grade ? (
             <div className="slab card-big">
@@ -83,6 +138,12 @@ export default function CardPage() {
               {face}
             </div>
           ) : face}
+        </div>
+        {facts.length > 0 && (
+          <dl className="cp-facts">
+            {facts.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}
+          </dl>
+        )}
         </div>
 
         <div className="cp-info">
@@ -106,6 +167,15 @@ export default function CardPage() {
               <b className="num">{fmt(col.owned[card.key]!.grade!.value)}</b>
             </p>
           ) : null}
+          {mine && (
+            <button type="button" className="cp-own" onClick={() => setTab('mine')}>
+              <span className="cp-own-k">{tr('Ta carte')}</span>
+              <span>{mine.qty > 1 ? tr('{n} exemplaires', { n: mine.qty }) : tr('1 exemplaire')}{mine.grade ? `, ${mine.grade.by} ${mine.grade.g}` : ''}</span>
+              {mine.buy != null ? <span>{tr('payée {p}', { p: fmt(mine.buy) })}</span> : <span className="link">{tr('Note ton prix d’achat')}</span>}
+              {mineGain != null && <b className={mineGain >= 0 ? 'up' : 'down'}>{mineGain >= 0 ? '+' : '−'}{fmt(Math.abs(mineGain))}{mine.buy ? ` (${pctTxt(((mineValue! - mine.buy) / mine.buy) * 100)})` : ''}</b>}
+              <span className="muted">{tr('depuis {d}', { d: since(Math.max(0, Math.floor((Date.now() - (mine.boughtAt ?? mine.addedAt)) / 864e5)), tr) })}</span>
+            </button>
+          )}
           {price?.value != null ? null : (
             <p className="cp-noprice">{tr('Pas de prix fiable pour cette carte. On préfère ne rien inventer.')}</p>
           )}
@@ -120,7 +190,10 @@ export default function CardPage() {
             ) : (
               <button className="btn primary" style={{ height: 56, fontSize: 16 }} onClick={add}><IPlus />{tr('Ajouter à ma collection')}</button>
             )}
-            <WishBox card={card} price={price} />
+            <div className="cp-row">
+              <WishBox card={card} price={price} />
+              <button type="button" className="wish-btn cp-share" onClick={share}><IShare />{tr('Partager')}</button>
+            </div>
           </div>
 
           <div className="cp-tabs" role="tablist" aria-label={tr('Détails de la carte')}>
@@ -135,6 +208,7 @@ export default function CardPage() {
               </>
             ) : (
               <>
+                {(price.avg30 || price.avg7) && <h3 className="small ph-title">{tr('Tendance sur 30 jours')}</h3>}
                 {(price.avg30 || price.avg7) && <PriceChart currency={price.currency} points={[
                   { label: tr('Moy. 30 j'), v: price.avg30 }, { label: tr('Moy. 7 j'), v: price.avg7 },
                   { label: tr('Hier'), v: price.avg1 }, { label: tr("Aujourd'hui"), v: price.value },
@@ -142,7 +216,7 @@ export default function CardPage() {
                 <dl className="cp-figs">
                   {figures.filter(([, v]) => v != null && v > 0).map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{fmt(v, price.currency)}</dd></div>)}
                 </dl>
-                <p className="muted tiny">{tr('Prix de la carte sans boîtier de gradation, en bon état. Source : {s}.', { s: price.source ?? '' })}</p>
+                <p className="muted tiny">{tr('Prix de la carte sans boîtier de gradation, en bon état. Source : {s}.', { s: price.source ?? '' })}{price.updated && !Number.isNaN(Date.parse(price.updated)) ? ' ' + tr('Mis à jour le {d}.', { d: new Date(price.updated).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) }) : ''}</p>
                 {detail && <Variants list={detail.variants} />}
                 <GradedPrices card={card} data={graded} mine={grade ? `${grade.by} ${grade.g}` : undefined} />
                 <h3 className="small ph-title">{tr('Historique du prix')}</h3>

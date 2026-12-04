@@ -725,6 +725,26 @@ const d: Record<string, string> = {
  "Ajouté à ton scellé": "Added to your sealed items",
  "Retiré de ton scellé": "Removed from your sealed items",
  "Vente annulée, la carte est revenue dans ta collection": "Sale undone, the card is back in your collection",
- "{c} ajoutée": "{c} added"
+ "{c} ajoutée": "{c} added",
+ "Cartes de l’extension": "Cards in the set",
+ "Carte d’avant : {c}": "Previous card: {c}",
+ "Carte d’après : {c}": "Next card: {c}",
+ "{i} sur {n}": "{i} of {n}",
+ "Numéro": "Number",
+ "Rareté": "Rarity",
+ "Sortie": "Released",
+ "Illustration": "Illustrator",
+ "Points de vie": "HP",
+ "Marque de règlement": "Regulation mark",
+ "Lien de la carte copié": "Card link copied",
+ "Ta carte": "Your card",
+ "{n} exemplaires": "{n} copies",
+ "1 exemplaire": "1 copy",
+ "payée {p}": "paid {p}",
+ "Note ton prix d’achat": "Add your purchase price",
+ "depuis {d}": "for {d}",
+ "Partager": "Share",
+ "Mis à jour le {d}.": "Updated {d}.",
+ "Tendance sur 30 jours": "30-day trend"
 }
 export default d
