@@ -2,7 +2,7 @@
  * Toutes les cartes de l'appli penchent en 3D et brillent sous la souris ou le doigt.
  * Un seul écouteur pour toute la page : on n'a rien à ajouter dans chaque écran.
  */
-const SEL = '.mini .pic, .slot, .hm-show a, .game-tile, .hm-binder .peek > span, .wl-card .pic, .prod-pic'
+const SEL = '.mini .pic, .slot, .hm-show a, .game-tile, .vt-game, .hm-binder .peek > span, .wl-card .pic, .prod-pic'
 const SKIP = '.holo'
 
 let cur: HTMLElement | null = null
@@ -16,7 +16,7 @@ function at(el: HTMLElement, x: number, y: number) {
   const r = el.getBoundingClientRect()
   const px = Math.max(0, Math.min(1, (x - r.left) / r.width))
   const py = Math.max(0, Math.min(1, (y - r.top) / r.height))
-  const big = el.classList.contains('game-tile') ? .5 : 1
+  const big = el.matches('.game-tile, .vt-game') ? .5 : 1
   el.style.setProperty('--tx', ((px - .5) * 18 * big).toFixed(2) + 'deg')
   el.style.setProperty('--ty', ((.5 - py) * 16 * big).toFixed(2) + 'deg')
   el.style.setProperty('--gx', (px * 100).toFixed(1) + '%')

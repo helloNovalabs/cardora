@@ -1,19 +1,18 @@
 import { t as tr } from '../lib/i18n'
-import { useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import type { CSSProperties } from 'react'
+import { Link, Navigate } from 'react-router-dom'
 import { wasSeen } from '../lib/seen'
 import { fmt, ownedInSet, unitValue, useCollection } from '../lib/store'
 import { CardFace } from '../components/CardFace'
-import { MarketRail } from '../components/Market'
+import { MarketRail, MarketTicker, pctText, url as mUrl, useMarket } from '../components/Market'
 import { GAMES, gameName } from '../lib/games'
 import { CardWall } from '../components/CardWall'
-import { ISearch } from '../components/Icons'
+import { IPlus } from '../components/Icons'
 import { CountUp } from '../components/Brand'
-import GameTiles from '../components/GameTiles'
 import { WishAlert } from '../components/InvestTools'
 import { GradeTag } from '../components/Marks'
 import { Deck, type DeckCard } from '../components/Deck'
-import { LogoMarquee, TrustStrip } from '../components/Logos'
+import { GameLogo, GAME_LOGO, TrustStrip } from '../components/Logos'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
@@ -123,30 +122,43 @@ export default function Home() {
 }
 
 function Welcome() {
-  const nav = useNavigate()
-  const [q, setQ] = useState('')
+  const list = useMarket()
+  // Le paquet : les cartes les plus chères qui montent en ce moment, sinon une sélection de cartes rares
+  const hot = (list ?? []).filter(m => m.card.image && m.price.value != null && (m.trend ?? 0) > 0)
+    .sort((a, b) => (b.price.value ?? 0) - (a.price.value ?? 0)).slice(0, 8)
+  const deck: DeckCard[] = hot.length >= 4
+    ? hot.map(m => ({ key: m.card.key, to: mUrl(m.card), label: m.card.name, sub: `${fmt(m.price.value)}, ${pctText(m.trend!)} ${tr('cette semaine')}`, face: <CardFace card={m.card} big /> }))
+    : DEMO
+  const games = GAMES.filter(g => GAME_LOGO[g.id] && g.id !== 'pokemonjp' && g.id !== 'dbs')
   return (
-    <div className="stack fade-in hm" style={{ gap: 34 }}>
-      <section className="hm-start">
-        <CardWall columns={5} />
-        <div className="hm-start-txt">
-          <h1>{tr('Quelle est ta première carte ?')}</h1>
-          <form className="hm-search" onSubmit={e => { e.preventDefault(); nav(q.trim() ? `/ajouter?q=${encodeURIComponent(q.trim())}` : '/ajouter') }}>
-            <ISearch />
-            <input aria-label={tr('Chercher une carte')} placeholder={tr('Dracaufeu, Pikachu, Luffy…')} value={q} onChange={e => setQ(e.target.value)} />
-            <button className="btn primary sm">{tr('Chercher')}</button>
-          </form>
-          <Link to="/decouvrir">{tr('Revoir la présentation de Cardora')}</Link>
+    <div className="stack fade-in hm vt" style={{ gap: 34 }}>
+      <MarketTicker />
+      <section className="vt-hero">
+        <CardWall columns={6} />
+        <div className="vt-txt">
+          <h1>{tr('Le prix de tes cartes, chaque jour')}</h1>
+          <p>{tr('Pokémon, One Piece, Magic, Yu-Gi-Oh! et {n} autres jeux. Tes classeurs, tes envies, ce que vaut ta collection.', { n: GAMES.length - 4 })}</p>
+          <div className="vt-cta">
+            <Link to="/ajouter" className="btn primary"><IPlus />{tr('Ajouter ma première carte')}</Link>
+            <Link to="/decouvrir" className="btn ghost">{tr('Comment ça marche')}</Link>
+          </div>
         </div>
-        <Deck className="hm-start-deck" cards={DEMO} />
+        <Deck className="vt-deck" cards={deck} />
       </section>
-      <LogoMarquee games={GAMES} />
-      <TrustStrip />
       <section className="stack">
-        <h2>{tr('Ou ouvre un classeur')}</h2>
-        <GameTiles />
+        <div className="sec-h"><h2>{tr('Choisis ton jeu')}</h2><Link to="/jeux">{tr('Les {n} jeux', { n: GAMES.length })}</Link></div>
+        <div className="vt-games">
+          {games.map(g => (
+            <Link key={g.id} to={`/jeux/${g.id}`} className="vt-game" style={{ '--gc': g.color } as CSSProperties}>
+              {g.art && <span className="vt-art" style={{ backgroundImage: `url("${g.art}")` }} />}
+              <GameLogo game={g.id} name={g.name} />
+            </Link>
+          ))}
+          <Link to="/jeux" className="vt-game all"><b>{tr('Les {n} jeux', { n: GAMES.length })}</b><small>{tr('Lorcana, Riftbound, foot, F1…')}</small></Link>
+        </div>
       </section>
       <MarketRail />
+      <TrustStrip />
       <Maker />
     </div>
   )

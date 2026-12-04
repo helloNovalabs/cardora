@@ -7,10 +7,10 @@ import type { GameId } from '../lib/types'
 import { CardFace } from './CardFace'
 import { SetMark } from './Marks'
 
-const url = (c: MarketCard['card']) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
-const pctText = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(Math.abs(n) < 10 ? 1 : 0).replace('.', ',')} %`
+export const url = (c: MarketCard['card']) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
+export const pctText = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(Math.abs(n) < 10 ? 1 : 0).replace('.', ',')} %`
 
-function useMarket() {
+export function useMarket() {
   const [list, setList] = useState<MarketCard[] | null>(marketCached)
   useEffect(() => {
     let live = true
@@ -217,5 +217,31 @@ export function MarketIndex() {
         )}
       </div>
     </section>
+  )
+}
+
+/** Le bandeau qui défile : les cartes qui ont le plus bougé cette semaine, avec leur prix. */
+export function MarketTicker() {
+  const list = useMarket()
+  const items = (list ?? []).filter(m => m.trend != null && Math.abs(m.trend) >= 1 && m.card.image)
+    .sort((a, b) => Math.abs(b.trend!) - Math.abs(a.trend!)).slice(0, 18)
+  if (items.length < 4) return <div className="ticker wait" aria-hidden />
+  const row = [...items, ...items]
+  return (
+    <div className="ticker">
+      <span className="ticker-tag">{tr('Cette semaine')}</span>
+      <div className="ticker-track">
+        <div className="ticker-in" style={{ animationDuration: items.length * 4 + 's' }}>
+          {row.map((m, i) => (
+            <Link key={i} to={url(m.card)} className="tk" tabIndex={i < items.length ? 0 : -1} aria-hidden={i >= items.length || undefined}>
+              <img src={m.card.image} alt="" loading="lazy" />
+              <b>{m.card.name}</b>
+              <span>{fmt(m.price.value)}</span>
+              <em className={m.trend! >= 0 ? 'up' : 'down'}>{pctText(m.trend!)}</em>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
   )
 }

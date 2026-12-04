@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { IBag, IBinder, IBox, ICards, IChart, IHeart, IHome, IList, IPie, IPlus, IReceipt, IUser } from './components/Icons'
+import { IBag, IBinder, IBox, ICards, IChart, IHeart, IHome, IList, IPie, IPlus, IReceipt, ISearch, IUser } from './components/Icons'
 import { ThemeToggle } from './components/ThemeToggle'
 import { Brand } from './components/Brand'
 import { snapshot, totals, useCollection } from './lib/store'
@@ -101,6 +101,7 @@ function TopBar({ active }: { active: number }) {
           ))}
         </nav>
         <div className="tb-end">
+          <Link to="/ajouter" className="tb-search" aria-label={tr('Chercher une carte')} title={tr('Chercher une carte')}><ISearch /></Link>
           <NavLink to="/ajouter" className={({ isActive }) => 'tb-add' + (isActive ? ' on' : '')}><IPlus /><span>{tr('Ajouter')}</span></NavLink>
           <ThemeToggle />
           <NavLink to="/compte" className="tb-me" aria-label={acc.email ?? tr('Se connecter')} title={acc.email ?? tr('Se connecter')}><Avatar /></NavLink>
@@ -136,6 +137,7 @@ export default function App() {
         <header className="mob-head">
           <Link to="/" aria-label="Cardora"><Brand /></Link>
           <span className="grow" />
+          <Link to="/ajouter" className="tb-search" aria-label={tr('Chercher une carte')}><ISearch /></Link>
           <ThemeToggle />
           <Link to="/compte" aria-label={tr('Mon compte')}><Avatar /></Link>
         </header>

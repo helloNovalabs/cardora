@@ -192,3 +192,61 @@ h2 { letter-spacing: .01em; }
   .page-in, .deck-card.top, .marquee-in, .sec-h h2::before { animation: none !important; }
 }
 .src-logo.s-psa img { background: #E31837; }
+
+/* ===== Loupe dans le menu ===== */
+.tb-search { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: rgb(var(--ink)); transition: background .2s, transform .25s var(--spring); }
+.tb-search:hover { background: rgba(var(--ink), .07); transform: scale(1.06); }
+.tb-search svg { width: 19px; height: 19px; }
+.mob-head .tb-search { width: 36px; height: 36px; border: 1px solid var(--line-2); background: var(--card); }
+
+/* ===== Accueil vitrine (pas encore de cartes) ===== */
+.ticker { position: relative; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 0 0 6px; border-radius: 999px; background: var(--card); border: 1px solid rgba(var(--ink), .06); box-shadow: var(--shadow); overflow: hidden; }
+.ticker.wait { background: linear-gradient(100deg, var(--card) 30%, var(--card-2) 50%, var(--card) 70%); background-size: 300% 100%; animation: sk2 1.4s ease-in-out infinite; }
+.ticker-tag { flex: none; height: 40px; display: grid; place-items: center; padding: 0 14px; border-radius: 999px; background: rgb(var(--ink)); color: rgb(var(--paper)); font-size: 12.5px; font-weight: 800; z-index: 1; }
+.ticker-track { flex: 1; min-width: 0; overflow: hidden; -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 92%, transparent); mask: linear-gradient(90deg, transparent, #000 4%, #000 92%, transparent); }
+.ticker-in { display: flex; gap: 8px; width: max-content; animation: marquee-t 60s linear infinite; }
+.ticker:hover .ticker-in { animation-play-state: paused; }
+@keyframes marquee-t { to { transform: translateX(calc(-50% - 4px)); } }
+.tk { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 5px; border-radius: 999px; background: var(--card-2); white-space: nowrap; font-size: 13.5px; transition: background .2s; }
+.tk:hover { background: rgba(var(--ink), .1); }
+.tk img { width: 22px; height: 30px; object-fit: cover; border-radius: 3px; }
+.tk b { font-weight: 750; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.tk span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.tk em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tk em.up { color: var(--up); } .tk em.down { color: var(--down); }
+
+.vt-hero { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 26px; padding: 30px 20px 24px; border-radius: 32px; background: #0B0B0C; color: #fff; }
+.vt-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(90% 70% at 70% 40%, rgba(11, 11, 12, .35), rgba(11, 11, 12, .9) 70%), linear-gradient(0deg, rgba(11, 11, 12, .95), rgba(11, 11, 12, .2) 60%); }
+.vt-hero .wall { opacity: .75; }
+.vt-txt { display: grid; gap: 14px; align-content: end; max-width: 560px; }
+.vt-txt h1 { color: #fff; font-size: clamp(46px, 12vw, 92px); line-height: .9; text-wrap: balance; }
+.vt-txt p { margin: 0; color: rgba(255, 255, 255, .72); font-size: 16px; line-height: 1.5; max-width: 460px; }
+.vt-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.vt-cta .btn.primary { background: #fff !important; color: #0B0B0C !important; border-color: #fff !important; height: 52px; padding: 0 22px; font-size: 15.5px; }
+.vt-cta .btn.primary svg { width: 18px; height: 18px; }
+.vt-cta .btn.primary:hover { transform: translateY(-2px); }
+.vt-cta .btn.ghost { color: #fff; text-decoration-color: rgba(255, 255, 255, .4); background: none; }
+.vt-deck .deck-cap { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .14); box-shadow: none; }
+.vt-deck .deck-txt b { color: #fff; } .vt-deck .deck-txt small { color: rgba(255, 255, 255, .7); }
+.vt-deck .deck-nav { background: #fff; color: #0B0B0C; }
+.vt-deck .deck-hint, .vt-deck .deck-hint button { color: rgba(255, 255, 255, .7); }
+@media (max-width: 899px) { .vt-hero { margin: 0 -6px; } .vt-deck { order: -1; } }
+@media (min-width: 900px) { .vt-hero { grid-template-columns: minmax(0, 1fr) 330px; align-items: end; padding: 54px 48px 40px; min-height: 560px; } .vt-deck { align-self: center; --w: 236px; } }
+
+.vt-games { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 700px) { .vt-games { grid-template-columns: repeat(4, 1fr); } }
+.vt-game { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; height: 120px; padding: 16px; border-radius: var(--r-md); background: #111; transition: transform .35s var(--spring), box-shadow .35s; }
+.vt-art { position: absolute; inset: 0; z-index: -2; background-size: cover; background-position: center 25%; transform: scale(1.1); transition: transform .6s var(--spring), filter .4s; filter: saturate(1.1) brightness(.55); }
+.vt-game::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(70% 70% at 50% 50%, rgba(0, 0, 0, .1), rgba(0, 0, 0, .55)); }
+.vt-game .glogo { max-width: 82%; max-height: 62px; filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .7)); transition: transform .45s var(--spring); }
+.vt-game:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -14px color-mix(in srgb, var(--gc) 70%, transparent); }
+.vt-game:hover .vt-art { transform: scale(1.2); filter: saturate(1.2) brightness(.75); }
+.vt-game:hover .glogo { transform: scale(1.08); }
+.vt-game:active { transform: scale(.96); }
+@media (min-width: 900px) { .vt-game { height: 150px; } }
+@media (prefers-reduced-motion: reduce) { .ticker-in { animation: none; } }
+.vt-game.tilting { transform: perspective(800px) rotateX(var(--ty)) rotateY(var(--tx)) translateY(-4px) !important; transition: transform .08s linear !important; }
+.vt-game.all { background: rgb(var(--ink)); color: rgb(var(--paper)); align-content: center; gap: 4px; text-align: center; }
+.vt-game.all::after { display: none; }
+.vt-game.all b { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 26px; line-height: 1; }
+.vt-game.all small { font-size: 12.5px; opacity: .7; }
