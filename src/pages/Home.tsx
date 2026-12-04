@@ -129,7 +129,7 @@ function Welcome() {
   const deck: DeckCard[] = hot.length >= 4
     ? hot.map(m => ({ key: m.card.key, to: mUrl(m.card), label: m.card.name, sub: `${fmt(m.price.value)}, ${pctText(m.trend!)} ${tr('cette semaine')}`, face: <CardFace card={m.card} big /> }))
     : DEMO
-  const games = GAMES.filter(g => GAME_LOGO[g.id] && g.id !== 'pokemonjp' && g.id !== 'dbs')
+  const games = GAMES.filter(g => GAME_LOGO[g.id] && !['pokemonjp', 'dbs', 'foot', 'f1', 'vanguard', 'sorcery'].includes(g.id))
   return (
     <div className="stack fade-in hm vt" style={{ gap: 34 }}>
       <MarketTicker />

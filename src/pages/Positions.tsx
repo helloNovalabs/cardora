@@ -1,5 +1,6 @@
 import { t as tr } from '../lib/i18n'
 import { useMemo, useState } from 'react'
+import { Chg, Spark, posSpark } from '../components/Trade'
 import { Link, useSearchParams } from 'react-router-dom'
 import { GAMES } from '../lib/games'
 import { dayInput, fmt, fromDayInput, getState, saveSealed, setBought, setBuy, useCollection } from '../lib/store'
@@ -123,7 +124,7 @@ export default function Positions() {
               <span className="num ps-hide" data-l={tr('Prix')}>{fmt(p.unit)}</span>
               <span className="num ps-v" data-l={tr('Valeur')}>{fmt(p.value)}</span>
               <span className={'num ' + (p.gain == null ? 'muted' : p.gain >= 0 ? 'up' : 'down')} data-l={tr('Plus-value')}>{p.gain == null ? '—' : <>{money(p.gain)}<small>{pctTxt(p.pct)}</small>{p.annual != null && <small className="muted">{tr('{p} par an', { p: pctTxt(p.annual) })}</small>}</>}</span>
-              <span className={'num ps-hide ' + (p.ch30 == null ? 'muted' : p.ch30 >= 0 ? 'up' : 'down')} data-l="30 j">{pctTxt(p.ch30)}</span>
+              <span className="num ps-hide ps-30" data-l="30 j"><Spark vals={posSpark(p)} w={52} h={22} /><Chg v={p.ch30} /></span>
               <span className="num muted ps-hide" data-l={tr('Poids')}>{total ? ((p.value / total) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : 0} %</span>
             </div>
           ))}

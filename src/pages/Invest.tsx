@@ -3,13 +3,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { tcgSealedPrice } from '../lib/tcg'
 import { fmt, getState, saveSealed, toEur, useCollection } from '../lib/store'
-import { KIND_LABEL, pctTxt, perf, posUrl, signed, since, summary, type Position } from '../lib/portfolio'
-import { CountUp } from '../components/Brand'
-import { Seg, ValueChart } from '../components/Visuals'
+import { pctTxt, perf, signed, since, summary, type Position } from '../lib/portfolio'
 import { CardFace } from '../components/CardFace'
 import { gameName } from '../lib/games'
 import { VsMarket } from '../components/InvestMore'
-import { GradeTag, SealedPic, SetMark } from '../components/Marks'
+import { Chg, Donut, Heatmap, PosTicker, TradeHero, TradeRow } from '../components/Trade'
+import { SealedPic } from '../components/Marks'
 
 const money = (n: number) => signed(n, fmt)
 const PERIODS: [string, string, number | null][] = [['1', 'Hier', 1], ['7', '7 jours', 7], ['30', '30 jours', 30], ['365', '1 an', 365], ['all', 'Depuis le début', null]]
@@ -24,7 +23,7 @@ export function PosPic({ p }: { p: Position }) {
 export default function Invest() {
   const s = useCollection()
   const sum = useMemo(() => summary(s), [s])
-  const [range, setRange] = useState<'30' | '90' | '365' | 'all'>('90')
+  const [range, setRange] = useState<string>('90')
 
   // Les produits scellés liés à TCGplayer suivent leur prix tout seuls (une fois par jour).
   useEffect(() => {
@@ -61,34 +60,30 @@ export default function Invest() {
 
   return (
     <div className="stack fade-in inv" style={{ gap: 30 }}>
-      <section className="pf-hero">
-        <div className="pf-top">
-          <div className="stack" style={{ gap: 4 }}>
-            <span className="kicker">{tr('Valeur du portefeuille')}</span>
-            <CountUp value={total} className="num value-big" />
-            {sum.cost > 0 && (
-              <p className="small">
-                <b className={sum.latent >= 0 ? 'up' : 'down'}>{money(sum.latent)} ({pctTxt(sum.latentPct)})</b>
-                <span className="muted"> {tr('de plus-value sur ce que tu as payé')}</span>
-              </p>
-            )}
+      <PosTicker list={sum.pos} />
+      <TradeHero
+        label={tr('Valeur du portefeuille')}
+        points={shown}
+        total={total}
+        range={range}
+        setRange={setRange}
+        ranges={[['7', '1S'], ['30', '1M'], ['90', '3M'], ['365', '1A'], ['all', tr('Tout')]]}
+        foot={
+          <div className="tr-perf">
+            {PERIODS.map(([k, label, days]) => {
+              const r = perf(hist, total, days)
+              return (
+                <div key={k}>
+                  <span>{tr(label)}</span>
+                  <b className={'num ' + (r == null ? '' : r.ch >= 0 ? 'up' : 'down')}>{r == null ? '—' : money(r.ch)}</b>
+                  {r?.pct != null ? <Chg v={r.pct} /> : <small>&nbsp;</small>}
+                </div>
+              )
+            })}
           </div>
-          <Seg value={range} onChange={setRange} options={[['30', tr('1 mois')], ['90', tr('3 mois')], ['365', tr('1 an')], ['all', tr('Tout')]]} />
-        </div>
-        {shown.length > 1 ? <ValueChart points={shown} label={tr('Valeur du portefeuille')} /> : <div className="vchart empty-chart muted small">{tr('Cardora note la valeur chaque jour où tu ouvres l’appli : la courbe se remplit avec le temps.')}</div>}
-        <div className="pf-perf">
-          {PERIODS.map(([k, label, days]) => {
-            const r = perf(hist, total, days)
-            return (
-              <div key={k}>
-                <span>{tr(label)}</span>
-                <b className={'num ' + (r == null ? 'muted' : r.ch >= 0 ? 'up' : 'down')}>{r == null ? '—' : money(r.ch)}</b>
-                <small className="muted">{r?.pct != null ? pctTxt(r.pct) : ' '}</small>
-              </div>
-            )
-          })}
-        </div>
-      </section>
+        }
+      />
+      {shown.length < 2 && <p className="muted tiny" style={{ marginTop: -18 }}>{tr('Cardora note la valeur chaque jour où tu ouvres l’appli : la courbe se remplit avec le temps.')}</p>}
 
       <section className="pf-kpis">
         <div><span>{tr('Investi')}</span><b className="num">{sum.cost > 0 ? fmt(sum.cost) : '—'}</b><small>{tr('ce que tu as payé pour ce que tu as encore')}</small></div>
@@ -116,20 +111,22 @@ export default function Invest() {
       <div className="pf-two">
         <section className="stack">
           <div className="sec-h"><h2>{tr('Répartition')}</h2></div>
-          <div className="box stack" style={{ gap: 14 }}>
-            <Bars rows={sum.byKind.filter(x => x.v > 0).map(x => ({ label: tr(KIND_LABEL[x.k]), v: x.v }))} total={total} />
-            <hr className="sep" />
-            <Bars rows={sum.byGame.map(x => ({ label: x.g.name, v: x.v, to: `/investir/positions?jeu=${x.g.id}` }))} total={total} />
+          <div className="box">
+            <Donut title="par jeu" total={total} rows={[
+              ...sum.byGame.map(x => ({ label: x.g.name, v: x.v, color: x.g.color, to: `/investir/positions?jeu=${x.g.id}` })),
+            ]} />
           </div>
         </section>
         <section className="stack">
           <div className="sec-h"><h2>{tr('Plus grosses positions')}</h2><Link to="/investir/positions">{tr('Tout voir')}</Link></div>
-          <div className="box pf-list">
-            {top.map(p => <Row key={p.id} p={p} right={<><b className="num">{fmt(p.value)}</b><small className="muted">{(total ? (p.value / total) * 100 : 0).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</small></>} />)}
+          <div className="box tr-list">
+            {top.map(p => <TradeRow key={p.id} p={p} right={<><b className="num">{fmt(p.value)}</b><small className="muted">{(total ? (p.value / total) * 100 : 0).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</small></>} />)}
             {topShare >= 60 && sum.pos.length > 5 && <p className="tiny muted">{tr('Tes 5 plus grosses positions font {p} % de ton portefeuille : s’il y en a une qui baisse, tout baisse.', { p: Math.round(topShare) })}</p>}
           </div>
         </section>
       </div>
+
+      <Heatmap list={sum.pos} total={total} />
 
       <VsMarket />
 
@@ -144,11 +141,11 @@ export default function Invest() {
         <div className="pf-two">
           <section className="stack">
             <div className="sec-h"><h2>{tr('Mes meilleurs placements')}</h2></div>
-            <div className="box pf-list">{winners.length ? winners.map(p => <Row key={p.id} p={p} right={<><b className="num up">{money(p.gain!)}</b><small className="up">{pctTxt(p.pct)}</small></>} />) : <p className="muted small">{tr('Rien en plus-value pour l’instant.')}</p>}</div>
+            <div className="box tr-list">{winners.length ? winners.map(p => <TradeRow key={p.id} p={p} right={<><b className="num up">{money(p.gain!)}</b><Chg v={p.pct} /></>} />) : <p className="muted small">{tr('Rien en plus-value pour l’instant.')}</p>}</div>
           </section>
           <section className="stack">
             <div className="sec-h"><h2>{tr('Mes moins bons placements')}</h2></div>
-            <div className="box pf-list">{losers.length ? losers.map(p => <Row key={p.id} p={p} right={<><b className="num down">{money(p.gain!)}</b><small className="down">{pctTxt(p.pct)}</small></>} />) : <p className="muted small">{tr('Aucun placement en perte.')}</p>}</div>
+            <div className="box tr-list">{losers.length ? losers.map(p => <TradeRow key={p.id} p={p} right={<><b className="num down">{money(p.gain!)}</b><Chg v={p.pct} /></>} />) : <p className="muted small">{tr('Aucun placement en perte.')}</p>}</div>
           </section>
         </div>
       )}
@@ -157,34 +154,14 @@ export default function Invest() {
   )
 }
 
-function Bars({ rows, total }: { rows: { label: string; v: number; to?: string }[]; total: number }) {
-  return (
-    <div className="pf-bars">
-      {rows.map(r => {
-        const pc = total ? (r.v / total) * 100 : 0
-        const inner = <><span className="ellipsis">{r.label}</span><i><u style={{ width: pc + '%' }} /></i><b className="num">{fmt(r.v)}</b><small className="muted">{pc.toLocaleString('fr-FR', { maximumFractionDigits: pc < 10 ? 1 : 0 })} %</small></>
-        return r.to ? <Link key={r.label} to={r.to}>{inner}</Link> : <div key={r.label}>{inner}</div>
-      })}
-    </div>
-  )
-}
 
-function Row({ p, right }: { p: Position; right: React.ReactNode }) {
-  return (
-    <Link to={posUrl(p)} className="pf-row">
-      <span className="pf-pic"><PosPic p={p} /></span>
-      <span className="pf-txt"><b className="ellipsis">{p.qty > 1 ? `${p.qty} × ` : ''}{p.name}</b><small className="ellipsis muted set-line">{p.card && <SetMark game={p.card.game} setId={p.card.setId} name={p.card.setName} />}{p.owned?.grade && <GradeTag by={p.owned.grade.by} g={p.owned.grade.g} size="xs" />}{p.sub}</small></span>
-      <span className="pf-val">{right}</span>
-    </Link>
-  )
-}
 
 function Movers({ title, list }: { title: string; list: Position[] }) {
   return (
     <section className="stack">
       <div className="sec-h"><h2>{tr(title)}</h2></div>
-      <div className="box pf-list">
-        {list.length ? list.map(p => <Row key={p.id} p={p} right={<><b className="num">{fmt(p.unit)}</b><small className={p.ch30! >= 0 ? 'up' : 'down'}>{pctTxt(p.ch30)}</small></>} />) : <p className="muted small">{tr('Rien de notable.')}</p>}
+      <div className="box tr-list">
+        {list.length ? list.map(p => <TradeRow key={p.id} p={p} />) : <p className="muted small">{tr('Rien de notable.')}</p>}
       </div>
     </section>
   )
