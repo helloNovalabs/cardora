@@ -189,3 +189,10 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
 - Bulles de confirmation : src/lib/toast.ts (`toast(texte, { img, action })`) + components/Toaster.tsx.
 - fmt() remplace l'espace fine par une insécable (Anton n'a pas l'espace fine) ; `nb()` pour les nombres.
 - index.css / invest.css / cards.css gardent de vieilles couleurs violettes, presque toutes écrasées par theme.css ; vérifié page par page en clair avec un script (restent les pastilles sombres posées sur les images, voulues).
+
+
+## 04/12/2026 : page d'une carte (06bd914, en ligne)
+- Fiche technique sous la carte (numéro, extension, jeu, rareté, sortie, illustrateur, PV, type, marque de règlement ; Pokémon via TCGdex `pokemonDetail`).
+- Flèches carte précédente / suivante de l'extension (« 6 sur 207 »), aussi au clavier.
+- Résumé « Ta carte » cliquable (ouvre l'onglet Ma carte), bouton Partager (partage du téléphone ou lien copié).
+- Titre « Tendance sur 30 jours » + date de mise à jour du prix.
