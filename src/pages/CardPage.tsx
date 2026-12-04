@@ -7,6 +7,7 @@ import { FEES, SellSheet } from '../components/SellSheet'
 import { GradeTag, SetMark } from '../components/Marks'
 import { currentMode } from '../lib/mode'
 import { PriceHistory } from '../components/PriceHistory'
+import { CardMarket } from '../components/CardMarket'
 import { GradedPrices, Variants, useGraded, type Graded } from '../components/PriceMore'
 import { annualize, pctTxt, since } from '../lib/portfolio'
 import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setGrade, toEur, totals, useCollection, USD_TO_EUR, type Grade, type Owned } from '../lib/store'
@@ -225,6 +226,7 @@ export default function CardPage() {
                 <dl className="cp-figs">
                   {figures.filter(([, v]) => v != null && v > 0).map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{fmt(v, price.currency)}</dd></div>)}
                 </dl>
+                <CardMarket price={price} market={detail?.market} buy={mine && !mine.grade && price.currency === 'EUR' ? mine.buy : null} />
                 <p className="muted tiny">{tr('Prix de la carte sans boîtier de gradation, en bon état. Source : {s}.', { s: price.source ?? '' })}{price.updated && !Number.isNaN(Date.parse(price.updated)) ? ' ' + tr('Mis à jour le {d}.', { d: new Date(price.updated).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) }) : ''}</p>
                 {detail && <Variants list={detail.variants} />}
                 <GradedPrices card={card} data={graded} mine={grade ? `${grade.by} ${grade.g}` : undefined} />

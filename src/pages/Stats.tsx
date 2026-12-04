@@ -2,6 +2,7 @@ import { t as tr } from '../lib/i18n'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { GAMES, gameName } from '../lib/games'
+import { Chg, Donut } from '../components/Trade'
 import { fmt, nb, ownedInSet, unitValue, useCollection, type Owned } from '../lib/store'
 import { CardFace } from '../components/CardFace'
 
@@ -43,7 +44,27 @@ export default function Stats() {
       const mine = ownedInSet(s, f.game, f.setId).length
       return { f, mine, pct: f.total ? Math.min(100, (mine / f.total) * 100) : 0 }
     }).sort((a, b) => b.pct - a.pct)
-    return { qty, uniq: owned.length, doubles, graded: graded.reduce((n, o) => n + o.qty, 0), tens, sets: sets.size, games, rarity, bySet, langs, byCompany, months, records, binders }
+    // La valeur : totale, sur 30 jours, par jeu, par tranche de prix
+    let value = 0, value30 = 0, known30 = 0
+    for (const o of priced) {
+      const u = unitValue(o)! * o.qty
+      value += u
+      const a30 = o.grade ? null : o.price?.avg30
+      if (a30 && o.price?.value) { value30 += u * (a30 / o.price.value); known30 += u }
+    }
+    const ch30 = known30 > 0 && value30 > 0 ? ((known30 - value30) / value30) * 100 : null
+    const valueByGame = GAMES.map(g => ({ label: g.name, color: g.color, to: `/collection?jeu=${g.id}`, v: priced.filter(o => o.card.game === g.id).reduce((n, o) => n + unitValue(o)! * o.qty, 0) })).filter(x => x.v > 0)
+    const BANDS: [string, number][] = [['moins de 1 €', 1], ['1 à 5 €', 5], ['5 à 20 €', 20], ['20 à 50 €', 50], ['50 à 100 €', 100], ['plus de 100 €', Infinity]]
+    const bands = BANDS.map(([label, max], i) => {
+      const min = i ? BANDS[i - 1][1] : 0
+      const list = priced.filter(o => { const u = unitValue(o)!; return u >= min && u < max })
+      return { label, n: list.reduce((k, o) => k + o.qty, 0), v: list.reduce((k, o) => k + unitValue(o)! * o.qty, 0) }
+    })
+    const pricedQty = priced.reduce((n, o) => n + o.qty, 0)
+    const avgCard = pricedQty ? value / pricedQty : 0
+    const top10 = [...priced].sort((a, b) => unitValue(b)! * b.qty - unitValue(a)! * a.qty).slice(0, Math.max(1, Math.ceil(priced.length * .1)))
+    const top10Share = value ? (top10.reduce((n, o) => n + unitValue(o)! * o.qty, 0) / value) * 100 : 0
+    return { value, ch30, valueByGame, bands, avgCard, top10Share, top10N: top10.length, unpriced: owned.length - priced.length, qty, uniq: owned.length, doubles, graded: graded.reduce((n, o) => n + o.qty, 0), tens, sets: sets.size, games, rarity, bySet, langs, byCompany, months, records, binders }
   }, [s])
 
   if (!owned.length) {
@@ -61,6 +82,18 @@ export default function Stats() {
   return (
     <div className="stack fade-in" style={{ gap: 26 }}>
       <h1>{tr('Statistiques')}</h1>
+      <section className="st-hero">
+        <div>
+          <span className="muted small">{tr('Valeur de la collection')}</span>
+          <b className="num">{fmt(st.value)}</b>
+          <span className="st-hero-ch"><Chg v={st.ch30} /> <span className="muted small">{tr('sur 30 jours')}</span></span>
+        </div>
+        <dl>
+          <div><dt>{tr('Prix moyen d’une carte')}</dt><dd className="num">{fmt(st.avgCard)}</dd></div>
+          <div><dt>{tr(st.top10N > 1 ? 'Part de tes {n} plus chères' : 'Part de ta plus chère', { n: st.top10N })}</dt><dd className="num">{Math.round(st.top10Share)} %</dd></div>
+          {st.unpriced > 0 && <div><dt>{tr('Sans prix connu')}</dt><dd className="num">{st.unpriced}</dd></div>}
+        </dl>
+      </section>
       <section className="st-kpis">
         <div><b className="num">{nb(st.qty)}</b><span>{tr(st.qty > 1 ? 'cartes en tout' : 'carte en tout')}</span></div>
         <div><b className="num">{nb(st.uniq)}</b><span>{tr(st.uniq > 1 ? 'cartes différentes' : 'carte différente')}</span></div>
@@ -82,6 +115,31 @@ export default function Stats() {
           </div>
         </section>
       )}
+
+      <div className="pf-two">
+        {st.valueByGame.length > 0 && (
+          <section className="stack">
+            <div className="sec-h"><h2>{tr('Valeur par jeu')}</h2></div>
+            <div className="box"><Donut title="par jeu" total={st.value} rows={st.valueByGame} /></div>
+          </section>
+        )}
+        <section className="stack">
+          <div className="sec-h"><h2>{tr('Tes cartes par prix')}</h2><span className="muted small">{tr('combien, et ce qu’elles valent')}</span></div>
+          <div className="box st-bands">
+            {st.bands.map(b => {
+              const maxN = Math.max(1, ...st.bands.map(x => x.n))
+              return (
+                <div key={b.label} className={b.n ? '' : 'off'}>
+                  <span>{tr(b.label)}</span>
+                  <i><u style={{ width: (b.n / maxN) * 100 + '%' }} /></i>
+                  <b className="num">{b.n}</b>
+                  <small className="muted num">{b.v ? fmt(b.v) : '—'}</small>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      </div>
 
       <section className="stack">
         <div className="sec-h"><h2>{tr('Ajouts sur 12 mois')}</h2></div>

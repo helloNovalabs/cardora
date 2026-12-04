@@ -284,9 +284,11 @@ type CM = { avg?: number; trend?: number; avg1?: number; 'avg1-holo'?: number; a
 
 /** Une variante d'impression et son prix chez chaque vendeur (Cardmarket en euros, TCGplayer en dollars). */
 export interface Variant { label: string; cm?: number | null; tp?: number | null }
-export interface PokeDetail { rarity?: string; price: Price; variants: Variant[]; tp?: number; illustrator?: string; hp?: number; types?: string[]; stage?: string; mark?: string; category?: string }
+/** Les chiffres bruts du marché pour la version principale : Cardmarket (€) et TCGplayer ($). */
+export interface MarketFigs { cmLow?: number | null; cmAvg?: number | null; cmTrend?: number | null; cmAvg30?: number | null; tpLow?: number | null; tpMid?: number | null; tpMarket?: number | null; tpHigh?: number | null; tpDirect?: number | null; tpLabel?: string }
+export interface PokeDetail { rarity?: string; price: Price; variants: Variant[]; tp?: number; market?: MarketFigs; illustrator?: string; hp?: number; types?: string[]; stage?: string; mark?: string; category?: string }
 
-type TP = { productId?: number; marketPrice?: number; midPrice?: number; lowPrice?: number }
+type TP = { productId?: number; marketPrice?: number; midPrice?: number; lowPrice?: number; highPrice?: number; directLowPrice?: number }
 /** Noms des variantes TCGplayer, en français */
 const TP_NAMES: [string, string][] = [['normal', 'Normale'], ['holofoil', 'Holo'], ['reverseHolofoil', 'Reverse'], ['1stEditionHolofoil', '1re édition holo'],
   ['1stEditionNormal', '1re édition'], ['unlimitedHolofoil', 'Holo (illimitée)'], ['unlimited', 'Illimitée']]
@@ -326,7 +328,14 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
     // Pas de prix Cardmarket : le prix TCGplayer, pour que chaque carte ait un prix
     value: tpOf(firstTp) ?? null, low: num(firstTp?.lowPrice), currency: 'USD', source: 'TCGplayer (via TCGdex)',
   }
-  return { rarity: d.rarity ?? undefined, price, variants, tp: tps.map(([, v]) => v.productId).find(x => x != null), ...info }
+  const tpMain = tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? (firstTp ? tps.find(([, v]) => v === firstTp) : undefined)
+  const market: MarketFigs = {
+    cmLow: num(cm?.low), cmAvg: num(cm?.avg), cmTrend: num(cm?.trend), cmAvg30: num(cm?.avg30),
+    tpLow: num(tpMain?.[1].lowPrice), tpMid: num(tpMain?.[1].midPrice), tpMarket: num(tpMain?.[1].marketPrice),
+    tpHigh: num(tpMain?.[1].highPrice), tpDirect: num(tpMain?.[1].directLowPrice),
+    tpLabel: tpMain ? (TP_NAMES.find(n => n[0] === tpMain[0])?.[1] ?? tpMain[0]) : undefined,
+  }
+  return { rarity: d.rarity ?? undefined, price, variants, market, tp: tps.map(([, v]) => v.productId).find(x => x != null), ...info }
 }
 
 /** Remplit les prix manquants d'une liste de cartes. Appelle onProgress au fil de l'eau. */
