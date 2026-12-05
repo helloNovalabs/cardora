@@ -10,6 +10,7 @@ import { PosPic } from './Invest'
 import { ISearch } from '../components/Icons'
 import { toast } from '../lib/toast'
 import { GradeTag, SetMark } from '../components/Marks'
+import { GameMark } from '../components/Logos'
 
 const VIEWS: [string, string, (p: Position) => boolean][] = [
   ['tout', 'Tout', () => true],
@@ -104,7 +105,7 @@ export default function Positions() {
       {games.length > 1 && (
         <div className="chips wrap">
           <button className="chip-btn" aria-pressed={!game} onClick={() => set('jeu', '')}>{tr('Tous les jeux')}</button>
-          {games.map(g => <button key={g.id} className="chip-btn" aria-pressed={game === g.id} onClick={() => set('jeu', g.id)}>{g.name}</button>)}
+          {games.map(g => <button key={g.id} className="chip-btn" aria-pressed={game === g.id} onClick={() => set('jeu', g.id)}><GameMark game={g.id} name={g.name} /></button>)}
         </div>
       )}
 

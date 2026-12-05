@@ -9,6 +9,7 @@ import { KINDS, SealedArt, kindLabel } from './Sealed'
 import { SealedPic, englishPokemon, norm } from './Marks'
 import { Scanner } from './Scanner'
 import { toast } from '../lib/toast'
+import { GameMark } from './Logos'
 
 export const cardmarketSearch = (game: GameId, q: string) => {
   const cm = gameMeta(game)?.cm
@@ -94,7 +95,7 @@ export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: (
             {READY.map(g => (
               <button key={g.id} className={'chip' + (game === g.id ? ' on' : '')} style={{ '--gc': g.color } as CSSProperties}
                 onClick={() => { if (g.id !== game) { setGame(g.id); setSet(null); setSetName(''); setLogo(undefined); if (step !== 'free' && !gameMeta(g.id)?.tcg) setStep('free') } }}>
-                <span className="gdot-s" style={{ background: g.color }} />{g.name}
+                <GameMark game={g.id} name={g.name} />
               </button>
             ))}
           </div>

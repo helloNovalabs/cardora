@@ -6,6 +6,7 @@ import { cancelSale, fmt, saleGain, saleNet, sealedUnit, unitValue, useCollectio
 import { useMarketIndex } from './Market'
 import { CardFace } from './CardFace'
 import { toast } from '../lib/toast'
+import { GameMark } from './Logos'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 const signed = (n: number) => (n >= 0 ? '+' : '−') + fmt(Math.abs(n))
@@ -83,7 +84,7 @@ export function ByGame() {
       <div className="bygame">
         {rows.map(r => (
           <Link key={r.g.id} to={`/collection?jeu=${r.g.id}`} className="bygame-row">
-            <span className="bg-name"><i style={{ background: r.g.color }} /><b className="ellipsis">{r.g.name}</b><small>{r.n} {tr(r.n > 1 ? 'objets' : 'objet')}</small></span>
+            <span className="bg-name"><b className="ellipsis"><GameMark game={r.g.id} name={r.g.name} /></b><small>{r.n} {tr(r.n > 1 ? 'objets' : 'objet')}</small></span>
             <span className="bg-bar"><u style={{ width: (r.value / total) * 100 + '%', background: r.g.color }} /></span>
             <b className="num">{fmt(r.value)}</b>
             <span className={'bg-gain ' + (r.gain == null ? 'muted' : r.gain >= 0 ? 'up' : 'down')}>{r.pct == null ? '—' : pctTxt(r.pct)}</span>

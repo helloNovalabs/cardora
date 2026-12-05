@@ -15,6 +15,18 @@ function hasSession() {
   try { return Object.keys(localStorage).some(k => k.startsWith('sb-') && k.endsWith('-auth-token')) } catch { return false }
 }
 
+/** « Essayer sans compte » : on ne remontre plus l'écran d'entrée sur cet appareil. */
+export function enterAsGuest() { try { localStorage.setItem(GUEST, '1') } catch { /* navigation privée */ } }
+
+/** Ordinateur : la page de présentation s'affiche à l'accueil tant qu'on n'est pas connecté et qu'on n'a pas choisi d'essayer sans compte. */
+export function useWelcome(pathname: string) {
+  const acc = useAccount()
+  const [open] = useState(() => !isMobileApp() && !hasSession() && !read(GUEST))
+  const [passed, setPassed] = useState(false)
+  const show = (pathname === '/decouvrir') || (open && !passed && !acc.email && pathname === '/')
+  return { show, pass: () => setPassed(true) }
+}
+
 /** Téléphone ou appli installée sur l'écran d'accueil */
 export function isMobileApp() {
   if (typeof window === 'undefined') return false
@@ -38,7 +50,7 @@ export function useGate(pathname: string) {
 export function Gate({ onPass }: { onPass: () => void }) {
   const nav = useNavigate()
   const go = (to: string) => { onPass(); nav(to) }
-  const guest = () => { try { localStorage.setItem(GUEST, '1') } catch { /* rien */ } onPass(); nav('/') }
+  const guest = () => { enterAsGuest(); onPass(); nav('/') }
 
   return (
     <div className="gate" role="dialog" aria-modal="true" aria-label="Cardora">

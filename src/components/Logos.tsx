@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
+import { GAMES } from '../lib/games'
 import { t as tr } from '../lib/i18n'
 
 /* Les vrais logos : ceux des jeux et ceux des sites d'où viennent les prix.
@@ -25,6 +26,7 @@ export const GAME_LOGO: Record<string, string> = {
   sorcery: ET('9/93/Sorcery_TCG_logo.webp'),
   foot: C('3/3b/Panini_group_logo.png'),
   f1: C('2/29/Topps_Logo.svg'),
+  metazoo: C('5/5b/MetaZoo_Logo_2020-2023.png'),
 }
 
 const broken = new Set<string>()
@@ -35,6 +37,28 @@ export function GameLogo({ game, name, className = '' }: { game: string; name: s
   const [bad, setBad] = useState(() => !src || broken.has(src))
   if (bad) return <span className={'glogo txt ' + className}>{name}</span>
   return <img className={'glogo g-' + game + ' ' + className} src={src} alt={name} loading="lazy" draggable={false} onError={() => { broken.add(src!); setBad(true) }} />
+}
+
+/** Initiales d'un jeu sans logo officiel (« Star Wars Unlimited » → « SW ») */
+const initials = (name: string) => name.replace(/\(.*?\)/g, '').split(/[\s!-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+
+/**
+ * Le petit logo d'un jeu, posé à côté de son nom partout dans l'appli : le vrai logo sur une petite plaque claire
+ * (lisible en mode clair comme en sombre), ou une pastille à la couleur du jeu avec ses initiales s'il n'a pas de logo.
+ */
+export function GameMark({ game, name, size = 'sm', withName = true, className = '' }: { game: string; name?: string; size?: 'xs' | 'sm' | 'md' | 'lg'; withName?: boolean; className?: string }) {
+  const meta = GAMES.find(g => g.id === game)
+  const label = name ?? meta?.name ?? game
+  const src = GAME_LOGO[game]
+  const [bad, setBad] = useState(() => !src || broken.has(src))
+  return (
+    <span className={`gmark gm-${size} ${className}`} title={withName ? undefined : label}>
+      {bad
+        ? <span className="gmark-ini" style={{ '--gc': meta?.color ?? '#999' } as CSSProperties} aria-hidden>{initials(label)}</span>
+        : <span className="gmark-plate" aria-hidden><img src={src} alt="" loading="lazy" draggable={false} onError={() => { broken.add(src!); setBad(true) }} /></span>}
+      {withName ? <span className="gmark-name">{label}</span> : <span className="sr-only">{label}</span>}
+    </span>
+  )
 }
 
 const fav = (d: string) => `https://www.google.com/s2/favicons?domain=${d}&sz=128`

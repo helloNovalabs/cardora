@@ -15,6 +15,7 @@ import { fmt, guessKind, saveSealed, USD_TO_EUR, useCollection } from '../lib/st
 import type { GameId, SetInfo } from '../lib/types'
 import { toast } from '../lib/toast'
 import { SetMark } from '../components/Marks'
+import { GameMark } from '../components/Logos'
 
 const MAIN: GameId[] = ['pokemon', 'onepiece', 'lorcana', 'magic', 'yugioh', 'riftbound']
 const OTHERS = PICK_GAMES.filter(g => g.tcg && !MAIN.includes(g.id))
@@ -103,7 +104,7 @@ export default function Shop() {
 
       <div className="chips">
         {MAIN.map(id => (
-          <button key={id} className={'chip' + (game === id ? ' on' : '')} style={{ '--gc': gameColor(id) } as CSSProperties} onClick={() => setGame(id)}><i />{gameMeta(id)?.name}</button>
+          <button key={id} className={'chip' + (game === id ? ' on' : '')} style={{ '--gc': gameColor(id) } as CSSProperties} onClick={() => setGame(id)}><GameMark game={id} /></button>
         ))}
         <select className="field chip-select" value={MAIN.includes(game) ? '' : game} onChange={e => e.target.value && setGame(e.target.value as GameId)} aria-label={tr('Autres jeux')}>
           <option value="">{tr('Autres jeux…')}</option>

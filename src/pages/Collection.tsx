@@ -8,6 +8,7 @@ import { CardFace } from '../components/CardFace'
 import { SellSheet } from '../components/SellSheet'
 import { ISearch } from '../components/Icons'
 import { GradeTag, SetMark } from '../components/Marks'
+import { GameMark } from '../components/Logos'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 const signed = (n: number) => (n >= 0 ? '+' : '−') + fmt(Math.abs(n))
@@ -121,7 +122,7 @@ export default function Collection() {
         <div className="chips">
           <button className={'chip' + (!game ? ' on' : '')} onClick={() => set('jeu', '')}>{tr('Tous les jeux')}</button>
           {games.map(g => (
-            <button key={g.id} className={'chip' + (game === g.id ? ' on' : '')} style={{ '--gc': g.color } as CSSProperties} onClick={() => set('jeu', g.id)}><i />{g.name}</button>
+            <button key={g.id} className={'chip' + (game === g.id ? ' on' : '')} style={{ '--gc': g.color } as CSSProperties} onClick={() => set('jeu', g.id)}><GameMark game={g.id} name={g.name} /></button>
           ))}
         </div>
       )}

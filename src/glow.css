@@ -444,3 +444,19 @@ h2 { letter-spacing: .01em; }
 @keyframes gate-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @media (max-height: 640px) { .gate-fan img { width: 112px; left: -56px; top: -78px; } .gate-bottom h1 { font-size: 28px; } }
 @media (prefers-reduced-motion: reduce) { .gate *, .gate-logo { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+/* Petit logo de jeu à côté de son nom (GameMark), partout dans l'appli */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.gmark { display: inline-flex; align-items: center; gap: 7px; min-width: 0; vertical-align: middle; }
+.gmark-plate { display: inline-grid; place-items: center; flex-shrink: 0; height: var(--gh, 22px); padding: 2px 5px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.gmark-plate img { display: block; height: 100%; width: auto; max-width: calc(var(--gh, 22px) * 3); object-fit: contain; }
+.gmark-ini { display: inline-grid; place-items: center; flex-shrink: 0; height: var(--gh, 22px); min-width: var(--gh, 22px); padding: 0 5px; border-radius: 6px; background: var(--gc); color: #111; font: 800 calc(var(--gh, 22px) * .46) / 1 var(--display); letter-spacing: .02em; }
+.gmark-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-xs { --gh: 16px; gap: 5px; }
+.gm-xs .gmark-plate { padding: 1px 3px; border-radius: 4px; }
+.gm-sm { --gh: 22px; }
+.gm-md { --gh: 30px; gap: 10px; }
+.gm-lg { --gh: 48px; gap: 14px; }
+.gm-lg .gmark-plate { padding: 5px 10px; border-radius: 10px; }
+.chip .gmark, .chip-btn .gmark { --gh: 18px; }
+.chip .gmark-plate, .chip-btn .gmark-plate { padding: 1px 4px; border-radius: 5px; }

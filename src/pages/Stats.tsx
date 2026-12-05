@@ -5,6 +5,7 @@ import { GAMES, gameName } from '../lib/games'
 import { Chg, Donut } from '../components/Trade'
 import { fmt, nb, ownedInSet, unitValue, useCollection, type Owned } from '../lib/store'
 import { CardFace } from '../components/CardFace'
+import { GameMark } from '../components/Logos'
 
 const cardUrl = (o: Owned) => `/carte/${o.card.game}/${encodeURIComponent(o.card.setId)}/${encodeURIComponent(o.card.id)}`
 const langName = (code: string) => { try { const n = new Intl.DisplayNames(['fr'], { type: 'language' }).of(code); return n ? n[0].toUpperCase() + n.slice(1) : code } catch { return code } }
@@ -149,7 +150,7 @@ export default function Stats() {
       </section>
 
       <div className="pf-two">
-        <Block title="Par jeu" rows={st.games.map(g => [g.label, g.n, `/collection?jeu=${g.id}`])} total={st.qty} />
+        <Block title="Par jeu" rows={st.games.map(g => [g.label, g.n, `/collection?jeu=${g.id}`, g.id])} total={st.qty} />
         {st.rarity.length > 0 && <Block title="Par rareté" rows={st.rarity.map(([k, n]) => [k, n])} total={st.qty} />}
         <Block title="Extensions les plus remplies" rows={st.bySet.map(([k, n]) => [k, n])} total={st.uniq} unit="différentes" />
         {st.langs.length > 0 && <Block title="Par langue" rows={st.langs.map(([k, n]) => [langName(k), n])} total={st.qty} />}
@@ -174,13 +175,13 @@ export default function Stats() {
   )
 }
 
-function Block({ title, rows, total, unit, note }: { title: string; rows: [string, number, string?][]; total: number; unit?: string; note?: string }) {
+function Block({ title, rows, total, unit, note }: { title: string; rows: [string, number, string?, string?][]; total: number; unit?: string; note?: string }) {
   return (
     <section className="stack">
       <div className="sec-h"><h2>{tr(title)}</h2>{note && <span className="muted small">{note}</span>}</div>
       <div className="box st-bars">
-        {rows.map(([k, n, to]) => {
-          const inner = <><span className="ellipsis">{k}</span><i><u style={{ width: (total ? (n / total) * 100 : 0) + '%' }} /></i><b className="num">{n.toLocaleString('fr-FR')}</b><small className="muted">{unit ? tr(unit) : `${Math.round(total ? (n / total) * 100 : 0)} %`}</small></>
+        {rows.map(([k, n, to, game]) => {
+          const inner = <><span className="ellipsis">{game ? <GameMark game={game} name={k} /> : k}</span><i><u style={{ width: (total ? (n / total) * 100 : 0) + '%' }} /></i><b className="num">{n.toLocaleString('fr-FR')}</b><small className="muted">{unit ? tr(unit) : `${Math.round(total ? (n / total) * 100 : 0)} %`}</small></>
           return to ? <Link key={k} to={to}>{inner}</Link> : <div key={k}>{inner}</div>
         })}
       </div>

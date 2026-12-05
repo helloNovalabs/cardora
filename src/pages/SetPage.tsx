@@ -1,7 +1,7 @@
 import { t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { fillPrices, gameColor, gameName, loadSet, type SetData } from '../lib/games'
+import { fillPrices, gameColor, loadSet, type SetData } from '../lib/games'
 import { addCard, fmt, follow, refreshFollowed, removeCard, saveSealed, toEur, unfollow, updatePrices, useCollection, USD_TO_EUR, guessKind, defaultLang } from '../lib/store'
 import { CardFace } from '../components/CardFace'
 import { LangTag } from '../components/Lang'
@@ -12,6 +12,7 @@ import { IBack, ICheck, ILeft, IRight } from '../components/Icons'
 import { Confetti, Ring, Seg } from '../components/Visuals'
 import { CountUp } from '../components/Brand'
 import { GradeTag } from '../components/Marks'
+import { GameMark } from '../components/Logos'
 
 type Filter = 'all' | 'have' | 'miss'
 type Order = 'num' | 'down' | 'up' | 'name'
@@ -144,7 +145,7 @@ export default function SetPage() {
 
   return (
     <div className="stack" style={{ gap: 20, '--gc': gameColor(game) } as CSSProperties}>
-      <button className="back" onClick={() => nav(`/jeux/${game}`)}><IBack />{gameName(game)}</button>
+      <button className="back" onClick={() => nav(`/jeux/${game}`)}><IBack /><GameMark game={game} size="xs" /></button>
 
       <div className="set-head">
         <Ring pct={pct} size={72} stroke={7}><span style={{ fontSize: 15 }}>{pct}%</span></Ring>

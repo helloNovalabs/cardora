@@ -11,6 +11,7 @@ import { IBack, ISearch } from '../components/Icons'
 import { SealedArt } from '../components/Sealed'
 import { isSport } from '../lib/sport'
 import { SetCover } from '../components/SetCover'
+import { GameMark } from '../components/Logos'
 
 type Sort = 'serie' | 'name' | 'mine'
 const SORTS: { id: Sort; label: string }[] = [
@@ -97,7 +98,7 @@ export default function Sets() {
     <div className="stack" style={{ gap: 16, ...gc }}>
       <button className="back" onClick={() => nav('/jeux')}><IBack />{tr('Jeux')}</button>
       <div className="row" style={{ gap: 12 }}>
-        <h1>{isPokemon ? 'Pokémon' : gameName(game)}</h1>
+        <h1 className="sets-h1"><GameMark game={isPokemon ? 'pokemon' : game} name={isPokemon ? 'Pokémon' : gameName(game)} size="lg" /></h1>
         <span style={{ marginLeft: 'auto' }}>{isPokemon && <LangMenu value={game === 'pokemonjp' ? 'ja' : pl} options={POKE_LANGS} label={tr('Langue des cartes')} onChange={pickLang} />}</span>
       </div>
       <div className="search">

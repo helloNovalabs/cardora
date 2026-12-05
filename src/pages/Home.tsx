@@ -5,7 +5,7 @@ import { wasSeen } from '../lib/seen'
 import { fmt, ownedInSet, unitValue, useCollection } from '../lib/store'
 import { CardFace } from '../components/CardFace'
 import { MarketRail, MarketTicker, pctText, url as mUrl, useMarket } from '../components/Market'
-import { GAMES, gameName } from '../lib/games'
+import { GAMES } from '../lib/games'
 import { CardWall } from '../components/CardWall'
 import { IPlus } from '../components/Icons'
 import { CountUp } from '../components/Brand'
@@ -13,6 +13,7 @@ import { WishAlert } from '../components/InvestTools'
 import { GradeTag } from '../components/Marks'
 import { Deck, type DeckCard } from '../components/Deck'
 import { GameLogo, GAME_LOGO, TrustStrip } from '../components/Logos'
+import { GameMark } from '../components/Logos'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
@@ -84,7 +85,7 @@ export default function Home() {
                   </span>
                   <span className="txt">
                     <b className="ellipsis">{f.name}</b>
-                    <small>{gameName(f.game)}{worth > 0 ? `, ${fmt(worth)}` : ''}</small>
+                    <small><GameMark game={f.game} size="xs" />{worth > 0 ? `, ${fmt(worth)}` : ''}</small>
                   </span>
                   <strong>{Math.round(pct)} %</strong>
                   <span className="bar"><span style={{ width: pct + '%' }} /></span>

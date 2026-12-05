@@ -2,7 +2,7 @@ import { WishBox } from '../components/InvestTools'
 import { t as tr } from '../lib/i18n'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { gameColor, gameName, imgLarge, loadCard, loadSet, pokemonDetail, type PokeDetail } from '../lib/games'
+import { gameColor, imgLarge, loadCard, loadSet, pokemonDetail, type PokeDetail } from '../lib/games'
 import { FEES, SellSheet } from '../components/SellSheet'
 import { GradeTag, SetMark } from '../components/Marks'
 import { currentMode } from '../lib/mode'
@@ -17,6 +17,7 @@ import type { Card, GameId, Price, SetInfo } from '../lib/types'
 import { IBack, IGrade, ILeft, IPlus, IRight, IShare } from '../components/Icons'
 import { HoloCard, PriceChart, Seg } from '../components/Visuals'
 import { toast } from '../lib/toast'
+import { GameMark } from '../components/Logos'
 
 // Coûts indicatifs tout compris (envoi + assurance), modifiables par l'utilisateur.
 const GRADERS = [
@@ -103,14 +104,14 @@ export default function CardPage() {
   const facts = ([
     [tr('Numéro'), total && /^\d+$/.test(card.number) ? `${card.number}/${String(total).padStart(card.number.length, '0')}` : card.number],
     [tr('Extension'), card.setName ?? around?.set.name],
-    [tr('Jeu'), gameName(game)],
+    [tr('Jeu'), <GameMark game={game} />],
     [tr('Rareté'), detail?.rarity ?? card.rarity],
     [tr('Sortie'), released],
     [tr('Illustration'), detail?.illustrator],
     [tr('Points de vie'), detail?.hp ? String(detail.hp) : null],
     [tr('Type'), detail?.types?.join(', ')],
     [tr('Marque de règlement'), detail?.mark],
-  ] as [string, string | null | undefined][]).filter((x): x is [string, string] => !!x[1])
+  ] as [string, React.ReactNode | null | undefined][]).filter((x): x is [string, React.ReactNode] => !!x[1])
   const mine = col.owned[card.key]
   const mineValue = mine ? (mine.grade?.value ?? toEur(price)) : null
   const mineGain = mine?.buy != null && mineValue != null ? (mineValue - mine.buy) * mine.qty : null
