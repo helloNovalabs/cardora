@@ -1,19 +1,51 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 
 export type LangOption = { code: string; label: string; tag?: string }
 
-/** Le seul choix de langue de Cardora : un bouton, une petite liste. */
+/** Le seul choix de langue de Cardora : un bouton, une petite liste.
+ *  La liste est posée au-dessus de toute la page (portail), collée au bouton, sans jamais sortir de l'écran :
+ *  aucun bloc voisin ne peut plus passer devant elle. */
 export function LangMenu({ value, options, onChange, label, short = false, up = false }: { value: string; options: LangOption[]; onChange: (code: string) => void; label: string; short?: boolean; up?: boolean }) {
   const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState<CSSProperties | null>(null)
   const ref = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+
+  // Place la liste sous le bouton (ou au-dessus s'il n'y a pas la place), alignée à gauche, dans l'écran.
+  useLayoutEffect(() => {
+    if (!open) { setPos(null); return }
+    const place = () => {
+      const b = ref.current?.querySelector('.lm-btn')?.getBoundingClientRect()
+      if (!b) return
+      const vw = window.innerWidth, vh = window.innerHeight, w = 200, gap = 6, m = 8
+      const h = Math.min(300, listRef.current?.scrollHeight ?? 300)
+      const below = vh - b.bottom - gap - m, above = b.top - gap - m
+      const goUp = up ? above >= Math.min(h, 160) || above > below : below < Math.min(h, 160) && above > below
+      const left = Math.max(m, Math.min(b.left, vw - w - m))
+      const maxHeight = Math.max(120, Math.min(300, goUp ? above : below))
+      setPos(goUp
+        ? { left, bottom: vh - b.top + gap, maxHeight, minWidth: Math.max(168, b.width) }
+        : { left, top: b.bottom + gap, maxHeight, minWidth: Math.max(168, b.width) })
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true) }
+  }, [open, up])
+
   useEffect(() => {
     if (!open) return
-    const out = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const out = (e: PointerEvent) => {
+      const t = e.target as Node
+      if (!ref.current?.contains(t) && !listRef.current?.contains(t)) setOpen(false)
+    }
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('pointerdown', out)
     document.addEventListener('keydown', esc)
     return () => { document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', esc) }
   }, [open])
+
   const now = options.find(o => o.code === value) ?? options[0]
   return (
     <div className={'lm' + (up ? ' up' : '')} ref={ref}>
@@ -22,14 +54,17 @@ export function LangMenu({ value, options, onChange, label, short = false, up = 
         <span>{short ? now.tag ?? now.label : now.label}</span>
         <i aria-hidden />
       </button>
-      {open && (
-        <ul className="lm-list" role="listbox" aria-label={label}>
+      {open && createPortal(
+        <ul ref={listRef} className="lm-list lm-float" role="listbox" aria-label={label} style={pos ?? { visibility: 'hidden', top: 0, left: 0 }}>
           {options.map(o => (
             <li key={o.code}>
-              <button type="button" role="option" aria-selected={o.code === value} onClick={() => { setOpen(false); if (o.code !== value) onChange(o.code) }}>{o.label}</button>
+              <button type="button" role="option" aria-selected={o.code === value} onClick={() => { setOpen(false); if (o.code !== value) onChange(o.code) }}>
+                {o.tag && <b className="lm-tag">{o.tag}</b>}{o.label}
+              </button>
             </li>
           ))}
-        </ul>
+        </ul>,
+        document.body,
       )}
     </div>
   )
