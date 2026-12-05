@@ -1,6 +1,6 @@
 import { t as tr } from '../lib/i18n'
 import { CardFace } from '../components/CardFace'
-import { readCard } from '../lib/scan'
+import { Scanner } from '../components/Scanner'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { canSearch, priceFor, searchCards } from '../lib/games'
@@ -39,30 +39,7 @@ export default function Add() {
     }, 350)
   }, [q, game])
 
-  const fileRef = useRef<HTMLInputElement>(null)
-  const [scan, setScan] = useState<{ url: string; step: 'read' | 'search' | 'done' | 'fail'; p: number; names: string[] } | null>(null)
-  const [hint, setHint] = useState<string | undefined>()
-  useEffect(() => { setScan(null); setHint(undefined) }, [game])
-
-  /** Photo → lecture du nom et du numéro → recherche du premier nom qui donne des cartes. */
-  const onScan = async (f: File) => {
-    if (scan?.url) URL.revokeObjectURL(scan.url)
-    const url = URL.createObjectURL(f)
-    setScan({ url, step: 'read', p: 0, names: [] }); setHint(undefined)
-    try {
-      const r = await readCard(f, game, p => setScan(x => x && { ...x, p }))
-      setScan(x => x && { ...x, step: 'search', names: r.names })
-      for (const cand of r.names.slice(0, 8)) {
-        const list = await searchCards(game, cand).catch(() => [] as Card[])
-        if (list.length) { setHint(r.number); setQ(cand); setScan(x => x && { ...x, step: 'done' }); return }
-      }
-      setScan(x => x && { ...x, step: 'fail' })
-    } catch {
-      setScan(x => x && { ...x, step: 'fail' })
-    }
-  }
-  const sameNo = (c: Card) => !!hint && (c.number.replace(/^0+/, '') === hint.replace(/^0+/, '') || c.number.toUpperCase() === hint.toUpperCase())
-  const shown = res && hint ? [...res].sort((a, b) => Number(sameNo(b)) - Number(sameNo(a))) : res
+  const [scanning, setScanning] = useState(false)
 
   const add = async (c: Card) => {
     toast(tr('{c} ajoutée', { c: c.name }), { img: c.image })
@@ -73,8 +50,15 @@ export default function Add() {
     <div className="stack fade-in" style={{ gap: 16 }}>
       <div className="stack" style={{ gap: 6 }}>
         <h1>{tr('Ajouter une carte')}</h1>
-        <p className="muted small">{tr("Tape le nom de la carte, puis touche-la pour l'ajouter.")} <Link to="/investir/scelle?voir=nouveau" className="link">{tr('Un booster, un display, un coffret ? Ajoute-le au scellé.')}</Link></p>
+        <p className="muted small">{tr('Scanne ta carte, ou tape son nom et touche-la.')} <Link to="/investir/scelle?voir=nouveau" className="link">{tr('Un booster, un display, un coffret ? Ajoute-le au scellé.')}</Link></p>
       </div>
+
+      <button type="button" className="add-scan" onClick={() => setScanning(true)}>
+        <span className="add-scan-ico" aria-hidden>
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" /><rect x="8.5" y="7" width="7" height="10" rx="1.2" /></svg>
+        </span>
+        <span className="add-scan-txt"><b>{tr('Scanner une carte')}</b><span>{tr('Vise ta carte avec la caméra, Cardora la reconnaît.')}</span></span>
+      </button>
 
       <div className="chips">
         {OPTIONS.map(o => (
@@ -96,36 +80,16 @@ export default function Add() {
         <div className="search"><ISearch /><input className="field" autoFocus placeholder={({ pokemon: 'Dracaufeu', yugioh: 'Magicien Sombre', lorcana: 'Elsa', magic: 'Lightning Bolt' } as Record<GameId, string>)[game]} value={q} onChange={e => setQ(e.target.value)} /></div>
       )}
 
-      {canSearch(game) && (
-        <div className="scan box">
-          {scan?.url && <img className="scan-shot" src={scan.url} alt={tr('Ta photo')} />}
-          <div className="stack grow" style={{ gap: 6, minWidth: 0 }}>
-            <h3 className="small" style={{ fontWeight: 800 }}>{tr('Scanner une carte')}</h3>
-            {!scan && <p className="tiny muted">{tr('Prends ta carte en photo, bien à plat et sans reflet. Cardora lit le nom et le numéro, puis te montre la carte.')}</p>}
-            {scan?.step === 'read' && <><p className="tiny muted">{tr('Je lis la carte… {n} %', { n: Math.round(scan.p * 100) })}</p><span className="bar"><span style={{ width: `${Math.max(6, scan.p * 100)}%` }} /></span></>}
-            {scan?.step === 'search' && <p className="tiny muted">{tr('Je cherche « {q} »…', { q: scan.names[0] })}</p>}
-            {scan?.step === 'done' && <p className="tiny">{tr("J'ai lu")} <b>« {q} »</b>{hint ? <> {tr('et le numéro')} <b>{hint}</b></> : null}. {tr("Touche la bonne carte pour l'ajouter.")}</p>}
-            {scan?.step === 'fail' && <p className="tiny down">{tr("Je n'ai pas réussi à lire le nom. Reprends la photo de plus près, ou tape le nom au-dessus.")}</p>}
-            <div className="row wrap" style={{ gap: 8 }}>
-              <button className="btn primary sm" disabled={scan?.step === 'read' || scan?.step === 'search'} onClick={() => fileRef.current?.click()}>
-                {scan ? tr('Scanner une autre carte') : tr('Prendre une photo')}
-              </button>
-            </div>
-          </div>
-          <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void onScan(f) }} />
-        </div>
-      )}
-
       {!q.trim() && <ImportBox />}
 
       {busy && <div className="cards-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="skel" style={{ aspectRatio: '63/88' }} />)}</div>}
       {res && !busy && res.length === 0 && <p className="muted small">{tr('Aucune carte trouvée. Essaie un autre nom.')}</p>}
       {res && res.length > 0 && (
         <div className="cards-grid">
-          {(shown ?? []).map(c => {
+          {res.map(c => {
             const qn = col.owned[c.key]?.qty ?? 0
             return (
-              <button key={c.key} className={'slot' + (qn ? ' have' : '') + (sameNo(c) ? ' scan-hit' : '')} onClick={() => add(c)} aria-label={tr('Ajouter {c}', { c: c.name })}>
+              <button key={c.key} className={'slot' + (qn ? ' have' : '')} onClick={() => add(c)} aria-label={tr('Ajouter {c}', { c: c.name })}>
                 <CardFace card={c} />
                 {qn > 0 ? <span className="qty">×{qn}</span> : <span className="add"><IPlus /></span>}
                 <span className="tag">{c.game === 'yugioh' ? c.number : `${c.setId.toUpperCase()} · ${c.number}`}</span>
@@ -134,6 +98,8 @@ export default function Add() {
           })}
         </div>
       )}
+
+      {scanning && <Scanner mode="card" game={canSearch(game) || game === 'onepiece' ? game : undefined} onClose={() => setScanning(false)} onSearch={name => { if (name) setQ(name) }} />}
     </div>
   )
 }

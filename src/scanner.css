@@ -64,3 +64,12 @@
 .scn-prod span { font-size: 13px; font-weight: 700; color: var(--text-2); }
 .scn-err { margin: 0; font-size: 16px; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .scn-sheet, .scn-frame.busy::after, .scn-shoot.busy span { animation: none; } }
+
+/* Page Ajouter : le grand bouton Scanner */
+.add-scan { display: flex; align-items: center; gap: 16px; width: 100%; padding: 18px 20px; border: 0; border-radius: 20px; background: rgb(var(--ink)); color: rgb(var(--paper)); text-align: left; cursor: pointer; box-shadow: var(--shadow-lg); transition: transform .2s var(--spring); }
+.add-scan:hover { transform: translateY(-2px); }
+.add-scan:active { transform: scale(.98); }
+.add-scan-ico { display: grid; place-items: center; width: 54px; height: 54px; flex-shrink: 0; border-radius: 16px; background: rgba(var(--paper), .14); }
+.add-scan-txt { display: grid; gap: 3px; }
+.add-scan-txt b { font-family: var(--display); font-size: 24px; font-weight: 400; letter-spacing: .01em; text-transform: uppercase; line-height: 1; }
+.add-scan-txt span { font-size: 14px; opacity: .75; }

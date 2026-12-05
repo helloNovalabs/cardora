@@ -818,6 +818,8 @@ const d: Record<string, string> = {
   "Je n’ai pas trouvé ce que j’ai lu dans le catalogue. Reprends la photo ou cherche à la main.": "No encontré en el catálogo lo que leí. Repite la foto o busca a mano.",
   "Créer mon compte": "Crear mi cuenta",
   "Connexion": "Iniciar sesión",
-  "Chercher à la main": "Buscar a mano"
+  "Chercher à la main": "Buscar a mano",
+  "Scanne ta carte, ou tape son nom et touche-la.": "Escanea tu carta, o escribe su nombre y tócala.",
+  "Vise ta carte avec la caméra, Cardora la reconnaît.": "Apunta la cámara a tu carta, Cardora la reconoce."
 }
 export default d
