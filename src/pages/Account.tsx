@@ -2,6 +2,7 @@ import { Maker } from '../components/Maker'
 import { AppLangPicker } from '../components/AppLang'
 import { t as tr } from '../lib/i18n'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { deleteAccount, sendCode, signOut, useAccount, verifyCode } from '../lib/sync'
 import { replaceState, useCollection } from '../lib/store'
 
@@ -21,6 +22,7 @@ export default function Account() {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const creating = useSearchParams()[0].has('creer')
 
   if (acc.email) {
     return (
@@ -63,9 +65,9 @@ export default function Account() {
   return (
     <div className="stack fade-in" style={{ gap: 16, maxWidth: 540 }}>
       <div className="stack" style={{ gap: 6 }}>
-        <div className="row between" style={{ gap: 12 }}><h1>{tr('Mon compte')}</h1><AppLangPicker /></div>
+        <div className="row between" style={{ gap: 12 }}><h1>{tr(creating ? 'Créer mon compte' : 'Connexion')}</h1><AppLangPicker /></div>
         <p className="muted small">
-          {tr("Connecte-toi pour retrouver ta collection sur ton ordinateur et ne rien perdre si tu changes de téléphone. Pas de mot de passe : on t'envoie un code à 6 chiffres par e-mail.")}
+          {creating ? tr("Ton adresse e-mail suffit, pas de mot de passe : on t'envoie un code à 6 chiffres. Ta collection sera gardée et retrouvée sur tous tes appareils.") : tr("Connecte-toi pour retrouver ta collection sur ton ordinateur et ne rien perdre si tu changes de téléphone. Pas de mot de passe : on t'envoie un code à 6 chiffres par e-mail.")}
         </p>
       </div>
 

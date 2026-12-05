@@ -217,3 +217,7 @@ L'utilisateur trouvait l'ancien look (violet, dégradés) « enfantin » et « c
 - Page d'une carte (Pokémon), onglet Prix : bloc « marché » (src/components/CardMarket.tsx) avec variation 7 j / 30 j, sens du prix, ventes d'hier, jauge d'agitation, fourchette des prix (le moins cher, prix moyen vendu, tendance, TCGplayer, ton achat) et site le moins cher. Les chiffres viennent de TCGdex (`market` ajouté à PokeDetail dans games.ts).
 - Statistiques : en-tête noir avec la valeur de la collection et sa variation sur 30 jours, prix moyen d'une carte, part des plus chères ; camembert « Valeur par jeu » ; « Tes cartes par prix » (tranches de moins de 1 € à plus de 100 €).
 - SQL 005 lancé le 04/12 (table graded_prices). Reste PPT_API_KEY à coller par l'utilisateur dans Vercel.
+
+## 05/12 : écran d'entrée au téléphone
+- src/components/Gate.tsx : au téléphone (ou appli installée), si pas connecté et pas « Essayer sans compte » (clé localStorage cardora-guest), un écran noir s'affiche à l'ouverture : logo qui apparaît puis monte, 3 cartes en éventail, puis « Créer un compte » (/compte?creer=1) et « Connexion » (/compte). Pas de page de présentation au téléphone. À l'ordinateur rien ne change.
+- Session vue tout de suite via la clé localStorage sb-…-auth-token.

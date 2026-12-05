@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Gate, useGate } from './components/Gate'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { IBag, IBinder, IBox, ICards, IChart, IHeart, IHome, IList, IPie, IPlus, IReceipt, ISearch, IUser } from './components/Icons'
 import { ThemeToggle } from './components/ThemeToggle'
@@ -126,6 +127,9 @@ export default function App() {
   const dock = MENU.filter(x => DOCK.includes(x.to))
   const dockOn = dock.findIndex(x => x.match(pathname))
   const appLang = useAppLang()
+
+  const gate = useGate(pathname)
+  if (gate.show) return <Gate onPass={gate.pass} />
 
   if (pathname === '/decouvrir') return <Suspense fallback={null}><Landing key={appLang} /></Suspense>
 
