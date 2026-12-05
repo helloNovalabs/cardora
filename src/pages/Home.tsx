@@ -116,7 +116,6 @@ export default function Home() {
       )}
 
       <MarketRail />
-      <Maker />
     </div>
   )
 }
@@ -159,7 +158,6 @@ function Welcome() {
       </section>
       <MarketRail />
       <TrustStrip />
-      <Maker />
     </div>
   )
 }
@@ -175,12 +173,3 @@ const DEMO: DeckCard[] = [
   ['me/me01/161', 'Méga-Absol-ex', 'Méga-Évolution'],
 ].map(([p, name, set]) => ({ key: p, label: name, sub: `Pokémon, ${set}`, to: `/ajouter?q=${encodeURIComponent(name)}`, face: <img src={TD(p)} alt="" draggable={false} /> }))
 
-/** Tout en bas : « Un projet de » + logo BRILVA Labs. */
-function Maker() {
-  return (
-    <div className="maker">
-      <span>{tr('Un projet de')}</span>
-      <img src="/brand/brilva-labs-blanc.png" alt="BRILVA Labs" width={132} height={79} loading="lazy" />
-    </div>
-  )
-}

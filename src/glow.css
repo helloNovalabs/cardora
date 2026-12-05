@@ -415,3 +415,8 @@ h2 { letter-spacing: .01em; }
 @keyframes st-grow { from { transform: scaleX(0); } }
 @media (max-width: 560px) { .st-hero { padding: 20px; } .st-hero dd { font-size: 22px; } .st-bands > div { grid-template-columns: 88px 1fr 28px 64px; gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { .st-bands u { animation: none; } }
+
+/* Logo BRILVA Labs (page de connexion) : la bonne couleur selon le mode */
+.maker .mk-dark { display: none; }
+:root[data-theme='dark'] .maker .mk-light { display: none; }
+:root[data-theme='dark'] .maker .mk-dark { display: block; }

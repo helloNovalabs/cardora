@@ -1,3 +1,4 @@
+import { Maker } from '../components/Maker'
 import { AppLangPicker } from '../components/AppLang'
 import { t as tr } from '../lib/i18n'
 import { useState } from 'react'
@@ -85,6 +86,7 @@ export default function Account() {
         </form>
       )}
       {err && <p className="small" style={{ color: 'var(--down)' }}>{tr(err)}</p>}
+      <Maker />
     </div>
   )
 }
