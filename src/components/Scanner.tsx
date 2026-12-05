@@ -1,0 +1,255 @@
+import { t as tr } from '../lib/i18n'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
+import { identify, scanPhoto, type Found } from '../lib/identify'
+import type { ScanKind, ScanReply } from '../lib/scanTypes'
+import { priceFor } from '../lib/games'
+import { addCard, fmt, toEur, useCollection, type SealedKind } from '../lib/store'
+import { guessKind } from '../lib/sealedKind'
+import type { TcgSealed } from '../lib/tcg'
+import type { Card, Price } from '../lib/types'
+import { CardFace } from './CardFace'
+import { toast } from '../lib/toast'
+
+type Err = NonNullable<ScanReply['error']> | 'nothing'
+type Phase = { at: 'live' } | { at: 'busy'; shot: string } | { at: 'found'; shot: string; found: Found } | { at: 'error'; shot?: string; err: Err }
+
+/** Le vrai scan : caméra plein écran, cadre carte ou boîte, l'IA reconnaît, la vraie carte s'affiche en grand.
+ *  Rien n'est ajouté sans un toucher. La caméra reste ouverte pour la suivante. */
+export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
+  mode: ScanKind
+  game?: string
+  onClose: () => void
+  onSealed?: (game: string, setName: string, item: TcgSealed, kind: SealedKind) => void
+  onSearch?: (name: string) => void
+}) {
+  const [mode, setMode] = useState<ScanKind>(start)
+  const [phase, setPhase] = useState<Phase>({ at: 'live' })
+  const [cam, setCam] = useState<'wait' | 'on' | 'off'>(() => (typeof navigator.mediaDevices?.getUserMedia === 'function' ? 'wait' : 'off'))
+  const [left, setLeft] = useState<number | null>(null)
+  const video = useRef<HTMLVideoElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
+  const file = useRef<HTMLInputElement>(null)
+  const stream = useRef<MediaStream | null>(null)
+
+  // Caméra arrière ; refusée ou absente : on propose de déposer une photo
+  useEffect(() => {
+    let dead = false
+    if (typeof navigator.mediaDevices?.getUserMedia !== 'function') return
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+      .then(s => {
+        if (dead) { s.getTracks().forEach(t => t.stop()); return }
+        stream.current = s
+        if (video.current) { video.current.srcObject = s; void video.current.play().catch(() => {}) }
+        setCam('on')
+      })
+      .catch(() => { if (!dead) setCam('off') })
+    return () => { dead = true; stream.current?.getTracks().forEach(t => t.stop()); stream.current = null }
+  }, [])
+
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', k)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { window.removeEventListener('keydown', k); document.body.style.overflow = prev }
+  }, [onClose])
+
+  const run = useCallback(async (blob: Blob) => {
+    const shot = URL.createObjectURL(blob)
+    setPhase({ at: 'busy', shot })
+    const r = await scanPhoto(blob, mode, game)
+    if (r.left != null && !r.error) setLeft(r.left)
+    if (r.error === 'limit') setLeft(0)
+    if (!r.read) { setPhase({ at: 'error', shot, err: r.error ?? 'unreadable' }); return }
+    const found = await identify(r.read).catch(() => null)
+    const empty = !found || (found.kind === 'card' ? found.top.length === 0 : found.items.length === 0)
+    setPhase(empty ? { at: 'error', shot, err: 'nothing' } : { at: 'found', shot, found: found! })
+  }, [mode, game])
+
+  // Photo de la vidéo, recadrée sur le cadre (la vidéo remplit l'écran en « cover »)
+  const shoot = () => {
+    const v = video.current, f = frame.current
+    if (!v || !f || !v.videoWidth) return
+    const vr = v.getBoundingClientRect(), fr = f.getBoundingClientRect()
+    const scale = Math.max(vr.width / v.videoWidth, vr.height / v.videoHeight)
+    const ox = (vr.width - v.videoWidth * scale) / 2, oy = (vr.height - v.videoHeight * scale) / 2
+    const pad = 0.08
+    let sx = (fr.left - vr.left - ox) / scale, sy = (fr.top - vr.top - oy) / scale
+    let sw = fr.width / scale, sh = fr.height / scale
+    sx -= sw * pad; sy -= sh * pad; sw *= 1 + 2 * pad; sh *= 1 + 2 * pad
+    sx = Math.max(0, sx); sy = Math.max(0, sy); sw = Math.min(v.videoWidth - sx, sw); sh = Math.min(v.videoHeight - sy, sh)
+    const c = document.createElement('canvas')
+    c.width = Math.round(sw); c.height = Math.round(sh)
+    c.getContext('2d')!.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height)
+    c.toBlob(b => { if (b) void run(b) }, 'image/jpeg', 0.92)
+  }
+
+  const again = () => setPhase(p => { if ('shot' in p && p.shot) URL.revokeObjectURL(p.shot); return { at: 'live' } })
+  const busy = phase.at === 'busy'
+
+  return createPortal(
+    <div className="scn" role="dialog" aria-modal="true" aria-label={tr('Scanner')}>
+      <video ref={video} className="scn-video" playsInline muted aria-hidden />
+      {'shot' in phase && phase.shot && <img className="scn-freeze" src={phase.shot} alt="" />}
+
+      <div className="scn-top">
+        <button type="button" className="scn-x" onClick={onClose} aria-label={tr('Fermer')}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <div className="scn-seg" role="tablist">
+          {(['card', 'sealed'] as const).map(m => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => { setMode(m); again() }}>
+              {m === 'card' ? tr('Carte') : tr('Scellé')}
+            </button>
+          ))}
+        </div>
+        <span className="scn-left">{left != null ? tr('{n} scans restants aujourd’hui', { n: left }) : ''}</span>
+      </div>
+
+      {cam !== 'off' && phase.at !== 'found' && (
+        <div className="scn-stage">
+          <div ref={frame} className={'scn-frame ' + mode + (busy ? ' busy' : '')}><i /><i /><i /><i /></div>
+          <p className="scn-hint">
+            {busy ? (mode === 'card' ? tr('Je regarde ta carte…') : tr('Je regarde ton objet…'))
+              : cam === 'wait' ? tr('J’ouvre la caméra…')
+              : mode === 'card' ? tr('Mets la carte dans le cadre, à plat et sans reflet.') : tr('Mets la face avant de la boîte ou du booster dans le cadre.')}
+          </p>
+        </div>
+      )}
+
+      {cam === 'off' && phase.at === 'live' && (
+        <div className="scn-drop"
+          onDragOver={e => e.preventDefault()}
+          onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f?.type.startsWith('image/')) void run(f) }}>
+          <b>{tr('Dépose ta photo ou choisis-la')}</b>
+          <p>{mode === 'card' ? tr('Une seule carte par photo, bien nette.') : tr('Une photo de la face avant du produit.')}</p>
+          <button type="button" className="btn primary" onClick={() => file.current?.click()}>{tr('Choisir une photo')}</button>
+        </div>
+      )}
+
+      {cam === 'on' && (phase.at === 'live' || busy) && (
+        <div className="scn-bottom">
+          <button type="button" className="scn-pic" onClick={() => file.current?.click()} disabled={busy}>{tr('Photo')}</button>
+          <button type="button" className={'scn-shoot' + (busy ? ' busy' : '')} onClick={shoot} disabled={busy} aria-label={tr('Scanner')}><span /></button>
+          <span className="scn-pic ghost" aria-hidden />
+        </div>
+      )}
+
+      {phase.at === 'found' && phase.found.kind === 'card' && (
+        <CardResult found={phase.found} onNext={again} onSearch={name => { onSearch?.(name); onClose() }} />
+      )}
+      {phase.at === 'found' && phase.found.kind === 'sealed' && (
+        <SealedResult found={phase.found} onNext={again} onPick={(item) => {
+          const f = phase.found as Extract<Found, { kind: 'sealed' }>
+          if (onSealed) { onSealed(f.game, f.set?.name ?? '', item, guessKind(item.name)); onClose() }
+        }} canPick={!!onSealed} />
+      )}
+      {phase.at === 'error' && <ErrorSheet err={phase.err} onNext={again} onClose={onClose} onSearch={onSearch ? () => { onSearch(''); onClose() } : undefined} />}
+
+      <input ref={file} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(f) }} />
+    </div>,
+    document.body,
+  )
+}
+
+function CardResult({ found, onNext, onSearch }: { found: Extract<Found, { kind: 'card' }>; onNext: () => void; onSearch: (name: string) => void }) {
+  const col = useCollection()
+  const [card, setCard] = useState<Card>(found.sure ?? found.top[0])
+  const [others, setOthers] = useState(!found.sure)
+  const [got, setGot] = useState<{ key: string; p: Price | null } | null>(null)
+  const price = got?.key === card.key ? got.p : undefined
+  const [added, setAdded] = useState(0)
+  useEffect(() => { let ok = true; priceFor(card).then(p => { if (ok) setGot({ key: card.key, p }) }).catch(() => { if (ok) setGot({ key: card.key, p: null }) }); return () => { ok = false } }, [card])
+  const have = col.owned[card.key]?.qty ?? 0
+  const eur = toEur(price)
+  const add = () => {
+    addCard(card, price ?? null)
+    setAdded(n => n + 1)
+    navigator.vibrate?.(25)
+    toast(tr('{c} ajoutée', { c: card.name }), { img: card.image })
+  }
+  return (
+    <div className="scn-sheet">
+      <div className="scn-card">
+        <div className="scn-face"><CardFace card={card} big /></div>
+        <div className="scn-info">
+          {!found.sure && <p className="scn-note">{tr('Je ne suis pas sûr. Vérifie que c’est la bonne, ou choisis-la plus bas.')}</p>}
+          <h2>{card.name}</h2>
+          <p className="muted">{[card.setName, card.number && `n° ${card.number}`].filter(Boolean).join(', ')}</p>
+          <p className="scn-price">{price === undefined ? '…' : eur != null ? fmt(eur) : tr('Prix inconnu')}</p>
+          {have > 0 && <p className="tiny muted">{tr('Tu en as déjà {n}', { n: have })}</p>}
+          <div className="row wrap" style={{ gap: 8 }}>
+            <button type="button" className="btn primary" onClick={add}>{added ? tr('Ajouter encore ({n})', { n: added }) : tr('Ajouter')}</button>
+            <button type="button" className="btn" onClick={onNext}>{added ? tr('Carte suivante') : tr('Reprendre la photo')}</button>
+          </div>
+          {!others && <button type="button" className="link scn-other" onClick={() => setOthers(true)}>{tr('Ce n’est pas ça')}</button>}
+        </div>
+      </div>
+      {others && (
+        <div className="scn-others">
+          <p className="tiny muted">{tr('D’autres cartes possibles')}</p>
+          <div className="scn-rail">
+            {found.top.map(c => (
+              <button key={c.key} type="button" className={'scn-mini' + (c.key === card.key ? ' on' : '')} onClick={() => { setCard(c); setAdded(0) }} aria-label={c.name}>
+                <CardFace card={c} />
+              </button>
+            ))}
+          </div>
+          <button type="button" className="link" onClick={() => onSearch(found.read.name ?? found.read.nameEn ?? '')}>{tr('Aucune ne va : chercher à la main')}</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SealedResult({ found, onNext, onPick, canPick }: { found: Extract<Found, { kind: 'sealed' }>; onNext: () => void; onPick: (x: TcgSealed) => void; canPick: boolean }) {
+  return (
+    <div className="scn-sheet">
+      <h2 className="scn-sealed-title">{found.set?.name ?? tr('Objet scellé')}</h2>
+      <p className="tiny muted">{canPick ? tr('Touche le bon produit.') : tr('Ouvre « Ajouter un objet scellé » pour l’enregistrer.')}</p>
+      <div className="scn-grid">
+        {found.items.slice(0, 12).map(x => {
+          const eur = toEur(x.price)
+          return (
+            <button key={x.id} type="button" className="scn-prod" onClick={() => onPick(x)} disabled={!canPick}>
+              {x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="scn-noimg" />}
+              <b>{x.name}</b>
+              <span>{eur != null ? fmt(eur) : tr('Prix inconnu')}</span>
+            </button>
+          )
+        })}
+      </div>
+      <button type="button" className="btn" onClick={onNext}>{tr('Reprendre la photo')}</button>
+    </div>
+  )
+}
+
+function ErrorSheet({ err, onNext, onClose, onSearch }: { err: Err; onNext: () => void; onClose: () => void; onSearch?: () => void }) {
+  const go = useNavigate()
+  const text: Record<Err, string> = {
+    login: tr('Le scan demande un compte. C’est gratuit, et tu as 30 scans par jour.'),
+    limit: tr('Tu as fait tes 30 scans du jour, reviens demain. Tu peux toujours chercher à la main.'),
+    missing: tr('Le scan ne répond pas pour l’instant. Réessaie plus tard.'),
+    source: tr('Le scan ne répond pas pour l’instant. Réessaie plus tard.'),
+    unreadable: tr('Je n’ai pas reconnu. Reprends la photo de plus près, sans reflet.'),
+    nothing: tr('Je n’ai pas trouvé ce que j’ai lu dans le catalogue. Reprends la photo ou cherche à la main.'),
+  }
+  return (
+    <div className="scn-sheet">
+      <p className="scn-err">{text[err]}</p>
+      <div className="row wrap" style={{ gap: 8 }}>
+        {err === 'login' ? (
+          <>
+            <button type="button" className="btn primary" onClick={() => { onClose(); go('/compte?creer=1') }}>{tr('Créer mon compte')}</button>
+            <button type="button" className="btn" onClick={() => { onClose(); go('/compte') }}>{tr('Connexion')}</button>
+          </>
+        ) : err !== 'limit' && (
+          <button type="button" className="btn primary" onClick={onNext}>{tr('Reprendre la photo')}</button>
+        )}
+        {onSearch && <button type="button" className="btn" onClick={onSearch}>{tr('Chercher à la main')}</button>}
+      </div>
+    </div>
+  )
+}
