@@ -14,14 +14,8 @@ const MODEL = 'gemini-3.8-flash'
 const PER_DAY = 30
 const MAX_IMAGE = 4_000_000
 
-export type ScanKind = 'card' | 'sealed'
-export type ProductType = 'booster' | 'display' | 'etb' | 'coffret' | 'tin' | 'deck'
-export interface ScanRead {
-  kind: ScanKind; game: string; confidence: number
-  name?: string; nameEn?: string; number?: string; setName?: string; setCode?: string
-  lang?: string; rarity?: string; productType?: ProductType
-}
-export interface ScanReply { read: ScanRead | null; left: number; error?: 'login' | 'limit' | 'unreadable' | 'source' | 'missing' }
+import type { ProductType, ScanKind, ScanRead, ScanReply } from '../src/lib/scanTypes'
+export type { ProductType, ScanKind, ScanRead, ScanReply }
 
 const GAMES = ['pokemon', 'onepiece', 'magic', 'yugioh', 'lorcana']
 const TYPES: ProductType[] = ['booster', 'display', 'etb', 'coffret', 'tin', 'deck']

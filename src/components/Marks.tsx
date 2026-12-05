@@ -86,11 +86,11 @@ export function GradeTag({ by, g, size = 'sm', className = '' }: { by: string; g
 const PICS_KEY = 'cardora-sealed-pics'
 let pics: Record<string, string> | null = null
 const picWait = new Map<string, Promise<string>>()
-const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
+export const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
 const readPics = () => { if (!pics) try { pics = JSON.parse(localStorage.getItem(PICS_KEY) ?? '{}') } catch { pics = {} } return pics! }
 
 /** Nom anglais d'une extension Pokémon (TCGplayer est en anglais). */
-async function englishPokemon(name: string): Promise<string> {
+export async function englishPokemon(name: string): Promise<string> {
   const fr = await setsOf('pokemon')
   const id = fr.find(x => x.name === name)?.id
   if (!id) return name
