@@ -1,10 +1,13 @@
 import { t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { PICK_GAMES, gameColor, gameMeta, gameName, listSets } from '../lib/games'
-import { dayInput, deleteSealed, fromDayInput, saveSealed, type Sealed, type SealedKind } from '../lib/store'
+import { dayInput, deleteSealed, fmt, fromDayInput, saveSealed, toEur, type Sealed, type SealedKind } from '../lib/store'
+import { guessKind } from '../lib/sealedKind'
+import { tcgCover, tcgCoverCached, tcgSealed, tcgSets, type TcgSealed } from '../lib/tcg'
 import type { GameId, SetInfo } from '../lib/types'
 import { KINDS, SealedArt, kindLabel } from './Sealed'
-import { SealedPic } from './Marks'
+import { SealedPic, englishPokemon, norm } from './Marks'
+import { Scanner } from './Scanner'
 import { toast } from '../lib/toast'
 
 export const cardmarketSearch = (game: GameId, q: string) => {
@@ -15,135 +18,307 @@ export const cardmarketSearch = (game: GameId, q: string) => {
 
 const READY = PICK_GAMES.filter(g => g.ready) as (typeof PICK_GAMES[number] & { id: GameId })[]
 const toNum = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null }
+const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
+
+/** Étapes : extension → vrai produit (photo et prix) → détails. Ou bien le scan, ou bien la saisie libre. */
+type Step = 'set' | 'product' | 'details' | 'free'
+type Picked = { item: TcgSealed; setName: string; kind: SealedKind }
 
 export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: () => void }) {
   const [game, setGame] = useState<GameId>(item?.game ?? 'pokemon')
-  const [kind, setKind] = useState<SealedKind>(item?.kind ?? 'booster')
-  const [setName, setSetName] = useState(item?.setName ?? '')
-  const [logo, setLogo] = useState(item?.logo)
+  const cat = gameMeta(game)?.tcg
+  const [step, setStep] = useState<Step>(item ? (item.src ? 'details' : 'free') : cat ? 'set' : 'free')
+  const [scan, setScan] = useState(false)
+  const [set, setSet] = useState<SetInfo | null>(null)
+  const [picked, setPicked] = useState<Picked | null>(null)
+
+  // Détails (communs à tous les chemins)
   const [qty, setQty] = useState(item?.qty ?? 1)
   const [buy, setBuy] = useState(item?.buy != null ? String(item.buy) : '')
   const [value, setValue] = useState(item?.value != null ? String(item.value) : '')
   const [day, setDay] = useState(dayInput(item?.boughtAt ?? item?.addedAt ?? Date.now()))
-  const [sets, setSets] = useState<SetInfo[]>([])
-  const [focus, setFocus] = useState(false)
 
-  useEffect(() => { listSets(game).then(setSets).catch(() => setSets([])) }, [game])
+  // Saisie libre (objet que TCGplayer ne connaît pas)
+  const [kind, setKind] = useState<SealedKind>(item?.kind ?? 'booster')
+  const [setName, setSetName] = useState(item?.setName ?? '')
+  const [logo, setLogo] = useState(item?.logo)
+
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !scan) onClose() }
     window.addEventListener('keydown', k); document.body.style.overflow = 'hidden'
     return () => { window.removeEventListener('keydown', k); document.body.style.overflow = '' }
-  }, [onClose])
+  }, [onClose, scan])
 
-  const sugg = useMemo(() => {
-    const q = setName.trim().toLowerCase()
-    return q ? sets.filter(x => x.name.toLowerCase().includes(q) && x.name !== setName).slice(0, 6) : []
-  }, [sets, setName])
+  const choose = (p: Picked) => {
+    setPicked(p)
+    const eur = toEur(p.item.price)
+    if (!value && eur != null) setValue(String(Math.round(eur)))
+    setStep('details')
+  }
 
-  const color = gameColor(game)
-  const label = setName || gameName(game)
   const save = () => {
     const v = toNum(value)
-    saveSealed({
-      id: item?.id ?? Math.random().toString(36).slice(2, 10) + Date.now().toString(36),
-      game, kind, name: `${kindLabel(kind)} ${setName}`.trim(), setName: setName.trim() || undefined, logo,
-      qty, buy: toNum(buy), value: v, valueAt: v == null ? null : (item && item.value === v ? item.valueAt : Date.now()),
-      addedAt: item?.addedAt ?? Date.now(), image: item?.image, src: item?.src,
-      // Date pas touchée : on garde ce qui était noté (ou « pas notée ») ; changée : c'est la vraie date d'achat
-      boughtAt: day === dayInput(item?.boughtAt ?? item?.addedAt ?? Date.now()) ? (item?.boughtAt ?? null) : day ? fromDayInput(day) : null,
-    })
+    const dayAt = day === dayInput(item?.boughtAt ?? item?.addedAt ?? Date.now()) ? (item?.boughtAt ?? null) : day ? fromDayInput(day) : null
+    const base = {
+      id: item?.id ?? newId(), game, qty, buy: toNum(buy), value: v,
+      valueAt: v == null ? null : (item && item.value === v ? item.valueAt : Date.now()),
+      addedAt: item?.addedAt ?? Date.now(), boughtAt: dayAt,
+    }
+    if (step === 'free') {
+      saveSealed({ ...base, kind, name: `${kindLabel(kind)} ${setName}`.trim(), setName: setName.trim() || undefined, logo, image: item?.image, src: item?.src })
+    } else if (picked) {
+      saveSealed({ ...base, kind: picked.kind, name: picked.item.name, setName: picked.setName || undefined, image: picked.item.image || undefined, src: picked.item.src })
+    } else if (item) {
+      saveSealed({ ...item, ...base })
+    }
     onClose()
     toast(item ? tr('Objet scellé enregistré') : tr('Ajouté à ton scellé'))
   }
 
+  const color = gameColor(game)
+  const title = item ? tr('Modifier') : tr('Ajouter un objet scellé')
+  const back = step === 'product' ? () => setStep('set') : step === 'details' && !item ? () => setStep(set ? 'product' : 'set') : step === 'free' && !item && cat ? () => setStep('set') : null
+
   return (
     <div className="sheet-bg" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={item ? tr('Modifier l’objet scellé') : tr('Ajouter un objet scellé')} onClick={e => e.stopPropagation()} style={{ '--gc': color } as CSSProperties}>
+      <div className="sheet sl" role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()} style={{ '--gc': color } as CSSProperties}>
         <div className="sheet-grip" />
-        <div className="sheet-preview">
-          {item?.image || sets.some(x => x.name === setName.trim())
-            ? <SealedPic key={`${game}/${setName}/${kind}`} x={{ ...(item ?? {}), game, kind, setName: setName.trim(), logo, image: kind === item?.kind ? item?.image : undefined } as Sealed} size={150} label={label} />
-            : <SealedArt kind={kind} color={color} logo={logo} label={label} size={150} invert={game === 'magic'} />}
+        <div className="sl-head">
+          {back ? <button type="button" className="btn ghost sm" onClick={back}>{tr('Retour')}</button> : <span />}
+          <h2>{title}</h2>
+          <button type="button" className="btn ghost sm" onClick={onClose}>{tr('Fermer')}</button>
         </div>
-        <h2>{item ? tr('Modifier') : tr('Ajouter un objet scellé')}</h2>
 
-        <div className="stack" style={{ gap: 8 }}>
-          <span className="kicker">{tr('Jeu')}</span>
+        {(step === 'set' || (step === 'free' && !item)) && (
           <div className="chips">
             {READY.map(g => (
               <button key={g.id} className={'chip' + (game === g.id ? ' on' : '')} style={{ '--gc': g.color } as CSSProperties}
-                onClick={() => { if (g.id !== game) { setGame(g.id); setSetName(''); setLogo(undefined) } }}>
+                onClick={() => { if (g.id !== game) { setGame(g.id); setSet(null); setSetName(''); setLogo(undefined); if (step !== 'free' && !gameMeta(g.id)?.tcg) setStep('free') } }}>
                 <span className="gdot-s" style={{ background: g.color }} />{g.name}
               </button>
             ))}
           </div>
-        </div>
+        )}
 
-        <div className="stack" style={{ gap: 8 }}>
-          <span className="kicker">{tr('Type')}</span>
-          <div className="kinds">
-            {KINDS.map(k => (
-              <button key={k.id} className={'kind' + (kind === k.id ? ' on' : '')} onClick={() => setKind(k.id)} aria-pressed={kind === k.id}>
-                <SealedArt kind={k.id} color={color} label="" size={46} />
-                <span>{tr(k.short)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        {step === 'set' && cat != null && (
+          <>
+            <button type="button" className="add-scan sl-scan" onClick={() => setScan(true)}>
+              <span className="add-scan-ico" aria-hidden>
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" /><path d="m12 7 4 2.2v4.6L12 16l-4-2.2V9.2z" /></svg>
+              </span>
+              <span className="add-scan-txt"><b>{tr('Scanner un objet')}</b><span>{tr('Booster, display, coffret : vise la face avant.')}</span></span>
+            </button>
+            <SetList cat={cat} game={game} onPick={s => { setSet(s); setStep('product') }} />
+            <button type="button" className="link sl-free" onClick={() => setStep('free')}>{tr('Je ne trouve pas mon extension')}</button>
+          </>
+        )}
 
-        <label className="stack" style={{ gap: 8, position: 'relative' }}>
-          <span className="kicker">{tr('Extension')}</span>
-          <input className="field" placeholder={tr('Par exemple : 151, Évolutions Prismatiques…')} value={setName}
-            onChange={e => { const v = e.target.value; setSetName(v); setLogo(sets.find(x => x.name.toLowerCase() === v.trim().toLowerCase())?.logo) }} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)} />
-          {focus && sugg.length > 0 && (
-            <div className="sugg">
-              {sugg.map(x => (
-                <button key={x.id} type="button" onMouseDown={e => e.preventDefault()} onClick={() => { setSetName(x.name); setLogo(x.logo); setFocus(false) }}>
-                  {x.logo ? <img src={x.logo} alt="" style={game === 'magic' ? { filter: 'invert(1)' } : undefined} /> : <span className="ph" />}
-                  <span className="ellipsis">{x.name}</span>
-                  {x.date && <span className="muted tiny">{x.date.slice(0, 4)}</span>}
-                </button>
-              ))}
-            </div>
-          )}
-        </label>
+        {step === 'product' && cat != null && set && (
+          <ProductGrid cat={cat} set={set} onPick={x => choose({ item: x, setName: set.name, kind: guessKind(x.name) })} onFree={() => { setSetName(set.name); setStep('free') }} />
+        )}
 
-        <div className="row" style={{ gap: 12, alignItems: 'flex-end' }}>
-          <div className="stack grow" style={{ gap: 8 }}>
-            <span className="kicker">{tr('Combien')}</span>
-            <div className="qty-mini">
-              <button className="btn sm" onClick={() => setQty(q => Math.max(1, q - 1))} aria-label={tr('Un de moins')}>−</button>
-              <b>{qty}</b>
-              <button className="btn sm" onClick={() => setQty(q => q + 1)} aria-label={tr('Un de plus')}>+</button>
+        {step === 'details' && (
+          <div className="sl-picked">
+            {picked?.item.image || item?.image ? <img src={picked?.item.image || item?.image} alt="" /> : <SealedArt kind={picked?.kind ?? item?.kind ?? 'booster'} color={color} size={110} />}
+            <div className="stack" style={{ gap: 4, minWidth: 0 }}>
+              <b>{picked?.item.name ?? item?.name}</b>
+              <span className="muted small">{picked?.setName ?? item?.setName ?? gameName(game)}</span>
+              {picked && <span className="small">{toEur(picked.item.price) != null ? tr('Prix du marché : {p}', { p: fmt(toEur(picked.item.price)) }) : tr('Prix du marché inconnu')}</span>}
             </div>
           </div>
-          <label className="stack grow" style={{ gap: 8 }}>
-            <span className="kicker">{tr('Acheté le')}</span>
-            <input className="field" type="date" max={dayInput(Date.now())} value={day} onChange={e => setDay(e.target.value)} />
-          </label>
-        </div>
+        )}
 
-        <div className="two">
-          <label className="stack" style={{ gap: 8 }}>
-            <span className="kicker">{tr('J’ai payé (pour un)')}</span>
-            <input className="field" inputMode="decimal" placeholder={tr('Par ex. 55')} value={buy} onChange={e => setBuy(e.target.value)} />
-          </label>
-          <label className="stack" style={{ gap: 8 }}>
-            <span className="kicker">{tr('Prix aujourd’hui (pour un)')}</span>
-            <input className="field" inputMode="decimal" placeholder={tr('Par ex. 80')} value={value} onChange={e => setValue(e.target.value)} />
-          </label>
-        </div>
-        <a className="btn sm" target="_blank" rel="noreferrer" href={cardmarketSearch(game, `${setName}`.trim() || gameName(game))}>
-          {tr('Voir les prix sur Cardmarket ↗')}
-        </a>
-        <p className="muted tiny">{tr('Sans prix du jour, on compte le prix que tu as payé. Pense à le mettre à jour de temps en temps.')}</p>
+        {step === 'free' && (
+          <>
+            <div className="sheet-preview">
+              {item?.image
+                ? <SealedPic x={{ ...item, game, kind, setName: setName.trim(), logo } as Sealed} size={150} label={setName || gameName(game)} />
+                : <SealedArt kind={kind} color={color} logo={logo} label={setName || gameName(game)} size={150} invert={game === 'magic'} />}
+            </div>
+            <div className="stack" style={{ gap: 8 }}>
+              <span className="kicker">{tr('Type')}</span>
+              <div className="kinds">
+                {KINDS.map(k => (
+                  <button key={k.id} className={'kind' + (kind === k.id ? ' on' : '')} onClick={() => setKind(k.id)} aria-pressed={kind === k.id}>
+                    <SealedArt kind={k.id} color={color} label="" size={46} />
+                    <span>{tr(k.short)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <FreeSet game={game} value={setName} onChange={(v, l) => { setSetName(v); setLogo(l) }} />
+          </>
+        )}
 
-        <div className="row" style={{ gap: 10, marginTop: 4 }}>
-          {item && <button className="btn ghost down" onClick={() => { if (confirm(tr('Retirer cet objet de ta collection ?'))) { deleteSealed(item.id); onClose(); toast(tr('Retiré de ton scellé')) } }}>{tr('Retirer')}</button>}
-          <button className="btn ghost" style={{ marginLeft: 'auto' }} onClick={onClose}>{tr('Annuler')}</button>
-          <button className="btn primary" onClick={save}>{item ? tr('Enregistrer') : tr('Ajouter')}</button>
-        </div>
+        {(step === 'details' || step === 'free') && (
+          <>
+            <div className="row" style={{ gap: 12, alignItems: 'flex-end' }}>
+              <div className="stack grow" style={{ gap: 8 }}>
+                <span className="kicker">{tr('Combien')}</span>
+                <div className="qty-mini">
+                  <button className="btn sm" onClick={() => setQty(q => Math.max(1, q - 1))} aria-label={tr('Un de moins')}>−</button>
+                  <b>{qty}</b>
+                  <button className="btn sm" onClick={() => setQty(q => q + 1)} aria-label={tr('Un de plus')}>+</button>
+                </div>
+              </div>
+              <label className="stack grow" style={{ gap: 8 }}>
+                <span className="kicker">{tr('Acheté le')}</span>
+                <input className="field" type="date" max={dayInput(Date.now())} value={day} onChange={e => setDay(e.target.value)} />
+              </label>
+            </div>
+            <div className="two">
+              <label className="stack" style={{ gap: 8 }}>
+                <span className="kicker">{tr('J’ai payé (pour un)')}</span>
+                <input className="field" inputMode="decimal" placeholder={tr('Par ex. 55')} value={buy} onChange={e => setBuy(e.target.value)} />
+              </label>
+              <label className="stack" style={{ gap: 8 }}>
+                <span className="kicker">{tr('Prix aujourd’hui (pour un)')}</span>
+                <input className="field" inputMode="decimal" placeholder={tr('Par ex. 80')} value={value} onChange={e => setValue(e.target.value)} />
+              </label>
+            </div>
+            {step === 'free' && (
+              <a className="btn sm" target="_blank" rel="noreferrer" href={cardmarketSearch(game, setName.trim() || gameName(game))}>{tr('Voir les prix sur Cardmarket')}</a>
+            )}
+            <p className="muted tiny">{step === 'free'
+              ? tr('Sans prix du jour, on compte le prix que tu as payé. Pense à le mettre à jour de temps en temps.')
+              : tr('Le prix du jour se met à jour tout seul avec le marché.')}</p>
+            <div className="row" style={{ gap: 10, marginTop: 4 }}>
+              {item && <button className="btn ghost down" onClick={() => { if (confirm(tr('Retirer cet objet de ta collection ?'))) { deleteSealed(item.id); onClose(); toast(tr('Retiré de ton scellé')) } }}>{tr('Retirer')}</button>}
+              <button className="btn primary" style={{ marginLeft: 'auto' }} onClick={save}>{item ? tr('Enregistrer') : tr('Ajouter')}</button>
+            </div>
+          </>
+        )}
       </div>
+      {scan && (
+        <Scanner mode="sealed" game={game} onClose={() => setScan(false)}
+          onSealed={(g, sName, x, k) => { setGame(g); choose({ item: x, setName: sName, kind: k }) }} />
+      )}
     </div>
+  )
+}
+
+/** Image d'une extension (son booster ou sa boîte), chargée quand on en a besoin. */
+function SetThumb({ cat, id }: { cat: number; id: string }) {
+  const [url, setUrl] = useState(() => tcgCoverCached(cat, id))
+  useEffect(() => { if (url === undefined) { let ok = true; tcgCover(cat, id).then(u => { if (ok) setUrl(u) }); return () => { ok = false } } }, [cat, id, url])
+  return url ? <img src={url} alt="" loading="lazy" /> : <span className="sl-ph" />
+}
+
+function SetList({ cat, game, onPick }: { cat: number; game: GameId; onPick: (s: SetInfo) => void }) {
+  const [sets, setSets] = useState<SetInfo[] | null>(null)
+  const [q, setQ] = useState('')
+  const [more, setMore] = useState(false)
+  // Pokémon : TCGplayer est en anglais, on traduit le nom français tapé (« Évolutions Prismatiques » → « Prismatic Evolutions »)
+  const [en, setEn] = useState<{ q: string; names: string[] }>({ q: '', names: [] })
+  useEffect(() => { let ok = true; tcgSets(cat).then(s => { if (ok) setSets(s.filter(x => !x.soon)) }).catch(() => { if (ok) setSets([]) }); return () => { ok = false } }, [cat])
+  useEffect(() => {
+    const t = q.trim().toLowerCase()
+    if (game !== 'pokemon' || t.length < 3) return
+    let ok = true
+    const id = window.setTimeout(async () => {
+      const fr = (await listSets('pokemon').catch(() => [] as SetInfo[])).filter(x => x.name.toLowerCase().includes(t)).slice(0, 6)
+      const names = (await Promise.all(fr.map(x => englishPokemon(x.name).catch(() => '')))).map(norm).filter(n => n.length > 2)
+      if (ok) setEn({ q: t, names })
+    }, 250)
+    return () => { ok = false; window.clearTimeout(id) }
+  }, [q, game])
+  const shown = useMemo(() => {
+    const t = q.trim().toLowerCase()
+    const alt = en.q === t ? en.names : []
+    const list = (sets ?? []).filter(s => !t || s.name.toLowerCase().includes(t) || s.code?.toLowerCase() === t || alt.some(a => norm(s.name).includes(a)))
+    return more || t ? list.slice(0, 80) : list.slice(0, 18)
+  }, [sets, q, more, en])
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <input className="field" placeholder={tr('Cherche ton extension')} value={q} onChange={e => setQ(e.target.value)} />
+      {sets === null ? (
+        <div className="sl-sets">{Array.from({ length: 6 }, (_, i) => <div key={i} className="skel" style={{ height: 64 }} />)}</div>
+      ) : shown.length === 0 ? (
+        <p className="muted small">{tr('Aucune extension trouvée.')}</p>
+      ) : (
+        <div className="sl-sets">
+          {shown.map(s => (
+            <button key={s.id} type="button" className="sl-set" onClick={() => onPick(s)}>
+              <SetThumb cat={cat} id={s.id} />
+              <span className="stack" style={{ gap: 2, minWidth: 0 }}>
+                <b className="ellipsis">{s.name}</b>
+                <span className="tiny muted">{s.date?.slice(0, 4)}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {!more && !q && (sets?.length ?? 0) > 18 && <button type="button" className="btn sm" onClick={() => setMore(true)}>{tr('Voir plus d’extensions')}</button>}
+    </div>
+  )
+}
+
+const FILTERS: { id: SealedKind | 'all'; label: string }[] = [{ id: 'all', label: 'Tout' }, ...KINDS.map(k => ({ id: k.id, label: k.short }))]
+
+function ProductGrid({ cat, set, onPick, onFree }: { cat: number; set: SetInfo; onPick: (x: TcgSealed) => void; onFree: () => void }) {
+  const [items, setItems] = useState<TcgSealed[] | null>(null)
+  const [f, setF] = useState<SealedKind | 'all'>('all')
+  useEffect(() => { let ok = true; tcgSealed(cat, set.id).then(x => { if (ok) setItems(x.filter(p => !/\bcase\b|bundle of|\blot\b/i.test(p.name))) }).catch(() => { if (ok) setItems([]) }); return () => { ok = false } }, [cat, set.id])
+  const kinds = new Set((items ?? []).map(p => guessKind(p.name)))
+  const shown = (items ?? []).filter(p => f === 'all' || guessKind(p.name) === f)
+  return (
+    <div className="stack" style={{ gap: 12 }}>
+      <p className="small"><b>{set.name}</b></p>
+      {items && items.length > 0 && (
+        <div className="chips">
+          {FILTERS.filter(x => x.id === 'all' || kinds.has(x.id)).map(x => (
+            <button key={x.id} type="button" className={'chip' + (f === x.id ? ' on' : '')} onClick={() => setF(x.id)}>{tr(x.label)}</button>
+          ))}
+        </div>
+      )}
+      {items === null ? (
+        <div className="scn-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="skel" style={{ aspectRatio: '1 / 1.3' }} />)}</div>
+      ) : items.length === 0 ? (
+        <p className="muted small">{tr('Aucun produit scellé connu pour cette extension.')}</p>
+      ) : (
+        <div className="scn-grid">
+          {shown.map(x => {
+            const eur = toEur(x.price)
+            return (
+              <button key={x.id} type="button" className="scn-prod" onClick={() => onPick(x)}>
+                {x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="scn-noimg" />}
+                <b>{x.name}</b>
+                <span>{eur != null ? fmt(eur) : tr('Prix inconnu')}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+      <button type="button" className="link sl-free" onClick={onFree}>{tr('Je ne le trouve pas')}</button>
+    </div>
+  )
+}
+
+/** Nom d'extension tapé à la main, avec les extensions connues en propositions. */
+function FreeSet({ game, value, onChange }: { game: GameId; value: string; onChange: (v: string, logo?: string) => void }) {
+  const [sets, setSets] = useState<SetInfo[]>([])
+  const [focus, setFocus] = useState(false)
+  useEffect(() => { let ok = true; listSets(game).then(s => { if (ok) setSets(s) }).catch(() => { if (ok) setSets([]) }); return () => { ok = false } }, [game])
+  const sugg = useMemo(() => {
+    const q = value.trim().toLowerCase()
+    return q ? sets.filter(x => x.name.toLowerCase().includes(q) && x.name !== value).slice(0, 6) : []
+  }, [sets, value])
+  return (
+    <label className="stack" style={{ gap: 8, position: 'relative' }}>
+      <span className="kicker">{tr('Extension')}</span>
+      <input className="field" placeholder={tr('Par exemple : 151, Évolutions Prismatiques…')} value={value}
+        onChange={e => { const v = e.target.value; onChange(v, sets.find(x => x.name.toLowerCase() === v.trim().toLowerCase())?.logo) }} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 150)} />
+      {focus && sugg.length > 0 && (
+        <div className="sugg">
+          {sugg.map(x => (
+            <button key={x.id} type="button" onMouseDown={e => e.preventDefault()} onClick={() => { onChange(x.name, x.logo); setFocus(false) }}>
+              {x.logo ? <img src={x.logo} alt="" style={game === 'magic' ? { filter: 'invert(1)' } : undefined} /> : <span className="ph" />}
+              <span className="ellipsis">{x.name}</span>
+              {x.date && <span className="muted tiny">{x.date.slice(0, 4)}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </label>
   )
 }

@@ -1,5 +1,6 @@
 import { cachedMap } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
+import { groupDate } from './tcgDate'
 
 /** Données TCGplayer (via TCGCSV, mis à jour chaque jour) pour tous les jeux qui n'ont pas d'API à eux.
  *  Le site passe par /tcg/… (renvoyé vers tcgcsv.com par Vercel, et par Vite en local). */
@@ -19,11 +20,11 @@ const year = (d: string) => d.slice(0, 4)
 
 export async function tcgSets(cat: number): Promise<SetInfo[]> {
   const sets = await cachedMap<{ results: G[] }, SetInfo[]>(`${BASE}/${cat}/groups`, 24, d =>
-    d.results.map(g => ({ id: String(g.groupId), name: g.name, total: 0, date: g.publishedOn.slice(0, 10), code: g.abbreviation })))
+    d.results.map(g => ({ id: String(g.groupId), name: g.name, total: 0, date: groupDate(g.publishedOn), code: g.abbreviation })))
   const t = today()
   return [...sets]
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
-    .map(s => ({ ...s, soon: (s.date ?? '') > t, group: (s.date ?? '') > t ? 'À venir' : year(s.date ?? '') }))
+    .map(s => ({ ...s, soon: (s.date ?? '') > t, group: !s.date ? 'Autres' : s.date > t ? 'À venir' : year(s.date) }))
 }
 
 async function products(cat: number, group: string) {

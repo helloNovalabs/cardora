@@ -820,6 +820,18 @@ const d: Record<string, string> = {
   "Connexion": "Iniciar sesión",
   "Chercher à la main": "Buscar a mano",
   "Scanne ta carte, ou tape son nom et touche-la.": "Escanea tu carta, o escribe su nombre y tócala.",
-  "Vise ta carte avec la caméra, Cardora la reconnaît.": "Apunta la cámara a tu carta, Cardora la reconoce."
+  "Vise ta carte avec la caméra, Cardora la reconnaît.": "Apunta la cámara a tu carta, Cardora la reconoce.",
+  "Scanner un objet": "Escanear un producto",
+  "Booster, display, coffret : vise la face avant.": "Sobre, display, caja: apunta a la parte delantera.",
+  "Je ne trouve pas mon extension": "No encuentro mi expansión",
+  "Prix du marché : {p}": "Precio de mercado: {p}",
+  "Prix du marché inconnu": "Precio de mercado desconocido",
+  "Voir les prix sur Cardmarket": "Ver precios en Cardmarket",
+  "Le prix du jour se met à jour tout seul avec le marché.": "El precio del día se actualiza solo con el mercado.",
+  "Cherche ton extension": "Busca tu expansión",
+  "Aucune extension trouvée.": "No se encontró ninguna expansión.",
+  "Voir plus d’extensions": "Ver más expansiones",
+  "Aucun produit scellé connu pour cette extension.": "No hay productos sellados conocidos para esta expansión.",
+  "Je ne le trouve pas": "No lo encuentro"
 }
 export default d
