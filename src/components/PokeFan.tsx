@@ -1,3 +1,4 @@
+import { logoError } from '../lib/logo'
 import { useState } from 'react'
 import type { SetInfo } from '../lib/types'
 
@@ -21,7 +22,7 @@ export function PokeFan({ set, fallback }: { set: SetInfo; fallback: React.React
   return (
     <span className="pf">
       {nums.map(n => <FanCard key={n} base={base} n={n} onFail={() => setBad(true)} />)}
-      {set.logo && <img className="pf-logo" src={set.logo} alt="" loading="lazy" />}
+      {set.logo && <img className="pf-logo" src={set.logo} alt="" loading="lazy" onError={e => logoError(e)} />}
     </span>
   )
 }

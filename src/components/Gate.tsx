@@ -39,13 +39,13 @@ export function useGate(pathname: string) {
   const acc = useAccount()
   const [open] = useState(() => isMobileApp() && !hasSession() && !read(GUEST))
   const [passed, setPassed] = useState(false)
-  const show = open && !passed && !acc.email && !pathname.startsWith('/compte')
+  const show = open && !passed && !acc.email && !pathname.startsWith('/compte') && pathname !== '/decouvrir'
   return { show, pass: () => setPassed(true) }
 }
 
 /**
  * L'écran d'entrée de l'appli au téléphone : une petite animation (le logo, puis trois cartes qui s'ouvrent en éventail),
- * puis deux choix, Créer un compte ou Connexion. Pas de page de présentation.
+ * puis deux choix, Créer un compte ou Connexion, et un lien vers la visite de l'appli (/decouvrir).
  */
 export function Gate({ onPass }: { onPass: () => void }) {
   const nav = useNavigate()
@@ -67,6 +67,7 @@ export function Gate({ onPass }: { onPass: () => void }) {
         <p>{tr('Ta collection rangée, sa valeur suivie, sur tous tes appareils.')}</p>
         <button type="button" className="gate-btn gate-go" onClick={() => go('/compte?creer=1')}>{tr('Créer un compte')}</button>
         <button type="button" className="gate-btn" onClick={() => go('/compte')}>{tr('Connexion')}</button>
+        <button type="button" className="gate-tour" onClick={() => go('/decouvrir#appli')}>{tr('Découvrir l’appli en 7 écrans')}</button>
         <button type="button" className="gate-skip" onClick={guest}>{tr('Essayer sans compte')}</button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { logoError } from '../lib/logo'
 import { t } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -6,6 +7,7 @@ import { AppLangPicker } from '../components/AppLang'
 import { CardFace } from '../components/CardFace'
 import { GameMark, GAME_LOGO, LogoMarquee } from '../components/Logos'
 import { SetCover } from '../components/SetCover'
+import { Tour } from '../components/Tour'
 import { PICK_GAMES, listSets } from '../lib/games'
 import { marketCards, type MarketCard } from '../lib/market'
 import { fmt } from '../lib/store'
@@ -92,7 +94,7 @@ function SetShelf({ game }: { game: GameId }) {
         <figure key={s.id} className={'wl-set g-' + game} style={{ '--i': i } as CSSProperties}>
           <span className="wl-set-pic">
             {s.logo
-              ? <img src={s.logo} alt="" loading="lazy" draggable={false} />
+              ? <img src={s.logo} alt="" loading="lazy" draggable={false} onError={e => logoError(e)} />
               : <SetCover game={game} set={s} fallback={<b className="wl-set-txt">{s.code ?? s.name}</b>} />}
           </span>
           <figcaption><b>{s.name}</b>{(s.date || s.total > 0) && <small>{[s.date?.slice(0, 4), s.total > 0 ? t('{n} cartes', { n: s.total }) : ''].filter(Boolean).join(', ')}</small>}</figcaption>
@@ -187,12 +189,18 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
   const wall = useRef<HTMLElement>(null)
   useReveal()
   useEffect(() => { document.title = t('Cardora : toutes tes cartes, un seul classeur'); return () => { document.title = 'Cardora' } }, [])
+  // Arrivée avec une ancre (ex. « Découvrir l'appli » depuis le téléphone) : on descend jusqu'à la bonne partie
+  useEffect(() => {
+    const id = location.hash.slice(1)
+    if (!id) return
+    const tm = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 120)
+    return () => window.clearTimeout(tm)
+  }, [])
   useEffect(() => { let live = true; marketCards().then(l => { if (live) setMarket(l) }).catch(() => {}); return () => { live = false } }, [])
 
   const go = (to: string) => { markSeen(); onPass?.(); nav(to) }
   const guest = () => { markSeen(); enterAsGuest(); onPass?.(); nav('/') }
   const star = useMemo(() => [...market].filter(m => (m.price.value ?? 0) >= 60 && (m.price.value ?? 0) <= 600 && m.card.image).sort((a, b) => (b.trend ?? -99) - (a.trend ?? -99))[0] ?? null, [market])
-  const rising = useMemo(() => market.filter(m => (m.trend ?? 0) > 0).sort((a, b) => b.trend! - a.trend!).slice(0, 6), [market])
 
   // Le mur suit doucement la souris
   const tilt = (e: React.PointerEvent) => {
@@ -207,6 +215,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
       <header className="wl-nav">
         <Brand />
         <nav>
+          <a href="#appli">{t('L’appli')}</a>
           <a href="#jeux">{t('Les jeux')}</a>
           <a href="#extensions">{t('Les extensions')}</a>
           <a href="#comment">{t('Comment ça marche')}</a>
@@ -243,6 +252,15 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
 
       <div className="wl-band"><LogoMarquee games={GAMES} /></div>
 
+      <ul className="wl-facts" data-in>
+        <li style={{ '--c': '#FDE047' } as CSSProperties}><b>39</b><span>{t('jeux de cartes')}</span></li>
+        <li style={{ '--c': '#FB7185' } as CSSProperties}><b>{t('Chaque jour')}</b><span>{t('les prix mis à jour')}</span></li>
+        <li style={{ '--c': '#A78BFA' } as CSSProperties}><b>3</b><span>{t('langues : français, anglais, espagnol')}</span></li>
+        <li style={{ '--c': '#2DD4BF' } as CSSProperties}><b>0 €</b><span>{t('pour commencer, sans carte bancaire')}</span></li>
+      </ul>
+
+      <Tour />
+
       <section className="wl-games" id="jeux">
         <Head title={t('Chaque jeu, avec son vrai logo')} text={t('Choisis un jeu pour voir toutes ses extensions.')} />
         <div className="wl-game-grid" data-in>
@@ -276,41 +294,12 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
         <SetShelf game={game} />
       </section>
 
-      <section className="wl-sec">
-        <Head title={t('Ce que Cardora fait pour toi')} text={t('Tout ce qu’il faut pour ranger, suivre et vendre tes cartes au bon prix.')} />
-        <div className="wl-feats">
-        <article data-in>
-          <div className="wl-v scan"><img src={TD('sv/sv03.5/199', 'low')} alt="" loading="lazy" /><i /></div>
-          <h3>{t('Tu scannes, elle est rangée')}</h3>
-          <p>{t('Vise ta carte avec ton téléphone. Cardora retrouve la bonne, avec son numéro et son extension.')}</p>
-        </article>
-        <article data-in>
-          <div className="wl-v rise">
-            {rising.slice(0, 3).map(m => (
-              <span key={m.card.key}><CardFace card={m.card} /><em className="up">{pct(m.trend!)}</em></span>
-            ))}
-          </div>
-          <h3>{t('Tu vois ce qui monte')}</h3>
-          <p>{t('Les prix sont relevés chaque jour sur Cardmarket et TCGplayer. Tu sais ce que vaut ton classeur.')}</p>
-        </article>
-        <article data-in>
-          <div className="wl-v sealed">
-            <span className="wl-gm"><GameMark game="pokemon" withName={false} size="md" /></span>
-            <span className="wl-gm"><GameMark game="onepiece" withName={false} size="md" /></span>
-            <span className="wl-gm"><GameMark game="lorcana" withName={false} size="md" /></span>
-          </div>
-          <h3>{t('Ton scellé aussi')}</h3>
-          <p>{t('Boosters, displays et coffrets, en vraies photos, suivis à côté de tes cartes.')}</p>
-        </article>
-        </div>
-      </section>
-
       <section className="wl-sec" id="comment">
         <Head title={t('Comment ça marche')} text={t('Trois étapes, et ton classeur est en ligne.')} />
         <ol className="wl-steps">
-          <li data-in><b className="wl-step-n">1</b><h3>{t('Crée ton compte')}</h3><p>{t('Une adresse e-mail suffit. C’est gratuit.')}</p></li>
-          <li data-in><b className="wl-step-n">2</b><h3>{t('Ajoute tes cartes')}</h3><p>{t('Scanne-les avec ton téléphone, cherche-les par leur nom ou importe un fichier.')}</p></li>
-          <li data-in><b className="wl-step-n">3</b><h3>{t('Suis leur valeur')}</h3><p>{t('Chaque jour, Cardora met à jour les prix et te montre ce qui monte.')}</p></li>
+          <li data-in style={{ '--c': '#FDE047' } as CSSProperties}><b className="wl-step-n">1</b><h3>{t('Crée ton compte')}</h3><p>{t('Une adresse e-mail suffit. C’est gratuit.')}</p></li>
+          <li data-in style={{ '--c': '#FB7185' } as CSSProperties}><b className="wl-step-n">2</b><h3>{t('Ajoute tes cartes')}</h3><p>{t('Scanne-les avec ton téléphone, cherche-les par leur nom ou importe un fichier.')}</p></li>
+          <li data-in style={{ '--c': '#2DD4BF' } as CSSProperties}><b className="wl-step-n">3</b><h3>{t('Suis leur valeur')}</h3><p>{t('Chaque jour, Cardora met à jour les prix et te montre ce qui monte.')}</p></li>
         </ol>
       </section>
 
@@ -339,6 +328,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
           </div>
           <nav aria-label={t('Découvrir')}>
             <b>{t('Découvrir')}</b>
+            <a href="#appli">{t('L’appli')}</a>
             <a href="#jeux">{t('Les jeux')}</a>
             <a href="#extensions">{t('Les extensions')}</a>
             <a href="#comment">{t('Comment ça marche')}</a>

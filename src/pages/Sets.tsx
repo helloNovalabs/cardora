@@ -12,6 +12,7 @@ import { SealedArt } from '../components/Sealed'
 import { isSport } from '../lib/sport'
 import { SetCover } from '../components/SetCover'
 import { GameMark } from '../components/Logos'
+import { logoError } from '../lib/logo'
 
 type Sort = 'serie' | 'name' | 'mine'
 const SORTS: { id: Sort; label: string }[] = [
@@ -143,5 +144,5 @@ function ExtLogo({ game, set, invert, color }: { game: GameId; set: SetInfo; inv
   // Pas de logo : le booster de l'extension (TCGplayer), et en attendant un booster dessiné avec son code
   const drawn = <span className="ext-ph"><SealedArt kind="booster" color={color} label="" size={42} /><span className="code">{code}</span></span>
   if (!src || bad) return isSport(game) ? drawn : <SetCover game={game} set={set} fallback={drawn} />
-  return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" style={invert ? { filter: 'invert(1)', maxHeight: 34 } : undefined} onError={() => setBad(true)} />
+  return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" style={invert ? { filter: 'invert(1)', maxHeight: 34 } : undefined} onError={e => logoError(e, () => setBad(true))} />
 }

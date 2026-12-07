@@ -13,6 +13,7 @@ import { Confetti, Ring, Seg } from '../components/Visuals'
 import { CountUp } from '../components/Brand'
 import { GradeTag } from '../components/Marks'
 import { GameMark } from '../components/Logos'
+import { logoError } from '../lib/logo'
 
 type Filter = 'all' | 'have' | 'miss'
 type Order = 'num' | 'down' | 'up' | 'name'
@@ -153,7 +154,7 @@ export default function SetPage() {
           <h1 style={{ fontSize: 'clamp(24px, 6vw, 32px)' }}>{data.set.name}</h1>
           <p className="muted small" style={{ marginTop: 4 }}><b style={{ color: 'var(--text)' }}>{stats.haveCount}</b> sur {data.cards.length} cartes</p>
         </div>
-        {data.set.logo && <img className="setlogo desk-only" src={data.set.logo} alt="" style={game === 'magic' ? { filter: 'invert(1)' } : undefined} />}
+        {data.set.logo && <img className="setlogo desk-only" src={data.set.logo} alt="" onError={e => logoError(e)} style={game === 'magic' ? { filter: 'invert(1)' } : undefined} />}
       </div>
       {followedInfo && (
         <button className={'btn sm' + (isFollowed ? '' : ' primary')} style={{ alignSelf: 'flex-start' }} onClick={() => (isFollowed ? unfollow(game, data.set.id) : follow(followedInfo))}>

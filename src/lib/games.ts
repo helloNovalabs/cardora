@@ -161,11 +161,17 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
   }
   if (game === 'pokemon') {
     type S = { id: string; name: string; logo?: string; symbol?: string; cardCount: { total: number; official: number } }
-    const [d, series] = await Promise.all([cachedJson<S[]>(`${tcgdex()}/sets`, 72), pokemonSeries().catch(() => new Map<string, { name: string; id: string }>())])
+    const [d, series, en] = await Promise.all([
+      cachedJson<S[]>(`${tcgdex()}/sets`, 72),
+      pokemonSeries().catch(() => new Map<string, { name: string; id: string }>()),
+      // Logos anglais : pour les extensions qui n'en ont pas dans la langue choisie
+      getPokeLang() === 'en' ? Promise.resolve([] as S[]) : cachedJson<S[]>(`${tcgdexAt('en')}/sets`, 72).catch(() => [] as S[]),
+    ])
+    const enLogo = new Map(en.filter(x => x.logo).map(x => [x.id, x.logo!]))
     // Pokémon Pocket (jeu sur téléphone) n'a pas de vraies cartes : on l'enlève
     return d
       .filter(s => s.cardCount?.official > 0 && (series.size === 0 || series.has(s.id)))
-      .map(s => ({ id: s.id, name: s.name, total: s.cardCount.official, last: s.cardCount.total, logo: s.logo ? s.logo + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, group: series.get(s.id)?.name ?? 'Autres',
+      .map(s => ({ id: s.id, name: s.name, total: s.cardCount.official, last: s.cardCount.total, logo: (s.logo ?? enLogo.get(s.id)) ? (s.logo ?? enLogo.get(s.id)) + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, group: series.get(s.id)?.name ?? 'Autres',
         art: series.has(s.id) ? `https://assets.tcgdex.net/${getPokeLang() === 'ja' ? 'fr' : getPokeLang()}/${series.get(s.id)!.id}/${s.id}` : undefined }))
       .reverse()
   }
