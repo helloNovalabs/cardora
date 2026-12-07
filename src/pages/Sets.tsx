@@ -116,7 +116,7 @@ export default function Sets() {
         <section key={g.name || 'all'} className="set-group">
           {g.name && (
             <button className="set-group-h" aria-expanded={!shut[g.name]} onClick={() => setShut(x => ({ ...x, [g.name]: !x[g.name] }))}>
-              <h2>{g.name}</h2>
+              <h2>{tr(g.name)}</h2>
               <span className="muted small">{g.items.length}</span>
               <span className="chev" aria-hidden>›</span>
             </button>

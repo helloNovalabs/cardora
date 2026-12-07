@@ -3,6 +3,7 @@ import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
 import { tcgImage, tcgSet, tcgSets, type TcgSealed } from './tcg'
 import { sportSet, SPORT_SETS } from './sport'
+import { sortByShelf } from './shelves'
 
 export interface GameMeta {
   id: GameId
@@ -132,7 +133,6 @@ const num = (v: unknown): number | null => {
 export const isTcgOnly = (g: GameId) => !['pokemon', 'magic', 'yugioh', 'lorcana'].includes(g) && !!gameMeta(g)?.tcg
 /** Anciennes extensions One Piece (optcgapi, codes « OP-01 ») : les cartes déjà enregistrées avec elles restent ouvrables. */
 const oldOnePiece = (game: GameId, setId: string) => game === 'onepiece' && !/^\d+$/.test(setId)
-const yr = (d?: string) => (d ? d.slice(0, 4) : 'Autres')
 
 /** Séries Pokémon (Écarlate et Violet, Épée et Bouclier…) pour ranger les extensions. */
 async function pokemonSeries(): Promise<Map<string, { name: string; id: string }>> {
@@ -154,7 +154,11 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
     const order = ['À venir', 'Boosters (OP)', 'Boosters extra (EB)', 'Boosters premium (PRB)', 'Decks de démarrage (ST)', 'Cartes d’événement', 'Autres']
     return (await tcgSets(68)).map(x => ({ ...x, group: x.soon ? 'À venir' : kind(x.code) })).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group))
   }
-  if (isTcgOnly(game)) return tcgSets(gameMeta(game)!.tcg!)
+  if (isTcgOnly(game)) {
+    const list = await tcgSets(gameMeta(game)!.tcg!)
+    // Pokémon japonais garde son rangement par année (Pokémon ne change pas)
+    return game === 'pokemonjp' ? list : sortByShelf(game, list)
+  }
   if (game === 'pokemon') {
     type S = { id: string; name: string; logo?: string; symbol?: string; cardCount: { total: number; official: number } }
     const [d, series] = await Promise.all([cachedJson<S[]>(`${tcgdex()}/sets`, 72), pokemonSeries().catch(() => new Map<string, { name: string; id: string }>())])
@@ -169,23 +173,22 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
     type S = { code: string; name: string; card_count: number; icon_svg_uri: string; released_at: string; set_type: string; digital: boolean }
     const d = await cachedJson<{ data: S[] }>(`${SCRY}/sets`, 72)
     const keep = new Set(['core', 'expansion', 'masters', 'draft_innovation', 'commander', 'funny', 'starter', 'box', 'from_the_vault', 'premium_deck', 'duel_deck', 'arsenal', 'spellbook', 'alchemy'])
-    return d.data
+    return sortByShelf('magic', d.data
       .filter(s => !s.digital && keep.has(s.set_type) && s.card_count > 0 && s.released_at <= new Date().toISOString().slice(0, 10))
-      .map(s => ({ id: s.code, name: s.name, total: s.card_count, logo: s.icon_svg_uri, date: s.released_at, group: yr(s.released_at) }))
+      .map(s => ({ id: s.code, name: s.name, total: s.card_count, logo: s.icon_svg_uri, date: s.released_at, type: s.set_type })))
   }
   if (game === 'yugioh') {
     type S = { set_name: string; set_code: string; num_of_cards: number; tcg_date?: string; set_image?: string }
     const d = await cachedJson<S[]>(`${YGO}/cardsets.php`, 72)
     const seen = new Set<string>()
-    return d
+    return sortByShelf('yugioh', d
       .filter(s => s.num_of_cards > 1 && s.tcg_date && s.tcg_date <= new Date().toISOString().slice(0, 10) && !seen.has(s.set_name) && seen.add(s.set_name))
-      .map(s => ({ id: s.set_name, name: s.set_name, total: s.num_of_cards, date: s.tcg_date, code: s.set_code, group: yr(s.tcg_date), logo: s.set_image }))
-      .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+      .map(s => ({ id: s.set_name, name: s.set_name, total: s.num_of_cards, date: s.tcg_date, code: s.set_code, logo: s.set_image })))
   }
   if (game === 'lorcana') {
     type S = { code: string; name: string; released_at: string }
     const d = await cachedJson<{ results: S[] }>(`${LOR}/sets`, 72)
-    return d.results.map(s => ({ id: s.code, name: s.name, total: 0, date: s.released_at, group: yr(s.released_at) })).reverse()
+    return sortByShelf('lorcana', d.results.map(s => ({ id: s.code, name: s.name, total: 0, date: s.released_at, code: s.code })))
   }
   return []
 }
