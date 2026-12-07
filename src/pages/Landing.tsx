@@ -236,7 +236,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
             <h1>
               <span>{t('Toutes tes cartes,')}</span>
               <span>{t('et ce qu’elles')}</span>
-              <span><em>{t('valent vraiment')}</em></span>
+              <span><em>{t('valent aujourd’hui')}</em></span>
             </h1>
             <p>{t('Pokémon, One Piece, Yu-Gi-Oh!, Magic, Lorcana et plus de 30 autres jeux. Scanne une carte, Cardora la reconnaît et te donne son prix du jour en euros.')}</p>
             <div className="wl-cta">
@@ -262,7 +262,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
       <Tour />
 
       <section className="wl-games" id="jeux">
-        <Head title={t('Chaque jeu, avec son vrai logo')} text={t('Choisis un jeu pour voir toutes ses extensions.')} />
+        <Head title={t('Tous les jeux, avec leur logo')} text={t('Choisis un jeu pour voir toutes ses extensions.')} />
         <div className="wl-game-grid" data-in>
           {SHOWN.map((id, i) => {
             const g = GAMES.find(x => x.id === id)
@@ -284,7 +284,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
 
       <section className="wl-ext" id="extensions">
         <aside className="wl-ext-side">
-          <h2>{t('Chaque extension, avec son vrai visuel')}</h2>
+          <h2>{t('Les extensions de chaque jeu')}</h2>
           <ul>
             {GAMES.filter(g => SHOWN.includes(g.id) || g.id === game).map(g => (
               <li key={g.id}><button className={game === g.id ? 'on' : ''} onClick={() => setGame(g.id)}><GameMark game={g.id} name={g.name} size="md" /></button></li>

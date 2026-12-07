@@ -37,7 +37,7 @@
 .wl-copy h1 span:nth-child(2) { animation-delay: .08s; }
 .wl-copy h1 span:nth-child(3) { animation-delay: .16s; }
 .wl-copy h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 2px #fff; }
-@keyframes wl-rise { from { opacity: 0; transform: translateY(40px); filter: blur(8px); } }
+@keyframes wl-rise { from { opacity: 0; transform: translateY(16px); } }
 .wl-copy p { max-width: 540px; margin: 28px 0 0; font-size: 19px; line-height: 1.5; color: var(--mute); animation: wl-rise .9s .25s both; }
 .wl-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; animation: wl-rise .9s .32s both; }
 .wl-cta.center { justify-content: center; }
@@ -62,8 +62,7 @@
 @keyframes wl-wheel { 60% { transform: translateY(12px); opacity: 0; } }
 
 /* Apparition au défilement */
-.wl [data-in] { opacity: 0; transform: translateY(40px); transition: opacity .9s, transform .9s cubic-bezier(.2, .8, .2, 1); }
-.wl [data-in].in { opacity: 1; transform: none; }
+/* Pas de fondu d'apparition : les blocs sont là tout de suite */
 
 /* Les jeux */
 .wl-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 36px; }
@@ -145,7 +144,7 @@
 
 /* La fin */
 .wl-end { position: relative; overflow: hidden; display: grid; justify-items: center; gap: 18px; padding: 140px 24px 0; text-align: center; }
-.wl-halo { position: absolute; top: 40px; left: 50%; width: 900px; height: 500px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(167, 139, 250, .22), rgba(253, 224, 71, .08) 55%, transparent); pointer-events: none; }
+.wl-halo { display: none; }
 .wl-end h2 { font-size: clamp(44px, 6.4vw, 108px); }
 .wl-end > p { margin: 0; color: var(--mute); font-size: 18px; }
 .wl-fine { max-width: 640px; margin: 48px 0 0; color: rgba(245, 245, 244, .4); font-size: 12.5px; }
@@ -199,7 +198,6 @@
 .wl-steps li:nth-child(2) { transition-delay: .1s; }
 .wl-steps li:nth-child(3) { transition-delay: .2s; }
 .wl-step-n { font-family: var(--display); font-size: 96px; font-weight: 800; line-height: .8; letter-spacing: -.05em; color: transparent; -webkit-text-stroke: 1.5px var(--c, rgba(255, 255, 255, .45)); margin-bottom: 18px; }
-.wl-steps li::after { content: ''; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c, #fff) 22%, transparent), transparent); pointer-events: none; }
 .wl-steps h3 { margin: 0; font-family: var(--display); font-size: 26px; letter-spacing: -.03em; }
 .wl-steps p { margin: 0; color: var(--mute); line-height: 1.5; }
 
