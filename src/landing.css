@@ -176,7 +176,7 @@
 }
 .wl-game-logo.white { filter: brightness(0) invert(1) drop-shadow(0 6px 20px rgba(0, 0, 0, .7)); }
 .wl-v.sealed { grid-auto-flow: row; justify-items: center; align-content: center; gap: 10px; }
-.wl-v.sealed .gmark-plate { --gh: 34px; padding: 6px 12px; border-radius: 12px; box-shadow: 0 14px 30px rgba(0, 0, 0, .5); }
+.wl-v.sealed .gmark-plate { --gh: 34px; height: 46px; padding: 6px 12px; border-radius: 12px; box-shadow: 0 14px 30px rgba(0, 0, 0, .5); }
 .wl-v.sealed .gmark-plate img { max-width: 170px; }
 .wl-end { padding-bottom: 3vw; }
 

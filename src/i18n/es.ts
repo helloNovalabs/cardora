@@ -1,5 +1,8 @@
 /* Traductions générées : clé = texte français. */
 const d: Record<string, string> = {
+ "Tous tes jeux": "Todos tus juegos",
+ "Le vrai prix": "El precio real",
+ "Ce qu’il te manque": "Lo que te falta",
  "Coffrets et éditions spéciales": "Cajas y ediciones especiales",
  "Promos": "Promos",
  "Cartes d’événement": "Cartas de evento",
