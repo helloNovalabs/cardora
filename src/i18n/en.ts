@@ -883,6 +883,24 @@ const d: Record<string, string> = {
   "Et sur téléphone ?": "And on my phone?",
   "Cardora marche dans le navigateur de ton téléphone et peut s’ajouter à ton écran d’accueil comme une appli. Ton compte garde ta collection sur tous tes appareils.": "Cardora works in your phone's browser and can be added to your home screen like an app. Your account keeps your collection on all your devices.",
   "Que deviennent mes données ?": "What happens to my data?",
-  "Ta collection sert seulement à te montrer ce qu’elle vaut. Rien n’est revendu. Tu peux supprimer ton compte et tout ce qu’il contient depuis la page Mon compte.": "Your collection is only used to show you what it's worth. Nothing is sold. You can delete your account and everything in it from the My account page."
+  "Ta collection sert seulement à te montrer ce qu’elle vaut. Rien n’est revendu. Tu peux supprimer ton compte et tout ce qu’il contient depuis la page Mon compte.": "Your collection is only used to show you what it's worth. Nothing is sold. You can delete your account and everything in it from the My account page.",
+  "Changer d’adresse": "Change address",
+  "Code à 6 chiffres": "6-digit code",
+  "Connexion ou création de compte": "Sign in or create an account",
+  "Gratuit. Aucune carte bancaire demandée. Tu peux supprimer ton compte quand tu veux.": "Free. No credit card needed. You can delete your account whenever you want.",
+  "Le prix de chaque carte, mis à jour tous les jours": "The price of every card, updated every day",
+  "On a envoyé un code à 6 chiffres à": "We sent a 6-digit code to",
+  "Plus de 35 jeux, chaque extension avec son vrai visuel": "Over 35 games, every set with its real artwork",
+  "Regarde tes e-mails": "Check your email",
+  "Renvoyer le code": "Resend the code",
+  "Renvoyer le code dans {s} s": "Resend the code in {s} s",
+  "Ta collection gardée sur tous tes appareils": "Your collection saved on all your devices",
+  "Toutes tes cartes, et ce qu’elles valent vraiment.": "All your cards, and what they're really worth.",
+  "Crée ton classeur": "Create your binder",
+  "Content de te revoir": "Good to see you again",
+  "Ton adresse e-mail suffit. On t’envoie un code à 6 chiffres, sans mot de passe à retenir.": "Your email address is all you need. We send you a 6-digit code, no password to remember.",
+  "Entre ton adresse e-mail, on t’envoie un code à 6 chiffres pour retrouver ta collection.": "Enter your email address and we'll send you a 6-digit code to get your collection back.",
+  "Les {n} cartes déjà sur cet appareil seront ajoutées à ton compte.": "The {n} cards already on this device will be added to your account.",
+  "La carte déjà sur cet appareil sera ajoutée à ton compte.": "The card already on this device will be added to your account."
 }
 export default d

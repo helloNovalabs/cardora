@@ -1,0 +1,77 @@
+/* ==========================================================================
+   Connexion / création de compte (07/12/2026) : plein écran, sombre comme la
+   page d'entrée. Visuel de cartes d'un côté, formulaire de l'autre.
+   ========================================================================== */
+html.au-open, html.au-open body { overflow: hidden; }
+.au { --ink: #f5f5f4; --mute: rgba(245, 245, 244, .62); --line: rgba(255, 255, 255, .12); --bg: #08080a; --bg2: #121215;
+  position: fixed; inset: 0; z-index: 950; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(420px, .9fr); background: var(--bg); color: var(--ink); overflow: auto; }
+.au :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* Le visuel */
+.au-art { position: relative; overflow: hidden; display: grid; place-items: center; min-height: 100vh; padding: 48px; background: radial-gradient(ellipse at 50% 35%, #1d1d24, var(--bg) 70%); border-right: 1px solid var(--line); }
+.au-glow { position: absolute; top: 18%; left: 50%; width: 620px; height: 620px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 102, .18), transparent); filter: blur(10px); }
+.au-fan { position: relative; width: min(420px, 70%); aspect-ratio: 1 / 1; margin-top: -40px; }
+.au-fan img { position: absolute; left: 50%; top: 50%; width: 56%; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 4.5% / 3.3%; box-shadow: 0 40px 80px rgba(0, 0, 0, .7); translate: -50% -50%; transform: rotate(calc(var(--i) * 13deg)) translateX(calc(var(--i) * 58%)) translateY(calc(var(--i) * var(--i) * 6%)); animation: au-in .9s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc((var(--i) + 1) * 90ms); }
+.au-fan img:nth-child(2) { z-index: 1; width: 62%; }
+@keyframes au-in { from { opacity: 0; transform: rotate(0) translateY(30px); } }
+.au-art-copy { position: absolute; left: 48px; right: 48px; bottom: 48px; display: grid; gap: 18px; }
+.au-quote { margin: 0; max-width: 520px; font-family: var(--display); font-size: clamp(32px, 3.4vw, 52px); font-weight: 800; line-height: .95; letter-spacing: -.04em; text-transform: uppercase; }
+.au-art-copy ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.au-art-copy li { position: relative; padding-left: 22px; color: var(--mute); font-size: 15.5px; }
+.au-art-copy li::before { content: ''; position: absolute; left: 0; top: .5em; width: 10px; height: 10px; border-radius: 3px; background: #fff; opacity: .85; }
+
+/* Le formulaire */
+.au-side { display: grid; grid-template-rows: auto 1fr auto; min-height: 100vh; padding: 22px clamp(20px, 4vw, 56px); }
+.au-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.au-top .brand { color: #fff; justify-self: center; }
+.au-top .lm { justify-self: end; }
+.au-top .lm-btn { color: #fff; border-color: var(--line); background: transparent; }
+.au-back { justify-self: start; height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: 600 14px var(--font); cursor: pointer; }
+.au-back:hover { border-color: rgba(255, 255, 255, .45); }
+.au-form-wrap { display: grid; place-items: center; padding: 40px 0; }
+.au-form { display: grid; gap: 14px; width: min(400px, 100%); animation: au-rise .6s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes au-rise { from { opacity: 0; transform: translateY(16px); } }
+.au-seg { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg2); }
+.au-seg button { height: 40px; border: 0; border-radius: 999px; background: none; color: var(--mute); font: 700 14.5px var(--font); cursor: pointer; transition: background .25s, color .25s; }
+.au-seg button.on { background: #fff; color: #0a0a0a; }
+.au-form h1 { margin: 0; font-family: var(--display); font-size: clamp(34px, 3.2vw, 46px); font-weight: 800; line-height: .95; letter-spacing: -.04em; text-transform: uppercase; }
+.au-sub { margin: 0 0 8px; color: var(--mute); font-size: 15.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.au-sub b { color: #fff; }
+.au-label { font-size: 13.5px; font-weight: 600; color: var(--mute); }
+.au-field { width: 100%; height: 54px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg2); color: #fff; font: 500 16px var(--font); transition: border-color .2s, box-shadow .2s; }
+.au-field::placeholder { color: rgba(245, 245, 244, .3); }
+.au-field:focus { outline: none; border-color: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .08); }
+.au-go { height: 54px; margin-top: 4px; border: 0; border-radius: 14px; background: #fff; color: #0a0a0a; font: 750 16px var(--font); cursor: pointer; transition: transform .2s, opacity .2s; }
+.au-go:hover:not(:disabled) { transform: translateY(-2px); }
+.au-go:disabled { opacity: .35; cursor: default; }
+.au-err { margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(248, 113, 113, .12); color: #fca5a5; font-size: 14px; }
+.au-note { margin: 0; font-size: 14px; color: var(--mute); }
+.au-fine { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: rgba(245, 245, 244, .45); }
+.au-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+.au-links button { padding: 0; border: 0; background: none; color: var(--ink); font: 600 14px var(--font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.au-links button:disabled { color: var(--mute); text-decoration: none; cursor: default; }
+
+/* Les 6 cases du code */
+.au-code { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 6px 0; cursor: text; }
+.au-code input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; caret-color: transparent; }
+.au-box { display: grid; place-items: center; height: 62px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg2); font-family: var(--display); font-size: 28px; font-weight: 800; transition: border-color .2s, box-shadow .2s; }
+.au-box.full { border-color: rgba(255, 255, 255, .4); }
+.au-box.on { border-color: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .08); }
+.au-box.on:empty::after { content: ''; width: 2px; height: 26px; background: #fff; animation: au-blink 1s steps(1) infinite; }
+@keyframes au-blink { 50% { opacity: 0; } }
+
+.au-foot { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--mute); font-size: 13px; }
+.au-foot img { height: 30px; width: auto; }
+
+/* Téléphone et petit écran : le visuel passe en haut, plus petit */
+@media (max-width: 900px) {
+  .au { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .au-art { min-height: 0; height: 250px; padding: 0; border-right: 0; border-bottom: 1px solid var(--line); }
+  .au-fan { width: 240px; margin-top: 30px; }
+  .au-art-copy { display: none; }
+  .au-side { min-height: 0; padding-top: max(16px, env(safe-area-inset-top)); }
+  .au-top { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 16px; right: 16px; }
+  .au-top .brand { display: none; }
+  .au-form-wrap { padding: 28px 0 24px; align-items: start; }
+}
+@media (prefers-reduced-motion: reduce) { .au-fan img, .au-form, .au-box.on:empty::after { animation: none; } }

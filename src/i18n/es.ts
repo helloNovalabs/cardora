@@ -883,6 +883,24 @@ const d: Record<string, string> = {
   "Et sur téléphone ?": "¿Y en el móvil?",
   "Cardora marche dans le navigateur de ton téléphone et peut s’ajouter à ton écran d’accueil comme une appli. Ton compte garde ta collection sur tous tes appareils.": "Cardora funciona en el navegador de tu móvil y puede añadirse a tu pantalla de inicio como una app. Tu cuenta guarda tu colección en todos tus dispositivos.",
   "Que deviennent mes données ?": "¿Qué pasa con mis datos?",
-  "Ta collection sert seulement à te montrer ce qu’elle vaut. Rien n’est revendu. Tu peux supprimer ton compte et tout ce qu’il contient depuis la page Mon compte.": "Tu colección solo sirve para mostrarte lo que vale. No se vende nada. Puedes eliminar tu cuenta y todo su contenido desde la página Mi cuenta."
+  "Ta collection sert seulement à te montrer ce qu’elle vaut. Rien n’est revendu. Tu peux supprimer ton compte et tout ce qu’il contient depuis la page Mon compte.": "Tu colección solo sirve para mostrarte lo que vale. No se vende nada. Puedes eliminar tu cuenta y todo su contenido desde la página Mi cuenta.",
+  "Changer d’adresse": "Cambiar de dirección",
+  "Code à 6 chiffres": "Código de 6 cifras",
+  "Connexion ou création de compte": "Iniciar sesión o crear una cuenta",
+  "Gratuit. Aucune carte bancaire demandée. Tu peux supprimer ton compte quand tu veux.": "Gratis. Sin tarjeta bancaria. Puedes eliminar tu cuenta cuando quieras.",
+  "Le prix de chaque carte, mis à jour tous les jours": "El precio de cada carta, actualizado cada día",
+  "On a envoyé un code à 6 chiffres à": "Hemos enviado un código de 6 cifras a",
+  "Plus de 35 jeux, chaque extension avec son vrai visuel": "Más de 35 juegos, cada expansión con su imagen real",
+  "Regarde tes e-mails": "Revisa tu correo",
+  "Renvoyer le code": "Reenviar el código",
+  "Renvoyer le code dans {s} s": "Reenviar el código en {s} s",
+  "Ta collection gardée sur tous tes appareils": "Tu colección guardada en todos tus dispositivos",
+  "Toutes tes cartes, et ce qu’elles valent vraiment.": "Todas tus cartas, y lo que valen de verdad.",
+  "Crée ton classeur": "Crea tu carpeta",
+  "Content de te revoir": "Qué bueno verte de nuevo",
+  "Ton adresse e-mail suffit. On t’envoie un code à 6 chiffres, sans mot de passe à retenir.": "Solo necesitas tu correo. Te enviamos un código de 6 cifras, sin contraseña que recordar.",
+  "Entre ton adresse e-mail, on t’envoie un code à 6 chiffres pour retrouver ta collection.": "Escribe tu correo y te enviamos un código de 6 cifras para recuperar tu colección.",
+  "Les {n} cartes déjà sur cet appareil seront ajoutées à ton compte.": "Las {n} cartas que ya están en este dispositivo se añadirán a tu cuenta.",
+  "La carte déjà sur cet appareil sera ajoutée à ton compte.": "La carta que ya está en este dispositivo se añadirá a tu cuenta."
 }
 export default d
