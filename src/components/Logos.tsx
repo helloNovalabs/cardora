@@ -88,7 +88,7 @@ export function SourceLogo({ id }: { id: SourceId }) {
 export function TrustStrip({ compact = false }: { compact?: boolean }) {
   return (
     <section className={'trust' + (compact ? ' compact' : '')} aria-label={tr('D\'où viennent les prix')}>
-      <p>{tr('Prix relevés chaque jour sur les vrais sites de vente')}</p>
+      <p>{tr('Prix relevés chaque jour sur les sites de vente')}</p>
       <div className="trust-row">
         <SourceLogo id="cardmarket" />
         <SourceLogo id="tcgplayer" />

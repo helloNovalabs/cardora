@@ -84,7 +84,7 @@ h3 { font-family: var(--font); font-weight: 750; letter-spacing: -.01em; }
 .btn { border-radius: 999px; height: 48px; padding: 0 22px; background: transparent; border: 1.5px solid rgba(var(--ink), .35); font-weight: 750; letter-spacing: -.005em; }
 .btn:hover { border-color: rgb(var(--ink)); }
 .btn.sm { height: 38px; padding: 0 16px; border-radius: 999px; }
-.btn.primary { color: rgb(var(--paper)); box-shadow: none; background: linear-gradient(rgb(var(--ink)), rgb(var(--ink))) padding-box, conic-gradient(from var(--a, 0deg), var(--holo)) border-box; border: 2.5px solid transparent; animation: holo-ring 5s linear infinite; }
+.btn.primary { color: rgb(var(--paper)); box-shadow: none; background: rgb(var(--ink)); border: 1.5px solid rgb(var(--ink)); }
 .btn.primary:hover { filter: brightness(.94); }
 .btn.ghost { border-color: transparent; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: rgba(var(--ink), .35); }
 .btn.ghost:hover { text-decoration-color: rgb(var(--ink)); border-color: transparent; }
@@ -112,11 +112,7 @@ select.field { border-radius: 12px; }
 /* ===== Cadres : noir, filet fin. Le grand panneau garde un éclat holo dans le coin ===== */
 .box, .step, .set-card, .ext, .prod, .stat { background: var(--card); border-color: var(--line); }
 .panel { background: var(--card); border: 1px solid var(--line-2); border-radius: 20px; }
-.panel::before { content: ''; position: absolute; z-index: -1; width: 520px; height: 520px; right: -200px; top: -260px; border-radius: 50%;
-  background: conic-gradient(from 0deg, var(--holo)); opacity: .5; filter: blur(2px);
-  -webkit-mask: radial-gradient(closest-side, rgb(var(--paper)) 0 30%, transparent 72%); mask: radial-gradient(closest-side, rgb(var(--paper)) 0 30%, transparent 72%);
-  animation: holo-spin 30s linear infinite; }
-.panel::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: repeating-linear-gradient(115deg, transparent 0 5px, rgba(0, 0, 0, .28) 5px 6px); }
+.panel::before, .panel::after { content: none; }
 @keyframes holo-spin { to { transform: rotate(360deg); } }
 .stat { background: rgba(0, 0, 0, .6); }
 .set-card::before { opacity: .45; }
@@ -130,7 +126,7 @@ select.field { border-radius: 12px; }
 .nav a:hover { background: rgba(var(--ink), .05); }
 .nav a.on { background: rgba(var(--ink), .08); }
 .nav a.on::before { background: var(--foil); }
-.nav a.add { color: rgb(var(--paper)); border-radius: 999px; box-shadow: none; background: linear-gradient(rgb(var(--ink)), rgb(var(--ink))) padding-box, conic-gradient(from var(--a, 0deg), var(--holo)) border-box; border: 2.5px solid transparent; animation: holo-ring 5s linear infinite; }
+.nav a.add { color: rgb(var(--paper)); border-radius: 999px; box-shadow: none; background: rgb(var(--ink)); border: 1.5px solid rgb(var(--ink)); }
 .nav a.add:hover { color: rgb(var(--paper)); filter: brightness(.94); }
 .wallet { background: var(--card); border-color: var(--line); }
 .wallet:hover { border-color: rgba(var(--ink), .3); }
@@ -142,7 +138,7 @@ select.field { border-radius: 12px; }
 .dock-bar { background: rgba(var(--card-rgb), .88); border-color: rgba(var(--ink), .14); border-radius: 999px; }
 .dock-pill { background: rgba(var(--ink), .1); border: 0; border-radius: 999px; }
 .tab { color: var(--muted); }
-.fab { color: rgb(var(--paper)); border-radius: 50%; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); background: linear-gradient(rgb(var(--ink)), rgb(var(--ink))) padding-box, conic-gradient(from var(--a, 0deg), var(--holo)) border-box; border: 3px solid transparent; animation: holo-ring 5s linear infinite; }
+.fab { color: rgb(var(--paper)); border-radius: 50%; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); background: rgb(var(--ink)); border: 1.5px solid rgb(var(--ink)); }
 .fab.on { box-shadow: 0 0 0 4px rgb(var(--paper)), 0 0 0 6px rgb(var(--ink)); }
 
 /* ===== Cartes et classeurs ===== */
@@ -399,7 +395,7 @@ select.field { border-radius: 12px; }
 
 /* Envies au prix cible : bandeau de l'accueil + interrupteur e-mail */
 .wish-alert { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 18px; background: var(--card); color: rgb(var(--ink)); text-decoration: none;
-  border: 1.5px solid transparent; background: linear-gradient(var(--card), var(--card)) padding-box, conic-gradient(from var(--a, 0deg), var(--holo)) border-box; animation: holo-ring 5s linear infinite; }
+  border: 1.5px solid transparent; border-color: var(--line); }
 .wish-alert .wa-pics { display: flex; flex: none; }
 .wish-alert .wa-pics > span { display: block; flex: none; width: 34px; aspect-ratio: 63 / 88; overflow: hidden; border-radius: 3px; margin-left: -12px; transform: rotate(-4deg); }
 .wish-alert .wa-pics > span > * { width: 100% !important; height: 100% !important; max-width: none; }

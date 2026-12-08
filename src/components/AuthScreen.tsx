@@ -11,7 +11,7 @@ import '../auth.css'
 /** Captures de la vraie appli sur téléphone (public/shots), pour montrer ce qui attend après la connexion. */
 const SHOTS = [
   { src: '/shots/jeux.jpg', label: 'Tous tes jeux', c: '#FDE047' },
-  { src: '/shots/card.jpg', label: 'Le vrai prix', c: '#FB7185' },
+  { src: '/shots/card.jpg', label: 'Le prix du jour', c: '#FB7185' },
   { src: '/shots/set.jpg', label: 'Ce qu’il te manque', c: '#2DD4BF' },
 ]
 const WAIT = 30
@@ -76,7 +76,6 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
   return createPortal(
     <div className="au" role="main">
       <section className="au-art" aria-hidden>
-        <div className="au-aurora"><i /><i /><i /><i /></div>
         <div className="au-phones">
           {SHOTS.map((p, i) => (
             <figure key={p.src} className="au-phone" style={{ '--i': i - 1 } as CSSProperties}>
@@ -86,9 +85,9 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
           ))}
         </div>
         <div className="au-art-copy">
-          <p className="au-quote">{tr('Toutes tes cartes, et ce qu’elles valent vraiment.')}</p>
+          <p className="au-quote">{tr('Toutes tes cartes, et leur prix du jour.')}</p>
           <ul>
-            <li style={{ '--c': '#FDE047' } as CSSProperties}>{tr('Plus de 35 jeux, chaque extension avec son vrai visuel')}</li>
+            <li style={{ '--c': '#FDE047' } as CSSProperties}>{tr('Plus de 35 jeux, chaque extension avec son logo')}</li>
             <li style={{ '--c': '#FB7185' } as CSSProperties}>{tr('Le prix de chaque carte, mis à jour tous les jours')}</li>
             <li style={{ '--c': '#2DD4BF' } as CSSProperties}>{tr('Ta collection gardée sur tous tes appareils')}</li>
           </ul>

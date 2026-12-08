@@ -54,7 +54,6 @@ export function Gate({ onPass }: { onPass: () => void }) {
 
   return (
     <div className="gate" role="dialog" aria-modal="true" aria-label="Cardora">
-      <div className="gate-glow" aria-hidden />
       <div className="gate-fan" aria-hidden>
         {FAN.map((p, i) => <img key={p} src={TD(p)} alt="" draggable={false} style={{ '--i': i - 1 } as React.CSSProperties} />)}
       </div>

@@ -81,12 +81,10 @@ function Chart({ pts, hover, setHover }: { pts: Pt[]; hover: number | null; setH
             <stop offset="0" stopColor="var(--tr)" stopOpacity=".32" />
             <stop offset="1" stopColor="var(--tr)" stopOpacity="0" />
           </linearGradient>
-          <filter id={'g' + id} x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="6" /></filter>
         </defs>
         <line x1="0" x2={W} y1={base} y2={base} className="tr-base" />
         <g className="tr-reveal">
           <path d={area} fill={`url(#a${id})`} />
-          <path d={line} fill="none" stroke="var(--tr)" strokeWidth="7" opacity=".35" filter={`url(#g${id})`} vectorEffect="non-scaling-stroke" />
           <path d={line} fill="none" stroke="var(--tr)" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         </g>
         {hi_ && <line x1={hi_[0]} x2={hi_[0]} y1="0" y2={H} className="tr-cross" vectorEffect="non-scaling-stroke" />}

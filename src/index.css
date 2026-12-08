@@ -127,7 +127,7 @@ p { margin: 0; line-height: 1.45; }
 }
 
 .brand { display: inline-flex; align-items: center; gap: 9px; font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: -.035em; }
-.logo { flex-shrink: 0; filter: drop-shadow(0 4px 12px rgba(139, 108, 255, .45)); }
+.logo { flex-shrink: 0; }
 
 /* =========================================================
    Éléments de base
@@ -353,7 +353,7 @@ p { margin: 0; line-height: 1.45; }
 .card-big { max-width: 320px; margin: 0 auto; }
 @media (max-width: 819px) { .card-big { max-width: 240px; } }
 .card-stage { position: relative; padding: 18px 0 4px; isolation: isolate; }
-.card-stage::before { content: ''; position: absolute; inset: 12% 8% 4%; background: radial-gradient(closest-side, rgba(139, 108, 255, .55), transparent); filter: blur(34px); z-index: -1; }
+.card-stage::before { display: none; content: ''; position: absolute; inset: 12% 8% 4%; background: radial-gradient(closest-side, rgba(139, 108, 255, .55), transparent); filter: blur(34px); z-index: -1; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .tag-s { display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 99px; background: var(--card-2); border: 1px solid var(--line-2); color: #D9D2EC; }
 .price-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }

@@ -247,7 +247,6 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
           </div>
           <HoloCard tag={star} />
         </div>
-        <div className="wl-scroll" aria-hidden><i /></div>
       </section>
 
       <div className="wl-band"><LogoMarquee games={GAMES} /></div>

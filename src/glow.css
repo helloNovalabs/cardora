@@ -67,8 +67,8 @@
 textarea.field { border-radius: var(--r-sm); }
 .box, .hm-binder, .ext, .set-card, .prod, .wl-card, .mk-item { border-color: rgba(var(--ink), .06) !important; }
 h2 { letter-spacing: .01em; }
-.sec-h h2 { position: relative; padding-left: 14px; }
-.sec-h h2::before { content: ''; position: absolute; left: 0; top: .12em; bottom: .12em; width: 5px; border-radius: 4px; background: var(--foil); background-size: 100% 300%; animation: bar-flow 6s linear infinite; }
+.sec-h h2 { position: relative; }
+.sec-h h2::before { content: none; }
 @keyframes bar-flow { to { background-position: 0 300%; } }
 
 /* ===== Les cartes penchent et brillent (lib/tilt.ts) ===== */

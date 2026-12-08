@@ -23,7 +23,7 @@ export function ImportBox() {
     setSt({ step: 'end', res, added: res.found.reduce((n, x) => n + x.qty, 0) })
   }
 
-  const label = (r: Row) => [r.name, r.set, r.number && `n° ${r.number}`].filter(Boolean).join(' · ')
+  const label = (r: Row) => [r.name, r.set, r.number && `n° ${r.number}`].filter(Boolean).join(', ')
 
   return (
     <div className="box stack import-box" style={{ gap: 8 }}>
@@ -40,7 +40,7 @@ export function ImportBox() {
         <>
           <p className="small">
             <b>{tr(st.added === 1 ? '{n} carte ajoutée' : '{n} cartes ajoutées', { n: st.added })}</b>
-            {st.res.missing.length > 0 && <> · {tr(st.res.missing.length === 1 ? '{n} ligne non trouvée' : '{n} lignes non trouvées', { n: st.res.missing.length })}</>}
+            {st.res.missing.length > 0 && <>, {tr(st.res.missing.length === 1 ? '{n} ligne non trouvée' : '{n} lignes non trouvées', { n: st.res.missing.length })}</>}
           </p>
           {st.added > 0 && <p className="tiny muted">{tr('Les prix payés et les notes de gradation sont repris tels quels. Vérifie-les sur la fiche de chaque carte.')}</p>}
           {st.res.missing.length > 0 && (

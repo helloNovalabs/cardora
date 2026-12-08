@@ -173,7 +173,7 @@ function Empty() {
       <section className="pf-hero stack" style={{ gap: 10 }}>
         <span className="kicker">{tr('Valeur du portefeuille')}</span>
         <b className="num value-big">{fmt(0)}</b>
-        <p className="muted" style={{ maxWidth: 520 }}>{tr('Ici, tes cartes et ton scellé sont suivis comme un vrai portefeuille : ce que tu as payé, ce que ça vaut, ce que tu as gagné en vendant.')}</p>
+        <p className="muted" style={{ maxWidth: 520 }}>{tr('Ici, tes cartes et ton scellé sont suivis comme un portefeuille : ce que tu as payé, ce que ça vaut, ce que tu as gagné en vendant.')}</p>
         <div className="row wrap" style={{ gap: 10 }}>
           <Link to="/ajouter" className="btn primary">{tr('Ajouter une carte')}</Link>
           <Link to="/investir/scelle" className="btn">{tr('Ajouter du scellé')}</Link>

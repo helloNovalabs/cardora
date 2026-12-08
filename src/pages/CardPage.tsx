@@ -127,7 +127,6 @@ export default function CardPage() {
 
   return (
     <div className="cp fade-in" style={{ '--gc': gameColor(game) } as CSSProperties}>
-      {card.image && <div className="cp-glow" aria-hidden><img src={card.image} alt="" referrerPolicy="no-referrer" /></div>}
       <div className="cp-top">
         <button className="back" onClick={() => nav(-1)}><IBack />{tr('Retour')}</button>
         {around && around.count > 1 && (

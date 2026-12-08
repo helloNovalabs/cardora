@@ -185,7 +185,7 @@ export default function SetPage() {
             </p>
           )}
           {stats.missing.length === 0 ? (
-            <h2 style={{ fontSize: 28, marginTop: 8 }}>{tr('Classeur complet, bravo !')}</h2>
+            <h2 style={{ fontSize: 28, marginTop: 8 }}>{tr('Classeur complet.')}</h2>
           ) : (
             <>
               <CountUp value={stats.cost} className="num foil-text big" />

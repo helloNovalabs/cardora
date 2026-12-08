@@ -37,7 +37,7 @@ export function SportCard({ card, big = false }: { card: Card; big?: boolean }) 
         ) : k === 'team' ? (
           <span className="sc-team">{Array.from({ length: 11 }, (_, i) => <i key={i} />)}</span>
         ) : k === 'history' ? (
-          <span className="sc-cup">🏆</span>
+          <span className="sc-cup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8"/></svg></span>
         ) : (
           <span className="sc-player"><i className="head" /><i className="body" /><b>{initials(card.name)}</b></span>
         )}
