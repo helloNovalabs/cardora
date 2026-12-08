@@ -8,12 +8,8 @@ import { AppLangPicker } from './AppLang'
 import { isMobileApp } from './Gate'
 import '../auth.css'
 
-/** Captures de la vraie appli sur téléphone (public/shots), pour montrer ce qui attend après la connexion. */
-const SHOTS = [
-  { src: '/shots/jeux.jpg', label: 'Tous tes jeux', c: '#FDE047' },
-  { src: '/shots/card.jpg', label: 'Le prix du jour', c: '#FB7185' },
-  { src: '/shots/set.jpg', label: 'Ce qu’il te manque', c: '#2DD4BF' },
-]
+/** Trois cartes connues, posées côte à côte : on voit tout de suite de quoi parle l'appli. */
+const CARDS = ['sv/sv08.5/156', 'sv/sv03.5/199', 'sv/sv08.5/166'].map(p => `https://assets.tcgdex.net/fr/${p}/high.webp`)
 const WAIT = 30
 
 /** Le code à 6 chiffres : un seul vrai champ (le collage et le remplissage automatique du téléphone marchent), dessiné en 6 cases. */
@@ -76,20 +72,15 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
   return createPortal(
     <div className="au" role="main">
       <section className="au-art" aria-hidden>
-        <div className="au-phones">
-          {SHOTS.map((p, i) => (
-            <figure key={p.src} className="au-phone" style={{ '--i': i - 1 } as CSSProperties}>
-              <span className="au-screen"><img src={p.src} alt="" draggable={false} /></span>
-              <figcaption style={{ '--c': p.c } as CSSProperties}>{tr(p.label)}</figcaption>
-            </figure>
-          ))}
+        <div className="au-cards">
+          {CARDS.map((src, i) => <img key={src} src={src} alt="" draggable={false} style={{ '--i': i - 1 } as CSSProperties} />)}
         </div>
         <div className="au-art-copy">
           <p className="au-quote">{tr('Toutes tes cartes, et leur prix du jour.')}</p>
           <ul>
-            <li style={{ '--c': '#FDE047' } as CSSProperties}>{tr('Plus de 35 jeux, chaque extension avec son logo')}</li>
-            <li style={{ '--c': '#FB7185' } as CSSProperties}>{tr('Le prix de chaque carte, mis à jour tous les jours')}</li>
-            <li style={{ '--c': '#2DD4BF' } as CSSProperties}>{tr('Ta collection gardée sur tous tes appareils')}</li>
+            <li>{tr('Plus de 35 jeux, chaque extension avec son logo')}</li>
+            <li>{tr('Le prix de chaque carte, mis à jour tous les jours')}</li>
+            <li>{tr('Ta collection gardée sur tous tes appareils')}</li>
           </ul>
         </div>
       </section>

@@ -218,7 +218,6 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
           <a href="#appli">{t('L’appli')}</a>
           <a href="#jeux">{t('Les jeux')}</a>
           <a href="#extensions">{t('Les extensions')}</a>
-          <a href="#comment">{t('Comment ça marche')}</a>
           <a href="#questions">{t('Questions')}</a>
         </nav>
         <span className="wl-nav-r">
@@ -250,13 +249,6 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
       </section>
 
       <div className="wl-band"><LogoMarquee games={GAMES} /></div>
-
-      <ul className="wl-facts" data-in>
-        <li style={{ '--c': '#FDE047' } as CSSProperties}><b>39</b><span>{t('jeux de cartes')}</span></li>
-        <li style={{ '--c': '#FB7185' } as CSSProperties}><b>{t('Chaque jour')}</b><span>{t('les prix mis à jour')}</span></li>
-        <li style={{ '--c': '#A78BFA' } as CSSProperties}><b>3</b><span>{t('langues : français, anglais, espagnol')}</span></li>
-        <li style={{ '--c': '#2DD4BF' } as CSSProperties}><b>0 €</b><span>{t('pour commencer, sans carte bancaire')}</span></li>
-      </ul>
 
       <Tour />
 
@@ -293,15 +285,6 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
         <SetShelf game={game} />
       </section>
 
-      <section className="wl-sec" id="comment">
-        <Head title={t('Comment ça marche')} text={t('Trois étapes, et ton classeur est en ligne.')} />
-        <ol className="wl-steps">
-          <li data-in style={{ '--c': '#FDE047' } as CSSProperties}><b className="wl-step-n">1</b><h3>{t('Crée ton compte')}</h3><p>{t('Une adresse e-mail suffit. C’est gratuit.')}</p></li>
-          <li data-in style={{ '--c': '#FB7185' } as CSSProperties}><b className="wl-step-n">2</b><h3>{t('Ajoute tes cartes')}</h3><p>{t('Scanne-les avec ton téléphone, cherche-les par leur nom ou importe un fichier.')}</p></li>
-          <li data-in style={{ '--c': '#2DD4BF' } as CSSProperties}><b className="wl-step-n">3</b><h3>{t('Suis leur valeur')}</h3><p>{t('Chaque jour, Cardora met à jour les prix et te montre ce qui monte.')}</p></li>
-        </ol>
-      </section>
-
       <div id="essai"><TryBinder list={market} /></div>
 
       <section className="wl-sec wl-faq-sec" id="questions">
@@ -330,7 +313,6 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
             <a href="#appli">{t('L’appli')}</a>
             <a href="#jeux">{t('Les jeux')}</a>
             <a href="#extensions">{t('Les extensions')}</a>
-            <a href="#comment">{t('Comment ça marche')}</a>
             <a href="#questions">{t('Questions fréquentes')}</a>
           </nav>
           <nav aria-label={t('Mon compte')}>

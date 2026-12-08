@@ -1,70 +1,14 @@
-/* ==========================================================================
-   Le tour de l'appli (page d'entrée) : téléphone fixe + étapes qui défilent.
-   Côté humain : ce dont on parle est entouré au feutre, avec un post-it écrit à la main.
-   ========================================================================== */
-.tr { --hand: 'Bradley Hand', 'Noteworthy', 'Segoe Print', 'Ink Free', 'Comic Sans MS', cursive; --ink-pen: #1e2a78;
-  width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 120px 0 40px; scroll-margin-top: 80px; }
-.tr-head { display: grid; gap: 14px; max-width: 760px; margin: 0 0 24px; }
+/* Le tour de l'appli (page d'entrée) : une rangée de captures qu'on fait défiler de côté. */
+.tr { width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 120px 0 40px; scroll-margin-top: 80px; }
+.tr-head { display: grid; gap: 14px; max-width: 760px; margin: 0 0 32px; }
 .tr-head p { margin: 0; color: var(--mute); font-size: 18px; line-height: 1.5; }
-
-.tr-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 470px); gap: clamp(32px, 6vw, 96px); }
-
-/* Les étapes : un gros chiffre écrit au feutre, un titre, une phrase */
-.tr-steps { margin: 0; padding: 0; list-style: none; }
-.tr-step { display: grid; align-content: center; gap: 12px; min-height: 78vh; opacity: .3; transition: opacity .4s; }
-.tr-step.on { opacity: 1; }
-.tr-n { font-family: var(--hand); font-size: 64px; font-weight: 700; line-height: .8; color: var(--c); transform: rotate(-6deg); transform-origin: left; width: max-content; }
-.tr-step h3 { margin: 0; max-width: 560px; font-family: var(--font); font-size: clamp(28px, 2.8vw, 40px); font-weight: 800; line-height: 1.1; letter-spacing: -.025em; }
-.tr-step p { margin: 0; max-width: 520px; color: var(--mute); font-size: 18px; line-height: 1.6; }
-.tr-mini { display: none; }
-
-/* Le téléphone fixe, un peu penché comme posé sur la table */
-.tr-stick { position: sticky; top: 11vh; display: grid; justify-items: end; height: 78vh; align-self: start; }
-.tr-hold { position: relative; width: max-content; transform: rotate(2deg); }
-.tr-phone { position: relative; height: calc(78vh - 20px); max-height: 760px; aspect-ratio: 390 / 844; padding: 10px; border-radius: 46px; background: #1a1a1e; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .14), 0 40px 80px rgba(0, 0, 0, .6); }
-.tr-phone::before { content: ''; position: absolute; z-index: 3; top: 19px; left: 50%; width: 26%; height: 22px; translate: -50% 0; border-radius: 999px; background: #050506; }
-.tr-screen { position: relative; overflow: hidden; height: 100%; border-radius: 37px; background: #f4f3ef; }
-.tr-bar { position: absolute; inset: 0 0 auto; height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 4px 26px 0 30px; background: #fbfaf7; color: #111; font: 700 12.5px var(--font); }
-.tr-bar span { width: 38px; height: 11px; border-radius: 3px; background: linear-gradient(90deg, #111 70%, rgba(0, 0, 0, .25) 70%); }
-.tr-view { position: absolute; inset: 34px 0 0; overflow: hidden; }
-.tr-img { position: relative; width: 100%; aspect-ratio: 390 / 844; }
-.tr-screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transition: opacity .45s; }
-.tr-screen img.on { opacity: 1; }
-
-/* Le rond au feutre, tracé d'un geste */
-.tr-spot { position: absolute; z-index: 2; pointer-events: none; }
-.tr-loop { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.tr-loop path { fill: none; stroke: var(--c); stroke-width: 3.5; stroke-linecap: round; vector-effect: non-scaling-stroke;  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .25)); }
-.tr-spot { animation: tr-pop .4s .15s cubic-bezier(.2, 1.3, .4, 1) both; }
-@keyframes tr-pop { from { opacity: 0; transform: scale(1.06) rotate(-1deg); } }
-
-/* Le post-it à gauche du téléphone, avec une flèche vers ce qui est entouré */
-.tr-note { position: absolute; z-index: 4; right: calc(100% + 34px); top: var(--y); width: 190px; margin: 0; padding: 22px 16px 16px; translate: 0 -50%; transform: rotate(-4deg); background: #fff8d6; color: var(--ink-pen); font: 700 21px/1.15 var(--hand); box-shadow: 0 12px 26px rgba(0, 0, 0, .45), 0 1px 0 rgba(0, 0, 0, .06); animation: tr-stick .45s cubic-bezier(.2, 1.3, .4, 1) both; }
-.tr-note::before { content: ''; position: absolute; top: -9px; left: 50%; width: 70px; height: 20px; translate: -50% 0; rotate: 3deg; background: color-mix(in srgb, var(--c) 70%, #fff); opacity: .85; }
-.tr-note::after { content: ''; position: absolute; right: -66px; top: 40%; width: 62px; height: 34px; background: #f1efe6;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 26'%3E%3Cpath d='M2 6 C 14 2, 26 6, 34 16 M 26 17 L 35 17 L 33 8' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 26'%3E%3Cpath d='M2 6 C 14 2, 26 6, 34 16 M 26 17 L 35 17 L 33 8' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
-@keyframes tr-stick { from { opacity: 0; transform: rotate(-9deg) scale(.9); } }
-
-/* Téléphone et tablette : chaque étape a son petit téléphone, le post-it passe dessous */
-@media (max-width: 900px) {
+.tr-strip { display: grid; grid-auto-flow: column; grid-auto-columns: 280px; gap: 28px; margin: 0; padding: 0 0 20px; list-style: none;
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.tr-shot { scroll-snap-align: start; display: grid; align-content: start; gap: 10px; }
+.tr-shot img { display: block; width: 100%; aspect-ratio: 390 / 600; object-fit: cover; object-position: top; border-radius: 14px; border: 1px solid var(--line); background: #f4f3ef; margin-bottom: 8px; }
+.tr-shot h3 { margin: 0; font-family: var(--font); font-size: 19px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; }
+.tr-shot p { margin: 0; color: var(--mute); font-size: 15px; line-height: 1.55; }
+@media (max-width: 700px) {
   .tr { width: calc(100% - 32px); padding-top: 80px; }
-  .tr-grid { grid-template-columns: 1fr; }
-  .tr-stick { display: none; }
-  .tr-step { min-height: 0; padding: 0 0 72px; opacity: 1; }
-  .tr-mini { display: grid; justify-items: center; margin-bottom: 12px; }
-  .tr-mini .tr-hold { transform: rotate(-1.5deg); }
-  .tr-mini .tr-phone { height: min(540px, 115vw); padding: 7px; border-radius: 36px; }
-  .tr-mini .tr-phone::before { top: 13px; height: 16px; }
-  .tr-mini .tr-screen { border-radius: 29px; }
-  .tr-mini .tr-bar { height: 26px; padding: 2px 20px 0 24px; font-size: 10.5px; }
-  .tr-mini .tr-view { top: 26px; }
-  .tr-mini .tr-note { position: relative; right: auto; top: auto; translate: none; width: fit-content; max-width: 240px; margin: -30px 8px 0 auto; font-size: 19px; }
-  .tr-mini .tr-note::after { display: none; }
-  .tr-n { font-size: 52px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tr-screen img, .tr-step { transition: none; }
-  .tr-spot { animation: none; }
-  .tr-note { animation: none; }
+  .tr-strip { grid-auto-columns: 78%; gap: 18px; }
 }

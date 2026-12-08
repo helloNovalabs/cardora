@@ -66,7 +66,7 @@ export function Gate({ onPass }: { onPass: () => void }) {
         <p>{tr('Ta collection rangée, sa valeur suivie, sur tous tes appareils.')}</p>
         <button type="button" className="gate-btn gate-go" onClick={() => go('/compte?creer=1')}>{tr('Créer un compte')}</button>
         <button type="button" className="gate-btn" onClick={() => go('/compte')}>{tr('Connexion')}</button>
-        <button type="button" className="gate-tour" onClick={() => go('/decouvrir#appli')}>{tr('Découvrir l’appli en 7 écrans')}</button>
+        <button type="button" className="gate-tour" onClick={() => go('/decouvrir#appli')}>{tr('Découvrir l’appli')}</button>
         <button type="button" className="gate-skip" onClick={guest}>{tr('Essayer sans compte')}</button>
       </div>
     </div>

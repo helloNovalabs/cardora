@@ -452,7 +452,6 @@ h2 { letter-spacing: .01em; }
 /* Hauteur fixe, rembourrage compris : le logo ne déborde jamais de sa plaque blanche */
 .gmark-plate { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; height: calc(var(--gh, 22px) + 4px); padding: 2px 5px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
 .gmark-plate img { display: block; height: 100%; max-height: 100%; width: auto; max-width: calc(var(--gh, 22px) * 3); min-width: 0; object-fit: contain; }
-.gmark-ini { display: inline-grid; place-items: center; flex-shrink: 0; height: var(--gh, 22px); min-width: var(--gh, 22px); padding: 0 5px; border-radius: 6px; background: var(--gc); color: #111; font: 800 calc(var(--gh, 22px) * .46) / 1 var(--display); letter-spacing: .02em; }
 .gmark-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gm-xs { --gh: 16px; gap: 5px; }
 .gm-xs .gmark-plate { height: calc(var(--gh) + 2px); padding: 1px 3px; border-radius: 4px; }

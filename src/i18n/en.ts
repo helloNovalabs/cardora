@@ -78,7 +78,7 @@ const d: Record<string, string> = {
  "les prix mis à jour": "prices updated",
  "langues : français, anglais, espagnol": "languages: French, English, Spanish",
  "pour commencer, sans carte bancaire": "to start, no credit card",
- "Découvrir l’appli en 7 écrans": "Discover the app in 7 screens",
+ "Découvrir l’appli": "Discover the app",
  "Tous tes jeux": "All your games",
  "Le prix du jour": "Today's price",
  "Ce qu’il te manque": "What you're missing",
