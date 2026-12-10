@@ -20,7 +20,7 @@ export function marketCards(onProgress?: (l: MarketCard[]) => void): Promise<Mar
   if (known) return Promise.resolve(known)
   if (running.has(lang)) return running.get(lang)!
   const job = (async () => {
-    const sets = (await listSets('pokemon')).slice(0, RECENT_SETS).map(s => s.id)
+    const sets = (await listSets('pokemon')).filter(s => !s.id.startsWith('tcg-')).slice(0, RECENT_SETS).map(s => s.id)
     const lists = await Promise.all(RARES.map(r => cachedJson<{ id: string }[]>(`https://api.tcgdex.net/v2/fr/cards?rarity=eq:${encodeURIComponent(r)}`, 72).catch(() => [])))
     const setOf = (id: string) => id.slice(0, id.lastIndexOf('-'))
     const ids = [...new Set(lists.flat().map(c => c.id))].filter(id => sets.includes(setOf(id)))

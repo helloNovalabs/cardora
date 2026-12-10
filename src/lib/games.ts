@@ -4,6 +4,7 @@ import type { Card, GameId, Price, SetInfo } from './types'
 import { tcgImage, tcgSet, tcgSets, type TcgSealed } from './tcg'
 import { sportSet, SPORT_SETS } from './sport'
 import { sortByShelf } from './shelves'
+import { t } from './i18n'
 
 export interface GameMeta {
   id: GameId
@@ -146,6 +147,61 @@ async function pokemonSeries(): Promise<Map<string, { name: string; id: string }
   return map
 }
 
+/** Extensions Pokémon qui n'existent qu'en anglais chez TCGdex (Pokécardex les liste) : rangées juste après l'extension « after ». */
+const POKE_EN: { id: string; name: string; serie: string; after: string; path?: string }[] = [
+  { id: 'base4', name: 'Base Set 2', serie: 'base', after: 'base3' },
+  { id: 'gym1', name: 'Gym Heroes', serie: 'base', after: 'base5', path: 'gym' },
+  { id: 'gym2', name: 'Gym Challenge', serie: 'base', after: 'gym1', path: 'gym' },
+  { id: 'si1', name: 'Southern Islands', serie: 'neo', after: 'neo2' },
+  { id: 'lc', name: 'Legendary Collection', serie: 'neo', after: 'neo4', path: 'lc' },
+  { id: 'ecard3', name: 'Skyridge', serie: 'ecard', after: 'ecard2' },
+  { id: 'ex7', name: 'EX Team Rocket Returns', serie: 'ex', after: 'ex6' },
+  { id: 'pop5', name: 'POP Série 5', serie: 'pop', after: 'pop4' },
+  { id: 'pop6', name: 'POP Série 6', serie: 'pop', after: 'pop5' },
+  { id: 'pop8', name: 'POP Série 8', serie: 'pop', after: 'pop7' },
+  { id: 'pl4', name: 'Platine Arceus', serie: 'pl', after: 'pl3' },
+  { id: 'ru1', name: 'Pokémon Rumble', serie: 'pl', after: 'pl4' },
+  { id: 'bw11', name: 'Legendary Treasures', serie: 'bw', after: 'bw10' },
+  { id: 'fut2020', name: 'Pokémon Futsal', serie: 'swsh', after: 'swsh3' },
+]
+/** Produits Pokémon qu'on ne trouve que chez TCGplayer (kits, promos, événements) : cartes en anglais, prix en dollars.
+ *  Le rayon est une série TCGdex (tk, mc) ou un rayon à part. */
+const POKE_TCG: [group: number, name: string, shelf: string][] = [
+  [23520, 'Académie de Combat 2024', 'tk'], [3051, 'Académie de Combat 2022', 'tk'], [2686, 'Académie de Combat', 'tk'],
+  [23330, 'Mon Premier Combat', 'tk'],
+  [24938, 'Collection McDonald’s 2026', 'mc'],
+  [24584, 'Collection Premiers Partenaires 2026', 'promo'], [2776, 'Pack Premiers Partenaires', 'promo'],
+  [23561, 'Trick or Trade 2024', 'promo'], [23266, 'Trick or Trade 2023', 'promo'], [3179, 'Trick or Trade 2022', 'promo'],
+  [23323, 'Pokémon TCG Classic', 'promo'], [2409, 'Détective Pikachu', 'promo'], [1938, 'Promos alternatives', 'promo'],
+  [1840, 'Exclusivités des decks', 'promo'], [2289, 'Exclusivités des blisters', 'promo'], [2155, 'Calendrier de l’Avent 2008', 'promo'],
+  [2205, 'Pikachu World Collection', 'promo'], [2175, 'Promos Burger King', 'promo'], [2214, 'Promos Kids WB', 'promo'], [2332, 'Promos Professor Program', 'promo'],
+  [2208, 'SM Kit du dresseur (Sablaireau et Feunard d’Alola)', 'tk'],
+  [22880, 'Pack Récompense', 'ligue'], [1539, 'Cartes de Ligue et de Championnat', 'ligue'],
+  [2282, 'Decks des Championnats du monde', 'mondiaux'],
+]
+/** Extensions TCGdex sans aucune photo de carte : on prend les mêmes chez TCGplayer (photos et prix).
+ *  Les kits du dresseur vont par deux chez TCGplayer : une seule tuile pour les deux decks. */
+const POKE_SWAP: Record<string, [group: number, name?: string]> = {
+  '30th-c': [24837], 'swsh12.5gg': [17689], swsh12tg: [17674], swsh11tg: [3172], swsh10tg: [3068], swsh9tg: [3020],
+  'sm7.5': [2295], 'sm3.5': [2054], sve: [24382], mee: [24461],
+  cel25cc: [2931], 'swsh4.5sv': [2781], sma: [2594], rc: [1465], basep: [1418, 'Promos Wizards'], jumbo: [1528],
+  'tk-xy-su': [1796, 'XY Kit du dresseur (Pikachu Catcheur et Suicune)'], 'tk-xy-p': [1796],
+  'tk-xy-n': [1532, 'XY Kit du dresseur (Nymphali et Bruyverne)'], 'tk-xy-sy': [1532],
+  'tk-bw-z': [1538, 'N&B Kit du dresseur (Minotaupe et Zoroark)'], 'tk-bw-e': [1538],
+  'tk-hs-g': [1540, 'HS Kit du dresseur (Léviator et Raichu)'], 'tk-hs-r': [1540],
+  'tk-dp-l': [1541, 'D&P Kit du dresseur (Manaphy et Lucario)'], 'tk-dp-m': [1541],
+  'tk-ex-m': [1542, 'EX Kit du dresseur (Posipi et Négapi)'], 'tk-ex-p': [1542],
+  'tk-ex-latia': [1543, 'EX Kit du dresseur (Latias et Latios)'], 'tk-ex-latio': [1543],
+  '2024sv': [24163], '2023sv': [23306], '2022swsh': [3150], '2021swsh': [2782], '2019sm-fr': [2555], '2018sm-fr': [2364],
+  '2017sm': [2148], '2016xy': [3087], '2015xy': [1694], '2014xy': [1692], '2012bw': [1427], '2011bw': [1401],
+}
+/** Sans photo nulle part : on ne les montre pas. */
+const POKE_DROP = new Set(['xya', 'exu', 'wp', '2013bw', 'tk-sm-r', 'tk-sm-l', 'tk-xy-latio', 'tk-xy-latia', 'tk-xy-b', 'tk-xy-w'])
+const SHELF_NAME: Record<string, string> = { promo: 'Promos et événements', ligue: 'Ligue Pokémon', mondiaux: 'Championnats du monde' }
+/** Une extension Pokémon venue de TCGplayer : son id commence par « tcg- ». Ses cartes ont un id en chiffres. */
+export const isPokeTcgSet = (id: string) => id.startsWith('tcg-')
+const isPokeTcgCard = (id: string) => /^\d+$/.test(id)
+
 export async function listSets(game: GameId): Promise<SetInfo[]> {
   if (SPORT_SETS[game]) return SPORT_SETS[game]
   if (game === 'onepiece') {
@@ -168,12 +224,47 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
       getPokeLang() === 'en' ? Promise.resolve([] as S[]) : cachedJson<S[]>(`${tcgdexAt('en')}/sets`, 72).catch(() => [] as S[]),
     ])
     const enLogo = new Map(en.filter(x => x.logo).map(x => [x.id, x.logo!]))
+    const serieName = (sid: string) => [...series.values()].find(x => x.id === sid)?.name
     // Pokémon Pocket (jeu sur téléphone) n'a pas de vraies cartes : on l'enlève
-    return d
+    const list: SetInfo[] = d
       .filter(s => s.cardCount?.official > 0 && (series.size === 0 || series.has(s.id)))
       .map(s => ({ id: s.id, name: s.name, total: s.cardCount.official, last: s.cardCount.total, logo: (s.logo ?? enLogo.get(s.id)) ? (s.logo ?? enLogo.get(s.id)) + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, group: series.get(s.id)?.name ?? 'Autres',
         art: series.has(s.id) ? `https://assets.tcgdex.net/${getPokeLang() === 'ja' ? 'fr' : getPokeLang()}/${series.get(s.id)!.id}/${s.id}` : undefined }))
-      .reverse()
+    // Les extensions qui n'existent qu'en anglais, à leur place dans l'ordre de sortie
+    const enInfo = new Map(en.map(x => [x.id, x]))
+    for (const x of POKE_EN) {
+      if (list.some(s => s.id === x.id)) continue
+      const e = enInfo.get(x.id)
+      if (!e) continue
+      const at = list.findIndex(s => s.id === x.after)
+      const item: SetInfo = { id: x.id, name: x.name, total: e.cardCount.official, last: e.cardCount.total, logo: e.logo ? e.logo + '.webp' : undefined,
+        symbol: e.symbol ? e.symbol + '.webp' : undefined, group: serieName(x.serie) ?? 'Autres', art: `https://assets.tcgdex.net/en/${x.path ?? x.serie}/${x.id}` }
+      list.splice(at < 0 ? list.length : at + 1, 0, item)
+    }
+    list.reverse()
+    // Sans photo chez TCGdex : la même extension chez TCGplayer, ou rien
+    const used = new Set<number>()
+    for (let i = list.length - 1; i >= 0; i--) {
+      const x = list[i]
+      const sw = POKE_SWAP[x.id]
+      if (POKE_DROP.has(x.id)) { list.splice(i, 1); continue }
+      if (!sw) continue
+      if (used.has(sw[0])) { list.splice(i, 1); continue }
+      used.add(sw[0])
+      const named = Object.values(POKE_SWAP).find(v => v[0] === sw[0] && v[1])?.[1]
+      list[i] = { id: 'tcg-' + sw[0], name: named ?? x.name, total: x.total, group: x.group }
+    }
+    // Puis les kits, promos et événements de TCGplayer
+    const groups = await tcgSets(3).catch(() => [] as SetInfo[])
+    for (const [g, name, shelf] of POKE_TCG) {
+      const info = groups.find(x => x.id === String(g))
+      if (!info) continue
+      list.push({ id: 'tcg-' + g, name, total: 0, code: info.code, date: info.date, group: SHELF_NAME[shelf] ? t(SHELF_NAME[shelf]) : (serieName(shelf) ?? t('Promos et événements')) })
+    }
+    // Comme sur Pokécardex : les grandes séries d'abord, puis promos, ligue, kits, championnats, McDonald's et le reste
+    const side = [t(SHELF_NAME.promo), t(SHELF_NAME.ligue), serieName('pop'), serieName('tk'), t(SHELF_NAME.mondiaux), serieName('mc'), serieName('misc')]
+    const rank = (g?: string) => { const i = side.indexOf(g); return i < 0 ? 0 : i + 1 }
+    return list.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x.group) - rank(b.x.group) || a.i - b.i).map(o => o.x)
   }
   if (game === 'magic') {
     type S = { code: string; name: string; card_count: number; icon_svg_uri: string; released_at: string; set_type: string; digital: boolean }
@@ -210,10 +301,23 @@ export interface SetData {
 export async function loadSet(game: GameId, setId: string): Promise<SetData> {
   if (SPORT_SETS[game]) return { ...(await sportSet(game, setId)), prices: {} }
   if (isTcgOnly(game) && !oldOnePiece(game, setId)) return tcgSet(game, gameMeta(game)!.tcg!, setId)
+  if (game === 'pokemon' && isPokeTcgSet(setId)) {
+    const g = setId.slice(4)
+    const r = await tcgSet(game, 3, g)
+    const name = POKE_TCG.find(x => String(x[0]) === g)?.[1] ?? (await listSets('pokemon').catch(() => [] as SetInfo[])).find(x => x.id === setId)?.name ?? r.set.name
+    return { ...r, set: { ...r.set, id: setId, name }, cards: r.cards.map(c => ({ ...c, setId, setName: name })) }
+  }
   if (game === 'pokemon') {
     type C = { id: string; localId: string; name: string; image?: string }
     type S = { id: string; name: string; logo?: string; symbol?: string; releaseDate?: string; cardCount: { official: number }; cards: C[] }
     const s = await pokeJson<S>(`/sets/${encodeURIComponent(setId)}`, 72)
+    // Certaines extensions n'ont pas de photos en français : on prend celles de la version anglaise
+    if (s.cards.filter(c => !c.image).length > s.cards.length / 5 && getPokeLang() !== 'en') {
+      const en = await cachedJson<S>(`${tcgdexAt('en')}/sets/${encodeURIComponent(setId)}`, 72).catch(() => null)
+      const pic = new Map((en?.cards ?? []).filter(c => c.image).map(c => [c.localId, c.image!]))
+      s.cards = s.cards.map(c => (c.image ? c : { ...c, image: pic.get(c.localId) }))
+      if (!s.logo && en?.logo) s.logo = en.logo
+    }
     const cards: Card[] = s.cards.map(c => ({
       key: `pokemon:${c.id}`, game, id: c.id, setId: s.id, setName: s.name, number: c.localId, name: c.name,
       image: c.image ? `${c.image}/low.webp` : '',
@@ -349,7 +453,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
 
 /** Remplit les prix manquants d'une liste de cartes. Appelle onProgress au fil de l'eau. */
 export async function fillPrices(cards: Card[], prices: Record<string, Price>, onProgress: (p: Record<string, Price>) => void) {
-  const todo = cards.filter(c => c.game === 'pokemon' && !prices[c.key])
+  const todo = cards.filter(c => c.game === 'pokemon' && !isPokeTcgCard(c.id) && !prices[c.key])
   let last = Date.now()
   await pool(todo, 8, async c => {
     const d = await pokemonDetail(c.id)
@@ -407,7 +511,7 @@ export async function searchCards(game: GameId, q: string): Promise<Card[]> {
 /** Prix d'une carte trouvée par la recherche (pour l'ajouter avec son prix). */
 export async function priceFor(c: Card): Promise<Price | null> {
   try {
-    if (c.game === 'pokemon') return (await pokemonDetail(c.id)).price
+    if (c.game === 'pokemon' && !isPokeTcgCard(c.id)) return (await pokemonDetail(c.id)).price
     const r = await loadCard(c.game, c.setId, c.id)
     return r.price
   } catch { return null }
@@ -416,8 +520,9 @@ export async function priceFor(c: Card): Promise<Price | null> {
 // ---------- Une carte seule ----------
 
 export async function loadCard(game: GameId, setId: string, id: string): Promise<{ card: Card; price: Price | null }> {
-  if (game === 'pokemon') {
+  if (game === 'pokemon' && !isPokeTcgCard(id)) {
     const d = await pokeJson<{ id: string; localId: string; name: string; image?: string; rarity?: string; set: { id: string; name: string } }>(`/cards/${encodeURIComponent(id)}`, 12)
+    if (!d.image) d.image = (await cachedJson<{ image?: string }>(`${tcgdexAt('en')}/cards/${encodeURIComponent(id)}`, 12).catch(() => null))?.image
     const det = await pokemonDetail(id)
     return {
       card: { key: `pokemon:${d.id}`, game, id: d.id, setId: d.set.id, setName: d.set.name, number: d.localId, name: d.name, rarity: d.rarity, image: d.image ? `${d.image}/high.webp` : '' },
@@ -430,7 +535,7 @@ export async function loadCard(game: GameId, setId: string, id: string): Promise
   return { card, price: s.prices[card.key] ?? null }
 }
 
-export const imgLarge = (c: Card) => (c.game === 'pokemon' ? c.image.replace('/low.webp', '/high.webp') : c.image.replace('_400w.jpg', '_in_1000x1000.jpg'))
+export const imgLarge = (c: Card) => (c.game === 'pokemon' && c.image.includes('tcgdex') ? c.image.replace('/low.webp', '/high.webp') : c.image.replace('_400w.jpg', '_in_1000x1000.jpg'))
 
 /** Recherche possible directement par nom ? (sinon on passe par les extensions) */
 export const canSearch = (g: GameId) => ['pokemon', 'magic', 'yugioh', 'lorcana'].includes(g)

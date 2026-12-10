@@ -51,7 +51,7 @@ export default function SetPage() {
       refreshFollowed({ game, setId: d.set.id, name: d.set.name, total: d.cards.length, logo: d.set.logo })
       if (game === 'pokemon') {
         setLoadingPrices(true)
-        const acc: Record<string, Price> = {}
+        const acc: Record<string, Price> = { ...d.prices }
         fillPrices(d.cards, acc, p => { if (alive) { setPrices(p); updatePrices(p) } }).finally(() => alive && setLoadingPrices(false))
       }
     }).catch(() => alive && setErr(true))

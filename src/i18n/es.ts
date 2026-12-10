@@ -1,5 +1,8 @@
 /* Traductions générées : clé = texte français. */
 const d: Record<string, string> = {
+  "Promos et événements": "Promos y eventos",
+  "Ligue Pokémon": "Liga Pokémon",
+  "Championnats du monde": "Campeonatos mundiales",
   "Prix relevés chaque jour sur les sites de vente": "Precios tomados cada día en las tiendas online",
  "valent aujourd’hui": "valen hoy",
  "Tous les jeux, avec leur logo": "Todos los juegos, con su logo",

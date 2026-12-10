@@ -19,8 +19,9 @@ export function refreshPrices(force = false): Promise<void> {
   if (!force && Date.now() - pricesAt() < DAY) return Promise.resolve()
   job = (async () => {
     const owned = Object.values(getState().owned).filter(o => o.card.game !== 'foot' && o.card.game !== 'f1')
-    const poke = owned.filter(o => o.card.game === 'pokemon')
-    const sets = [...new Set(owned.filter(o => o.card.game !== 'pokemon').map(o => `${o.card.game}|${o.card.setId}`))]
+    const tcgPoke = (o: { card: { game: string; id: string } }) => o.card.game === 'pokemon' && /^\d+$/.test(o.card.id) // promos venues de TCGplayer
+    const poke = owned.filter(o => o.card.game === 'pokemon' && !tcgPoke(o))
+    const sets = [...new Set(owned.filter(o => o.card.game !== 'pokemon' || tcgPoke(o)).map(o => `${o.card.game}|${o.card.setId}`))]
     const total = poke.length + sets.length
     let done = 0
     const tick = () => { done++; listeners.forEach(f => f(done, total)) }

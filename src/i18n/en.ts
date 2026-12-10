@@ -1,5 +1,8 @@
 /* Traductions générées : clé = texte français. */
 const d: Record<string, string> = {
+  "Promos et événements": "Promos and events",
+  "Ligue Pokémon": "Pokémon League",
+  "Championnats du monde": "World Championships",
   "Prix relevés chaque jour sur les sites de vente": "Prices checked every day on the marketplaces",
  "valent aujourd’hui": "are worth today",
  "Tous les jeux, avec leur logo": "Every game, with its logo",

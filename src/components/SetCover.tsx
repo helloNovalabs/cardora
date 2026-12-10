@@ -11,6 +11,7 @@ export async function groupFor(game: GameId, set: SetInfo): Promise<string | nul
   const cat = gameMeta(game)?.tcg
   if (!cat) return null
   if (isTcgOnly(game)) return set.id // déjà un id TCGplayer
+  if (set.id.startsWith('tcg-')) return set.id.slice(4) // promo Pokémon venue de TCGplayer
   if (!groupsWait.has(cat)) groupsWait.set(cat, tcgSets(cat))
   const groups = await groupsWait.get(cat)!
   const id = norm(set.id), name = norm(set.name), code = norm(set.code ?? '')
