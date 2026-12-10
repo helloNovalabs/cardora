@@ -922,3 +922,14 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 /* Extension Pokémon sans aucune photo : le logo du jeu, discret */
 .ext-ph.poke { justify-content: center; width: 100%; height: 100%; }
 .ext-ph.poke .glogo { max-width: 58%; max-height: 54px; opacity: .45; filter: grayscale(1); }
+.set-cards-wait { display: block; width: 100%; height: 100%; min-height: 60px; }
+.set-cards-wait .ext-ph.poke { height: 100%; }
+/* Trois cartes d'une extension sans logo (autres jeux que Pokémon) : petit éventail qui tient dans la tuile */
+.ext:not(.set-fan) .lg { position: relative; overflow: hidden; }
+.ext:not(.set-fan) .lg .pf { position: relative; height: 100%; width: 100%; }
+.ext:not(.set-fan) .lg .pf > img { position: absolute; left: 50%; top: 4px; width: auto; height: calc(100% - 8px); max-height: none; aspect-ratio: 59 / 86; object-fit: cover; border-radius: 4px; filter: none; box-shadow: 0 4px 10px rgba(0, 0, 0, .25); }
+.ext:not(.set-fan) .lg .pf > img:nth-child(1) { transform: translateX(-50%); z-index: 2; }
+.ext:not(.set-fan) .lg .pf > img:nth-child(2) { transform: translateX(-90%) rotate(-10deg); }
+.ext:not(.set-fan) .lg .pf > img:nth-child(3) { transform: translateX(-10%) rotate(10deg); }
+.ext .lg .set-cover-wait { display: grid; place-items: center; width: 100%; height: 100%; }
+.ext .lg .set-cover-wait > .pf, .ext .lg .set-cover-wait > .set-cards-wait { grid-area: 1 / 1; }

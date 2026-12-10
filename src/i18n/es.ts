@@ -1,5 +1,8 @@
 /* Traductions générées : clé = texte français. */
 const d: Record<string, string> = {
+  "Masterpieces": "Masterpieces",
+  "Objets de collection": "Objetos de colección",
+  "Jetons": "Fichas",
   "Promos et événements": "Promos y eventos",
   "Ligue Pokémon": "Liga Pokémon",
   "Championnats du monde": "Campeonatos mundiales",

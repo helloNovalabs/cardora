@@ -276,18 +276,19 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
   if (game === 'magic') {
     type S = { code: string; name: string; card_count: number; icon_svg_uri: string; released_at: string; set_type: string; digital: boolean }
     const d = await cachedJson<{ data: S[] }>(`${SCRY}/sets`, 72)
-    const keep = new Set(['core', 'expansion', 'masters', 'draft_innovation', 'commander', 'funny', 'starter', 'box', 'from_the_vault', 'premium_deck', 'duel_deck', 'arsenal', 'spellbook', 'alchemy'])
+    // Tout ce qui existe en vrai (promos, jetons, objets de collection compris) ; seul le jeu en ligne est laissé de côté
+    const today = new Date().toISOString().slice(0, 10)
     return sortByShelf('magic', d.data
-      .filter(s => !s.digital && keep.has(s.set_type) && s.card_count > 0 && s.released_at <= new Date().toISOString().slice(0, 10))
-      .map(s => ({ id: s.code, name: s.name, total: s.card_count, logo: s.icon_svg_uri, date: s.released_at, type: s.set_type })))
+      .filter(s => !s.digital && s.set_type !== 'alchemy' && s.card_count > 0)
+      .map(s => ({ id: s.code, name: s.name, total: s.card_count, logo: s.icon_svg_uri, date: s.released_at, type: s.set_type, soon: s.released_at > today })))
   }
   if (game === 'yugioh') {
     type S = { set_name: string; set_code: string; num_of_cards: number; tcg_date?: string; set_image?: string }
     const d = await cachedJson<S[]>(`${YGO}/cardsets.php`, 72)
     const seen = new Set<string>()
     return sortByShelf('yugioh', d
-      .filter(s => s.num_of_cards > 1 && s.tcg_date && s.tcg_date <= new Date().toISOString().slice(0, 10) && !seen.has(s.set_name) && seen.add(s.set_name))
-      .map(s => ({ id: s.set_name, name: s.set_name, total: s.num_of_cards, date: s.tcg_date, code: s.set_code, logo: s.set_image })))
+      .filter(s => s.num_of_cards > 0 && !seen.has(s.set_name) && seen.add(s.set_name))
+      .map(s => ({ id: s.set_name, name: s.set_name, total: s.num_of_cards, date: s.tcg_date, code: s.set_code, logo: s.set_image, soon: !!s.tcg_date && s.tcg_date > new Date().toISOString().slice(0, 10) })))
   }
   if (game === 'lorcana') {
     type S = { code: string; name: string; released_at: string }

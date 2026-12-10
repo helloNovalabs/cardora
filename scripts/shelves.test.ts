@@ -63,6 +63,9 @@ assert.equal(shelfOf('magic', s('Duskmourn Commander', 'dsc', { type: 'commander
 assert.equal(shelfOf('magic', s('Modern Horizons 3', 'mh3', { type: 'draft_innovation' })), 'Draft spéciaux')
 assert.equal(shelfOf('magic', s('Unfinity', 'unf', { type: 'funny' })), 'Extensions humoristiques')
 assert.equal(shelfOf('magic', s('Signature Spellbook', 'ss1', { type: 'spellbook' })), 'Decks et coffrets')
+assert.equal(shelfOf('magic', s('Foundations Tokens', 'tfdn', { type: 'token' })), 'Jetons')
+assert.equal(shelfOf('magic', s('Foundations Promos', 'pfdn', { type: 'promo' })), 'Promos')
+assert.equal(shelfOf('magic', s('Planechase 2012', 'pc2', { type: 'planechase' })), 'Decks et coffrets')
 
 // Yu-Gi-Oh!
 assert.equal(shelfOf('yugioh', s('Maze of Machines', 'MZMC')), 'Boosters')

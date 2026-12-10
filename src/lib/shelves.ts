@@ -30,13 +30,15 @@ interface Plan { first?: Rule[]; rules: Rule[]; fallback: string; order: string[
 const MAGIC_TYPES: Record<string, string> = {
   expansion: 'Extensions principales', core: 'Extensions principales',
   commander: 'Commander', masters: 'Masters et rééditions', draft_innovation: 'Draft spéciaux',
-  funny: 'Extensions humoristiques',
+  funny: 'Extensions humoristiques', eternal: 'Masters et rééditions',
+  masterpiece: 'Masterpieces', promo: 'Promos', token: 'Jetons',
+  memorabilia: 'Objets de collection', minigame: 'Objets de collection',
 }
 
 const PLANS: Partial<Record<GameId, Plan>> = {
   magic: {
     rules: [], fallback: 'Decks et coffrets', common: false,
-    order: ['Extensions principales', 'Commander', 'Masters et rééditions', 'Draft spéciaux', 'Decks et coffrets', 'Extensions humoristiques'],
+    order: ['Extensions principales', 'Commander', 'Masters et rééditions', 'Draft spéciaux', 'Decks et coffrets', 'Extensions humoristiques', 'Masterpieces', 'Promos', 'Objets de collection', 'Jetons'],
   },
   yugioh: {
     rules: [
