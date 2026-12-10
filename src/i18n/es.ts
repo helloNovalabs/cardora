@@ -1,5 +1,7 @@
 /* Traductions générées : clé = texte français. */
 const d: Record<string, string> = {
+  "Ton adresse e-mail suffit. On t’envoie un code, sans mot de passe à retenir.": "Solo necesitas tu correo. Te enviamos un código, sin contraseña que recordar.",
+  "Entre ton adresse e-mail, on t’envoie un code pour retrouver ta collection.": "Escribe tu correo y te enviamos un código para recuperar tu colección.",
   "Code reçu par e-mail": "Código recibido por correo",
   "On a envoyé un code à": "Enviamos un código a",
   "Il marche 1 heure ; seul le dernier code reçu est valable.": "Sirve durante 1 hora; solo vale el último código recibido.",

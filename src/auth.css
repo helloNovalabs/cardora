@@ -76,3 +76,4 @@ html.au-open, html.au-open body { overflow: hidden; }
   .au-form-wrap { padding: 28px 0 24px; align-items: start; }
 }
 @media (prefers-reduced-motion: reduce) { .au-form, .au-box.on:empty::after { animation: none; } }
+@media (max-width: 480px) { .au-code { gap: 5px; } .au-box { height: 52px; border-radius: 10px; font-size: 22px; } }

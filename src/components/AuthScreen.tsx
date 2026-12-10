@@ -13,24 +13,26 @@ const CARDS = ['sv/sv08.5/156', 'sv/sv03.5/199', 'sv/sv08.5/166'].map(p => `http
 const WAIT = 60
 
 /** Le code reçu par e-mail : un seul vrai champ (le collage et le remplissage automatique du téléphone marchent), dessiné en cases.
- *  6 chiffres en général ; jusqu'à 8 si Supabase en envoie plus. À 8 on valide tout de suite, à 6 après une courte pause. */
+ *  Supabase envoie un code à 8 chiffres : 8 cases, et on accepte jusqu'à 10 au cas où le réglage change.
+ *  On valide après une courte pause (on ne coupe pas quelqu'un qui tape encore), tout de suite à 10. */
+const BOXES = 8
 function CodeBoxes({ value, onChange, onDone }: { value: string; onChange: (v: string) => void; onDone: (v: string) => void }) {
   const ref = useRef<HTMLInputElement>(null)
   const [focus, setFocus] = useState(true)
   const pause = useRef(0)
   useEffect(() => { ref.current?.focus() }, [])
   useEffect(() => () => window.clearTimeout(pause.current), [])
-  const boxes = Math.max(6, Math.min(8, value.length + (value.length >= 6 ? 1 : 0)))
+  const boxes = Math.max(BOXES, Math.min(10, value.length + (value.length >= BOXES ? 1 : 0)))
   return (
     <label className="au-code" style={{ '--n': boxes } as CSSProperties} onClick={() => ref.current?.focus()}>
-      <input ref={ref} inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={value} aria-label={tr('Code reçu par e-mail')}
+      <input ref={ref} inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={value} aria-label={tr('Code reçu par e-mail')}
         onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
         onChange={e => {
-          const v = e.target.value.replace(/\D/g, '').slice(0, 8)
+          const v = e.target.value.replace(/\D/g, '').slice(0, 10)
           onChange(v)
           window.clearTimeout(pause.current)
-          if (v.length === 8) onDone(v)
-          else if (v.length === 6) pause.current = window.setTimeout(() => onDone(v), 1200)
+          if (v.length === 10) onDone(v)
+          else if (v.length >= BOXES) pause.current = window.setTimeout(() => onDone(v), 900)
         }} />
       {Array.from({ length: boxes }, (_, i) => (
         <span key={i} className={'au-box' + (value[i] ? ' full' : '') + (focus && i === Math.min(value.length, boxes - 1) ? ' on' : '')} aria-hidden>{value[i] ?? ''}</span>
@@ -58,7 +60,7 @@ const savePending = (email: string | null) => {
 /**
  * L'écran de connexion et de création de compte, en plein écran, dans le style de la page d'entrée :
  * un visuel de vraies cartes à gauche (en haut sur téléphone), le formulaire à droite.
- * Pas de mot de passe : un code à 6 chiffres envoyé par e-mail.
+ * Pas de mot de passe : un code envoyé par e-mail.
  */
 export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) {
   const nav = useNavigate()
@@ -67,7 +69,7 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
   const [step, setStep] = useState<'email' | 'code'>(() => (readPending() ? 'code' : 'email'))
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
-  /** Empêche de vérifier deux fois le même code (pause de 6 chiffres + bouton) */
+  /** Empêche de vérifier deux fois le même code (pause + bouton) */
   const lock = useRef(false)
   const [err, setErr] = useState<string | null>(null)
   const [left, setLeft] = useState(0)
@@ -129,8 +131,8 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
               </div>
               <h1>{tr(creating ? 'Crée ton classeur' : 'Content de te revoir')}</h1>
               <p className="au-sub">{tr(creating
-                ? 'Ton adresse e-mail suffit. On t’envoie un code à 6 chiffres, sans mot de passe à retenir.'
-                : 'Entre ton adresse e-mail, on t’envoie un code à 6 chiffres pour retrouver ta collection.')}</p>
+                ? 'Ton adresse e-mail suffit. On t’envoie un code, sans mot de passe à retenir.'
+                : 'Entre ton adresse e-mail, on t’envoie un code pour retrouver ta collection.')}</p>
               <label className="au-label" htmlFor="au-mail">{tr('Ton adresse e-mail')}</label>
               <input id="au-mail" className="au-field" type="email" autoComplete="email" inputMode="email" placeholder="toi@exemple.fr" autoFocus value={email} onChange={e => { setEmail(e.target.value); setErr(null) }} />
               {err && <p className="au-err" role="alert">{tr(err)}</p>}

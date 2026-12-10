@@ -1,9 +1,85 @@
-<div style="background:#0D0B14;padding:32px 16px;font-family:Arial,Helvetica,sans-serif;">
-  <div style="max-width:420px;margin:0 auto;background:#1A1626;border-radius:18px;padding:28px 24px;color:#EDE9FE;text-align:center;">
-    <p style="margin:0 0 6px;font-size:22px;font-weight:bold;color:#C4B5FD;">Cardora</p>
-    <p style="margin:0 0 22px;font-size:15px;color:#C9C3DA;">Ton code de connexion&nbsp;:</p>
-    <p style="margin:0 0 22px;font-size:36px;font-weight:bold;letter-spacing:8px;color:#FFFFFF;background:#2A2240;border-radius:12px;padding:14px 0;">{{ .Token }}</p>
-    <p style="margin:0 0 8px;font-size:14px;color:#C9C3DA;">Tape-le dans Cardora, page &laquo;&nbsp;Mon compte&nbsp;&raquo;. Il marche pendant 1&nbsp;heure.</p>
-    <p style="margin:0;font-size:12px;color:#8C84A3;">Tu n&rsquo;as rien demand&eacute;&nbsp;? Ignore cet e-mail, personne ne peut entrer sans ce code.</p>
-  </div>
-</div>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Ton code Cardora</title>
+</head>
+<body style="margin:0;padding:0;background:#F2F1EC;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F2F1EC;">
+  <tr>
+    <td align="center" style="padding:28px 12px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background:#FFFFFF;border-radius:20px;overflow:hidden;font-family:Helvetica,Arial,sans-serif;">
+
+        <!-- Bandeau noir avec trois cartes -->
+        <tr>
+          <td align="center" style="background:#111014;padding:26px 16px 0;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="padding:0 0 18px;">
+                  <img src="https://cardora-ecru.vercel.app/icon-192.png" width="34" height="34" alt="" style="display:inline-block;vertical-align:middle;border-radius:8px;border:0;">
+                  <span style="display:inline-block;vertical-align:middle;margin-left:10px;color:#FFFFFF;font-size:20px;font-weight:bold;letter-spacing:3px;">CARDORA</span>
+                </td>
+              </tr>
+            </table>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td valign="bottom" style="padding:0 3px;">
+                  <img src="https://assets.tcgdex.net/fr/sv/sv08.5/156/low.png" width="90" alt="" style="display:block;width:90px;height:auto;border-radius:6px;border:0;margin-bottom:-14px;">
+                </td>
+                <td valign="bottom" style="padding:0 3px;">
+                  <img src="https://assets.tcgdex.net/fr/sv/sv03.5/199/low.png" width="110" alt="Dracaufeu-ex" style="display:block;width:110px;height:auto;border-radius:7px;border:0;margin-bottom:-24px;">
+                </td>
+                <td valign="bottom" style="padding:0 3px;">
+                  <img src="https://assets.tcgdex.net/fr/sv/sv08.5/166/low.png" width="90" alt="" style="display:block;width:90px;height:auto;border-radius:6px;border:0;margin-bottom:-14px;">
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Le code -->
+        <tr>
+          <td align="center" style="padding:50px 26px 8px;">
+            <p style="margin:0 0 6px;font-size:24px;line-height:1.2;font-weight:bold;color:#111014;">Ton code Cardora</p>
+            <p style="margin:0 0 22px;font-size:15px;line-height:1.5;color:#55525E;">Tape ces chiffres dans l&rsquo;appli pour ouvrir ton classeur.</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
+              <tr>
+                <td align="center" style="background:#F2F1EC;border:1px solid #E2E0D8;border-radius:14px;padding:16px 22px;">
+                  <span style="font-family:'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:34px;line-height:1;font-weight:bold;letter-spacing:7px;color:#111014;">{{ .Token }}</span>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:18px 0 0;font-size:13px;line-height:1.5;color:#55525E;">Il marche pendant 1&nbsp;heure. Si tu as demand&eacute; plusieurs codes, seul le dernier est bon.</p>
+          </td>
+        </tr>
+
+        <!-- Petit rappel de l'appli -->
+        <tr>
+          <td style="padding:26px 26px 6px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #ECEAE3;">
+              <tr>
+                <td style="padding:18px 0 0;font-size:14px;line-height:1.6;color:#111014;">
+                  Dans Cardora, tu retrouves&nbsp;:<br>
+                  <span style="color:#55525E;">tes classeurs rang&eacute;s par extension, le prix de chaque carte mis &agrave; jour tous les jours, et ce qu&rsquo;il te manque pour finir une s&eacute;rie.</span>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Pied -->
+        <tr>
+          <td align="center" style="padding:22px 26px 26px;">
+            <p style="margin:0;font-size:12px;line-height:1.5;color:#8E8B95;">Tu n&rsquo;as rien demand&eacute;&nbsp;? Ignore cet e-mail, personne ne peut entrer sans ce code.</p>
+            <p style="margin:10px 0 0;font-size:12px;line-height:1.5;"><a href="https://cardora-ecru.vercel.app" style="color:#111014;text-decoration:underline;">cardora-ecru.vercel.app</a></p>
+          </td>
+        </tr>
+
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>
