@@ -176,6 +176,10 @@ const POKE_TCG: [group: number, name: string, shelf: string][] = [
   [1840, 'Exclusivités des decks', 'promo'], [2289, 'Exclusivités des blisters', 'promo'], [2155, 'Calendrier de l’Avent 2008', 'promo'],
   [2205, 'Pikachu World Collection', 'promo'], [2175, 'Promos Burger King', 'promo'], [2214, 'Promos Kids WB', 'promo'], [2332, 'Promos Professor Program', 'promo'],
   [2208, 'SM Kit du dresseur (Sablaireau et Feunard d’Alola)', 'tk'],
+  [1853, 'EX Battle Stadium', 'tk'], [609, 'D&P Kit d’entraînement (bleu)', 'tk'], [610, 'D&P Kit d’entraînement (or)', 'tk'],
+  [1663, 'Set de base (sans ombre)', 'base'], [24493, 'Cartes e-Reader (échantillons)', 'ecard'], [24955, 'ME07 : Flowing Fists', 'me'],
+  [1455, 'Best of Promos', 'promo'], [24864, 'Exclusivités Asie du Sud-Est', 'promo'], [23095, 'Deck Sacha contre la Team Rocket (Japon)', 'promo'],
+  [2374, 'Cartes et produits divers', 'promo'],
   [22880, 'Pack Récompense', 'ligue'], [1539, 'Cartes de Ligue et de Championnat', 'ligue'],
   [2282, 'Decks des Championnats du monde', 'mondiaux'],
 ]
@@ -185,6 +189,9 @@ const POKE_SWAP: Record<string, [group: number, name?: string]> = {
   '30th-c': [24837], 'swsh12.5gg': [17689], swsh12tg: [17674], swsh11tg: [3172], swsh10tg: [3068], swsh9tg: [3020],
   'sm7.5': [2295], 'sm3.5': [2054], sve: [24382], mee: [24461],
   cel25cc: [2931], 'swsh4.5sv': [2781], sma: [2594], rc: [1465], basep: [1418, 'Promos Wizards'], jumbo: [1528],
+  'tk-sm-r': [2069, 'SM Kit du dresseur (Lougaroc et Raichu d’Alola)'], 'tk-sm-l': [2069],
+  'tk-xy-latio': [1536, 'XY Kit du dresseur (Latias et Latios)'], 'tk-xy-latia': [1536],
+  'tk-xy-b': [1533, 'XY Kit du dresseur (Scalproie et Grodoudou)'], 'tk-xy-w': [1533],
   'tk-xy-su': [1796, 'XY Kit du dresseur (Pikachu Catcheur et Suicune)'], 'tk-xy-p': [1796],
   'tk-xy-n': [1532, 'XY Kit du dresseur (Nymphali et Bruyverne)'], 'tk-xy-sy': [1532],
   'tk-bw-z': [1538, 'N&B Kit du dresseur (Minotaupe et Zoroark)'], 'tk-bw-e': [1538],
@@ -195,8 +202,8 @@ const POKE_SWAP: Record<string, [group: number, name?: string]> = {
   '2024sv': [24163], '2023sv': [23306], '2022swsh': [3150], '2021swsh': [2782], '2019sm-fr': [2555], '2018sm-fr': [2364],
   '2017sm': [2148], '2016xy': [3087], '2015xy': [1694], '2014xy': [1692], '2012bw': [1427], '2011bw': [1401],
 }
-/** Sans photo nulle part : on ne les montre pas. */
-const POKE_DROP = new Set(['xya', 'exu', 'wp', '2013bw', 'tk-sm-r', 'tk-sm-l', 'tk-xy-latio', 'tk-xy-latia', 'tk-xy-b', 'tk-xy-w'])
+/** Extensions à cacher (aucune pour l'instant : on montre tout). */
+const POKE_DROP = new Set<string>()
 const SHELF_NAME: Record<string, string> = { promo: 'Promos et événements', ligue: 'Ligue Pokémon', mondiaux: 'Championnats du monde' }
 /** Une extension Pokémon venue de TCGplayer : son id commence par « tcg- ». Ses cartes ont un id en chiffres. */
 export const isPokeTcgSet = (id: string) => id.startsWith('tcg-')
@@ -259,7 +266,7 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
     for (const [g, name, shelf] of POKE_TCG) {
       const info = groups.find(x => x.id === String(g))
       if (!info) continue
-      list.push({ id: 'tcg-' + g, name, total: 0, code: info.code, date: info.date, group: SHELF_NAME[shelf] ? t(SHELF_NAME[shelf]) : (serieName(shelf) ?? t('Promos et événements')) })
+      list.push({ id: 'tcg-' + g, name, total: 0, code: info.code, date: info.date, soon: info.soon, group: SHELF_NAME[shelf] ? t(SHELF_NAME[shelf]) : (serieName(shelf) ?? t('Promos et événements')) })
     }
     // Comme sur Pokécardex : les grandes séries d'abord, puis promos, ligue, kits, championnats, McDonald's et le reste
     const side = [t(SHELF_NAME.promo), t(SHELF_NAME.ligue), serieName('pop'), serieName('tk'), t(SHELF_NAME.mondiaux), serieName('mc'), serieName('misc')]
