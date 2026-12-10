@@ -57,12 +57,16 @@ export function startSync() {
 }
 
 export async function sendCode(email: string) {
-  const { error } = await (await sb()).auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + '/compte' } })
-  return error ? frError(error.message) : null
+  try {
+    const { error } = await (await sb()).auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: location.origin + '/compte' } })
+    return error ? frError(error.message, error.status) : null
+  } catch { return frError('network') }
 }
 export async function verifyCode(email: string, token: string) {
-  const { error } = await (await sb()).auth.verifyOtp({ email, token, type: 'email' })
-  return error ? frError(error.message) : null
+  try {
+    const { error } = await (await sb()).auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: 'email' })
+    return error ? frError(error.message, error.status) : null
+  } catch { return frError('network') }
 }
 /** Supprime le compte et sa collection en ligne (fonction SQL 002). Renvoie un message d'erreur ou null. */
 export async function deleteAccount() {
@@ -77,10 +81,14 @@ export async function signOut() {
   await (await sb()).auth.signOut()
 }
 
-function frError(m: string) {
+function frError(m: string, status?: number) {
   const s = m.toLowerCase()
-  if (s.includes('rate') || s.includes('seconds')) return 'Trop de demandes d’un coup. Attends une minute puis réessaie.'
-  if (s.includes('expired') || s.includes('invalid')) return 'Ce code ne marche pas ou a expiré. Redemande un code.'
-  if (s.includes('email')) return 'Cette adresse e-mail ne semble pas valide.'
+  if (/after \d+ seconds?/.test(s)) return 'Un code vient déjà de partir. Attends une minute avant d’en redemander un.'
+  if (s.includes('rate limit') || status === 429) return 'Trop de codes demandés. Attends quelques minutes puis réessaie, ou utilise le dernier code reçu.'
+  if (s.includes('error sending') || s.includes('smtp') || status === 500) return 'L’e-mail n’a pas pu partir. Réessaie dans quelques minutes.'
+  if (s.includes('expired') || s.includes('invalid') || s.includes('otp')) return 'Ce code ne marche pas ou a expiré. Utilise le dernier code reçu, ou redemande un code.'
+  if (s.includes('signup') || s.includes('not allowed')) return 'La création de compte est fermée pour l’instant.'
+  if (s.includes('network') || s.includes('fetch')) return 'Pas de connexion internet. Vérifie ton réseau et réessaie.'
+  if (s.includes('valid email') || s.includes('invalid format') || s.includes('email address')) return 'Cette adresse e-mail ne semble pas valide.'
   return 'Ça n’a pas marché. Vérifie ta connexion internet et réessaie.'
 }

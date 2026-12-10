@@ -1,5 +1,14 @@
 /* Traductions générées : clé = texte français. */
 const d: Record<string, string> = {
+  "Code reçu par e-mail": "Código recibido por correo",
+  "On a envoyé un code à": "Enviamos un código a",
+  "Il marche 1 heure ; seul le dernier code reçu est valable.": "Sirve durante 1 hora; solo vale el último código recibido.",
+  "Trop de codes demandés. Attends quelques minutes puis réessaie, ou utilise le dernier code reçu.": "Demasiados códigos pedidos. Espera unos minutos y vuelve a intentarlo, o usa el último código recibido.",
+  "L’e-mail n’a pas pu partir. Réessaie dans quelques minutes.": "No se pudo enviar el correo. Vuelve a intentarlo en unos minutos.",
+  "Ce code ne marche pas ou a expiré. Utilise le dernier code reçu, ou redemande un code.": "Este código no funciona o ha caducado. Usa el último código recibido o pide uno nuevo.",
+  "La création de compte est fermée pour l’instant.": "El registro está cerrado por ahora.",
+  "Pas de connexion internet. Vérifie ton réseau et réessaie.": "Sin conexión a internet. Revisa tu red y vuelve a intentarlo.",
+  "Un code vient déjà de partir. Attends une minute avant d’en redemander un.": "Acabamos de enviar un código. Espera un minuto antes de pedir otro.",
   "Masterpieces": "Masterpieces",
   "Objets de collection": "Objetos de colección",
   "Jetons": "Fichas",

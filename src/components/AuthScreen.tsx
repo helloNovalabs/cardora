@@ -10,23 +10,49 @@ import '../auth.css'
 
 /** Trois cartes connues, posées côte à côte : on voit tout de suite de quoi parle l'appli. */
 const CARDS = ['sv/sv08.5/156', 'sv/sv03.5/199', 'sv/sv08.5/166'].map(p => `https://assets.tcgdex.net/fr/${p}/high.webp`)
-const WAIT = 30
+const WAIT = 60
 
-/** Le code à 6 chiffres : un seul vrai champ (le collage et le remplissage automatique du téléphone marchent), dessiné en 6 cases. */
+/** Le code reçu par e-mail : un seul vrai champ (le collage et le remplissage automatique du téléphone marchent), dessiné en cases.
+ *  6 chiffres en général ; jusqu'à 8 si Supabase en envoie plus. À 8 on valide tout de suite, à 6 après une courte pause. */
 function CodeBoxes({ value, onChange, onDone }: { value: string; onChange: (v: string) => void; onDone: (v: string) => void }) {
   const ref = useRef<HTMLInputElement>(null)
   const [focus, setFocus] = useState(true)
+  const pause = useRef(0)
   useEffect(() => { ref.current?.focus() }, [])
+  useEffect(() => () => window.clearTimeout(pause.current), [])
+  const boxes = Math.max(6, Math.min(8, value.length + (value.length >= 6 ? 1 : 0)))
   return (
-    <label className="au-code" onClick={() => ref.current?.focus()}>
-      <input ref={ref} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={value} aria-label={tr('Code à 6 chiffres')}
+    <label className="au-code" style={{ '--n': boxes } as CSSProperties} onClick={() => ref.current?.focus()}>
+      <input ref={ref} inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={value} aria-label={tr('Code reçu par e-mail')}
         onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
-        onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); onChange(v); if (v.length === 6) onDone(v) }} />
-      {Array.from({ length: 6 }, (_, i) => (
-        <span key={i} className={'au-box' + (value[i] ? ' full' : '') + (focus && i === Math.min(value.length, 5) ? ' on' : '')} aria-hidden>{value[i] ?? ''}</span>
+        onChange={e => {
+          const v = e.target.value.replace(/\D/g, '').slice(0, 8)
+          onChange(v)
+          window.clearTimeout(pause.current)
+          if (v.length === 8) onDone(v)
+          else if (v.length === 6) pause.current = window.setTimeout(() => onDone(v), 1200)
+        }} />
+      {Array.from({ length: boxes }, (_, i) => (
+        <span key={i} className={'au-box' + (value[i] ? ' full' : '') + (focus && i === Math.min(value.length, boxes - 1) ? ' on' : '')} aria-hidden>{value[i] ?? ''}</span>
       ))}
     </label>
   )
+}
+
+/** On garde l'adresse et l'étape « code » quelques minutes : sur iPhone, la page se recharge souvent
+ *  quand on revient de l'appli Mail, et il ne faut pas repartir de zéro (un nouveau code annulerait l'ancien). */
+const PENDING = 'cardora-code-pending'
+const readPending = (): { email: string; at: number } | null => {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(PENDING) ?? localStorage.getItem(PENDING) ?? 'null')
+    return p && Date.now() - p.at < 15 * 60_000 ? p : null
+  } catch { return null }
+}
+const savePending = (email: string | null) => {
+  try {
+    if (email) { const v = JSON.stringify({ email, at: Date.now() }); sessionStorage.setItem(PENDING, v); localStorage.setItem(PENDING, v) }
+    else { sessionStorage.removeItem(PENDING); localStorage.removeItem(PENDING) }
+  } catch { /* stockage plein ou bloqué */ }
 }
 
 /**
@@ -37,10 +63,12 @@ function CodeBoxes({ value, onChange, onDone }: { value: string; onChange: (v: s
 export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) {
   const nav = useNavigate()
   const [, setParams] = useSearchParams()
-  const [email, setEmail] = useState('')
-  const [step, setStep] = useState<'email' | 'code'>('email')
+  const [email, setEmail] = useState(() => readPending()?.email ?? '')
+  const [step, setStep] = useState<'email' | 'code'>(() => (readPending() ? 'code' : 'email'))
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
+  /** Empêche de vérifier deux fois le même code (pause de 6 chiffres + bouton) */
+  const lock = useRef(false)
   const [err, setErr] = useState<string | null>(null)
   const [left, setLeft] = useState(0)
 
@@ -57,14 +85,14 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
     setBusy(true); setErr(null)
     const e = await sendCode(email.trim())
     setBusy(false)
-    if (e) setErr(e); else { setStep('code'); setCode(''); setLeft(WAIT) }
+    if (e) setErr(e); else { setStep('code'); setCode(''); setLeft(WAIT); savePending(email.trim()) }
   }
   const check = async (c = code) => {
-    if (c.length < 6 || busy) return
-    setBusy(true); setErr(null)
+    if (c.length < 6 || lock.current) return
+    lock.current = true; setBusy(true); setErr(null)
     const e = await verifyCode(email.trim(), c)
-    setBusy(false)
-    if (e) { setErr(e); setCode('') }
+    lock.current = false; setBusy(false)
+    if (e) setErr(e); else savePending(null) // on garde les chiffres tapés : on peut corriger ou compléter
   }
   const mode = (c: boolean) => { setErr(null); setParams(c ? { creer: '1' } : {}, { replace: true }) }
   const back = () => nav(isMobileApp() ? '/' : '/decouvrir')
@@ -113,13 +141,13 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
           ) : (
             <form className="au-form" onSubmit={e => { e.preventDefault(); check() }}>
               <h1>{tr('Regarde tes e-mails')}</h1>
-              <p className="au-sub">{tr('On a envoyé un code à 6 chiffres à')} <b>{email.trim()}</b></p>
+              <p className="au-sub">{tr('On a envoyé un code à')} <b>{email.trim()}</b>. {tr('Il marche 1 heure ; seul le dernier code reçu est valable.')}</p>
               <CodeBoxes value={code} onChange={v => { setCode(v); setErr(null) }} onDone={v => check(v)} />
               {err && <p className="au-err" role="alert">{tr(err)}</p>}
               <button className="au-go" disabled={busy || code.length < 6}>{busy ? tr('Vérification…') : tr('Valider le code')}</button>
               <div className="au-links">
                 <button type="button" disabled={left > 0 || busy} onClick={askCode}>{left > 0 ? tr('Renvoyer le code dans {s} s', { s: left }) : tr('Renvoyer le code')}</button>
-                <button type="button" onClick={() => { setStep('email'); setCode(''); setErr(null) }}>{tr('Changer d’adresse')}</button>
+                <button type="button" onClick={() => { setStep('email'); setCode(''); setErr(null); savePending(null) }}>{tr('Changer d’adresse')}</button>
               </div>
               <p className="au-fine">{tr("Rien reçu après une minute ? Regarde dans les courriers indésirables. Si l'e-mail contient un lien au lieu d'un code, ouvre-le sur cet appareil.")}</p>
             </form>

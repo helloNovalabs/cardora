@@ -52,7 +52,7 @@ html.au-open, html.au-open body { overflow: hidden; }
 .au-links button:disabled { color: var(--mute); text-decoration: none; cursor: default; }
 
 /* Les 6 cases du code */
-.au-code { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 6px 0; cursor: text; }
+.au-code { position: relative; display: grid; grid-template-columns: repeat(var(--n, 6), 1fr); gap: 8px; margin: 6px 0; cursor: text; }
 .au-code input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; caret-color: transparent; }
 .au-box { display: grid; place-items: center; height: 62px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg2); font-family: var(--display); font-size: 28px; font-weight: 800; transition: border-color .2s, box-shadow .2s; }
 .au-box.full { border-color: rgba(255, 255, 255, .4); }
