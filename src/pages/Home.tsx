@@ -1,18 +1,18 @@
 import { t as tr } from '../lib/i18n'
-import type { CSSProperties } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { wasSeen } from '../lib/seen'
 import { fmt, ownedInSet, unitValue, useCollection } from '../lib/store'
 import { CardFace } from '../components/CardFace'
 import { MarketRail, MarketTicker, pctText, url as mUrl, useMarket } from '../components/Market'
-import { GAMES } from '../lib/games'
+import { GAMES, PICK_GAMES } from '../lib/games'
 import { CardWall } from '../components/CardWall'
 import { IPlus } from '../components/Icons'
 import { CountUp } from '../components/Brand'
 import { WishAlert } from '../components/InvestTools'
 import { GradeTag } from '../components/Marks'
 import { Deck, type DeckCard } from '../components/Deck'
-import { GameLogo, GAME_LOGO, TrustStrip } from '../components/Logos'
+import { TrustStrip } from '../components/Logos'
+import { GameFace } from '../components/GameFace'
 import { GameMark } from '../components/Logos'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
@@ -58,13 +58,11 @@ export default function Home() {
         {top.length > 0 && (
           <Deck className="hm-deck" cards={top.slice(0, 8).map((o, i): DeckCard => ({
             key: o.card.key, to: cardUrl(o.card), label: o.card.name,
-            sub: `${i + 1}${i ? 'e' : 're'} ${tr('plus chère')}, ${o.grade?.value != null ? fmt(o.grade.value) : fmt(o.price?.value, o.price?.currency)}`,
+            sub: `${i + 1}${i ? 'e' : 're'} ${tr('plus chère')}, ${fmt(unitValue(o))}`,
             face: <CardFace card={o.card} big />,
           }))} />
         )}
       </section>
-
-      <TrustStrip compact />
 
       <section className="stack">
         <div className="sec-h"><h2>{tr('Mes classeurs')}</h2><Link to="/jeux">{tr('Nouveau classeur')}</Link></div>
@@ -109,7 +107,7 @@ export default function Home() {
                   <span className={'rank' + (i === 0 ? ' r1' : '')}>{i + 1}</span>
                 </div>
                 <span className="nm ellipsis">{o.card.name}{o.qty > 1 ? ` ×${o.qty}` : ''}</span>
-                <span className="price-pill">{o.grade?.value != null ? fmt(o.grade.value) : fmt(o.price?.value, o.price?.currency)}</span>
+                <span className="price-pill">{fmt(unitValue(o))}</span>
               </Link>
             ))}
           </div>
@@ -117,6 +115,7 @@ export default function Home() {
       )}
 
       <MarketRail />
+      <TrustStrip />
     </div>
   )
 }
@@ -129,7 +128,7 @@ function Welcome() {
   const deck: DeckCard[] = hot.length >= 4
     ? hot.map(m => ({ key: m.card.key, to: mUrl(m.card), label: m.card.name, sub: `${fmt(m.price.value)}, ${pctText(m.trend!)} ${tr('cette semaine')}`, face: <CardFace card={m.card} big /> }))
     : DEMO
-  const games = GAMES.filter(g => GAME_LOGO[g.id] && !['pokemonjp', 'dbs', 'foot', 'f1', 'vanguard', 'sorcery'].includes(g.id))
+  const games = GAMES.filter(g => ['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'dbfw', 'swu', 'digimon', 'fab'].includes(g.id))
   return (
     <div className="stack fade-in hm vt" style={{ gap: 34 }}>
       <MarketTicker />
@@ -137,7 +136,7 @@ function Welcome() {
         <CardWall columns={6} />
         <div className="vt-txt">
           <h1>{tr('Le prix de tes cartes, chaque jour')}</h1>
-          <p>{tr('Pokémon, One Piece, Magic, Yu-Gi-Oh! et {n} autres jeux. Tes classeurs, tes envies, ce que vaut ta collection.', { n: GAMES.length - 4 })}</p>
+          <p>{tr('Pokémon, One Piece, Magic, Yu-Gi-Oh! et {n} autres jeux. Tes classeurs, tes envies, ce que vaut ta collection.', { n: PICK_GAMES.length - 4 })}</p>
           <div className="vt-cta">
             <Link to="/ajouter" className="btn primary"><IPlus />{tr('Ajouter ma première carte')}</Link>
             <Link to="/decouvrir" className="btn ghost">{tr('Comment ça marche')}</Link>
@@ -146,15 +145,14 @@ function Welcome() {
         <Deck className="vt-deck" cards={deck} />
       </section>
       <section className="stack">
-        <div className="sec-h"><h2>{tr('Choisis ton jeu')}</h2><Link to="/jeux">{tr('Les {n} jeux', { n: GAMES.length })}</Link></div>
-        <div className="vt-games">
+        <div className="sec-h"><h2>{tr('Choisis ton jeu')}</h2><Link to="/jeux">{tr('Les {n} jeux', { n: PICK_GAMES.length })}</Link></div>
+        <div className="gt-grid five">
           {games.map(g => (
-            <Link key={g.id} to={`/jeux/${g.id}`} className="vt-game" style={{ '--gc': g.color } as CSSProperties}>
-              {g.art && <span className="vt-art" style={{ backgroundImage: `url("${g.art}")` }} />}
-              <GameLogo game={g.id} name={g.name} />
+            <Link key={g.id} to={`/jeux/${g.id}`} className="gt" aria-label={g.name}>
+              <GameFace g={g} />
             </Link>
           ))}
-          <Link to="/jeux" className="vt-game all"><b>{tr('Les {n} jeux', { n: GAMES.length })}</b><small>{tr('Lorcana, Riftbound, foot, F1…')}</small></Link>
+          <Link to="/jeux" className="gt all"><b>{tr('Les {n} jeux', { n: PICK_GAMES.length })}</b><small>{tr('Riftbound, foot, F1…')}</small></Link>
         </div>
       </section>
       <MarketRail />

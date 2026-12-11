@@ -226,9 +226,9 @@ p { margin: 0; line-height: 1.45; }
 .ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12.5px; font-weight: 800; font-family: var(--display); }
 
 /* Rangée de vraies cartes qu'on fait défiler */
-.rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 16px 12px; margin: 0 -16px; scrollbar-width: none; }
+.rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 16px 12px; scroll-padding-inline: 16px; margin: 0 -16px; scrollbar-width: none; }
 .rail::-webkit-scrollbar { display: none; }
-@media (min-width: 900px) { .rail { margin: 0 -4px; padding: 8px 4px 12px; } }
+@media (min-width: 900px) { .rail { margin: 0 -4px; padding: 8px 4px 12px; scroll-padding-inline: 4px; } }
 .mini { scroll-snap-align: start; flex-shrink: 0; width: 132px; display: flex; flex-direction: column; gap: 8px; }
 .mini .pic { position: relative; aspect-ratio: 63 / 88; border-radius: 9px; overflow: hidden; background: var(--card-2); box-shadow: 0 10px 24px rgba(0, 0, 0, .45); transition: transform .3s var(--ease), box-shadow .3s; }
 @media (hover: hover) { .mini:hover .pic { transform: translateY(-4px) rotate(-1.5deg); box-shadow: 0 16px 34px rgba(124, 92, 255, .3); } }
@@ -260,20 +260,6 @@ p { margin: 0; line-height: 1.45; }
 /* =========================================================
    Tuiles de jeux
    ========================================================= */
-.grid-games { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-@media (min-width: 900px) { .grid-games { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
-.game-tile { position: relative; overflow: hidden; border-radius: 20px; min-height: 168px; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; border: 1px solid var(--line); background: var(--card); isolation: isolate; transition: transform .3s var(--ease), border-color .3s, box-shadow .3s; }
-.game-tile:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--gc) 60%, transparent); box-shadow: 0 18px 40px color-mix(in srgb, var(--gc) 22%, transparent); }
-.game-tile:active { transform: scale(.98); }
-.game-tile .art { position: absolute; inset: 0; z-index: -2; background-size: cover; background-position: center 25%; transform: scale(1.06); transition: transform .6s var(--ease); }
-.game-tile:hover .art { transform: scale(1.14); }
-.game-tile::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(8, 6, 15, 0) 20%, rgba(8, 6, 15, .65) 55%, rgba(8, 6, 15, .97) 100%); }
-.game-tile::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--gc); box-shadow: 0 0 18px var(--gc); z-index: 1; }
-.game-tile h3 { font-size: 19px; font-weight: 750; }
-.game-tile p { font-size: 12px; color: #CFC8E3; margin-top: 3px; }
-.game-tile .count { position: absolute; top: 12px; right: 12px; font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 99px; background: rgba(8, 6, 15, .7); backdrop-filter: blur(8px); border: 1px solid var(--line-2); }
-.game-tile.off { opacity: .5; }
-@media (min-width: 900px) { .game-tile { min-height: 200px; } }
 
 /* Extensions en tuiles */
 .grid-ext { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }

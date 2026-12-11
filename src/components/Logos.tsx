@@ -40,18 +40,17 @@ export function GameLogo({ game, name, className = '' }: { game: string; name: s
 }
 
 /**
- * Le petit logo d'un jeu, posé à côté de son nom partout dans l'appli : le vrai logo sur une petite plaque claire
- * (lisible en mode clair comme en sombre), ou seulement son nom s'il n'a pas de logo.
+ * Le nom d'un jeu. Dans les listes, les filtres et les lignes : le nom seul, pour que tout soit aligné
+ * (les logos ont tous des formes différentes, et la moitié des jeux n'en ont pas). En grand titre (« lg ») : le logo devant.
  */
-export function GameMark({ game, name, size = 'sm', withName = true, className = '' }: { game: string; name?: string; size?: 'xs' | 'sm' | 'md' | 'lg'; withName?: boolean; className?: string }) {
-  const meta = GAMES.find(g => g.id === game)
-  const label = name ?? meta?.name ?? game
+export function GameMark({ game, name, size = 'sm', className = '' }: { game: string; name?: string; size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }) {
+  const label = name ?? GAMES.find(g => g.id === game)?.name ?? game
   const src = GAME_LOGO[game]
   const [bad, setBad] = useState(() => !src || broken.has(src))
   return (
-    <span className={`gmark gm-${size} ${className}`} title={withName ? undefined : label}>
-      {!bad && <span className="gmark-plate" aria-hidden><img src={src} alt="" loading="lazy" draggable={false} onError={() => { broken.add(src!); setBad(true) }} /></span>}
-      {withName || bad ? <span className="gmark-name">{label}</span> : <span className="sr-only">{label}</span>}
+    <span className={`gmark gm-${size} ${className}`}>
+      {size === 'lg' && !bad && <span className="gmark-plate" aria-hidden><img src={src} alt="" loading="lazy" draggable={false} onError={() => { broken.add(src!); setBad(true) }} /></span>}
+      <span className="gmark-name">{label}</span>
     </span>
   )
 }
@@ -79,19 +78,13 @@ export function SourceLogo({ id }: { id: SourceId }) {
   )
 }
 
-/** Bandeau de confiance : d'où viennent les prix, relevés chaque jour. */
-export function TrustStrip({ compact = false }: { compact?: boolean }) {
+/** D'où viennent les prix : six cases pareilles, en bas de l'accueil. */
+export function TrustStrip() {
   return (
-    <section className={'trust' + (compact ? ' compact' : '')} aria-label={tr('D\'où viennent les prix')}>
+    <section className="trust" aria-label={tr('D\'où viennent les prix')}>
       <p>{tr('Prix relevés chaque jour sur les sites de vente')}</p>
       <div className="trust-row">
-        <SourceLogo id="cardmarket" />
-        <SourceLogo id="tcgplayer" />
-        <SourceLogo id="ebay" />
-        <span className="trust-sep" />
-        <SourceLogo id="psa" />
-        <SourceLogo id="cgc" />
-        <SourceLogo id="beckett" />
+        {(Object.keys(SOURCES) as SourceId[]).map(id => <SourceLogo key={id} id={id} />)}
       </div>
     </section>
   )

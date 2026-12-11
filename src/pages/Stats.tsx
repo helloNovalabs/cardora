@@ -15,6 +15,10 @@ function count<T>(list: T[], key: (x: T) => string | undefined | null, w: (x: T)
   return [...m.entries()].sort((a, b) => b[1] - a[1])
 }
 
+/** Les sites donnent les raretés en anglais et sans majuscule : on les écrit en français, les autres gardent leur nom. */
+const RARITY: Record<string, string> = { common: 'Commune', uncommon: 'Peu commune', rare: 'Rare', mythic: 'Mythique', special: 'Spéciale', enchanted: 'Enchantée', legendary: 'Légendaire', 'super rare': 'Super rare' }
+const rarityName = (r?: string) => r && (RARITY[r.toLowerCase()] ? tr(RARITY[r.toLowerCase()]) : r[0].toUpperCase() + r.slice(1))
+
 /** Les chiffres de la collection : combien, de quoi, d'où, et comment elle a grandi. */
 export default function Stats() {
   const s = useCollection()
@@ -25,7 +29,7 @@ export default function Stats() {
     const graded = owned.filter(o => o.grade)
     const sets = new Set(owned.map(o => o.card.game + o.card.setId))
     const games = GAMES.map(g => ({ id: g.id, label: g.name, n: owned.filter(o => o.card.game === g.id).reduce((k, o) => k + o.qty, 0) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)
-    const rarity = count(owned, o => o.card.rarity, o => o.qty).slice(0, 10)
+    const rarity = count(owned, o => rarityName(o.card.rarity), o => o.qty).slice(0, 10)
     const bySet = count(owned, o => `${gameName(o.card.game)} : ${o.card.setName ?? o.card.setId}`).slice(0, 10)
     const langs = count(owned, o => o.lang, o => o.qty)
     const byCompany = count(graded, o => o.grade!.by, o => o.qty)
@@ -87,7 +91,7 @@ export default function Stats() {
         <div>
           <span className="muted small">{tr('Valeur de la collection')}</span>
           <b className="num">{fmt(st.value)}</b>
-          <span className="st-hero-ch"><Chg v={st.ch30} /> <span className="muted small">{tr('sur 30 jours')}</span></span>
+          {st.ch30 != null && <span className="st-hero-ch"><Chg v={st.ch30} /> <span className="muted small">{tr('sur 30 jours')}</span></span>}
         </div>
         <dl>
           <div><dt>{tr('Prix moyen d’une carte')}</dt><dd className="num">{fmt(st.avgCard)}</dd></div>

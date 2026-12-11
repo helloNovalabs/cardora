@@ -73,25 +73,8 @@
 .chip-btn:focus-visible { outline: 2px solid var(--lavande); outline-offset: 2px; }
 
 /* ===== Tuiles de jeux : petites, dessinées, « tous les jeux » ===== */
-.grid-games.small { grid-template-columns: repeat(2, 1fr); }
-@media (min-width: 640px) { .grid-games.small { grid-template-columns: repeat(3, 1fr); } }
-@media (min-width: 900px) { .grid-games.small { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); } }
-.game-tile.sm { min-height: 128px; }
-.game-tile.sm h3 { font-size: 16px; }
-@media (min-width: 900px) { .game-tile.sm { min-height: 150px; } }
-.game-tile.drawn.foot .art { background:
-  radial-gradient(circle at 50% 46%, transparent 15%, rgba(255, 255, 255, .55) 15.6%, rgba(255, 255, 255, .55) 16.6%, transparent 17.2%),
-  linear-gradient(90deg, transparent 49.6%, rgba(255, 255, 255, .55) 49.6%, rgba(255, 255, 255, .55) 50.4%, transparent 50.4%),
-  repeating-linear-gradient(90deg, #15803D 0 12.5%, #16A34A 12.5% 25%); }
-.game-tile.drawn.f1 .art { background:
-  linear-gradient(115deg, transparent 52%, #E10600 52% 60%, transparent 60%),
-  repeating-conic-gradient(#0B0B10 0 25%, #F5F5F5 0 50%) 0 0 / 28px 28px; }
-.game-tile.drawn.f1 .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 6, 15, .15), rgba(8, 6, 15, .5)); }
-.game-tile.all-games { background: linear-gradient(150deg, rgba(124, 92, 255, .28), var(--card) 60%); --gc: #C4B5FD; }
-.game-tile.all-games .stack-mini { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; }
-.game-tile.all-games .stack-mini i { width: 46px; aspect-ratio: 63 / 88; border-radius: 6px; background-size: cover; background-position: center; margin-right: -14px; box-shadow: 0 6px 16px rgba(0, 0, 0, .5); border: 1px solid rgba(255, 255, 255, .15); transition: transform .3s var(--ease); }
-.game-tile.all-games .stack-mini i:nth-child(1) { rotate: -8deg; } .game-tile.all-games .stack-mini i:nth-child(2) { rotate: -2deg; } .game-tile.all-games .stack-mini i:nth-child(3) { rotate: 4deg; } .game-tile.all-games .stack-mini i:nth-child(4) { rotate: 10deg; }
-.game-tile.all-games:hover .stack-mini i { transform: translateY(-4px); }
+
+
 
 /* ===== Extensions rangées en rayons ===== */
 .set-group { display: flex; flex-direction: column; gap: 10px; content-visibility: auto; contain-intrinsic-size: auto 420px; }
@@ -127,7 +110,6 @@ img.sc-photo { display: block; width: 100%; height: 100%; aspect-ratio: 63 / 88;
 .ext .lg img { max-height: 60px; }
 .ext .lg .set-cover img { max-height: 84px; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-
 
 /* Dock à 5 onglets (avec la boutique) */
 .dock-bar { grid-template-columns: repeat(5, 1fr); }

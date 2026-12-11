@@ -8,7 +8,7 @@ export default function Explore() {
         <h1>{tr('Classeurs')}</h1>
         <p className="muted small">{tr("Choisis un jeu, puis l'extension que tu collectionnes.")}</p>
       </div>
-      <GameTiles all />
+      <GameTiles />
     </div>
   )
 }

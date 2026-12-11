@@ -1,5 +1,15 @@
 /* Traductions générées : clé = texte français. */
 const d: Record<string, string> = {
+  "Commune": "Común",
+  "Peu commune": "Infrecuente",
+  "Rare": "Rara",
+  "Mythique": "Mítica",
+  "Spéciale": "Especial",
+  "Enchantée": "Encantada",
+  "Légendaire": "Legendaria",
+  "Super rare": "Súper rara",
+  "Riftbound, foot, F1…": "Riftbound, fútbol, F1…",
+  "Et {n} autres jeux": "Y {n} juegos más",
   "Ton adresse e-mail suffit. On t’envoie un code, sans mot de passe à retenir.": "Solo necesitas tu correo. Te enviamos un código, sin contraseña que recordar.",
   "Entre ton adresse e-mail, on t’envoie un code pour retrouver ta collection.": "Escribe tu correo y te enviamos un código para recuperar tu colección.",
   "Code reçu par e-mail": "Código recibido por correo",

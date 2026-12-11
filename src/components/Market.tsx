@@ -69,7 +69,7 @@ export function MarketTrends() {
       </div>
       {!list || (list.length === 0) ? <div className="mk-grid">{Array.from({ length: 5 }, (_, i) => <div key={i} className={'skel' + (i ? '' : ' mk-skel')} style={{ minHeight: 150 }} />)}</div>
         : shown.length === 0 ? <p className="muted small">{tr('Aucune carte à ce prix pour le moment.')}</p>
-        : <div className="mk-grid">{shown.slice(0, 9).map((m, i) => <Item key={m.card.key} m={m} rank={i + 1} />)}</div>}
+        : <div className="mk-grid">{shown.slice(0, 7).map((m, i) => <Item key={m.card.key} m={m} rank={i + 1} />)}</div>}
       <p className="muted tiny">{tr('Prix Cardmarket du jour. Le pourcentage compare la moyenne sur 7 jours à celle sur 30 jours, pour les cartes rares des dernières extensions. Ce n’est pas un conseil d’achat.')}</p>
     </section>
   )
@@ -141,7 +141,7 @@ export function GameTop({ game }: { game: GameId }) {
       <div className="sec-h"><h2>{tr('Les cartes les plus chères des dernières sorties')}</h2></div>
       {!d ? <div className="mk-grid">{Array.from({ length: 5 }, (_, i) => <div key={i} className={'skel' + (i ? '' : ' mk-skel')} style={{ minHeight: 150 }} />)}</div>
         : d.cards.length === 0 ? <p className="muted small">{tr('Pas encore de prix pour ce jeu.')}</p>
-        : <div className="mk-grid">{d.cards.slice(0, 9).map((x, i) => {
+        : <div className="mk-grid">{d.cards.slice(0, 7).map((x, i) => {
           const body = <>
             <span className="mk-pic"><CardFace card={i === 0 ? { ...x.card, image: x.card.image.replace('_400w', '_in_1000x1000') } : x.card} /></span>
             <span className="mk-rank">{i + 1}</span>
