@@ -8,6 +8,7 @@ import { addCard, useCollection } from '../lib/store'
 import type { Card, GameId } from '../lib/types'
 import { gameColor } from '../lib/games'
 import { IPlus, ISearch } from '../components/Icons'
+import { GameMark } from '../components/Logos'
 import { ImportBox } from '../components/ImportBox'
 import type { CSSProperties } from 'react'
 import { toast } from '../lib/toast'
@@ -62,18 +63,18 @@ export default function Add() {
 
       <div className="chips">
         {OPTIONS.map(o => (
-          <button key={o.id} className={'chip' + (game === o.id ? ' on' : '')} style={{ '--gc': gameColor(o.id) } as CSSProperties} onClick={() => setGame(o.id)}><i />{tr(o.name)}</button>
+          <button key={o.id} className={'chip' + (game === o.id ? ' on' : '')} style={{ '--gc': gameColor(o.id) } as CSSProperties} onClick={() => setGame(o.id)}>{o.id === 'autre' ? tr(o.name) : <GameMark game={o.id} name={o.name} />}</button>
         ))}
       </div>
 
       {game === 'onepiece' ? (
         <div className="box stack">
-          <p className="small">{tr("Pour One Piece, le plus rapide est d'ouvrir l'extension et de cocher tes cartes dans le classeur.")}</p>
-          <Link to="/jeux/onepiece" className="btn primary">{tr('Ouvrir les extensions One Piece')}</Link>
+          <p className="small">{tr("Pour ce jeu, le plus rapide est d'ouvrir l'extension et de cocher tes cartes dans le classeur.")}</p>
+          <Link to="/jeux/onepiece" className="btn primary">{tr('Ouvrir les extensions')}</Link>
         </div>
       ) : game === 'autre' ? (
         <div className="box stack">
-          <p className="small">{tr("Foot, F1, Riftbound, Star Wars, Digimon, Gundam et tous les autres : choisis le jeu, ouvre l'extension et coche tes cartes dans le classeur.")}</p>
+          <p className="small">{tr("Choisis le jeu, ouvre l'extension et coche tes cartes dans le classeur.")}</p>
           <Link to="/jeux" className="btn primary">{tr('Voir tous les jeux')}</Link>
         </div>
       ) : (

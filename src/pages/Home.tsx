@@ -13,7 +13,7 @@ import { GradeTag } from '../components/Marks'
 import { Deck, type DeckCard } from '../components/Deck'
 import { TrustStrip } from '../components/Logos'
 import { GameFace } from '../components/GameFace'
-import { GameMark } from '../components/Logos'
+import { GameMark, LogoRow } from '../components/Logos'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
@@ -83,7 +83,7 @@ export default function Home() {
                   </span>
                   <span className="txt">
                     <b className="ellipsis">{f.name}</b>
-                    <small><GameMark game={f.game} size="xs" />{worth > 0 ? `, ${fmt(worth)}` : ''}</small>
+                    <small><GameMark game={f.game} size="xs" />{worth > 0 && <span>{fmt(worth)}</span>}</small>
                   </span>
                   <strong>{Math.round(pct)} %</strong>
                   <span className="bar"><span style={{ width: pct + '%' }} /></span>
@@ -136,7 +136,8 @@ function Welcome() {
         <CardWall columns={6} />
         <div className="vt-txt">
           <h1>{tr('Le prix de tes cartes, chaque jour')}</h1>
-          <p>{tr('Pokémon, One Piece, Magic, Yu-Gi-Oh! et {n} autres jeux. Tes classeurs, tes envies, ce que vaut ta collection.', { n: PICK_GAMES.length - 4 })}</p>
+          <p>{tr('Tes classeurs, tes envies, ce que vaut ta collection.')}</p>
+          <LogoRow games={['pokemon', 'onepiece', 'magic', 'yugioh']} more={tr('et {n} autres jeux', { n: PICK_GAMES.length - 4 })} />
           <div className="vt-cta">
             <Link to="/ajouter" className="btn primary"><IPlus />{tr('Ajouter ma première carte')}</Link>
             <Link to="/decouvrir" className="btn ghost">{tr('Comment ça marche')}</Link>
@@ -152,7 +153,7 @@ function Welcome() {
               <GameFace g={g} />
             </Link>
           ))}
-          <Link to="/jeux" className="gt all"><b>{tr('Les {n} jeux', { n: PICK_GAMES.length })}</b><small>{tr('Riftbound, foot, F1…')}</small></Link>
+          <Link to="/jeux" className="gt all"><b>{tr('Les {n} jeux', { n: PICK_GAMES.length })}</b></Link>
         </div>
       </section>
       <MarketRail />

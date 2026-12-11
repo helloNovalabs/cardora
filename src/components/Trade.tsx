@@ -5,6 +5,7 @@ import { fmt } from '../lib/store'
 import { pctTxt, posUrl, signed, type Position } from '../lib/portfolio'
 import { CardFace } from './CardFace'
 import { SealedPic } from './Marks'
+import { GameMark } from './Logos'
 import { CountUp } from './Brand'
 
 /* La partie Investissement façon appli de bourse : grande courbe qu'on parcourt au doigt,
@@ -158,7 +159,7 @@ export function Heatmap({ list, total }: { list: Position[]; total: number }) {
 }
 
 /** Camembert de la répartition (par jeu ou par type). */
-export function Donut({ rows, total, title }: { rows: { label: string; v: number; color: string; to?: string }[]; total: number; title: string }) {
+export function Donut({ rows, total, title }: { rows: { label: string; v: number; color: string; to?: string; game?: string }[]; total: number; title: string }) {
   const [on, setOn] = useState<number | null>(null)
   const list = useMemo(() => rows.filter(r => r.v > 0).sort((a, b) => b.v - a.v), [rows])
   const R = 54, C = 2 * Math.PI * R
@@ -180,12 +181,12 @@ export function Donut({ rows, total, title }: { rows: { label: string; v: number
         </svg>
         <div className="donut-c">
           <b className="num">{cur ? Math.round((cur.v / total) * 100) + ' %' : fmt(total)}</b>
-          <small>{cur ? cur.label : tr(title)}</small>
+          <small>{cur ? (cur.game ? <GameMark game={cur.game} size="xs" /> : cur.label) : tr(title)}</small>
         </div>
       </div>
       <ul className="donut-legend">
         {list.map((r, i) => {
-          const inner = <><i style={{ background: r.color }} /><span className="ellipsis">{r.label}</span><b className="num">{fmt(r.v)}</b><small>{total ? Math.round((r.v / total) * 100) : 0} %</small></>
+          const inner = <><i style={{ background: r.color }} /><span className="ellipsis">{r.game ? <GameMark game={r.game} name={r.label} /> : r.label}</span><b className="num">{fmt(r.v)}</b><small>{total ? Math.round((r.v / total) * 100) : 0} %</small></>
           return <li key={r.label} className={on === i ? 'on' : ''} onPointerEnter={() => setOn(i)} onPointerLeave={() => setOn(null)}>{r.to ? <Link to={r.to}>{inner}</Link> : <span>{inner}</span>}</li>
         })}
       </ul>

@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { Brand, CountUp } from '../components/Brand'
 import { AppLangPicker } from '../components/AppLang'
 import { CardFace } from '../components/CardFace'
-import { LogoMarquee } from '../components/Logos'
+import { GameLogo, GameMark, LogoMarquee, LogoRow } from '../components/Logos'
 import { GameFace } from '../components/GameFace'
 import { SetCover } from '../components/SetCover'
 import { SetCards } from '../components/SetCards'
@@ -246,7 +246,8 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
               <span>{t('et ce qu’elles')}</span>
               <span><em>{t('valent aujourd’hui')}</em></span>
             </h1>
-            <p>{t('Pokémon, One Piece, Yu-Gi-Oh!, Magic, Lorcana et plus de 45 autres jeux. Scanne une carte, Cardora la reconnaît et te donne son prix du jour en euros.')}</p>
+            <p>{t('Scanne une carte, Cardora la reconnaît et te donne son prix du jour en euros.')}</p>
+            <LogoRow games={['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana']} more={t('et {n} autres jeux', { n: PICK_GAMES.length - 5 })} />
             <div className="wl-cta">
               <button className="wl-btn lg" onClick={() => go('/compte?creer=1')}>{t('Créer mon compte gratuit')}</button>
               <button className="wl-btn ghost lg" onClick={() => go('/compte')}>{t('J’ai déjà un compte')}</button>
@@ -271,7 +272,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
         </div>
         <div className="wl-others" data-in>
           <h3>{t('Et {n} autres jeux', { n: OTHERS.length })}</h3>
-          <ul>{OTHERS.map(g => <li key={g.id}><button onClick={() => pick(g.id)}>{g.name}</button></li>)}</ul>
+          <ul>{OTHERS.map(g => <li key={g.id}><button aria-label={g.name} onClick={() => pick(g.id)}><GameLogo game={g.id} name={g.name} /></button></li>)}</ul>
         </div>
       </section>
 
@@ -280,7 +281,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
           <h2>{t('Les extensions de chaque jeu')}</h2>
           <ul>
             {SIDE.filter(g => SHOWN.includes(g.id) || g.id === 'pokemonjp' || g.id === game).map(g => (
-              <li key={g.id}><button className={game === g.id ? 'on' : ''} onClick={() => setGame(g.id)}>{g.id === 'pokemonjp' ? t('Pokémon (Japon)') : g.name}</button></li>
+              <li key={g.id}><button className={game === g.id ? 'on' : ''} onClick={() => setGame(g.id)}><GameMark game={g.id} name={g.name} /></button></li>
             ))}
           </ul>
         </aside>

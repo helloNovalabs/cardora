@@ -1,5 +1,14 @@
 /* Traductions générées : clé = texte français. */
 const d: Record<string, string> = {
+  "Japon": "Japan",
+  "et {n} autres jeux": "and {n} other games",
+  "Scanne une carte, Cardora la reconnaît et te donne son prix du jour en euros.": "Scan a card, Cardora recognises it and gives you today's price in euros.",
+  "Tes classeurs, tes envies, ce que vaut ta collection.": "Your binders, your wishlist, what your collection is worth.",
+  "Pour ce jeu, le plus rapide est d'ouvrir l'extension et de cocher tes cartes dans le classeur.": "For this game, the quickest way is to open the set and tick your cards in the binder.",
+  "Ouvrir les extensions": "Open the sets",
+  "Choisis le jeu, ouvre l'extension et coche tes cartes dans le classeur.": "Pick the game, open the set and tick your cards in the binder.",
+  "Pour ce jeu, je t'emmène directement chez les vendeurs :": "For this game, I take you straight to the sellers:",
+  "Quelle carte tu cherches ?": "Which card are you looking for?",
   "La liste des cartes de cette extension n’est pas encore publiée. Elle apparaîtra ici dès qu’elle le sera.": "The card list for this set isn’t published yet. It will appear here as soon as it is.",
   "{n} extension": "{n} set",
   "Voir les {n} extensions": "See all {n} sets",

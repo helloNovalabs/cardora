@@ -1,5 +1,14 @@
 /* Traductions générées : clé = texte français. */
 const d: Record<string, string> = {
+  "Japon": "Japón",
+  "et {n} autres jeux": "y {n} juegos más",
+  "Scanne une carte, Cardora la reconnaît et te donne son prix du jour en euros.": "Escanea una carta, Cardora la reconoce y te da su precio del día en euros.",
+  "Tes classeurs, tes envies, ce que vaut ta collection.": "Tus álbumes, tu lista de deseos, lo que vale tu colección.",
+  "Pour ce jeu, le plus rapide est d'ouvrir l'extension et de cocher tes cartes dans le classeur.": "Para este juego, lo más rápido es abrir la expansión y marcar tus cartas en el álbum.",
+  "Ouvrir les extensions": "Abrir las expansiones",
+  "Choisis le jeu, ouvre l'extension et coche tes cartes dans le classeur.": "Elige el juego, abre la expansión y marca tus cartas en el álbum.",
+  "Pour ce jeu, je t'emmène directement chez les vendeurs :": "Para este juego, te llevo directamente a los vendedores:",
+  "Quelle carte tu cherches ?": "¿Qué carta buscas?",
   "La liste des cartes de cette extension n’est pas encore publiée. Elle apparaîtra ici dès qu’elle le sera.": "La lista de cartas de esta expansión aún no está publicada. Aparecerá aquí en cuanto lo esté.",
   "{n} extension": "{n} expansión",
   "Voir les {n} extensions": "Ver las {n} expansiones",

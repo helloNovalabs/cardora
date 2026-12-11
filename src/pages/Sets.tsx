@@ -100,7 +100,7 @@ export default function Sets() {
     <div className="stack" style={{ gap: 16, ...gc }}>
       <button className="back" onClick={() => nav('/jeux')}><IBack />{tr('Jeux')}</button>
       <div className="row" style={{ gap: 12 }}>
-        <h1 className="sets-h1"><GameMark game={isPokemon ? 'pokemon' : game} name={isPokemon ? 'Pokémon' : gameName(game)} size="lg" /></h1>
+        <h1 className="sets-h1"><GameMark game={game} name={gameName(game)} size="lg" /></h1>
         <span style={{ marginLeft: 'auto' }}>{isPokemon && <LangMenu value={game === 'pokemonjp' ? 'ja' : pl} options={POKE_LANGS} label={tr('Langue des cartes')} onChange={pickLang} />}</span>
       </div>
       {sets && <p className="muted small" style={{ marginTop: -8 }}>{tr(sets.length > 1 ? '{n} extensions' : '{n} extension', { n: sets.length.toLocaleString('fr-FR') })}</p>}
@@ -146,7 +146,7 @@ function ExtLogo({ game, set, invert, color }: { game: GameId; set: SetInfo; inv
   const code = (set.code || set.id).toUpperCase().slice(0, 8)
   // Pas de logo : le booster de l'extension (TCGplayer), et en attendant un booster dessiné avec son code
   // Pas de logo : la boîte (TCGplayer), sinon trois cartes de l'extension, sinon le logo du jeu en discret
-  const plain = <span className="ext-ph poke"><GameLogo game={game === 'pokemonjp' ? 'pokemon' : game} name={gameName(game)} /></span>
+  const plain = <span className="ext-ph poke"><GameLogo game={game} name={gameName(game)} /></span>
   const drawn = <span className="ext-ph"><SealedArt kind="booster" color={color} label="" size={42} /><span className="code">{code}</span></span>
   if (!src || bad) return isSport(game) ? drawn : <SetCover game={game} set={set} fallback={<SetCards game={game} set={set} fallback={plain} />} />
   return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" style={invert ? { filter: 'invert(1)', maxHeight: 34 } : undefined} onError={e => logoError(e, () => setBad(true))} />

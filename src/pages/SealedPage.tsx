@@ -2,6 +2,7 @@ import { t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { gameColor, gameName } from '../lib/games'
+import { GameMark } from '../components/Logos'
 import { fmt, sealedUnit, useCollection, type Sealed, type SealedKind } from '../lib/store'
 import { SealedArt, kindLabel, KINDS } from '../components/Sealed'
 import { SealedSheet } from '../components/SealedSheet'
@@ -62,7 +63,7 @@ export default function SealedPage() {
             <button key={x.id} className="sealed-tile" style={{ '--gc': gameColor(x.game) } as CSSProperties} onClick={() => setEdit(x)}>
               <div className="stage"><SealedPic x={x} size={118} label={x.setName ?? gameName(x.game)} /></div>
               {x.qty > 1 && <span className="qty">×{x.qty}</span>}
-              <span className="nm">{x.setName || gameName(x.game)}</span>
+              <span className="nm">{x.setName || <GameMark game={x.game} />}</span>
               <span className="muted tiny">{tr(kindLabel(x.kind))}{x.src ? `, ${tr('prix suivi')}` : ''}</span>
               <span className="row between" style={{ marginTop: 4 }}>
                 <b className="num">{fmt(unit * x.qty)}</b>

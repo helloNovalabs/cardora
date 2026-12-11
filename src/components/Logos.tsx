@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { GAMES } from '../lib/games'
 import { t as tr } from '../lib/i18n'
 
@@ -7,52 +7,52 @@ import { t as tr } from '../lib/i18n'
 
 const C = (path: string) => `https://upload.wikimedia.org/wikipedia/commons/thumb/${path}/500px-${path.split('/').pop()}${path.endsWith('.svg') ? '.png' : ''}`
 const E = (path: string) => `https://upload.wikimedia.org/wikipedia/en/${path}`
-const ET = (path: string) => `https://upload.wikimedia.org/wikipedia/en/thumb/${path}/500px-${path.split('/').pop()}`
 
-/** Logos officiels des jeux de cartes (versions « jeu de cartes » quand elles existent). Les autres gardent leur nom écrit. */
-export const GAME_LOGO: Record<string, string> = {
-  pokemon: C('1/1a/Pok%C3%A9mon_Trading_Card_Game_logo.svg'),
-  pokemonjp: C('1/1a/Pok%C3%A9mon_Trading_Card_Game_logo.svg'),
-  magic: C('a/ad/Magic_the_Gathering_2017.svg'),
-  onepiece: ET('c/c2/One_Piece_Card_Game_logo.webp'),
-  yugioh: E('0/0a/Yu-Gi-Oh%21_Trading_Card_Game_logo.png'),
-  lorcana: E('0/08/Disney_Lorcana_Logo.png'),
-  dbfw: ET('5/54/DBSCG_logo.png'),
-  dbs: ET('5/54/DBSCG_logo.png'),
-  swu: E('d/d2/Star_Wars_Unlimited_logo.png'),
-  digimon: C('5/5f/Digimon_Logo.svg'),
-  fab: E('e/ed/Flesh_and_Blood_TCG_Logo.png'),
-  vanguard: 'https://upload.wikimedia.org/wikipedia/commons/1/18/Vg_new_logo.png',
-  sorcery: ET('9/93/Sorcery_TCG_logo.webp'),
-  foot: C('3/3b/Panini_group_logo.png'),
-  f1: C('2/29/Topps_Logo.svg'),
-  metazoo: C('5/5b/MetaZoo_Logo_2020-2023.png'),
-}
-
-const broken = new Set<string>()
-
-/** Le logo d'un jeu, ou son nom en capitales s'il n'y en a pas (ou si l'image ne charge pas). */
-export function GameLogo({ game, name, className = '' }: { game: string; name: string; className?: string }) {
-  const src = GAME_LOGO[game]
-  const [bad, setBad] = useState(() => !src || broken.has(src))
-  if (bad) return <span className={'glogo txt ' + className}>{name}</span>
-  return <img className={'glogo g-' + game + ' ' + className} src={src} alt={name} loading="lazy" draggable={false} onError={() => { broken.add(src!); setBad(true) }} />
+/** Les logos des jeux, rangés dans public/logos : [largeur ÷ hauteur, 1 s'il existe une version pour fond clair (« -clair »)]. */
+const LOGOS: Record<string, [ratio: number, light: 0 | 1]> = {
+  pokemon: [1.95, 0], magic: [3, 1], onepiece: [3.89, 1], yugioh: [2.74, 0], lorcana: [2.29, 0], riftbound: [2.28, 1],
+  dbfw: [1.88, 1], swu: [1.4, 1], digimon: [4.16, 0], gundam: [2.07, 1], fab: [1.97, 0], unionarena: [2.15, 1],
+  foot: [3.93, 0], f1: [4, 0], weiss: [2.04, 0], vanguard: [2.33, 0], dbs: [2.28, 0], fftcg: [1.94, 0],
+  sorcery: [2.71, 0], grandarchive: [2.56, 1], shadowverse: [1.22, 0], hololive: [3.65, 1], godzilla: [2.37, 0], palworld: [2.82, 0],
+  cyberpunk: [3.93, 1], cookierun: [2.39, 0], battlespirits: [2.47, 0], wixoss: [3.66, 0], forceofwill: [3.78, 0], metazoo: [4.04, 0],
+  elestrals: [3.75, 0], universus: [2.77, 0], swdestiny: [1.53, 1], dbz: [3.89, 0], buddyfight: [2.01, 0], transformers: [3.87, 1],
+  alphaclash: [2.08, 0], akora: [2.94, 0], wow: [2.07, 0], warhammer: [3.39, 0], bakugan: [1.37, 0], munchkin: [1.02, 0],
+  metax: [0.98, 0], chronoclash: [2.03, 0], gateruler: [1.92, 1], argentsaga: [2.82, 0], kryptik: [4.37, 0], ikorr: [1.65, 0],
+  dragoborne: [4.8, 1], caster: [3.85, 0], exodus: [2.53, 0], zombie: [2.7, 0],
 }
 
 /**
- * Le nom d'un jeu. Dans les listes, les filtres et les lignes : le nom seul, pour que tout soit aligné
- * (les logos ont tous des formes différentes, et la moitié des jeux n'en ont pas). En grand titre (« lg ») : le logo devant.
+ * Le logo d'un jeu. Tous occupent la même surface (largeur et hauteur calculées d'après leur forme) :
+ * un logo très long n'écrase pas un logo carré. La taille se règle en CSS avec --gs.
  */
-export function GameMark({ game, name, size = 'sm', className = '' }: { game: string; name?: string; size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }) {
+export function GameLogo({ game, name, className = '' }: { game: string; name?: string; className?: string }) {
+  const id = game === 'pokemonjp' ? 'pokemon' : game
   const label = name ?? GAMES.find(g => g.id === game)?.name ?? game
-  const src = GAME_LOGO[game]
-  const [bad, setBad] = useState(() => !src || broken.has(src))
+  const l = LOGOS[id]
+  const [bad, setBad] = useState(false)
+  if (!l || bad) return <span className={'glogo-txt ' + className}>{label}</span>
+  const img = (file: string, cls: string) => <img className={cls} src={`/logos/${file}.webp`} alt="" loading="lazy" fetchPriority="high" draggable={false} onError={() => setBad(true)} />
   return (
-    <span className={`gmark gm-${size} ${className}`}>
-      {size === 'lg' && !bad && <span className="gmark-plate" aria-hidden><img src={src} alt="" loading="lazy" draggable={false} onError={() => { broken.add(src!); setBad(true) }} /></span>}
-      <span className="gmark-name">{label}</span>
+    <span className={`glogo g-${id} ${l[1] ? 'two ' : ''}${className}`} role="img" aria-label={label} title={label} style={{ '--r': Math.sqrt(l[0]).toFixed(3) } as CSSProperties}>
+      {img(id, 'd')}
+      {l[1] === 1 && img(id + '-clair', 'c')}
     </span>
   )
+}
+
+/** Un jeu, partout dans l'appli (filtres, listes, titres) : son logo, jamais son nom écrit. « Japon » à côté pour les cartes japonaises. */
+export function GameMark({ game, name, size = 'sm', className = '' }: { game: string; name?: string; size?: 'xs' | 'sm' | 'lg'; className?: string }) {
+  return (
+    <span className={`gmark gm-${size} ${className}`}>
+      <GameLogo game={game} name={name} />
+      {game === 'pokemonjp' && <small className="gmark-jp">{tr('Japon')}</small>}
+    </span>
+  )
+}
+
+/** Quelques logos à la suite, pour dire « ces jeux-là, et d'autres ». */
+export function LogoRow({ games, more }: { games: string[]; more: string }) {
+  return <div className="logo-row">{games.map(g => <GameLogo key={g} game={g} />)}<span>{more}</span></div>
 }
 
 const fav = (d: string) => `https://www.google.com/s2/favicons?domain=${d}&sz=128`
@@ -92,7 +92,7 @@ export function TrustStrip() {
 
 /** Les logos des jeux qui défilent sans fin. */
 export function LogoMarquee({ games }: { games: { id: string; name: string }[] }) {
-  const list = games.filter(g => GAME_LOGO[g.id] && !['pokemonjp', 'dbs', 'foot', 'f1'].includes(g.id))
+  const list = games.filter(g => LOGOS[g.id])
   const row = [...list, ...list]
   return (
     <div className="marquee" aria-hidden>

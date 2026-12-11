@@ -73,9 +73,10 @@
 /* Les autres jeux : une liste alignée, sans logo */
 .wl-others { margin-top: 36px; padding-top: 26px; border-top: 1px solid var(--line); }
 .wl-others h3 { margin: 0 0 14px; font-family: var(--display); font-size: 24px; line-height: 1; }
-.wl-others ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 20px; margin: 0; padding: 0; list-style: none; }
-.wl-others button { width: 100%; padding: 9px 0; border: 0; background: none; color: var(--mute); font: 600 15px/1.3 var(--font); text-align: left; cursor: pointer; transition: color .2s; }
-.wl-others button:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.wl-others ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.wl-others button { display: grid; place-items: center; width: 100%; height: 92px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: #111114; cursor: pointer; transition: border-color .2s, background .2s; }
+.wl-others .glogo { --gs: 60px; }
+.wl-others button:hover { border-color: rgba(255, 255, 255, .45); background: #17171b; }
 
 .wl-ext { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 40px; align-items: start; scroll-margin-top: 80px; }
 .wl-ext-side { position: sticky; top: 96px; display: grid; gap: 22px; }
@@ -159,7 +160,9 @@
   .wl-ext-side ul { display: flex; overflow-x: auto; scrollbar-width: none; margin-inline: -24px; padding-inline: 24px; }
   .wl-ext-side li { flex: none; }
   .wl-ext-side li button { width: auto; white-space: nowrap; }
-  .wl-others ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wl-others ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wl-others button { height: 70px; padding: 6px; }
+  .wl-others .glogo { --gs: 44px; }
   .wl-feats { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
@@ -175,8 +178,6 @@
   .wl [data-in] { opacity: 1; transform: none; }
 }
 .wl-v.sealed { grid-auto-flow: row; justify-items: center; align-content: center; gap: 10px; }
-.wl-v.sealed .gmark-plate { --gh: 34px; height: 46px; padding: 6px 12px; border-radius: 12px; box-shadow: 0 14px 30px rgba(0, 0, 0, .5); }
-.wl-v.sealed .gmark-plate img { max-width: 170px; }
 .wl-end { padding-bottom: 3vw; }
 
 /* ---- Structure : même largeur, même rythme pour chaque section ---- */
@@ -188,9 +189,6 @@
 /* Bande des logos sous le haut de page */
 .wl-band { border-block: 1px solid var(--line); background: #0c0c0f; }
 .wl-band .marquee { margin: 0; padding: 26px 0; }
-.wl-band .glogo { filter: grayscale(1) brightness(1.25); opacity: .6; }
-.wl-band .glogo.g-onepiece, .wl-band .glogo.g-magic, .wl-band .glogo.g-swu, .wl-band .glogo.g-dbfw { filter: brightness(0) invert(1); }
-.wl-band .glogo:hover { filter: none; opacity: 1; }
 
 /* Comment ça marche */
 .wl-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; counter-reset: s; }
@@ -249,8 +247,6 @@
 }
 .wl-v.sealed { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
 .wl-v.sealed .wl-gm { display: flex; line-height: 0; }
-.wl-v.sealed .gmark-plate { box-sizing: border-box; height: 48px; padding: 6px 14px; }
-.wl-v.sealed .gmark-plate img { height: 100%; max-width: 150px; }
 
 /* Quelques chiffres vrais, juste après la bande de logos */
 .wl-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
@@ -264,3 +260,8 @@
   .wl-facts li:nth-child(-n + 2) { border-top: 0; }
   .wl-facts li:nth-child(odd) { padding-left: 0; }
 }
+/* Choix du jeu à gauche des extensions : un logo par ligne, alignés à gauche */
+.wl-ext-side button { display: flex; align-items: center; height: 46px; padding: 0 14px; opacity: .62; }
+.wl-ext-side button:hover, .wl-ext-side button.on { opacity: 1; }
+.wl-ext-side .glogo { --gs: 36px; }
+.wl-ext-side .gmark-jp { color: #fff; }

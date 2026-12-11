@@ -1,7 +1,7 @@
 import { t as tr } from '../lib/i18n'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { GAMES, gameName } from '../lib/games'
+import { GAMES } from '../lib/games'
 import { Chg, Donut } from '../components/Trade'
 import { fmt, nb, ownedInSet, unitValue, useCollection, type Owned } from '../lib/store'
 import { CardFace } from '../components/CardFace'
@@ -30,7 +30,7 @@ export default function Stats() {
     const sets = new Set(owned.map(o => o.card.game + o.card.setId))
     const games = GAMES.map(g => ({ id: g.id, label: g.name, n: owned.filter(o => o.card.game === g.id).reduce((k, o) => k + o.qty, 0) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)
     const rarity = count(owned, o => rarityName(o.card.rarity), o => o.qty).slice(0, 10)
-    const bySet = count(owned, o => `${gameName(o.card.game)} : ${o.card.setName ?? o.card.setId}`).slice(0, 10)
+    const bySet = count(owned, o => `${o.card.game}|${o.card.setName ?? o.card.setId}`).slice(0, 10)
     const langs = count(owned, o => o.lang, o => o.qty)
     const byCompany = count(graded, o => o.grade!.by, o => o.qty)
     const tens = graded.filter(o => o.grade!.g === '10').reduce((n, o) => n + o.qty, 0)
@@ -58,7 +58,7 @@ export default function Stats() {
       if (a30 && o.price?.value) { value30 += u * (a30 / o.price.value); known30 += u }
     }
     const ch30 = known30 > 0 && value30 > 0 ? ((known30 - value30) / value30) * 100 : null
-    const valueByGame = GAMES.map(g => ({ label: g.name, color: g.color, to: `/collection?jeu=${g.id}`, v: priced.filter(o => o.card.game === g.id).reduce((n, o) => n + unitValue(o)! * o.qty, 0) })).filter(x => x.v > 0)
+    const valueByGame = GAMES.map(g => ({ label: g.name, game: g.id, color: g.color, to: `/collection?jeu=${g.id}`, v: priced.filter(o => o.card.game === g.id).reduce((n, o) => n + unitValue(o)! * o.qty, 0) })).filter(x => x.v > 0)
     const BANDS: [string, number][] = [['moins de 1 €', 1], ['1 à 5 €', 5], ['5 à 20 €', 20], ['20 à 50 €', 50], ['50 à 100 €', 100], ['plus de 100 €', Infinity]]
     const bands = BANDS.map(([label, max], i) => {
       const min = i ? BANDS[i - 1][1] : 0
@@ -156,7 +156,7 @@ export default function Stats() {
       <div className="pf-two">
         <Block title="Par jeu" rows={st.games.map(g => [g.label, g.n, `/collection?jeu=${g.id}`, g.id])} total={st.qty} />
         {st.rarity.length > 0 && <Block title="Par rareté" rows={st.rarity.map(([k, n]) => [k, n])} total={st.qty} />}
-        <Block title="Extensions les plus remplies" rows={st.bySet.map(([k, n]) => [k, n])} total={st.uniq} unit="différentes" />
+        <Block title="Extensions les plus remplies" rows={st.bySet.map(([k, n]) => [k.slice(k.indexOf('|') + 1), n, undefined, k.slice(0, k.indexOf('|')), true])} total={st.uniq} unit="différentes" />
         {st.langs.length > 0 && <Block title="Par langue" rows={st.langs.map(([k, n]) => [langName(k), n])} total={st.qty} />}
         {st.byCompany.length > 0 && <Block title="Gradées par société" rows={st.byCompany.map(([k, n]) => [k, n])} total={st.graded} note={st.tens ? tr('{n} en note 10', { n: st.tens }) : undefined} />}
       </div>
@@ -179,14 +179,14 @@ export default function Stats() {
   )
 }
 
-function Block({ title, rows, total, unit, note }: { title: string; rows: [string, number, string?, string?][]; total: number; unit?: string; note?: string }) {
+function Block({ title, rows, total, unit, note }: { title: string; rows: [string, number, string?, string?, boolean?][]; total: number; unit?: string; note?: string }) {
   return (
     <section className="stack">
       <div className="sec-h"><h2>{tr(title)}</h2>{note && <span className="muted small">{note}</span>}</div>
       <div className="box st-bars">
-        {rows.map(([k, n, to, game]) => {
-          const inner = <><span className="ellipsis">{game ? <GameMark game={game} name={k} /> : k}</span><i><u style={{ width: (total ? (n / total) * 100 : 0) + '%' }} /></i><b className="num">{n.toLocaleString('fr-FR')}</b><small className="muted">{unit ? tr(unit) : `${Math.round(total ? (n / total) * 100 : 0)} %`}</small></>
-          return to ? <Link key={k} to={to}>{inner}</Link> : <div key={k}>{inner}</div>
+        {rows.map(([k, n, to, game, withName]) => {
+          const inner = <><span className="ellipsis">{game ? <GameMark game={game} name={withName ? undefined : k} size={withName ? 'xs' : 'sm'} /> : k}{withName && <> {k}</>}</span><i><u style={{ width: (total ? (n / total) * 100 : 0) + '%' }} /></i><b className="num">{n.toLocaleString('fr-FR')}</b><small className="muted">{unit ? tr(unit) : `${Math.round(total ? (n / total) * 100 : 0)} %`}</small></>
+          return to ? <Link key={k} to={to}>{inner}</Link> : <div key={(game ?? '') + k}>{inner}</div>
         })}
       </div>
     </section>

@@ -15,7 +15,7 @@ import { fmt, guessKind, saveSealed, USD_TO_EUR, useCollection } from '../lib/st
 import type { GameId, SetInfo } from '../lib/types'
 import { toast } from '../lib/toast'
 import { SetMark } from '../components/Marks'
-import { GameMark } from '../components/Logos'
+import { GameLogo, GameMark } from '../components/Logos'
 
 const MAIN: GameId[] = ['pokemon', 'onepiece', 'lorcana', 'magic', 'yugioh', 'riftbound']
 const OTHERS = PICK_GAMES.filter(g => g.tcg && !MAIN.includes(g.id))
@@ -33,6 +33,7 @@ type Shelf = { set: SetInfo; items: TcgSealed[] }
 export default function Shop() {
   const col = useCollection()
   const [game, setGame] = useState<GameId>('pokemon')
+  const [more, setMore] = useState(false)
   const [kind, setKind] = useState(0)
   const [shelves, setShelves] = useState<Shelf[] | null>(null)
   const [err, setErr] = useState(false)
@@ -98,7 +99,7 @@ export default function Shop() {
       </div>
 
       <div className="hunt">
-        <div className="search"><ISearch /><input className="field" placeholder={tr('Quelle carte tu cherches ? ({g})', { g: gameMeta(game)?.name ?? '' })} value={q} onChange={e => setQ(e.target.value)} /></div>
+        <div className="search"><ISearch /><input className="field" placeholder={tr('Quelle carte tu cherches ?')} value={q} onChange={e => setQ(e.target.value)} /></div>
         <LangPicker value={lang} onChange={setLang} any label="Langue de la carte cherchée" />
       </div>
 
@@ -106,11 +107,14 @@ export default function Shop() {
         {MAIN.map(id => (
           <button key={id} className={'chip' + (game === id ? ' on' : '')} style={{ '--gc': gameColor(id) } as CSSProperties} onClick={() => setGame(id)}><GameMark game={id} /></button>
         ))}
-        <select className="field chip-select" value={MAIN.includes(game) ? '' : game} onChange={e => e.target.value && setGame(e.target.value as GameId)} aria-label={tr('Autres jeux')}>
-          <option value="">{tr('Autres jeux…')}</option>
-          {OTHERS.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-        </select>
+        {!MAIN.includes(game) && <button className="chip on" onClick={() => setMore(true)}><GameMark game={game} /></button>}
+        <button className="chip-btn" aria-expanded={more} onClick={() => setMore(m => !m)}>{tr('Autres jeux')}</button>
       </div>
+      {more && (
+        <div className="logo-grid">
+          {OTHERS.map(g => <button key={g.id} className={game === g.id ? 'on' : ''} aria-label={g.name} onClick={() => { setGame(g.id); setMore(false) }}><GameLogo game={g.id} name={g.name} /></button>)}
+        </div>
+      )}
       {q.trim().length < 2 && game === 'pokemon' && <><MarketIndex /><MarketTrends /><SetTrends /></>}
       {q.trim().length < 2 && game !== 'pokemon' && <GameTop game={game} />}
       {q.trim().length < 2 && <h2 style={{ marginTop: 8 }}>{tr('Les dernières sorties')}</h2>}
@@ -123,7 +127,7 @@ export default function Shop() {
           <div className="sec-h"><h2>{tr('Où trouver « {q} »', { q: q.trim() })}</h2>{found && <span className="muted small">{found.length} {tr(found.length > 1 ? 'cartes' : 'carte')}</span>}</div>
           {!canSearch(game) && (
             <div className="box stack">
-              <p className="small">{tr("Pour {g}, je t'emmène directement chez les vendeurs :", { g: gameMeta(game)?.name ?? '' })}</p>
+              <p className="small">{tr("Pour ce jeu, je t'emmène directement chez les vendeurs :")}</p>
               <div className="row wrap" style={{ gap: 8 }}>{buyLinks(game, q.trim(), lang).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}</div>
             </div>
           )}

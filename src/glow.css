@@ -81,16 +81,10 @@ h2 { letter-spacing: .01em; }
 .mini .pic.tilting::after, .wl-card .pic.tilting::after { opacity: 1; }
 
 /* ===== Vrais logos ===== */
-.glogo { display: block; object-fit: contain; }
-.glogo.txt { font-family: var(--display); text-transform: uppercase; font-size: 22px; line-height: 1; }
 
 .marquee { position: relative; overflow: hidden; padding: 18px 0; margin: -6px -16px 0; -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
 .marquee-in { display: flex; align-items: center; gap: clamp(34px, 6vw, 64px); width: max-content; animation: marquee 38s linear infinite; }
-.marquee .glogo { height: clamp(34px, 6vw, 48px); width: auto; max-width: 170px; filter: grayscale(1) contrast(1.1); opacity: .6; transition: filter .3s, opacity .3s, transform .3s var(--spring); }
 .marquee:hover .marquee-in { animation-play-state: paused; }
-.marquee .glogo:hover { filter: none; opacity: 1; transform: scale(1.1); }
-:root[data-theme='dark'] .marquee .glogo { filter: grayscale(1) invert(1) brightness(1.4); }
-:root[data-theme='dark'] .marquee .glogo:hover { filter: none; }
 @keyframes marquee { to { transform: translateX(calc(-50% - clamp(17px, 3vw, 32px))); } }
 @media (min-width: 900px) { .marquee { margin: -6px -44px 0; } }
 
@@ -331,7 +325,6 @@ h2 { letter-spacing: .01em; }
 .src-logo.s-psa.mark img { height: 24px; background: none !important; }
 .src-logo.s-beckett.mark img { height: 26px; }
 
-.marquee .glogo.g-swu { filter: grayscale(1); }
 .src-logo.s-tcgplayer.mark img { height: 30px; } .src-logo.s-beckett.mark img { height: 30px; }
 
 /* ---------- Le marché d'une carte (page carte, onglet Prix) ---------- */
@@ -414,19 +407,7 @@ h2 { letter-spacing: .01em; }
 @media (max-height: 640px) { .gate-fan img { width: 112px; left: -56px; top: -78px; } .gate-bottom h1 { font-size: 28px; } }
 @media (prefers-reduced-motion: reduce) { .gate *, .gate-logo { animation-duration: .01s !important; animation-delay: 0s !important; } }
 
-/* Petit logo de jeu à côté de son nom (GameMark), partout dans l'appli */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.gmark { display: inline-flex; align-items: center; gap: 7px; min-width: 0; vertical-align: middle; }
-/* Hauteur fixe, rembourrage compris : le logo ne déborde jamais de sa plaque blanche */
-.gmark-plate { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; height: calc(var(--gh, 22px) + 4px); padding: 2px 5px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
-.gmark-plate img { display: block; height: 100%; max-height: 100%; width: auto; max-width: calc(var(--gh, 22px) * 3); min-width: 0; object-fit: contain; }
-.gmark-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gm-xs { --gh: 16px; gap: 5px; }
-.gm-xs .gmark-plate { height: calc(var(--gh) + 2px); padding: 1px 3px; border-radius: 4px; }
-.gm-sm { --gh: 22px; }
-.gm-md { --gh: 30px; gap: 10px; }
-.gm-lg { --gh: 48px; gap: 14px; }
-.gm-lg .gmark-plate { height: calc(var(--gh) + 10px); padding: 5px 10px; border-radius: 10px; }
 
 /* Les sites de prix : six cases de même taille, logos gris */
 .trust { gap: 16px; padding: 22px 0 0; border: 0; border-top: 1px solid rgba(var(--ink), .12); border-radius: 0; background: none; box-shadow: none; }
@@ -436,5 +417,50 @@ h2 { letter-spacing: .01em; }
 .trust-row .src-logo img, .trust-row .src-logo.mark img { filter: grayscale(1); }
 .trust-row .src-logo.mark img { width: 84px; height: 30px; max-width: 100%; object-fit: contain; }
 @media (min-width: 700px) { .trust-row { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-/* Téléphone : le titre d'un jeu sans son logo, pour laisser la place au choix de la langue */
-@media (max-width: 640px) { .sets-h1 .gmark-plate { display: none; } }
+
+/* ===== Les logos des jeux : partout à la place du nom ===== */
+/* Même surface pour tous : --gs règle la taille, --r (racine de largeur ÷ hauteur) donne la forme */
+.glogo { --gs: 34px; position: relative; display: inline-block; flex: none; width: calc(var(--gs) * var(--r)); height: calc(var(--gs) / var(--r)); vertical-align: middle; }
+.glogo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.glogo-txt { font-weight: 700; }
+/* Deux versions : lettres foncées sur fond clair (.c), lettres claires sur fond sombre (.d) */
+.glogo.two .d { display: none; }
+:root[data-theme='dark'] .glogo.two .d, .gt .glogo.two .d, .wl .glogo.two .d, .vt-hero .glogo.two .d,
+:root:not([data-theme='dark']) :is(.chip.on, .chip-btn[aria-pressed='true'], .logo-grid .on) .glogo.two .d { display: block; }
+:root[data-theme='dark'] .glogo.two .c, .gt .glogo.two .c, .wl .glogo.two .c, .vt-hero .glogo.two .c,
+:root:not([data-theme='dark']) :is(.chip.on, .chip-btn[aria-pressed='true'], .logo-grid .on) .glogo.two .c { display: none; }
+:root[data-theme='dark'] :is(.chip.on, .chip-btn[aria-pressed='true'], .logo-grid .on) .glogo.two .d { display: none; }
+:root[data-theme='dark'] :is(.chip.on, .chip-btn[aria-pressed='true'], .logo-grid .on) .glogo.two .c { display: block; }
+
+.gmark { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.gmark-jp { font-size: 12px; font-weight: 700; }
+.gm-xs .glogo { --gs: 27px; }
+.gm-lg .glogo { --gs: 84px; }
+.gm-lg .gmark-jp { font-family: var(--font); font-size: 15px; text-transform: none; letter-spacing: 0; }
+.chip:has(.glogo), .chip-btn:has(.glogo) { height: 46px; padding: 0 16px; }
+.chips:has(.glogo) > .chip, .chips:has(.glogo) > .chip-btn { height: 46px; }
+.sets-h1 { line-height: 0; }
+@media (max-width: 640px) { .gm-lg .glogo { --gs: 66px; } }
+
+/* Tuiles des jeux */
+.gt .glogo { --gs: 74px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .55)); }
+.gt-grid.small .glogo { --gs: 58px; }
+@media (min-width: 1000px) { .gt .glogo { --gs: 88px; } .gt-grid.small .glogo { --gs: 66px; } .gt-grid.six .glogo { --gs: 74px; } }
+@media (max-width: 380px) { .gt .glogo { --gs: 64px; } .gt-grid.small .glogo { --gs: 54px; } }
+
+/* Une ligne de logos dans un texte d'accueil */
+.logo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.logo-row .glogo { --gs: 40px; }
+.logo-row > span:last-child { color: rgba(255, 255, 255, .72); font-size: 15px; font-weight: 600; }
+.wl-copy .logo-row { margin-top: 22px; }
+
+/* Choisir un autre jeu : une grille de cases égales */
+.logo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.logo-grid button { display: grid; place-items: center; height: 68px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); cursor: pointer; }
+.logo-grid button:hover { border-color: rgba(var(--ink), .4); }
+.logo-grid button.on { background: rgb(var(--ink)); }
+.logo-grid .glogo { --gs: 46px; }
+
+.marquee .glogo { --gs: clamp(44px, 7vw, 58px); }
+.ext-ph.poke .glogo { --gs: 54px; opacity: .45; filter: grayscale(1); }
+.hm-binder small:has(> .gmark) { display: flex; align-items: center; gap: 8px; }
