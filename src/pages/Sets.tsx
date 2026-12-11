@@ -103,6 +103,7 @@ export default function Sets() {
         <h1 className="sets-h1"><GameMark game={isPokemon ? 'pokemon' : game} name={isPokemon ? 'Pokémon' : gameName(game)} size="lg" /></h1>
         <span style={{ marginLeft: 'auto' }}>{isPokemon && <LangMenu value={game === 'pokemonjp' ? 'ja' : pl} options={POKE_LANGS} label={tr('Langue des cartes')} onChange={pickLang} />}</span>
       </div>
+      {sets && <p className="muted small" style={{ marginTop: -8 }}>{tr(sets.length > 1 ? '{n} extensions' : '{n} extension', { n: sets.length.toLocaleString('fr-FR') })}</p>}
       <div className="search">
         <ISearch />
         <input className="field" placeholder={tr('Chercher une extension, un code (ex. OP09, SV8)')} value={q} onChange={e => setQ(e.target.value)} />
@@ -110,6 +111,7 @@ export default function Sets() {
       <div className="chips" role="group" aria-label={tr('Ranger les extensions')}>
         {SORTS.map(s => <button key={s.id} className="chip-btn" aria-pressed={sort === s.id} onClick={() => setSort(s.id)}>{tr(s.label)}</button>)}
       </div>
+      {game === 'pokemon' && pl !== 'ja' && !q && <button className="sets-jp" onClick={() => pickLang('ja')}><span><b>{tr('Extensions japonaises')}</b><small>{tr('Plus de 460 extensions sorties au Japon, avec leurs cartes et leurs prix')}</small></span><i aria-hidden>›</i></button>}
       {err && <p className="down small">{tr('Impossible de charger les extensions. Vérifie ta connexion et réessaie.')}</p>}
       {!sets && !err && (
         <div className="grid-ext">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skel" style={{ height: 150 }} />)}</div>

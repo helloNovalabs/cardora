@@ -108,7 +108,7 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
         <div className="au-art-copy">
           <p className="au-quote">{tr('Toutes tes cartes, et leur prix du jour.')}</p>
           <ul>
-            <li>{tr('Plus de 35 jeux, chaque extension avec son logo')}</li>
+            <li>{tr('Plus de 50 jeux, chaque extension avec son logo')}</li>
             <li>{tr('Le prix de chaque carte, mis à jour tous les jours')}</li>
             <li>{tr('Ta collection gardée sur tous tes appareils')}</li>
           </ul>

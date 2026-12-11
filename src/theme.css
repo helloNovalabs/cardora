@@ -962,3 +962,10 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 .mini .rank { background: rgb(var(--ink)); color: rgb(var(--paper)); }
 .badge.soon { color: rgb(var(--ink)); border-color: transparent; }
 .mk-idx-best { background: rgba(var(--ink), .05); border-color: transparent; }
+/* Pokémon : l'entrée vers les extensions japonaises */
+.sets-jp { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: rgb(var(--ink)); text-align: left; cursor: pointer; }
+.sets-jp:hover { border-color: rgba(var(--ink), .35); }
+.sets-jp span { display: grid; gap: 2px; }
+.sets-jp b { font-size: 15px; }
+.sets-jp small { color: var(--muted); font-size: 13px; }
+.sets-jp i { font-style: normal; font-size: 22px; line-height: 1; }

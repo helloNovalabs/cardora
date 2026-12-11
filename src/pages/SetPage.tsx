@@ -163,7 +163,9 @@ export default function SetPage() {
       )}
 
       {party && <Confetti />}
-      {sport ? (
+      {data.cards.length === 0 ? (
+        <section className="panel"><p className="small">{tr('La liste des cartes de cette extension n’est pas encore publiée. Elle apparaîtra ici dès qu’elle le sera.')}</p></section>
+      ) : sport ? (
         <section className="panel">
           <span className="kicker">{tr('Les prix')}</span>
           <p className="small" style={{ marginTop: 8 }}>

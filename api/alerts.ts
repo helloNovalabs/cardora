@@ -20,7 +20,7 @@ const SB = 'https://rjnodshmmhdkfskmqwbf.supabase.co'
 const SITE = 'https://cardora-ecru.vercel.app'
 const USD_TO_EUR = 0.92
 /** Jeux suivis par TCGplayer (via TCGCSV) : numéro de catégorie. Le même tableau que src/lib/games.ts. */
-const TCG: Record<string, number> = { riftbound: 89, pokemonjp: 85, dbfw: 80, swu: 79, digimon: 63, gundam: 86, fab: 62, unionarena: 81, weiss: 20, vanguard: 16, dbs: 27, fftcg: 24, sorcery: 77, grandarchive: 74, shadowverse: 73, hololive: 87, godzilla: 88, palworld: 91, cyberpunk: 92, cookierun: 90, battlespirits: 72, wixoss: 67, forceofwill: 17, metazoo: 66, elestrals: 83, universus: 25, swdestiny: 26, dbz: 23, buddyfight: 19, transformers: 57, alphaclash: 78, akora: 75, onepiece: 68 }
+const TCG: Record<string, number> = { riftbound: 89, pokemonjp: 85, dbfw: 80, swu: 79, digimon: 63, gundam: 86, fab: 62, unionarena: 81, weiss: 20, vanguard: 16, dbs: 27, fftcg: 24, sorcery: 77, grandarchive: 74, shadowverse: 73, hololive: 87, godzilla: 88, palworld: 91, cyberpunk: 92, cookierun: 90, battlespirits: 72, wixoss: 67, forceofwill: 17, metazoo: 66, elestrals: 83, universus: 25, swdestiny: 26, dbz: 23, buddyfight: 19, transformers: 57, alphaclash: 78, akora: 75, wow: 13, warhammer: 54, bakugan: 58, munchkin: 53, metax: 30, chronoclash: 60, gateruler: 65, argentsaga: 61, kryptik: 76, ikorr: 94, dragoborne: 28, caster: 37, exodus: 47, zombie: 36, onepiece: 68 }
 
 type Card = { key: string; game: string; id: string; setId: string; name: string; image: string }
 type Wish = { card: Card; target: number | null }

@@ -8,8 +8,9 @@ import { CardFace } from '../components/CardFace'
 import { LogoMarquee } from '../components/Logos'
 import { GameFace } from '../components/GameFace'
 import { SetCover } from '../components/SetCover'
+import { SetCards } from '../components/SetCards'
 import { Tour } from '../components/Tour'
-import { PICK_GAMES, listSets } from '../lib/games'
+import { GAMES as ALL_GAMES, PICK_GAMES, listSets } from '../lib/games'
 import { marketCards, type MarketCard } from '../lib/market'
 import { fmt } from '../lib/store'
 import { markSeen } from '../lib/seen'
@@ -23,6 +24,8 @@ const HERO = TD('sv/sv08.5/156')
 const POKE = ['sv/sv03.5/199', 'sv/sv08.5/166', 'me/me01/161', 'sv/sv10/214', 'sv/sv06/214', 'sv/sv04.5/232', 'sv/sv07/175', 'sv/sv09/184']
 const GAMES = PICK_GAMES.filter(g => g.ready && g.id !== 'foot' && g.id !== 'f1')
 const SHOWN: GameId[] = ['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'riftbound', 'dbfw', 'swu', 'digimon', 'fab', 'gundam', 'unionarena']
+/** La liste à côté des extensions : les jeux, avec les extensions japonaises de Pokémon juste après Pokémon */
+const SIDE = [...GAMES.slice(0, 1), ...ALL_GAMES.filter(g => g.id === 'pokemonjp'), ...GAMES.slice(1)]
 /** Les autres jeux, écrits de A à Z sous les grandes tuiles */
 const OTHERS = GAMES.filter(g => !SHOWN.includes(g.id)).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 const still = () => typeof window !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -77,28 +80,35 @@ function HoloCard({ tag }: { tag: MarketCard | null }) {
   )
 }
 
-/** Les vraies extensions d'un jeu : logo, booster ou symbole, comme elles existent. */
+const FIRST = 16
+/** Toutes les extensions d'un jeu, comme dans l'appli : les 16 premières, puis un bouton pour voir les autres. */
 function SetShelf({ game }: { game: GameId }) {
   const [sets, setSets] = useState<{ game: GameId; list: SetInfo[] } | null>(null)
+  const [all, setAll] = useState(false)
   useEffect(() => {
     let live = true
-    listSets(game).then(l => { if (live) setSets({ game, list: l.filter(s => !s.soon && (game !== 'pokemon' || !!s.logo)).slice(0, 16) }) }).catch(() => { if (live) setSets({ game, list: [] }) })
+    setAll(false)
+    listSets(game).then(l => { if (live) setSets({ game, list: [...l.filter(s => !s.soon), ...l.filter(s => s.soon)] }) }).catch(() => { if (live) setSets({ game, list: [] }) })
     return () => { live = false }
   }, [game])
   const list = sets?.game === game ? sets.list : null
   if (list && list.length === 0) return <p className="wl-empty">{t('Les extensions de ce jeu se chargent dans l’appli.')}</p>
   return (
-    <div className="wl-sets" key={game}>
-      {(list ?? Array.from({ length: 12 }, () => null)).map((s, i) => s ? (
-        <figure key={s.id} className={'wl-set g-' + game} style={{ '--i': i } as CSSProperties}>
-          <span className="wl-set-pic">
-            {s.logo
-              ? <img src={s.logo} alt="" loading="lazy" draggable={false} onError={e => logoError(e)} />
-              : <SetCover game={game} set={s} fallback={<b className="wl-set-txt">{s.code ?? s.name}</b>} />}
-          </span>
-          <figcaption><b>{s.name}</b>{(s.date || s.total > 0) && <small>{[s.date?.slice(0, 4), s.total > 0 ? t('{n} cartes', { n: s.total }) : ''].filter(Boolean).join(', ')}</small>}</figcaption>
-        </figure>
-      ) : <span key={i} className="wl-set skel" />)}
+    <div>
+      <p className="wl-sets-n">{list ? t(list.length > 1 ? '{n} extensions' : '{n} extension', { n: list.length.toLocaleString('fr-FR') }) : ' '}</p>
+      <div className="wl-sets" key={game}>
+        {(list ? (all ? list : list.slice(0, FIRST)) : Array.from({ length: 12 }, () => null)).map((s, i) => s ? (
+          <figure key={s.id} className={'wl-set g-' + game} style={{ '--i': Math.min(i, FIRST) } as CSSProperties}>
+            <span className="wl-set-pic">
+              {s.logo
+                ? <img src={s.logo} alt="" loading="lazy" draggable={false} onError={e => logoError(e)} />
+                : <SetCover game={game} set={s} fallback={<SetCards game={game} set={s} fallback={<b className="wl-set-txt">{s.code || s.name}</b>} />} />}
+            </span>
+            <figcaption><b>{s.name}</b>{(s.soon || s.date || s.total > 0) && <small>{[s.soon ? t('À venir') : '', s.date?.slice(0, 4), s.total > 0 ? t('{n} cartes', { n: s.total }) : ''].filter(Boolean).join(', ')}</small>}</figcaption>
+          </figure>
+        ) : <span key={i} className="wl-set skel" />)}
+      </div>
+      {list && list.length > FIRST && !all && <button className="wl-btn ghost lg wl-all" onClick={() => setAll(true)}>{t('Voir les {n} extensions', { n: list.length.toLocaleString('fr-FR') })}</button>}
     </div>
   )
 }
@@ -144,7 +154,7 @@ function Head({ title, text, id }: { title: string; text?: string; id?: string }
 const FAQ: [string, string][] = [
   ['Cardora est-il gratuit ?', 'Oui. Ranger tes cartes, suivre leur prix et ton scellé ne coûte rien. Le scan par photo demande un compte gratuit, avec 30 scans par jour.'],
   ['D’où viennent les prix ?', 'Ils sont relevés chaque jour sur Cardmarket pour Pokémon, Yu-Gi-Oh! et Magic, et sur TCGplayer pour les autres jeux, convertis en euros. Quand on n’a pas de prix fiable, on te le dit.'],
-  ['Quels jeux sont dans Cardora ?', 'Pokémon (en français, anglais et japonais), One Piece, Yu-Gi-Oh!, Magic, Lorcana, Riftbound, Dragon Ball, Star Wars Unlimited, Digimon et une trentaine d’autres, plus les albums de foot et la Formule 1.'],
+  ['Quels jeux sont dans Cardora ?', 'Pokémon (en français, anglais et japonais), One Piece, Yu-Gi-Oh!, Magic, Lorcana, Riftbound, Dragon Ball, Star Wars Unlimited, Digimon et une quarantaine d’autres, plus les albums de foot et la Formule 1.'],
   ['Et sur téléphone ?', 'Cardora marche dans le navigateur de ton téléphone et peut s’ajouter à ton écran d’accueil comme une appli. Ton compte garde ta collection sur tous tes appareils.'],
   ['Que deviennent mes données ?', 'Ta collection sert seulement à te montrer ce qu’elle vaut. Rien n’est revendu. Tu peux supprimer ton compte et tout ce qu’il contient depuis la page Mon compte.'],
 ]
@@ -236,7 +246,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
               <span>{t('et ce qu’elles')}</span>
               <span><em>{t('valent aujourd’hui')}</em></span>
             </h1>
-            <p>{t('Pokémon, One Piece, Yu-Gi-Oh!, Magic, Lorcana et plus de 30 autres jeux. Scanne une carte, Cardora la reconnaît et te donne son prix du jour en euros.')}</p>
+            <p>{t('Pokémon, One Piece, Yu-Gi-Oh!, Magic, Lorcana et plus de 45 autres jeux. Scanne une carte, Cardora la reconnaît et te donne son prix du jour en euros.')}</p>
             <div className="wl-cta">
               <button className="wl-btn lg" onClick={() => go('/compte?creer=1')}>{t('Créer mon compte gratuit')}</button>
               <button className="wl-btn ghost lg" onClick={() => go('/compte')}>{t('J’ai déjà un compte')}</button>
@@ -269,8 +279,8 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
         <aside className="wl-ext-side">
           <h2>{t('Les extensions de chaque jeu')}</h2>
           <ul>
-            {GAMES.filter(g => SHOWN.includes(g.id) || g.id === game).map(g => (
-              <li key={g.id}><button className={game === g.id ? 'on' : ''} onClick={() => setGame(g.id)}>{g.name}</button></li>
+            {SIDE.filter(g => SHOWN.includes(g.id) || g.id === 'pokemonjp' || g.id === game).map(g => (
+              <li key={g.id}><button className={game === g.id ? 'on' : ''} onClick={() => setGame(g.id)}>{g.id === 'pokemonjp' ? t('Pokémon (Japon)') : g.name}</button></li>
             ))}
           </ul>
         </aside>

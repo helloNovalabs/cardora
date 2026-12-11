@@ -72,6 +72,20 @@ export const GAMES: GameMeta[] = [
   T('transformers', 'Transformers', 57, '#A5B4FC', 210687, 'more'),
   T('alphaclash', 'Alpha Clash', 78, '#2DD4BF', 719500, 'more'),
   T('akora', 'Akora', 75, '#F9A8D4', 530626, 'more'),
+  T('wow', 'World of Warcraft', 13, '#F59E0B', 27040, 'more'),
+  T('warhammer', 'Warhammer Champions', 54, '#CA8A04', 181287, 'more'),
+  T('bakugan', 'Bakugan', 58, '#A855F7', 219800, 'more'),
+  T('munchkin', 'Munchkin', 53, '#FB923C', 165114, 'more'),
+  T('metax', 'MetaX (DC Comics)', 30, '#22C55E', 154398, 'more'),
+  T('chronoclash', 'Chrono Clash (Naruto, Godzilla)', 60, '#F97316', 193310, 'more'),
+  T('gateruler', 'Gate Ruler', 65, '#EAB308', 252973, 'more'),
+  T('argentsaga', 'Argent Saga', 61, '#E2E8F0', 201922, 'more'),
+  T('kryptik', 'Kryptik', 76, '#64748B', 506629, 'more'),
+  T('ikorr', 'Rush of Ikorr', 94, '#F87171', 731059, 'more'),
+  T('dragoborne', 'Dragoborne', 28, '#FCD34D', 151560, 'more'),
+  T('caster', 'The Caster Chronicles', 37, '#F472B6', 167083, 'more'),
+  T('exodus', 'Exodus', 47, '#67E8F9', 171607, 'more'),
+  T('zombie', 'Zombie World Order', 36, '#4ADE80', 139220, 'more'),
 ]
 
 /** Les jeux à montrer : Pokémon japonais n'est pas un jeu à part, c'est une langue de Pokémon. */
@@ -162,6 +176,8 @@ const POKE_EN: { id: string; name: string; serie: string; after: string; path?: 
   { id: 'pl4', name: 'Platine Arceus', serie: 'pl', after: 'pl3' },
   { id: 'ru1', name: 'Pokémon Rumble', serie: 'pl', after: 'pl4' },
   { id: 'bw11', name: 'Legendary Treasures', serie: 'bw', after: 'bw10' },
+  { id: 'ex5.5', name: 'Poké Card Creator Pack', serie: 'ex', after: 'ex5' },
+  { id: 'sp', name: 'Sample (cartes d’essai)', serie: 'ex', after: 'ex5.5' },
   { id: 'fut2020', name: 'Pokémon Futsal', serie: 'swsh', after: 'swsh3' },
 ]
 /** Produits Pokémon qu'on ne trouve que chez TCGplayer (kits, promos, événements) : cartes en anglais, prix en dollars.
@@ -170,6 +186,7 @@ const POKE_TCG: [group: number, name: string, shelf: string][] = [
   [23520, 'Académie de Combat 2024', 'tk'], [3051, 'Académie de Combat 2022', 'tk'], [2686, 'Académie de Combat', 'tk'],
   [23330, 'Mon Premier Combat', 'tk'],
   [24938, 'Collection McDonald’s 2026', 'mc'],
+  [24451, 'Promos Méga-Évolution', 'me'], [1729, 'Générations : Radiant Collection', 'xy'], [24529, 'Promos de classement (tournois)', 'promo'],
   [24584, 'Collection Premiers Partenaires 2026', 'promo'], [2776, 'Pack Premiers Partenaires', 'promo'],
   [23561, 'Trick or Trade 2024', 'promo'], [23266, 'Trick or Trade 2023', 'promo'], [3179, 'Trick or Trade 2022', 'promo'],
   [23323, 'Pokémon TCG Classic', 'promo'], [2409, 'Détective Pikachu', 'promo'], [1938, 'Promos alternatives', 'promo'],
