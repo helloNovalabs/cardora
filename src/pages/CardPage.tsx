@@ -52,7 +52,7 @@ export default function CardPage() {
 
   useEffect(() => {
     setCard(null); setErr(false); setDetail(null)
-    setTab(currentMode() === 'inv' && col.owned[`${game}:${id}`] ? 'inv' : 'price')
+    setTab(location.hash === '#ma-carte' && col.owned[`${game}:${id}`] ? 'mine' : currentMode() === 'inv' && col.owned[`${game}:${id}`] ? 'inv' : 'price')
     loadCard(game, setId, id).then(r => { setCard(r.card); setPrice(r.price) }).catch(() => setErr(true))
     if (game === 'pokemon' && !/^\d+$/.test(id)) pokemonDetail(id).then(setDetail).catch(() => {})
     // La carte d'avant et celle d'après dans l'extension (l'extension est déjà en cache la plupart du temps)

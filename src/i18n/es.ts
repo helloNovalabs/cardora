@@ -1106,6 +1106,19 @@ const d: Record<string, string> = {
   "D’après 12 ventes eBay": "Según 12 ventas en eBay",
   "exemple": "ejemplo",
   "La note donne la valeur": "La nota da el valor",
-  "Choisis PSA 10, BGS 9,5 ou CGC 9 : la valeur gradée s’affiche toute seule, d’après les vraies ventes.": "Elige PSA 10, BGS 9,5 o CGC 9: el valor gradado aparece solo, según las ventas reales."
+  "Choisis PSA 10, BGS 9,5 ou CGC 9 : la valeur gradée s’affiche toute seule, d’après les vraies ventes.": "Elige PSA 10, BGS 9,5 o CGC 9: el valor gradado aparece solo, según las ventas reales.",
+  "Nouveau": "Nuevo",
+  "Note la version et la langue de chaque exemplaire (Reverse, Masterball, FR, EN, JP), badge « Scannée », valeur PSA 10.": "Anota la versión y el idioma de cada ejemplar (Reverse, Master Ball, FR, EN, JP), insignia «Escaneada», valor PSA 10.",
+  "Essayer sur une de mes cartes": "Probar con una de mis cartas",
+  "12 décembre 2026": "12 de diciembre de 2026",
+  "Chaque exemplaire compte": "Cada ejemplar cuenta",
+  "Onglet « Ma carte » : la liste de tes exemplaires, chacun avec sa version (Normale, Reverse, Reverse Pokéball, Reverse Masterball…), sa langue et son état.": "Pestaña «Mi carta»: la lista de tus ejemplares, cada uno con su versión (Normal, Reverse, Reverse Poké Ball, Reverse Master Ball…), su idioma y su estado.",
+  "« Ajouter un exemplaire » : tu choisis la version, la langue (FR, EN, JP en premier) et l’état.": "«Añadir un ejemplar»: eliges la versión, el idioma (FR, EN, JP primero) y el estado.",
+  "La version se voit dans la liste de tes cartes et un « R » sur la case du classeur.": "La versión aparece en la lista de tus cartas y una «R» en la casilla del archivador.",
+  "L’import de fichier lit la colonne version (Reverse Holofoil, Holo, 1st Edition…).": "La importación de archivos lee la columna de versión (Reverse Holofoil, Holo, 1st Edition…).",
+  "Le badge « Scannée »": "La insignia «Escaneada»",
+  "Une carte ajoutée en la scannant reçoit le badge « Scannée » : sur sa page, dans tes cartes et dans le classeur.": "Una carta añadida escaneándola recibe la insignia «Escaneada»: en su página, en tus cartas y en el archivador.",
+  "La page Ajouter commence par le scan ; la recherche à la main est en dessous.": "La página Añadir empieza por el escáner; la búsqueda manual está debajo.",
+  "Choisis une note (PSA 10…) : ses ventes eBay et sa valeur s’affichent toutes seules quand elles sont connues.": "Elige una nota (PSA 10…): sus ventas en eBay y su valor aparecen solos cuando se conocen."
 }
 export default d

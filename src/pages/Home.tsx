@@ -42,10 +42,13 @@ export default function Home() {
     <div className="stack fade-in hm" style={{ gap: 34 }}>
       <WishAlert />
       {hasUnseenNews() && (
-        <Link to="/nouveautes" className="box row between" style={{ gap: 12 }}>
-          <span className="small"><b>{tr('Mise à jour du 11 décembre')}</b> {tr('52 jeux avec leur logo, 14 nouveaux jeux, Classeurs plus rapide sur téléphone.')}</span>
-          <span className="link small">{tr('Voir les nouveautés')}</span>
-        </Link>
+        <div className="box row between wrap" style={{ gap: 12 }}>
+          <span className="small"><b>{tr('Nouveau')}</b> {tr('Note la version et la langue de chaque exemplaire (Reverse, Masterball, FR, EN, JP), badge « Scannée », valeur PSA 10.')}</span>
+          <span className="row" style={{ gap: 16 }}>
+            {(best ?? owned[0]) && <Link to={cardUrl((best ?? owned[0]).card) + '#ma-carte'} className="link small">{tr('Essayer sur une de mes cartes')}</Link>}
+            <Link to="/nouveautes" className="link small">{tr('Voir les nouveautés')}</Link>
+          </span>
+        </div>
       )}
       <section className={'hm-hero' + (top.length ? '' : ' solo')}>
         <div className="hm-val">

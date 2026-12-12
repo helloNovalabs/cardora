@@ -2,6 +2,32 @@
 type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-12',
+    date: '12 décembre 2026',
+    parts: [
+      {
+        title: 'Chaque exemplaire compte',
+        items: [
+          'Onglet « Ma carte » : la liste de tes exemplaires, chacun avec sa version (Normale, Reverse, Reverse Pokéball, Reverse Masterball…), sa langue et son état.',
+          '« Ajouter un exemplaire » : tu choisis la version, la langue (FR, EN, JP en premier) et l’état.',
+          'La version se voit dans la liste de tes cartes et un « R » sur la case du classeur.',
+          'L’import de fichier lit la colonne version (Reverse Holofoil, Holo, 1st Edition…).',
+        ],
+      },
+      {
+        title: 'Le badge « Scannée »',
+        items: [
+          'Une carte ajoutée en la scannant reçoit le badge « Scannée » : sur sa page, dans tes cartes et dans le classeur.',
+          'La page Ajouter commence par le scan ; la recherche à la main est en dessous.',
+        ],
+      },
+      {
+        title: 'Gradation',
+        items: ['Choisis une note (PSA 10…) : ses ventes eBay et sa valeur s’affichent toutes seules quand elles sont connues.'],
+      },
+    ],
+  },
+  {
     id: '2026-12-11',
     date: '11 décembre 2026',
     parts: [

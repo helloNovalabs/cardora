@@ -1106,6 +1106,19 @@ const d: Record<string, string> = {
   "D’après 12 ventes eBay": "Based on 12 eBay sales",
   "exemple": "example",
   "La note donne la valeur": "The grade gives the value",
-  "Choisis PSA 10, BGS 9,5 ou CGC 9 : la valeur gradée s’affiche toute seule, d’après les vraies ventes.": "Pick PSA 10, BGS 9.5 or CGC 9: the graded value shows up on its own, based on real sales."
+  "Choisis PSA 10, BGS 9,5 ou CGC 9 : la valeur gradée s’affiche toute seule, d’après les vraies ventes.": "Pick PSA 10, BGS 9.5 or CGC 9: the graded value shows up on its own, based on real sales.",
+  "Nouveau": "New",
+  "Note la version et la langue de chaque exemplaire (Reverse, Masterball, FR, EN, JP), badge « Scannée », valeur PSA 10.": "Record the version and language of each copy (Reverse, Master Ball, FR, EN, JP), “Scanned” badge, PSA 10 value.",
+  "Essayer sur une de mes cartes": "Try it on one of my cards",
+  "12 décembre 2026": "December 12, 2026",
+  "Chaque exemplaire compte": "Every copy counts",
+  "Onglet « Ma carte » : la liste de tes exemplaires, chacun avec sa version (Normale, Reverse, Reverse Pokéball, Reverse Masterball…), sa langue et son état.": "“My card” tab: the list of your copies, each with its version (Normal, Reverse, Reverse Poké Ball, Reverse Master Ball…), its language and its condition.",
+  "« Ajouter un exemplaire » : tu choisis la version, la langue (FR, EN, JP en premier) et l’état.": "“Add a copy”: you pick the version, the language (FR, EN, JP first) and the condition.",
+  "La version se voit dans la liste de tes cartes et un « R » sur la case du classeur.": "The version shows in your card list, and an “R” on the binder slot.",
+  "L’import de fichier lit la colonne version (Reverse Holofoil, Holo, 1st Edition…).": "File import reads the version column (Reverse Holofoil, Holo, 1st Edition…).",
+  "Le badge « Scannée »": "The “Scanned” badge",
+  "Une carte ajoutée en la scannant reçoit le badge « Scannée » : sur sa page, dans tes cartes et dans le classeur.": "A card added by scanning gets the “Scanned” badge: on its page, in your cards and in the binder.",
+  "La page Ajouter commence par le scan ; la recherche à la main est en dessous.": "The Add page starts with the scanner; manual search is below.",
+  "Choisis une note (PSA 10…) : ses ventes eBay et sa valeur s’affichent toutes seules quand elles sont connues.": "Pick a grade (PSA 10…): its eBay sales and value show up on their own when known."
 }
 export default d
