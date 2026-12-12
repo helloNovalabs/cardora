@@ -34,7 +34,7 @@ export function CopiesBox({ card, o, price, versions }: { card: Card; o: Owned; 
               {(c.scanned ?? 0) > 0 && <span className="scan-badge" title={tr('Ajoutée en scannant la carte')}><IScan /><span>{c.scanned! < c.qty ? tr('{n} scannée(s)', { n: c.scanned! }) : tr('Scannée')}</span></span>}
             </span>
             <span className="qty-mini">
-              <button className="btn sm" onClick={() => removeCard(card.key, which(c))} aria-label={tr('Un de moins')}>−</button>
+              <button className="btn sm" onClick={() => { if (o.qty > 1 || confirm(tr('Retirer cette carte de ta collection ?'))) removeCard(card.key, which(c)) }} aria-label={tr('Un de moins')}>−</button>
               <b>{c.qty}</b>
               <button className="btn sm" onClick={() => addCard(card, price, undefined, which(c))} aria-label={tr('Un de plus')}>+</button>
             </span>

@@ -9,7 +9,8 @@ export function mergeStates(a: State, b: State): State {
   for (const k in a.owned) {
     const x = a.owned[k], y = owned[k]
     if (!y) { owned[k] = x; continue }
-    const keep = x.qty >= y.qty ? x : y
+    // À égalité, on garde la fiche qui a le détail des versions (sinon un vieil appareil l'effacerait)
+    const keep = x.qty > y.qty ? x : y.qty > x.qty ? y : y.copies && !x.copies ? y : x
     owned[k] = { ...keep, addedAt: Math.min(x.addedAt, y.addedAt), buy: keep.buy ?? (keep === x ? y.buy : x.buy) ?? null, grade: keep.grade ?? (keep === x ? y.grade : x.grade) ?? null, boughtAt: keep.boughtAt ?? (keep === x ? y.boughtAt : x.boughtAt) ?? null, scanned: Math.min(keep.qty, Math.max(x.scanned ?? 0, y.scanned ?? 0)) }
     // Fiche avec détail : le détail suit le nombre de scannés gardé
     const m = owned[k]

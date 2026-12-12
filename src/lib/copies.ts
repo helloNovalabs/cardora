@@ -10,7 +10,14 @@ const same = (a: Which, b: Which) => a.v === b.v && a.lang === b.lang && (a.cond
 
 /** Le détail d'une fiche ; une fiche d'avant (sans détail) devient des Normales dans sa langue. */
 export function copiesOf(o: { qty: number; lang?: string; scanned?: number; copies?: Copy[] }, fallbackLang: string): Copy[] {
-  if (o.copies) return o.copies
+  if (o.copies) {
+    // Détail qui ne colle plus à la quantité (vieil onglet, fusion) : on le répare avec des Normales
+    let list = o.copies.map(c => (c.scanned && c.scanned > c.qty ? { ...c, scanned: c.qty } : c))
+    let sum = list.reduce((n, c) => n + c.qty, 0)
+    for (; sum < o.qty; sum++) list = addCopy(list, { v: 'normal', lang: o.lang ?? fallbackLang })
+    for (; sum > Math.max(0, o.qty); sum--) list = removeCopy(list)
+    return list
+  }
   if (o.qty <= 0) return []
   return [{ v: 'normal', lang: o.lang ?? fallbackLang, qty: o.qty, ...(o.scanned ? { scanned: Math.min(o.scanned, o.qty) } : {}) }]
 }

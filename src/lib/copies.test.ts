@@ -95,3 +95,18 @@ describe('annuler un retrait', () => {
     expect(nextToRemove([])).toBeNull()
   })
 })
+
+describe('réparations', () => {
+  it('à égalité de quantité, la fusion garde la fiche qui a le détail des versions', async () => {
+    const { mergeStates } = await import('./merge')
+    const sans = { owned: { [c.key]: { card: c, qty: 2, price: null, addedAt: 1, lang: 'fr' } }, followed: [] }
+    const avec = { owned: { [c.key]: { card: c, qty: 2, price: null, addedAt: 2, lang: 'fr', copies: [N('fr', 1), R('fr', 1)] } }, followed: [] }
+    expect(mergeStates(sans, avec).owned[c.key].copies).toEqual([N('fr', 1), R('fr', 1)])
+    expect(mergeStates(avec, sans).owned[c.key].copies).toEqual([N('fr', 1), R('fr', 1)])
+  })
+
+  it('un détail qui ne colle plus à la quantité est réparé (Normales en plus ou en moins)', () => {
+    expect(copiesOf({ qty: 3, lang: 'fr', copies: [R('en', 1), N('fr', 1)] }, 'fr')).toEqual([R('en', 1), N('fr', 2)])
+    expect(copiesOf({ qty: 1, lang: 'fr', copies: [R('en', 1), N('fr', 1)] }, 'fr')).toEqual([R('en', 1)])
+  })
+})
