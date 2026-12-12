@@ -1,4 +1,5 @@
 import { t as tr } from '../lib/i18n'
+import { VersionTags } from '../components/CopiesBox'
 import { ScanBadge } from '../components/ScanBadge'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -128,6 +129,7 @@ export default function SetPage() {
         {col.owned[c.key]?.grade && <GradeTag by={col.owned[c.key].grade!.by} g={col.owned[c.key].grade!.g} size="xs" className="on-card" />}
         <span className="ok"><ICheck /></span>
         {q > 0 && <ScanBadge o={col.owned[c.key]} small />}
+        {q > 0 && <VersionTags o={col.owned[c.key]} slot />}
         {q > 1 && <span className="qty">×{q}</span>}
         {!sport && <span className="tag">{pr?.value != null ? fmt(pr.value, pr.currency) : `n° ${c.number}`}</span>}
       </button>

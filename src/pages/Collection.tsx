@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { VersionTags } from '../components/CopiesBox'
 import { ScanBadge } from '../components/ScanBadge'
 import { Link, useSearchParams } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
@@ -152,7 +153,7 @@ export default function Collection() {
                   <Link to={cardUrl(o.card)} className="col-pic"><CardFace card={o.card} /></Link>
                   <Link to={cardUrl(o.card)} className="col-txt">
                     <b className="ellipsis">{o.card.name}</b>
-                    <small className="ellipsis set-line"><SetMark game={o.card.game} setId={o.card.setId} name={o.card.setName} />{o.grade && <GradeTag by={o.grade.by} g={o.grade.g} size="xs" />}<ScanBadge o={o} small />{o.card.setName ?? gameName(o.card.game)}, n° {o.card.number}</small>
+                    <small className="ellipsis set-line"><SetMark game={o.card.game} setId={o.card.setId} name={o.card.setName} />{o.grade && <GradeTag by={o.grade.by} g={o.grade.g} size="xs" />}<ScanBadge o={o} small /><VersionTags o={o} />{o.card.setName ?? gameName(o.card.game)}, n° {o.card.number}</small>
                   </Link>
                   <span className="col-val">
                     <b className="num">{fmt(unitValue(o))}</b>

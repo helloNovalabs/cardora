@@ -68,3 +68,12 @@ export function CopiesBox({ card, o, price, versions }: { card: Card; o: Owned; 
     </section>
   )
 }
+
+/** Petites étiquettes des versions autres que Normale (liste de cartes) ; `slot` = une seule marque « R » pour le classeur. */
+export function VersionTags({ o, slot }: { o?: Owned | null; slot?: boolean }) {
+  if (!o?.copies) return null
+  const vs = [...new Set(o.copies.filter(c => c.v !== 'normal').map(c => c.v))]
+  if (vs.length === 0) return null
+  if (slot) return <span className="ver-tag slot-ver" title={vs.map(v => tr(versionLabel(v))).join(', ')}>{vs.some(v => v.startsWith('reverse')) ? 'R' : '+'}</span>
+  return <>{vs.map(v => <span key={v} className="ver-tag">{tr(versionLabel(v))}</span>)}</>
+}
