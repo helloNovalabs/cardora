@@ -12,7 +12,7 @@ import { PriceHistory } from '../components/PriceHistory'
 import { CardMarket } from '../components/CardMarket'
 import { GradedPrices, Variants, useGraded, type Graded } from '../components/PriceMore'
 import { annualize, pctTxt, since } from '../lib/portfolio'
-import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setGrade, toEur, totals, useCollection, USD_TO_EUR, type Grade, type Owned } from '../lib/store'
+import { addCard, dayInput, defaultLang, fmt, fromDayInput, nextRemovedIsScanned, removeCard, setBought, setBuy, setCardLang, setGrade, toEur, totals, useCollection, USD_TO_EUR, type Grade, type Owned } from '../lib/store'
 import { LangPicker, buyLinks, langOf } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
 import type { Card, GameId, Price, SetInfo } from '../lib/types'
@@ -195,7 +195,7 @@ export default function CardPage() {
           <div className="cp-act">
             {q > 0 ? (
               <div className="qty-ctl">
-                <button className="btn" onClick={() => { removeCard(card.key); toast(q > 1 ? tr('Un exemplaire de moins') : tr('Retirée de ta collection'), { action: { label: tr('Annuler'), run: add } }) }} aria-label={tr('En retirer une')}>−</button>
+                <button className="btn" onClick={() => { const back = !!mine && nextRemovedIsScanned(mine); removeCard(card.key); toast(q > 1 ? tr('Un exemplaire de moins') : tr('Retirée de ta collection'), { action: { label: tr('Annuler'), run: () => { addCard(card, price, undefined, { scanned: back }); setBump(b => b + 1) } } }) }} aria-label={tr('En retirer une')}>−</button>
                 <div className="q"><b key={bump} className="fade-in" style={{ display: 'block' }}>{q}</b>{tr('dans ta collection')}</div>
                 <button className="btn primary" onClick={add} aria-label={tr('En ajouter une')}><IPlus /></button>
               </div>

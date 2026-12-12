@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { addCard, getState, isScanned, removeCard, replaceState, type Owned } from './store'
+import { addCard, getState, importCards, isScanned, nextRemovedIsScanned, removeCard, replaceState, sellCard, setQty, type Owned } from './store'
 import { mergeStates } from './merge'
 import type { Card } from './types'
 
@@ -43,5 +43,34 @@ describe('exemplaires scannés', () => {
     expect(m.scanned).toBe(1)
     const big = { owned: { [c.key]: { card: c, qty: 1, price: null, addedAt: 2, scanned: 3 } }, followed: [] }
     expect(mergeStates(a, big).owned[c.key].scanned).toBe(2)
+  })
+
+  it('baisser la quantité dans Toutes mes cartes ne laisse pas plus de scannés que d’exemplaires', () => {
+    addCard(c, null, undefined, { scanned: true })
+    addCard(c, null, undefined, { scanned: true })
+    setQty(c.key, 1)
+    expect(own().scanned).toBe(1)
+  })
+
+  it('vendre des exemplaires ne laisse pas plus de scannés que d’exemplaires', () => {
+    addCard(c, null, undefined, { scanned: true })
+    addCard(c, null, undefined, { scanned: true })
+    sellCard(c.key, 1, 10, 0)
+    expect(own().qty).toBe(1)
+    expect(own().scanned).toBe(1)
+  })
+
+  it('importer un fichier garde le badge déjà gagné', () => {
+    addCard(c, null, undefined, { scanned: true })
+    importCards([{ card: c, price: null, qty: 2, buy: null, grade: null }])
+    expect(own().qty).toBe(3)
+    expect(own().scanned).toBe(1)
+  })
+
+  it('sait si l’exemplaire qu’on va retirer est un scanné (pour le remettre avec Annuler)', () => {
+    addCard(c, null, undefined, { scanned: true })
+    expect(nextRemovedIsScanned(own())).toBe(true)
+    addCard(c, null)
+    expect(nextRemovedIsScanned(own())).toBe(false)
   })
 })

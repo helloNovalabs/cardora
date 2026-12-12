@@ -10,6 +10,8 @@ export interface Owned { card: Card; qty: number; price: Price | null; addedAt: 
   scanned?: number }
 /** Au moins un exemplaire a été ajouté par scan : la carte a le badge « Scannée ». */
 export const isScanned = (o: Owned) => (o.scanned ?? 0) > 0
+/** removeCard retire d'abord les exemplaires ajoutés à la main : le prochain retiré est scanné seulement s'ils le sont tous. */
+export const nextRemovedIsScanned = (o: Owned) => (o.scanned ?? 0) >= o.qty
 /** Date d'achat : celle notée par la personne, sinon le jour où l'objet a été ajouté. */
 export const boughtOn = (x: { boughtAt?: number | null; addedAt: number }) => x.boughtAt ?? x.addedAt
 /** Une date en « 2026-12-03 » (pour les champs date) et l'inverse (midi, heure locale). */
@@ -228,7 +230,7 @@ export function importCards(list: Imported[]) {
     const cur = owned[x.card.key]
     owned[x.card.key] = {
       card: x.card, price: x.price ?? cur?.price ?? null, qty: (cur?.qty ?? 0) + x.qty, addedAt: cur?.addedAt ?? Date.now(),
-      buy: cur?.buy ?? x.buy, grade: cur?.grade ?? x.grade, lang: cur?.lang ?? x.lang ?? defaultLang(x.card.game), boughtAt: cur?.boughtAt ?? x.boughtAt ?? null,
+      buy: cur?.buy ?? x.buy, grade: cur?.grade ?? x.grade, lang: cur?.lang ?? x.lang ?? defaultLang(x.card.game), boughtAt: cur?.boughtAt ?? x.boughtAt ?? null, scanned: cur?.scanned ?? 0,
     }
   }
   save({ ...state, owned })
@@ -247,7 +249,7 @@ export function setQty(key: string, qty: number) {
   if (!cur) return
   const owned = { ...state.owned }
   if (qty <= 0) delete owned[key]
-  else owned[key] = { ...cur, qty }
+  else owned[key] = { ...cur, qty, scanned: Math.min(cur.scanned ?? 0, qty) }
   save({ ...state, owned })
 }
 
@@ -258,7 +260,7 @@ export function sellCard(key: string, qty: number, price: number, fees: number) 
   if (!cur || qty < 1) return
   const n = Math.min(qty, cur.qty)
   const owned = { ...state.owned }
-  if (cur.qty > n) owned[key] = { ...cur, qty: cur.qty - n }
+  if (cur.qty > n) owned[key] = { ...cur, qty: cur.qty - n, scanned: Math.min(cur.scanned ?? 0, cur.qty - n) }
   else delete owned[key]
   const sale: Sale = { id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), card: cur.card, qty: n, price, fees, buy: cur.buy ?? null, at: Date.now(), grade: cur.grade ?? null, lang: cur.lang, boughtAt: boughtOn(cur) }
   save({ ...state, owned, sales: [sale, ...(state.sales ?? [])] })
