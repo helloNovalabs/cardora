@@ -1077,6 +1077,7 @@ const d: Record<string, string> = {
   "Visite de l'appli": "Visita de la app",
   "Les captures de la visite de l’appli sont refaites avec les logos.": "Las capturas de la visita de la app se rehicieron con los logos.",
   "Scannée": "Escaneada",
-  "Ajoutée en scannant la carte": "Añadida escaneando la carta"
+  "Ajoutée en scannant la carte": "Añadida escaneando la carta",
+  "Les cartes scannées reçoivent le badge « Scannée ».": "Las cartas escaneadas reciben la insignia «Escaneada»."
 }
 export default d

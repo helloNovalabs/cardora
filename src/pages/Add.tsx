@@ -60,7 +60,9 @@ export default function Add() {
         </span>
         <span className="add-scan-txt"><b>{tr('Scanner une carte')}</b><span>{tr('Vise ta carte avec la caméra, Cardora la reconnaît.')}</span></span>
       </button>
+      <p className="small muted" style={{ marginTop: -6 }}>{tr('Les cartes scannées reçoivent le badge « Scannée ».')}</p>
 
+      <h2 style={{ fontSize: 18, marginTop: 8 }}>{tr('Chercher à la main')}</h2>
       <div className="chips">
         {OPTIONS.map(o => (
           <button key={o.id} className={'chip' + (game === o.id ? ' on' : '')} style={{ '--gc': gameColor(o.id) } as CSSProperties} onClick={() => setGame(o.id)}>{o.id === 'autre' ? tr(o.name) : <GameMark game={o.id} name={o.name} />}</button>
@@ -78,7 +80,7 @@ export default function Add() {
           <Link to="/jeux" className="btn primary">{tr('Voir tous les jeux')}</Link>
         </div>
       ) : (
-        <div className="search"><ISearch /><input className="field" autoFocus placeholder={({ pokemon: 'Dracaufeu', yugioh: 'Magicien Sombre', lorcana: 'Elsa', magic: 'Lightning Bolt' } as Record<GameId, string>)[game]} value={q} onChange={e => setQ(e.target.value)} /></div>
+        <div className="search"><ISearch /><input className="field" placeholder={({ pokemon: 'Dracaufeu', yugioh: 'Magicien Sombre', lorcana: 'Elsa', magic: 'Lightning Bolt' } as Record<GameId, string>)[game]} value={q} onChange={e => setQ(e.target.value)} /></div>
       )}
 
       {!q.trim() && <ImportBox />}
