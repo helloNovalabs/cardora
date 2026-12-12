@@ -1,4 +1,5 @@
 import { getPokeLang } from './pokeLang'
+import { versionsOf } from './versions'
 import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
 import { tcgImage, tcgSet, tcgSets, type TcgSealed } from './tcg'
@@ -424,7 +425,9 @@ type CM = { avg?: number; trend?: number; avg1?: number; 'avg1-holo'?: number; a
 export interface Variant { label: string; cm?: number | null; tp?: number | null }
 /** Les chiffres bruts du marché pour la version principale : Cardmarket (€) et TCGplayer ($). */
 export interface MarketFigs { cmLow?: number | null; cmAvg?: number | null; cmTrend?: number | null; cmAvg30?: number | null; tpLow?: number | null; tpMid?: number | null; tpMarket?: number | null; tpHigh?: number | null; tpDirect?: number | null; tpLabel?: string }
-export interface PokeDetail { rarity?: string; price: Price; variants: Variant[]; tp?: number; market?: MarketFigs; illustrator?: string; hp?: number; types?: string[]; stage?: string; mark?: string; category?: string }
+export interface PokeDetail { rarity?: string; price: Price; variants: Variant[]; tp?: number; market?: MarketFigs; illustrator?: string; hp?: number; types?: string[]; stage?: string; mark?: string; category?: string
+  /** Versions d'impression connues de TCGdex (normal, reverse, reverse-pokeball…) */
+  versions?: string[] }
 
 type TP = { productId?: number; marketPrice?: number; midPrice?: number; lowPrice?: number; highPrice?: number; directLowPrice?: number }
 /** Noms des variantes TCGplayer, en français */
@@ -432,9 +435,10 @@ const TP_NAMES: [string, string][] = [['normal', 'Normale'], ['holofoil', 'Holo'
   ['1stEditionNormal', '1re édition'], ['unlimitedHolofoil', 'Holo (illimitée)'], ['unlimited', 'Illimitée']]
 
 export async function pokemonDetail(id: string): Promise<PokeDetail> {
-  type D = { rarity?: string; illustrator?: string; hp?: number; types?: string[]; stage?: string; regulationMark?: string; category?: string; pricing?: { cardmarket?: CM; tcgplayer?: Record<string, TP | string> } }
+  type D = { rarity?: string; illustrator?: string; hp?: number; types?: string[]; stage?: string; regulationMark?: string; category?: string; variants?: Record<string, boolean>; variants_detailed?: { type?: string; foil?: string }[]; pricing?: { cardmarket?: CM; tcgplayer?: Record<string, TP | string> } }
   let d = await pokeJson<D>(`/cards/${encodeURIComponent(id)}`, 12)
-  const info = { illustrator: d.illustrator, hp: d.hp, types: d.types, stage: d.stage, mark: d.regulationMark, category: d.category }
+  const versions = versionsOf(d)
+  const info = { versions, illustrator: d.illustrator, hp: d.hp, types: d.types, stage: d.stage, mark: d.regulationMark, category: d.category }
   // Pas de prix dans cette langue : on essaie la fiche anglaise (mêmes cartes, mêmes prix)
   if (!d.pricing?.cardmarket && !d.pricing?.tcgplayer) d = await cachedJson<D>(`${tcgdexAt('en')}/cards/${encodeURIComponent(id)}`, 12).catch(() => d)
   const cm = d.pricing?.cardmarket

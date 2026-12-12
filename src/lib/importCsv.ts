@@ -1,4 +1,5 @@
 import { cachedJson, pool } from './cache'
+import { versionFromText } from './versions'
 import { loadCard, priceFor, searchCards, tcgdexAt } from './games'
 import type { Grade, Imported } from './store'
 import type { Card, GameId, Price } from './types'
@@ -9,7 +10,7 @@ import type { Card, GameId, Price } from './types'
  * une carte n'est ajoutée que si le numéro correspond, pour ne pas en mettre une fausse.
  */
 
-export interface Row { line: number; name: string; set: string; number: string; qty: number; buy: number | null; grade: Grade | null; lang?: string; game: GameId | null; boughtAt?: number | null }
+export interface Row { line: number; name: string; set: string; number: string; qty: number; buy: number | null; grade: Grade | null; lang?: string; game: GameId | null; boughtAt?: number | null; v?: string }
 export interface Result { found: Imported[]; missing: Row[] }
 
 const COLS: Record<string, string[]> = {
@@ -21,6 +22,7 @@ const COLS: Record<string, string[]> = {
   grade: ['grade', 'note'],
   grader: ['grading company', 'grader', 'société de gradation'],
   lang: ['language', 'langue', 'lang'],
+  v: ['variance', 'variant', 'version', 'printing', 'finish', 'variante', 'foil'],
   game: ['category', 'game', 'tcg', 'jeu'],
   date: ['date d’achat', "date d'achat", 'acheté le', 'achetée le', 'purchase date', 'date purchased', 'date bought', 'acquired', 'date acquired', 'date'],
 }
@@ -101,7 +103,7 @@ export function readRows(text: string): Row[] | null {
       line: i + 2, name: get(r, 'name'), set: get(r, 'set'), number: get(r, 'number'),
       qty: Math.max(1, Math.round(Number(get(r, 'qty').replace(',', '.')) || 1)),
       buy: money(get(r, 'buy')), grade: gradeOf(get(r, 'grade'), get(r, 'grader')),
-      lang: LANGS.find(([re]) => re.test(l))?.[1], game: gameOf(get(r, 'game')), boughtAt: dateOf(get(r, 'date')),
+      lang: LANGS.find(([re]) => re.test(l))?.[1], game: gameOf(get(r, 'game')), boughtAt: dateOf(get(r, 'date')), v: versionFromText(get(r, 'v')),
     }
   }).filter(r => r.name)
 }
@@ -172,7 +174,7 @@ export async function matchRows(rows: Row[], onProgress: (done: number) => void)
       }
       if (!hit) { missing.push(r); return }
       const { card, price } = hit
-      found.push({ card, price, qty: r.qty, buy: r.buy, grade: r.grade, lang: r.lang, boughtAt: r.boughtAt })
+      found.push({ card, price, qty: r.qty, buy: r.buy, grade: r.grade, lang: r.lang, boughtAt: r.boughtAt, v: r.v })
     } catch {
       missing.push(r)
     } finally {
