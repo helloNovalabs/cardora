@@ -1,4 +1,5 @@
 import type { Sale, Sealed, Snap, State } from './store'
+import { markScanned } from './copies.ts'
 
 /** Réunit deux collections sans rien perdre : pour chaque carte on garde la plus grande quantité
  *  (et le prix d'achat noté d'un côté ou de l'autre), tous les classeurs suivis (ceux de `a` d'abord),
@@ -10,6 +11,9 @@ export function mergeStates(a: State, b: State): State {
     if (!y) { owned[k] = x; continue }
     const keep = x.qty >= y.qty ? x : y
     owned[k] = { ...keep, addedAt: Math.min(x.addedAt, y.addedAt), buy: keep.buy ?? (keep === x ? y.buy : x.buy) ?? null, grade: keep.grade ?? (keep === x ? y.grade : x.grade) ?? null, boughtAt: keep.boughtAt ?? (keep === x ? y.boughtAt : x.boughtAt) ?? null, scanned: Math.min(keep.qty, Math.max(x.scanned ?? 0, y.scanned ?? 0)) }
+    // Fiche avec détail : le détail suit le nombre de scannés gardé
+    const m = owned[k]
+    if (m.copies) owned[k] = { ...m, copies: markScanned(m.copies, m.scanned ?? 0) }
   }
   const followed = [...a.followed]
   for (const f of b.followed) if (!followed.some(x => x.game === f.game && x.setId === f.setId)) followed.push(f)

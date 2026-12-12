@@ -1,13 +1,16 @@
 import { useSyncExternalStore } from 'react'
 import type { Card, GameId, Price } from './types'
 import { getPokeLang } from './pokeLang'
+import { addCopy, copiesOf, removeCopy, takeCopies, withCopies, type Copy, type Cond } from './copies'
 
 /** `buy` = prix payé pour UNE carte (facultatif, saisi par la personne). */
 export interface Owned { card: Card; qty: number; price: Price | null; addedAt: number; buy?: number | null; grade?: Grade | null; lang?: string
   /** Vraie date d'achat notée par la personne (sinon on prend la date d'ajout dans Cardora). */
   boughtAt?: number | null
   /** Combien d'exemplaires ont été ajoutés en scannant la carte (jamais plus que qty). */
-  scanned?: number }
+  scanned?: number
+  /** Le détail des exemplaires (version, langue, état). Absent sur les fiches d'avant : une Normale dans `lang`. */
+  copies?: Copy[] }
 /** Au moins un exemplaire a été ajouté par scan : la carte a le badge « Scannée ». */
 export const isScanned = (o: Owned) => (o.scanned ?? 0) > 0
 /** removeCard retire d'abord les exemplaires ajoutés à la main : le prochain retiré est scanné seulement s'ils le sont tous. */
@@ -40,7 +43,9 @@ export interface Sealed {
 export interface Snap { d: string; v: number; cards: number; sealed: number }
 export interface State { owned: Record<string, Owned>; followed: Followed[]; sealed?: Sealed[]; history?: Snap[]; wish?: Record<string, Wish>; alerts?: Alerts; sales?: Sale[] }
 /** Une vente : combien de cartes, à quel prix (pour une), les frais (en tout) et ce qu'elles avaient coûté (pour une, si noté). */
-export interface Sale { id: string; card: Card; qty: number; price: number; fees: number; buy: number | null; at: number; grade?: Grade | null; lang?: string; boughtAt?: number }
+export interface Sale { id: string; card: Card; qty: number; price: number; fees: number; buy: number | null; at: number; grade?: Grade | null; lang?: string; boughtAt?: number
+  /** Les exemplaires vendus (version, langue…), remis tels quels si on annule la vente. */
+  copies?: Copy[] }
 /** Alertes : `email` = la personne veut un e-mail quand une envie atteint son prix cible (accord donné dans l'appli). */
 export interface Alerts { email?: boolean }
 /** Une carte voulue, et le prix auquel on veut l'acheter. */
@@ -75,21 +80,23 @@ export function useCollection() {
   return useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => state)
 }
 
-export function addCard(card: Card, price: Price | null, set?: Followed, opts?: { scanned?: boolean }) {
+export function addCard(card: Card, price: Price | null, set?: Followed, opts?: { scanned?: boolean; v?: string; lang?: string; cond?: Cond }) {
   const cur = state.owned[card.key]
-  const qty = (cur?.qty ?? 0) + 1
-  const scanned = Math.min(qty, (cur?.scanned ?? 0) + (opts?.scanned ? 1 : 0))
-  const owned = { ...state.owned, [card.key]: { ...cur, card, price: price ?? cur?.price ?? null, qty, addedAt: cur?.addedAt ?? Date.now(), buy: cur?.buy ?? null, grade: cur?.grade ?? null, lang: cur?.lang ?? defaultLang(card.game), scanned } }
+  const lang = opts?.lang ?? cur?.lang ?? defaultLang(card.game)
+  const base: Owned = { ...cur, card, price: price ?? cur?.price ?? null, qty: cur?.qty ?? 0, addedAt: cur?.addedAt ?? Date.now(), buy: cur?.buy ?? null, grade: cur?.grade ?? null, lang: cur?.lang ?? lang }
+  const copies = addCopy(cur ? copiesOf(cur, defaultLang(card.game)) : [], { v: opts?.v ?? 'normal', lang, cond: opts?.cond, scanned: opts?.scanned })
+  const owned = { ...state.owned, [card.key]: withCopies(base, copies) }
   let followed = state.followed
   if (set && !followed.some(f => f.game === set.game && f.setId === set.setId)) followed = [set, ...followed]
   save({ ...state, owned, followed })
 }
 
-export function removeCard(key: string) {
+export function removeCard(key: string, which?: { v: string; lang: string; cond?: Cond }) {
   const cur = state.owned[key]
   if (!cur) return
   const owned = { ...state.owned }
-  if (cur.qty > 1) owned[key] = { ...cur, qty: cur.qty - 1, scanned: Math.min(cur.scanned ?? 0, cur.qty - 1) }
+  const left = removeCopy(copiesOf(cur, defaultLang(cur.card.game)), which)
+  if (left.length) owned[key] = withCopies(cur, left)
   else delete owned[key]
   save({ ...state, owned })
 }
@@ -129,8 +136,11 @@ export function setGrade(key: string, grade: Grade | null) {
 export const defaultLang = (g: GameId) => (g === 'pokemon' ? getPokeLang() : g === 'yugioh' || g === 'foot' ? 'fr' : g === 'pokemonjp' ? 'ja' : 'en')
 export function setCardLang(key: string, lang: string) {
   const cur = state.owned[key]
-  if (!cur || cur.lang === lang) return
-  save({ ...state, owned: { ...state.owned, [key]: { ...cur, lang } } })
+  if (!cur) return
+  // Écran d'avant (une seule langue) : tous les exemplaires passent dans cette langue
+  let list: Copy[] = []
+  for (const c of copiesOf(cur, defaultLang(cur.card.game))) for (let k = 0; k < c.qty; k++) list = addCopy(list, { v: c.v, lang, cond: c.cond, scanned: k < (c.scanned ?? 0) })
+  save({ ...state, owned: { ...state.owned, [key]: withCopies(cur, list) } })
 }
 
 export function setBuy(key: string, buy: number | null) {
@@ -222,16 +232,20 @@ export const nb = (v: number) => v.toLocaleString('fr-FR').replace(/\u202f/g, '\
 export { guessKind } from './sealedKind'
 
 /** Une carte reprise d'une autre appli (import d'un fichier). */
-export interface Imported { card: Card; price: Price | null; qty: number; buy: number | null; grade: Grade | null; lang?: string; boughtAt?: number | null }
+export interface Imported { card: Card; price: Price | null; qty: number; buy: number | null; grade: Grade | null; lang?: string; boughtAt?: number | null; v?: string }
 /** Ajoute d'un coup les cartes importées (les quantités s'ajoutent à celles déjà là). */
 export function importCards(list: Imported[]) {
   const owned = { ...state.owned }
   for (const x of list) {
     const cur = owned[x.card.key]
-    owned[x.card.key] = {
-      card: x.card, price: x.price ?? cur?.price ?? null, qty: (cur?.qty ?? 0) + x.qty, addedAt: cur?.addedAt ?? Date.now(),
-      buy: cur?.buy ?? x.buy, grade: cur?.grade ?? x.grade, lang: cur?.lang ?? x.lang ?? defaultLang(x.card.game), boughtAt: cur?.boughtAt ?? x.boughtAt ?? null, scanned: cur?.scanned ?? 0,
+    const lang = x.lang ?? cur?.lang ?? defaultLang(x.card.game)
+    const base: Owned = {
+      ...cur, card: x.card, price: x.price ?? cur?.price ?? null, qty: cur?.qty ?? 0, addedAt: cur?.addedAt ?? Date.now(),
+      buy: cur?.buy ?? x.buy, grade: cur?.grade ?? x.grade, lang: cur?.lang ?? lang, boughtAt: cur?.boughtAt ?? x.boughtAt ?? null,
     }
+    let copies = cur ? copiesOf(cur, defaultLang(x.card.game)) : []
+    for (let k = 0; k < x.qty; k++) copies = addCopy(copies, { v: x.v ?? 'normal', lang })
+    owned[x.card.key] = withCopies(base, copies)
   }
   save({ ...state, owned })
 }
@@ -249,7 +263,12 @@ export function setQty(key: string, qty: number) {
   if (!cur) return
   const owned = { ...state.owned }
   if (qty <= 0) delete owned[key]
-  else owned[key] = { ...cur, qty, scanned: Math.min(cur.scanned ?? 0, qty) }
+  else {
+    let list = copiesOf(cur, defaultLang(cur.card.game))
+    for (let n = cur.qty; n < qty; n++) list = addCopy(list, { v: 'normal', lang: cur.lang ?? defaultLang(cur.card.game) })
+    for (let n = cur.qty; n > qty; n--) list = removeCopy(list)
+    owned[key] = withCopies(cur, list)
+  }
   save({ ...state, owned })
 }
 
@@ -260,9 +279,10 @@ export function sellCard(key: string, qty: number, price: number, fees: number) 
   if (!cur || qty < 1) return
   const n = Math.min(qty, cur.qty)
   const owned = { ...state.owned }
-  if (cur.qty > n) owned[key] = { ...cur, qty: cur.qty - n, scanned: Math.min(cur.scanned ?? 0, cur.qty - n) }
+  const { left, taken } = takeCopies(copiesOf(cur, defaultLang(cur.card.game)), n)
+  if (left.length) owned[key] = withCopies(cur, left)
   else delete owned[key]
-  const sale: Sale = { id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), card: cur.card, qty: n, price, fees, buy: cur.buy ?? null, at: Date.now(), grade: cur.grade ?? null, lang: cur.lang, boughtAt: boughtOn(cur) }
+  const sale: Sale = { id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), card: cur.card, qty: n, price, fees, buy: cur.buy ?? null, at: Date.now(), grade: cur.grade ?? null, lang: cur.lang, boughtAt: boughtOn(cur), copies: taken }
   save({ ...state, owned, sales: [sale, ...(state.sales ?? [])] })
 }
 /** Annule une vente : les cartes reviennent dans la collection. */
@@ -270,7 +290,12 @@ export function cancelSale(id: string) {
   const x = (state.sales ?? []).find(y => y.id === id)
   if (!x) return
   const cur = state.owned[x.card.key]
-  const owned = { ...state.owned, [x.card.key]: cur ? { ...cur, qty: cur.qty + x.qty } : { card: x.card, qty: x.qty, price: null, addedAt: Date.now(), buy: x.buy, grade: x.grade ?? null, lang: x.lang ?? defaultLang(x.card.game), boughtAt: x.boughtAt ?? null } }
+  const lang = x.lang ?? defaultLang(x.card.game)
+  const back = x.copies ?? [{ v: 'normal', lang, qty: x.qty }]
+  const base: Owned = cur ?? { card: x.card, qty: 0, price: null, addedAt: Date.now(), buy: x.buy, grade: x.grade ?? null, lang, boughtAt: x.boughtAt ?? null }
+  let list = cur ? copiesOf(cur, defaultLang(x.card.game)) : []
+  for (const c of back) for (let k = 0; k < c.qty; k++) list = addCopy(list, { v: c.v, lang: c.lang, cond: c.cond, scanned: k < (c.scanned ?? 0) })
+  const owned = { ...state.owned, [x.card.key]: withCopies(base, list) }
   save({ ...state, owned, sales: (state.sales ?? []).filter(y => y.id !== id) })
 }
 /** Ce qu'une vente a rapporté (frais déduits), et son bénéfice si le prix d'achat est connu. */
