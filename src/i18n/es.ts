@@ -1081,6 +1081,21 @@ const d: Record<string, string> = {
   "Les cartes scannées reçoivent le badge « Scannée ».": "Las cartas escaneadas reciben la insignia «Escaneada».",
   "Ventes eBay en {g} :": "Ventas en eBay en {g}:",
   "la dernière le {d}": "la última el {d}",
-  "Pas encore de ventes connues pour cette note.": "Aún no hay ventas conocidas para esta nota."
+  "Pas encore de ventes connues pour cette note.": "Aún no hay ventas conocidas para esta nota.",
+  "Mes exemplaires": "Mis ejemplares",
+  "Ajouter un exemplaire": "Añadir un ejemplar",
+  "État (facultatif)": "Estado (opcional)",
+  "État": "Estado",
+  "Autre langue": "Otro idioma",
+  "{n} scannée(s)": "{n} escaneada(s)",
+  "Neuf": "Nuevo",
+  "Excellent": "Excelente",
+  "Bon": "Bueno",
+  "Légèrement joué": "Poco jugado",
+  "Joué": "Jugado",
+  "Abîmé": "Dañado",
+  "Brillante": "Brillante",
+  "Reverse Pokéball": "Reverse Poké Ball",
+  "Reverse Masterball": "Reverse Master Ball"
 }
 export default d

@@ -85,3 +85,13 @@ describe('fusion de deux appareils avec détail', () => {
     expect(m.copies).toEqual([N('fr', 1, 1), R('fr', 1)])
   })
 })
+
+describe('annuler un retrait', () => {
+  it('dit quel exemplaire « − » va retirer, pour le remettre tel quel', async () => {
+    const { nextToRemove } = await import('./copies')
+    expect(nextToRemove([R('en', 1), N('fr', 1)])).toEqual({ v: 'normal', lang: 'fr', scanned: false })
+    expect(nextToRemove([R('en', 1)])).toEqual({ v: 'reverse', lang: 'en', scanned: false })
+    expect(nextToRemove([N('fr', 1, 1)])).toEqual({ v: 'normal', lang: 'fr', scanned: true })
+    expect(nextToRemove([])).toBeNull()
+  })
+})

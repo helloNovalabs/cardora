@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { addCard, getState, importCards, isScanned, nextRemovedIsScanned, removeCard, replaceState, sellCard, setQty, type Owned } from './store'
+import { addCard, getState, importCards, isScanned, removeCard, replaceState, sellCard, setQty, type Owned } from './store'
 import { mergeStates } from './merge'
 import type { Card } from './types'
 
@@ -67,10 +67,4 @@ describe('exemplaires scannés', () => {
     expect(own().scanned).toBe(1)
   })
 
-  it('sait si l’exemplaire qu’on va retirer est un scanné (pour le remettre avec Annuler)', () => {
-    addCard(c, null, undefined, { scanned: true })
-    expect(nextRemovedIsScanned(own())).toBe(true)
-    addCard(c, null)
-    expect(nextRemovedIsScanned(own())).toBe(false)
-  })
 })

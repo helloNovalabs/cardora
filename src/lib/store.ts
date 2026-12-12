@@ -13,8 +13,6 @@ export interface Owned { card: Card; qty: number; price: Price | null; addedAt: 
   copies?: Copy[] }
 /** Au moins un exemplaire a été ajouté par scan : la carte a le badge « Scannée ». */
 export const isScanned = (o: Owned) => (o.scanned ?? 0) > 0
-/** removeCard retire d'abord les exemplaires ajoutés à la main : le prochain retiré est scanné seulement s'ils le sont tous. */
-export const nextRemovedIsScanned = (o: Owned) => (o.scanned ?? 0) >= o.qty
 /** Date d'achat : celle notée par la personne, sinon le jour où l'objet a été ajouté. */
 export const boughtOn = (x: { boughtAt?: number | null; addedAt: number }) => x.boughtAt ?? x.addedAt
 /** Une date en « 2026-12-03 » (pour les champs date) et l'inverse (midi, heure locale). */

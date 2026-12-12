@@ -1,0 +1,70 @@
+import { useState } from 'react'
+import { copiesOf, type Cond, type Copy } from '../lib/copies'
+import { t as tr } from '../lib/i18n'
+import { addCard, defaultLang, removeCard, type Owned } from '../lib/store'
+import type { Card, Price } from '../lib/types'
+import { versionLabel } from '../lib/versions'
+import { LangPicker, LangTag } from './Lang'
+import { IScan } from './Icons'
+
+/** Les états d'une carte, du meilleur au moins bon. */
+export const CONDS: [Cond, string][] = [['NM', 'Neuf'], ['EX', 'Excellent'], ['GD', 'Bon'], ['LP', 'Légèrement joué'], ['PL', 'Joué'], ['PO', 'Abîmé']]
+const condName = (c?: Cond) => CONDS.find(x => x[0] === c)?.[1]
+const MAIN_LANGS = ['fr', 'en', 'ja']
+
+/** Onglet « Ma carte » : chaque exemplaire (version, langue, état) avec + et −, et l'ajout d'un exemplaire précis. */
+export function CopiesBox({ card, o, price, versions }: { card: Card; o: Owned; price: Price | null; versions: string[] }) {
+  const list = copiesOf(o, defaultLang(card.game))
+  const [open, setOpen] = useState(false)
+  const [v, setV] = useState(versions[0] ?? 'normal')
+  const [lang, setLang] = useState(o.lang ?? defaultLang(card.game))
+  const [cond, setCond] = useState<Cond | undefined>(undefined)
+  const which = (c: Copy) => ({ v: c.v, lang: c.lang, cond: c.cond })
+
+  return (
+    <section className="box stack copies" style={{ gap: 12 }}>
+      <h2 style={{ fontSize: 20 }}>{tr('Mes exemplaires')}</h2>
+      <ul className="copies-list">
+        {list.map(c => (
+          <li key={`${c.v}|${c.lang}|${c.cond ?? ''}`}>
+            <span className="copies-what">
+              <b>{tr(versionLabel(c.v))}</b>
+              <LangTag code={c.lang} small />
+              {c.cond && <span className="muted small">{tr(condName(c.cond) ?? c.cond)}</span>}
+              {(c.scanned ?? 0) > 0 && <span className="scan-badge" title={tr('Ajoutée en scannant la carte')}><IScan /><span>{c.scanned! < c.qty ? tr('{n} scannée(s)', { n: c.scanned! }) : tr('Scannée')}</span></span>}
+            </span>
+            <span className="qty-mini">
+              <button className="btn sm" onClick={() => removeCard(card.key, which(c))} aria-label={tr('Un de moins')}>−</button>
+              <b>{c.qty}</b>
+              <button className="btn sm" onClick={() => addCard(card, price, undefined, which(c))} aria-label={tr('Un de plus')}>+</button>
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      {!open ? (
+        <button className="btn" onClick={() => setOpen(true)}>{tr('Ajouter un exemplaire')}</button>
+      ) : (
+        <div className="stack" style={{ gap: 10 }}>
+          <span className="kicker">{tr('Version')}</span>
+          <div className="chips wrap" role="group" aria-label={tr('Version')}>
+            {versions.map(x => <button key={x} className="chip-btn" aria-pressed={v === x} onClick={() => setV(x)}>{tr(versionLabel(x))}</button>)}
+          </div>
+          <span className="kicker">{tr('Langue')}</span>
+          <div className="chips wrap" role="group" aria-label={tr('Langue')}>
+            {MAIN_LANGS.map(l => <button key={l} className="chip-btn" aria-pressed={lang === l} onClick={() => setLang(l)}><LangTag code={l} /></button>)}
+            <LangPicker value={MAIN_LANGS.includes(lang) ? undefined : lang} onChange={l => l && setLang(l)} label="Autre langue" />
+          </div>
+          <span className="kicker">{tr('État (facultatif)')}</span>
+          <div className="chips wrap" role="group" aria-label={tr('État')}>
+            {CONDS.map(([k, name]) => <button key={k} className="chip-btn" aria-pressed={cond === k} onClick={() => setCond(cond === k ? undefined : k)}>{tr(name)}</button>)}
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <button className="btn primary" onClick={() => { addCard(card, price, undefined, { v, lang, cond }); setOpen(false) }}>{tr('Ajouter')}</button>
+            <button className="btn ghost" onClick={() => setOpen(false)}>{tr('Fermer')}</button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}

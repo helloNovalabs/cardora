@@ -1,4 +1,7 @@
 import { WishBox } from '../components/InvestTools'
+import { CopiesBox } from '../components/CopiesBox'
+import { copiesOf, nextToRemove } from '../lib/copies'
+import { versionsForGame } from '../lib/versions'
 import { salesFor } from '../lib/graded'
 import { ScanBadge } from '../components/ScanBadge'
 import { t as tr } from '../lib/i18n'
@@ -12,7 +15,7 @@ import { PriceHistory } from '../components/PriceHistory'
 import { CardMarket } from '../components/CardMarket'
 import { GradedPrices, Variants, useGraded, type Graded } from '../components/PriceMore'
 import { annualize, pctTxt, since } from '../lib/portfolio'
-import { addCard, dayInput, defaultLang, fmt, fromDayInput, nextRemovedIsScanned, removeCard, setBought, setBuy, setCardLang, setGrade, toEur, totals, useCollection, USD_TO_EUR, type Grade, type Owned } from '../lib/store'
+import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setGrade, toEur, totals, useCollection, USD_TO_EUR, type Grade, type Owned } from '../lib/store'
 import { LangPicker, buyLinks, langOf } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
 import type { Card, GameId, Price, SetInfo } from '../lib/types'
@@ -195,7 +198,7 @@ export default function CardPage() {
           <div className="cp-act">
             {q > 0 ? (
               <div className="qty-ctl">
-                <button className="btn" onClick={() => { const back = !!mine && nextRemovedIsScanned(mine); removeCard(card.key); toast(q > 1 ? tr('Un exemplaire de moins') : tr('Retirée de ta collection'), { action: { label: tr('Annuler'), run: () => { addCard(card, price, undefined, { scanned: back }); setBump(b => b + 1) } } }) }} aria-label={tr('En retirer une')}>−</button>
+                <button className="btn" onClick={() => { const back = mine ? nextToRemove(copiesOf(mine, defaultLang(card.game))) : null; removeCard(card.key); toast(q > 1 ? tr('Un exemplaire de moins') : tr('Retirée de ta collection'), { action: { label: tr('Annuler'), run: () => { addCard(card, price, undefined, back ?? undefined); setBump(b => b + 1) } } }) }} aria-label={tr('En retirer une')}>−</button>
                 <div className="q"><b key={bump} className="fade-in" style={{ display: 'block' }}>{q}</b>{tr('dans ta collection')}</div>
                 <button className="btn primary" onClick={add} aria-label={tr('En ajouter une')}><IPlus /></button>
               </div>
@@ -237,9 +240,10 @@ export default function CardPage() {
               </>
             ))}
             {pane === 'inv' && mine && <InvestPane o={mine} price={price} graded={graded?.grades ?? null} onSell={() => setSelling(true)} />}
-            {pane === 'buy' && <LangBox card={card} owned={q > 0} lang={col.owned[card.key]?.lang} />}
+            {pane === 'buy' && <LangBox card={card} owned={false} lang={col.owned[card.key]?.lang} />}
             {pane === 'mine' && (
               <>
+                {mine && <CopiesBox card={card} o={mine} price={price} versions={versionsForGame(card.game, detail?.versions)} />}
                 <BuyPrice cardKey={card.key} qty={q} buy={col.owned[card.key]?.buy ?? null} now={col.owned[card.key]?.grade?.value ?? toEur(price)} boughtAt={col.owned[card.key]?.boughtAt ?? null} addedAt={col.owned[card.key]?.addedAt ?? Date.now()} />
                 <GradePicker card={card} grade={grade} graded={graded?.grades ?? null} />
                 <button className="btn sell-btn" onClick={() => setSelling(true)}>{tr('J’ai vendu cette carte')}</button>

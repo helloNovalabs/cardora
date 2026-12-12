@@ -87,3 +87,11 @@ export function markScanned(list: Copy[], n: number): Copy[] {
   }
   return out
 }
+
+/** L'exemplaire que removeCopy retirerait sans précision (pour « Annuler » : on le remet tel quel). */
+export function nextToRemove(list: Copy[]): (Which & { scanned: boolean }) | null {
+  const i = pickIndex(list)
+  if (i < 0) return null
+  const c = list[i]
+  return { v: c.v, lang: c.lang, ...(c.cond ? { cond: c.cond } : {}), scanned: (c.scanned ?? 0) >= c.qty }
+}
