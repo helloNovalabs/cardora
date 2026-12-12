@@ -1096,6 +1096,16 @@ const d: Record<string, string> = {
   "Abîmé": "Dañado",
   "Brillante": "Brillante",
   "Reverse Pokéball": "Reverse Poké Ball",
-  "Reverse Masterball": "Reverse Master Ball"
+  "Reverse Masterball": "Reverse Master Ball",
+  "Range ta collection comme un pro": "Ordena tu colección como un profesional",
+  "Chaque exemplaire avec sa version, sa langue et sa vraie valeur.": "Cada ejemplar con su versión, su idioma y su valor real.",
+  "Scannée, pas de triche": "Escaneada, sin trampas",
+  "Une carte ajoutée en la scannant reçoit le badge « Scannée ». On sait qu’elle est vraiment là.": "Una carta añadida escaneándola recibe la insignia «Escaneada». Se sabe que está de verdad.",
+  "Chaque version, chaque langue": "Cada versión, cada idioma",
+  "Normale, Reverse, Masterball, en français, anglais ou japonais : tu notes exactement ce que tu as.": "Normal, Reverse, Master Ball, en francés, inglés o japonés: anotas exactamente lo que tienes.",
+  "D’après 12 ventes eBay": "Según 12 ventas en eBay",
+  "exemple": "ejemplo",
+  "La note donne la valeur": "La nota da el valor",
+  "Choisis PSA 10, BGS 9,5 ou CGC 9 : la valeur gradée s’affiche toute seule, d’après les vraies ventes.": "Elige PSA 10, BGS 9,5 o CGC 9: el valor gradado aparece solo, según las ventas reales."
 }
 export default d

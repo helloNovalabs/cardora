@@ -15,6 +15,7 @@ import { Deck, type DeckCard } from '../components/Deck'
 import { TrustStrip } from '../components/Logos'
 import { GameFace } from '../components/GameFace'
 import { GameMark, LogoRow } from '../components/Logos'
+import { Showcase } from '../components/Showcase'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
@@ -152,6 +153,7 @@ function Welcome() {
         </div>
         <Deck className="vt-deck" cards={deck} />
       </section>
+      <Showcase />
       <section className="stack">
         <div className="sec-h"><h2>{tr('Choisis ton jeu')}</h2><Link to="/jeux">{tr('Les {n} jeux', { n: PICK_GAMES.length })}</Link></div>
         <div className="gt-grid five">

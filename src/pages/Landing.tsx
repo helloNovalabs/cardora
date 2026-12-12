@@ -1,4 +1,5 @@
 import { logoError } from '../lib/logo'
+import { Showcase } from '../components/Showcase'
 import { t } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -261,6 +262,8 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
       <div className="wl-band"><LogoMarquee games={GAMES} /></div>
 
       <Tour />
+
+      <Showcase />
 
       <section className="wl-games" id="jeux">
         <Head title={t('Tous les jeux')} text={t('Choisis un jeu pour voir toutes ses extensions.')} />
