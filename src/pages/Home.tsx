@@ -1,3 +1,4 @@
+import { hasUnseenNews } from '../lib/news'
 import { t as tr } from '../lib/i18n'
 import { Link, Navigate } from 'react-router-dom'
 import { wasSeen } from '../lib/seen'
@@ -39,6 +40,12 @@ export default function Home() {
   return (
     <div className="stack fade-in hm" style={{ gap: 34 }}>
       <WishAlert />
+      {hasUnseenNews() && (
+        <Link to="/nouveautes" className="box row between" style={{ gap: 12 }}>
+          <span className="small"><b>{tr('Mise à jour du 11 décembre')}</b> {tr('52 jeux avec leur logo, 14 nouveaux jeux, Classeurs plus rapide sur téléphone.')}</span>
+          <span className="link small">{tr('Voir les nouveautés')}</span>
+        </Link>
+      )}
       <section className={'hm-hero' + (top.length ? '' : ' solo')}>
         <div className="hm-val">
           <span>{s.sealed?.length ? tr('Tes cartes valent') : tr('Ta collection vaut')}</span>

@@ -1,0 +1,44 @@
+/** Les mises à jour de Cardora, la plus récente en premier. Ajouter une entrée en haut de la liste à chaque mise à jour. */
+type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
+export const UPDATES: Update[] = [
+  {
+    id: '2026-12-11',
+    date: '11 décembre 2026',
+    parts: [
+      {
+        title: "Plus de jeux et d'extensions",
+        items: [
+          '14 nouveaux jeux : World of Warcraft, Warhammer, Bakugan, Munchkin, MetaX et d’autres.',
+          '5 extensions Pokémon ajoutées.',
+          'Toutes les extensions sont visibles sur la page de présentation.',
+          'Accès direct aux extensions japonaises.',
+        ],
+      },
+      {
+        title: 'Les logos à la place des noms',
+        items: [
+          'Chaque jeu a son logo (52 jeux).',
+          'On les voit dans les boutons de choix d’un jeu, sur les pages d’un jeu, d’une extension et d’une carte, dans les Statistiques, dans la répartition Investir, sur l’accueil et sur la page de présentation.',
+          'Les logos ont tous à peu près la même taille et sont rangés dans des cases égales, en mode clair comme en mode sombre.',
+          'Marché : « Autres jeux » ouvre une grille de logos.',
+          'Cartes japonaises : logo Pokémon + « Japon ».',
+        ],
+      },
+      {
+        title: 'Plus rapide',
+        items: ['Sur téléphone, la page Classeurs s’affiche en moins de 2 secondes (avant : jusqu’à 20 secondes).'],
+      },
+      {
+        title: "Visite de l'appli",
+        items: ['Les captures de la visite de l’appli sont refaites avec les logos.'],
+      },
+    ],
+  },
+]
+
+export const SEEN = 'cardora-news-seen'
+/** Vrai tant que la dernière mise à jour n'a pas été ouverte sur cet appareil. */
+export function hasUnseenNews() {
+  try { return localStorage.getItem(SEEN) !== UPDATES[0].id } catch { return false }
+}
+

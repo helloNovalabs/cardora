@@ -25,6 +25,7 @@ const Stats = lazy(() => import('./pages/Stats'))
 const Landing = lazy(() => import('./pages/Landing'))
 const Shop = lazy(() => import('./pages/Shop'))
 const Collection = lazy(() => import('./pages/Collection'))
+const News = lazy(() => import('./pages/News'))
 
 type Tab = { to: string; label: string; short: string; icon: ReactNode; match: (p: string) => boolean }
 /** Le menu de l'appli (comme avant les deux espaces). L'investissement a une seule entrée, et ses onglets à lui. */
@@ -166,6 +167,7 @@ export default function App() {
           <Route path="/stats" element={<Stats />} />
           <Route path="/boutique" element={<Shop />} />
           <Route path="/compte" element={<Account />} />
+          <Route path="/nouveautes" element={<News />} />
           <Route path="*" element={<Home />} />
         </Routes>
         </Suspense>

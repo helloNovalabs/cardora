@@ -1,7 +1,7 @@
 import { AppLangPicker } from '../components/AppLang'
 import { t as tr } from '../lib/i18n'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { deleteAccount, signOut, useAccount } from '../lib/sync'
 import { AuthScreen } from '../components/AuthScreen'
 import { replaceState, useCollection } from '../lib/store'
@@ -39,6 +39,7 @@ export default function Account() {
         </div>
         <button className="btn" onClick={() => signOut()}>{tr('Se déconnecter')}</button>
         <p className="small muted">{tr('Te déconnecter ne supprime rien : tes cartes restent aussi sur cet appareil.')}</p>
+        <Link to="/nouveautes" className="link small">{tr('Nouveautés de Cardora')}</Link>
         <DeleteAccount />
       </div>
     )
