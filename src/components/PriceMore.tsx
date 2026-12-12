@@ -76,7 +76,7 @@ export function GradedPrices({ card, data, mine }: { card: Card; data: Resp | nu
               <a key={k} className={'pm-grade' + (k === mine ? ' mine' : '')} href={ebaySold(card, k)} target="_blank" rel="noreferrer">
                 <span className="pm-grade-k"><GradeTag by={k.split(' ')[0]} g={k.split(' ').slice(1).join(' ')} />{k === mine && <em>{tr('la tienne')}</em>}</span>
                 <b className="num">{fmt(g.median * USD_TO_EUR)}</b>
-                <small>{tr(g.count > 1 ? '{n} ventes' : '{n} vente', { n: g.count })}</small>
+                <small>{tr(g.count > 1 ? '{n} ventes' : '{n} vente', { n: g.count })}{g.last ? `, ${new Date(g.last + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : ''}</small>
               </a>
             ))}
           </div>

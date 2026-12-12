@@ -1,4 +1,5 @@
 import { WishBox } from '../components/InvestTools'
+import { salesFor } from '../lib/graded'
 import { ScanBadge } from '../components/ScanBadge'
 import { t as tr } from '../lib/i18n'
 import { useEffect, useState, type CSSProperties } from 'react'
@@ -77,9 +78,9 @@ export default function CardPage() {
   // Ma carte gradée sans valeur notée : elle prend la médiane des ventes de sa note
   useEffect(() => {
     const gr = own?.grade
-    const hit = gr && graded?.grades?.[`${gr.by} ${gr.g}`]
+    const hit = gr && salesFor(graded?.grades, gr, USD_TO_EUR)
     if (!gr || !hit || (gr.value != null && !gr.auto)) return
-    const v = Math.round(hit.median * USD_TO_EUR * 100) / 100
+    const v = hit.eur
     if (gr.value !== v) setGrade(own.card.key, { ...gr, value: v, auto: true })
   }, [graded, own?.grade?.by, own?.grade?.g])
 
@@ -240,7 +241,7 @@ export default function CardPage() {
             {pane === 'mine' && (
               <>
                 <BuyPrice cardKey={card.key} qty={q} buy={col.owned[card.key]?.buy ?? null} now={col.owned[card.key]?.grade?.value ?? toEur(price)} boughtAt={col.owned[card.key]?.boughtAt ?? null} addedAt={col.owned[card.key]?.addedAt ?? Date.now()} />
-                <GradePicker card={card} grade={grade} />
+                <GradePicker card={card} grade={grade} graded={graded?.grades ?? null} />
                 <button className="btn sell-btn" onClick={() => setSelling(true)}>{tr('J’ai vendu cette carte')}</button>
               </>
             )}
@@ -276,7 +277,8 @@ const NOTES = ['10', '9.5', '9', '8.5', '8', '7', '6']
 const GRADE_WORD: Record<string, string> = { '10': 'GEM MINT', '9.5': 'GEM MINT', '9': 'MINT', '8.5': 'NM-MT+', '8': 'NM-MT', '7': 'NEAR MINT', '6': 'EX-MT' }
 
 /** Ma carte est-elle gradée ? Par qui, quelle note, et combien elle vaut dans son boîtier. */
-function GradePicker({ card, grade }: { card: Card; grade: Grade | null }) {
+function GradePicker({ card, grade, graded }: { card: Card; grade: Grade | null; graded: Graded | null }) {
+  const sales = grade ? salesFor(graded, grade, USD_TO_EUR) : null
   const [v, setV] = useState(grade?.value != null ? String(grade.value) : '')
   useEffect(() => { setV(grade?.value != null ? String(grade.value) : '') }, [card.key, grade?.value])
   const pick = (by: string | null, g?: string) => {
@@ -303,6 +305,9 @@ function GradePicker({ card, grade }: { card: Card; grade: Grade | null }) {
             {NOTES.map(n => <button key={n} className="chip-btn round" aria-pressed={grade.g === n} onClick={() => pick(grade.by, n)}>{n}</button>)}
             <button className="chip-btn" aria-pressed={grade.g === '5'} onClick={() => pick(grade.by, '5')}>{tr('5 ou moins')}</button>
           </div>
+          <p className="small">{sales
+            ? <>{tr('Ventes eBay en {g} :', { g: `${grade.by} ${grade.g}` })} <b className="num">{fmt(sales.eur)}</b> ({tr(sales.count > 1 ? '{n} ventes' : '{n} vente', { n: sales.count })}{sales.last ? `, ${tr('la dernière le {d}', { d: new Date(sales.last + 'T12:00').toLocaleDateString('fr-FR') })}` : ''})</>
+            : <span className="muted">{tr('Pas encore de ventes connues pour cette note.')}</span>}</p>
           <label className="stack" style={{ gap: 6 }}>
             <span className="kicker">{tr("Ce qu'elle vaut en {g}, en euros", { g: `${grade.by} ${grade.g}` })}</span>
             <input className="field" inputMode="decimal" placeholder={tr('Regarde les ventes eBay, puis note le prix')} value={v} onChange={e => setV(e.target.value)}
