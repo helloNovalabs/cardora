@@ -5,7 +5,11 @@ import { getPokeLang } from './pokeLang'
 /** `buy` = prix payé pour UNE carte (facultatif, saisi par la personne). */
 export interface Owned { card: Card; qty: number; price: Price | null; addedAt: number; buy?: number | null; grade?: Grade | null; lang?: string
   /** Vraie date d'achat notée par la personne (sinon on prend la date d'ajout dans Cardora). */
-  boughtAt?: number | null }
+  boughtAt?: number | null
+  /** Combien d'exemplaires ont été ajoutés en scannant la carte (jamais plus que qty). */
+  scanned?: number }
+/** Au moins un exemplaire a été ajouté par scan : la carte a le badge « Scannée ». */
+export const isScanned = (o: Owned) => (o.scanned ?? 0) > 0
 /** Date d'achat : celle notée par la personne, sinon le jour où l'objet a été ajouté. */
 export const boughtOn = (x: { boughtAt?: number | null; addedAt: number }) => x.boughtAt ?? x.addedAt
 /** Une date en « 2026-12-03 » (pour les champs date) et l'inverse (midi, heure locale). */
@@ -69,9 +73,11 @@ export function useCollection() {
   return useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => state)
 }
 
-export function addCard(card: Card, price: Price | null, set?: Followed) {
+export function addCard(card: Card, price: Price | null, set?: Followed, opts?: { scanned?: boolean }) {
   const cur = state.owned[card.key]
-  const owned = { ...state.owned, [card.key]: { card, price: price ?? cur?.price ?? null, qty: (cur?.qty ?? 0) + 1, addedAt: cur?.addedAt ?? Date.now(), buy: cur?.buy ?? null, grade: cur?.grade ?? null, lang: cur?.lang ?? defaultLang(card.game) } }
+  const qty = (cur?.qty ?? 0) + 1
+  const scanned = Math.min(qty, (cur?.scanned ?? 0) + (opts?.scanned ? 1 : 0))
+  const owned = { ...state.owned, [card.key]: { ...cur, card, price: price ?? cur?.price ?? null, qty, addedAt: cur?.addedAt ?? Date.now(), buy: cur?.buy ?? null, grade: cur?.grade ?? null, lang: cur?.lang ?? defaultLang(card.game), scanned } }
   let followed = state.followed
   if (set && !followed.some(f => f.game === set.game && f.setId === set.setId)) followed = [set, ...followed]
   save({ ...state, owned, followed })
@@ -81,7 +87,7 @@ export function removeCard(key: string) {
   const cur = state.owned[key]
   if (!cur) return
   const owned = { ...state.owned }
-  if (cur.qty > 1) owned[key] = { ...cur, qty: cur.qty - 1 }
+  if (cur.qty > 1) owned[key] = { ...cur, qty: cur.qty - 1, scanned: Math.min(cur.scanned ?? 0, cur.qty - 1) }
   else delete owned[key]
   save({ ...state, owned })
 }
