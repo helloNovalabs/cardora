@@ -961,3 +961,11 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 .sets-jp b { font-size: 15px; }
 .sets-jp small { color: var(--muted); font-size: 13px; }
 .sets-jp i { font-style: normal; font-size: 22px; line-height: 1; }
+
+/* Badge « Scannée » (carte ajoutée en la scannant) */
+.scan-badge { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px 0 5px; border-radius: 6px; border: 1px solid rgba(var(--ink), .22); color: rgb(var(--ink)); font-size: 11px; font-weight: 750; white-space: nowrap; vertical-align: middle; }
+.scan-badge svg { width: 13px; height: 13px; }
+.scan-badge.sm { width: 20px; padding: 0; justify-content: center; border: 0; background: rgb(var(--ink)); color: rgb(var(--paper)); border-radius: 50%; }
+.scan-badge.sm svg { width: 12px; height: 12px; }
+.slot .scan-badge.sm { position: absolute; bottom: 30px; right: 5px; z-index: 4; }
+.col-card .pic .scan-badge.on-pic { position: absolute; left: 6px; bottom: 6px; z-index: 4; }

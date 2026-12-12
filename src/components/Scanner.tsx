@@ -165,7 +165,7 @@ function CardResult({ found, onNext, onSearch }: { found: Extract<Found, { kind:
   const have = col.owned[card.key]?.qty ?? 0
   const eur = toEur(price)
   const add = () => {
-    addCard(card, price ?? null)
+    addCard(card, price ?? null, undefined, { scanned: true })
     setAdded(n => n + 1)
     navigator.vibrate?.(25)
     toast(tr('{c} ajoutée', { c: card.name }), { img: card.image })

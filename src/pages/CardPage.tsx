@@ -1,4 +1,5 @@
 import { WishBox } from '../components/InvestTools'
+import { ScanBadge } from '../components/ScanBadge'
 import { t as tr } from '../lib/i18n'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -180,7 +181,7 @@ export default function CardPage() {
           {mine && (
             <button type="button" className="cp-own" onClick={() => setTab('mine')}>
               <span className="cp-own-k">{tr('Ta carte')}</span>
-              <span>{mine.qty > 1 ? tr('{n} exemplaires', { n: mine.qty }) : tr('1 exemplaire')}</span>{mine.grade && <GradeTag by={mine.grade.by} g={mine.grade.g} size="xs" />}
+              <span>{mine.qty > 1 ? tr('{n} exemplaires', { n: mine.qty }) : tr('1 exemplaire')}</span><ScanBadge o={mine} />{mine.grade && <GradeTag by={mine.grade.by} g={mine.grade.g} size="xs" />}
               {mine.buy != null ? <span>{tr('payée {p}', { p: fmt(mine.buy) })}</span> : <span className="link">{tr('Note ton prix d’achat')}</span>}
               {mineGain != null && <b className={mineGain >= 0 ? 'up' : 'down'}>{mineGain >= 0 ? '+' : '−'}{fmt(Math.abs(mineGain))}{mine.buy ? ` (${pctTxt(((mineValue! - mine.buy) / mine.buy) * 100)})` : ''}</b>}
               <span className="muted">{tr('depuis {d}', { d: since(Math.max(0, Math.floor((Date.now() - (mine.boughtAt ?? mine.addedAt)) / 864e5)), tr) })}</span>

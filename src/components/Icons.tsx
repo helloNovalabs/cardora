@@ -25,3 +25,5 @@ export const IWallet = () => <svg {...P}><rect x="3" y="6" width="18" height="14
 export const ISun = () => <svg {...P}><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" /></svg>
 export const IMoon = () => <svg {...P}><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
 export const IShare = () => <svg {...P}><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" /><path d="M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7" /></svg>
+/** Cadre de scan (coins) : carte ajoutée en la scannant */
+export const IScan = () => <svg {...P}><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /><path d="m8.5 12 2.5 2.5 4.5-5" /></svg>

@@ -1,4 +1,5 @@
 import { t as tr } from '../lib/i18n'
+import { ScanBadge } from '../components/ScanBadge'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fillPrices, gameColor, loadSet, type SetData } from '../lib/games'
@@ -126,6 +127,7 @@ export default function SetPage() {
         {q > 0 && col.owned[c.key]?.lang && col.owned[c.key].lang !== defaultLang(game) && <span className="slot-lang"><LangTag code={col.owned[c.key].lang} small /></span>}
         {col.owned[c.key]?.grade && <GradeTag by={col.owned[c.key].grade!.by} g={col.owned[c.key].grade!.g} size="xs" className="on-card" />}
         <span className="ok"><ICheck /></span>
+        {q > 0 && <ScanBadge o={col.owned[c.key]} small />}
         {q > 1 && <span className="qty">×{q}</span>}
         {!sport && <span className="tag">{pr?.value != null ? fmt(pr.value, pr.currency) : `n° ${c.number}`}</span>}
       </button>

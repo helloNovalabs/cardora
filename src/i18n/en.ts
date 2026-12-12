@@ -1075,6 +1075,8 @@ const d: Record<string, string> = {
   "Plus rapide": "Faster",
   "Sur téléphone, la page Classeurs s’affiche en moins de 2 secondes (avant : jusqu’à 20 secondes).": "On phone, the Binders page shows in under 2 seconds (before: up to 20 seconds).",
   "Visite de l'appli": "App tour",
-  "Les captures de la visite de l’appli sont refaites avec les logos.": "The app tour screenshots were redone with the logos."
+  "Les captures de la visite de l’appli sont refaites avec les logos.": "The app tour screenshots were redone with the logos.",
+  "Scannée": "Scanned",
+  "Ajoutée en scannant la carte": "Added by scanning the card"
 }
 export default d
