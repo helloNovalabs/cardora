@@ -246,7 +246,7 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
   if (game === 'onepiece') {
     // Photos et prix TCGplayer (sans le mot « SAMPLE »), rangés par type de produit
     const kind = (c = '') => (/\b(RE|PRE|ANN)\b/.test(c) ? 'Cartes d’événement' : /^OP/i.test(c) ? 'Boosters (OP)' : /^EB/i.test(c) ? 'Boosters extra (EB)' : /^PRB/i.test(c) ? 'Boosters premium (PRB)' : /^(ST|SD|LT)/i.test(c) ? 'Decks de démarrage (ST)' : 'Autres')
-    const order = ['À venir', 'Boosters (OP)', 'Boosters extra (EB)', 'Boosters premium (PRB)', 'Decks de démarrage (ST)', 'Cartes d’événement', 'Autres']
+    const order = ['Boosters (OP)', 'Boosters extra (EB)', 'Boosters premium (PRB)', 'Decks de démarrage (ST)', 'Cartes d’événement', 'Autres', 'À venir']
     return (await tcgSets(68)).map(x => ({ ...x, group: x.soon ? 'À venir' : kind(x.code) })).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group))
   }
   if (isTcgOnly(game)) {

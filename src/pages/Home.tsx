@@ -1,4 +1,5 @@
-import { hasUnseenNews } from '../lib/news'
+import { hasUnseenNews, SEEN, UPDATES } from '../lib/news'
+import { useState } from 'react'
 import { t as tr } from '../lib/i18n'
 import { Link, Navigate } from 'react-router-dom'
 import { wasSeen } from '../lib/seen'
@@ -42,15 +43,7 @@ export default function Home() {
   return (
     <div className="stack fade-in hm" style={{ gap: 34 }}>
       <WishAlert />
-      {hasUnseenNews() && (
-        <div className="box row between wrap" style={{ gap: 12 }}>
-          <span className="small"><b>{tr('Nouveau')}</b> {tr('Note la version et la langue de chaque exemplaire (Reverse, Masterball, FR, EN, JP), badge « Scannée », valeur PSA 10.')}</span>
-          <span className="row" style={{ gap: 16 }}>
-            {(best ?? owned[0]) && <Link to={cardUrl((best ?? owned[0]).card) + '#ma-carte'} className="link small">{tr('Essayer sur une de mes cartes')}</Link>}
-            <Link to="/nouveautes" className="link small">{tr('Voir les nouveautés')}</Link>
-          </span>
-        </div>
-      )}
+      <NewsBar />
       <section className={'hm-hero' + (top.length ? '' : ' solo')}>
         <div className="hm-val">
           <span>{s.sealed?.length ? tr('Tes cartes valent') : tr('Ta collection vaut')}</span>
@@ -188,3 +181,17 @@ const DEMO: DeckCard[] = [
   ['me/me01/161', 'Méga-Absol-ex', 'Méga-Évolution'],
 ].map(([p, name, set]) => ({ key: p, label: name, sub: `Pokémon, ${set}`, to: `/ajouter?q=${encodeURIComponent(name)}`, face: <img src={TD(p)} alt="" draggable={false} /> }))
 
+
+/** Petite ligne « Nouveau » : une phrase, un lien, et une croix pour ne plus la voir. */
+function NewsBar() {
+  const [show, setShow] = useState(hasUnseenNews)
+  if (!show) return null
+  const close = () => { try { localStorage.setItem(SEEN, UPDATES[0].id) } catch { /* rien */ } setShow(false) }
+  return (
+    <div className="news-bar">
+      <span className="small"><b>{tr('Nouveau')}</b> {tr('Des nouveautés sont arrivées dans Cardora.')}</span>
+      <Link to="/nouveautes" className="link small">{tr('Voir')}</Link>
+      <button className="news-x" onClick={close} aria-label={tr('Fermer')}>×</button>
+    </div>
+  )
+}

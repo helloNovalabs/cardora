@@ -28,14 +28,14 @@ export function CardMarket({ price, market, buy }: { price: Price; market?: Mark
   const mean = pts.reduce((a, b) => a + b, 0) / (pts.length || 1)
   const spread = pts.length >= 3 ? (Math.max(...pts) - Math.min(...pts)) / mean : null
   const agit = spread == null ? null : Math.min(1, spread / .8)
-  const agitTxt = spread == null ? '' : spread < .15 ? tr('Prix calme') : spread < .4 ? tr('Prix qui bouge un peu') : tr('Prix très agité')
+  const agitTxt = spread == null ? '' : spread < .15 ? tr('Prix stable') : spread < .4 ? tr('Prix qui bouge un peu') : tr('Prix qui bouge beaucoup')
 
   // La fourchette, en euros : chaque repère sur une même barre
   const m = market ?? {}
   const marks: { k: string; label: string; v: number; cls: string }[] = []
   if (eur) {
     if (ok(m.cmLow)) marks.push({ k: 'low', label: tr('Le moins cher'), v: m.cmLow, cls: 'low' })
-    if (ok(m.cmAvg)) marks.push({ k: 'avg', label: tr('Prix moyen vendu'), v: m.cmAvg, cls: 'avg' })
+    if (ok(m.cmAvg)) marks.push({ k: 'avg', label: tr('Moyenne des ventes'), v: m.cmAvg, cls: 'avg' })
     marks.push({ k: 'now', label: tr('Tendance'), v, cls: 'now' })
     if (ok(m.tpMarket)) marks.push({ k: 'tp', label: 'TCGplayer', v: m.tpMarket * USD_TO_EUR, cls: 'tp' })
     if (ok(buy)) marks.push({ k: 'buy', label: tr('Ton achat'), v: buy, cls: 'buy' })
@@ -83,15 +83,15 @@ export function CardMarket({ price, market, buy }: { price: Price; market?: Mark
 
       {agit != null && (
         <div className="cm-agit">
-          <div className="row between"><span className="small"><b>{agitTxt}</b></span><span className="muted tiny">{tr('écart de {n} % entre les moyennes', { n: Math.round(spread! * 100) })}</span></div>
+          <div className="row between"><span className="small"><b>{agitTxt}</b></span><span className="muted tiny">{spread! < .15 ? tr('les ventes se font toutes à peu près au même prix') : tr('selon les jours, le prix peut changer de {n} %', { n: Math.round(spread! * 100) })}</span></div>
           <div className="cm-gauge" role="img" aria-label={agitTxt}><i style={{ left: `${(agit * 100).toFixed(1)}%` }} /></div>
-          <div className="row between muted tiny"><span>{tr('Calme')}</span><span>{tr('Agité')}</span></div>
+          <div className="row between muted tiny"><span>{tr('Stable')}</span><span>{tr('Bouge beaucoup')}</span></div>
         </div>
       )}
 
       {marks.length >= 3 && (
         <div className="cm-range">
-          <h3 className="small">{tr('La fourchette des prix')}</h3>
+          <h3 className="small">{tr('Du moins cher au plus cher')}</h3>
           <div className="cm-bar">
             <span className="cm-fill" style={{ left: `${at(lo)}%`, right: `${100 - at(hi)}%` }} />
             {marks.map(x => (

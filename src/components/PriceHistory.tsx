@@ -39,13 +39,15 @@ export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; pri
     return l
   }, [hist, price?.value])
 
-  if (!hist) return <div className="skel" style={{ height: 190, borderRadius: 14 }} />
+  // Pas encore de courbe : rien pour une carte non suivie (pas de bloc vide), une phrase pour une carte suivie
+  if (!hist) return null
   if (all.length < 3) {
+    if (!tracked) return null
     return (
-      <p className="muted tiny ph-start">
-        {tracked ? tr('Cardora relève le prix de cette carte chaque matin : la courbe sur plusieurs mois se remplit à partir de maintenant.')
-          : tr('Ajoute-la à ta collection ou à tes envies : Cardora relèvera son prix chaque matin et tu verras sa courbe sur plusieurs mois.')}
-      </p>
+      <>
+        <h3 className="small ph-title">{tr('Historique du prix')}</h3>
+        <p className="muted tiny ph-start">{tr('Cardora relève le prix de cette carte chaque matin : la courbe sur plusieurs mois se remplit à partir de maintenant.')}</p>
+      </>
     )
   }
 
@@ -59,6 +61,8 @@ export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; pri
   const since = new Date(all[0].d + 'T12:00').toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' })
 
   return (
+    <>
+    <h3 className="small ph-title">{tr('Historique du prix')}</h3>
     <div className="ph stack" style={{ gap: 10 }}>
       <div className="row between wrap" style={{ gap: 10 }}>
         <span className="small">
@@ -74,5 +78,6 @@ export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; pri
         <div><dt>{tr('Suivie depuis')}</dt><dd>{since}</dd></div>
       </dl>
     </div>
+    </>
   )
 }

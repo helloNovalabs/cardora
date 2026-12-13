@@ -66,8 +66,7 @@ export function GradedPrices({ card, data, mine }: { card: Card; data: Resp | nu
         <div className="pm-grades">{Array.from({ length: 3 }, (_, i) => <div key={i} className="skel" style={{ height: 76, borderRadius: 12 }} />)}</div>
       ) : grades.length === 0 ? (
         <p className="muted small">
-          {data.missing ? tr('Les prix gradés arrivent bientôt.') : data.limit ? tr('Trop de demandes aujourd’hui, réessaie demain.') : data.error ? tr('Source indisponible pour le moment.') : tr('Pas assez de ventes gradées de cette carte pour donner un prix.')}
-          {' '}{tr('Regarde les ventes réelles sur eBay :')}
+          {data.missing || data.error || data.limit ? tr('Regarde à combien elle se vend gradée sur eBay :') : tr('Pas assez de ventes gradées de cette carte pour donner un prix. Regarde les ventes réelles sur eBay :')}
         </p>
       ) : (
         <>

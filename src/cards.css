@@ -134,3 +134,9 @@ img.sc-photo { display: block; width: 100%; height: 100%; aspect-ratio: 63 / 88;
 /* Cartes d'une extension sorties seulement dans une autre langue : sous le classeur, en plus petit */
 .binder.other { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
 .ext .lang-tag { left: 8px; right: auto; }
+
+/* Accueil : la ligne « Nouveau », discrète et refermable */
+.news-bar { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-radius: 999px; border: 1px solid rgba(var(--ink), .1); background: rgba(var(--ink), .03); width: fit-content; max-width: 100%; }
+.news-bar .small { min-width: 0; }
+.news-x { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.news-x:hover { background: rgba(var(--ink), .07); color: var(--text); }

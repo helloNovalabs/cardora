@@ -237,7 +237,6 @@ export default function CardPage() {
                 <p className="muted tiny">{tr('Prix de la carte sans boîtier de gradation, en bon état. Source : {s}.', { s: price.source ?? '' })}{price.updated && !Number.isNaN(Date.parse(price.updated)) ? ' ' + tr('Mis à jour le {d}.', { d: new Date(price.updated).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) }) : ''}</p>
                 {detail && <Variants list={detail.variants} />}
                 <GradedPrices card={card} data={graded} mine={grade ? `${grade.by} ${grade.g}` : undefined} />
-                <h3 className="small ph-title">{tr('Historique du prix')}</h3>
                 <PriceHistory cardKey={card.key} price={price} tracked={q > 0 || !!col.wish?.[card.key]} />
               </>
             ))}

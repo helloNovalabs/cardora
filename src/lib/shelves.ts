@@ -130,9 +130,9 @@ export function shelfOf(game: GameId, s: ShelfInput): string {
   return rules.find(([, test]) => test(name, code))?.[0] ?? plan.fallback
 }
 
-/** L'ordre des rayons d'un jeu : « À venir » en tête, « Autres » à la fin. */
+/** L'ordre des rayons d'un jeu : les extensions sorties d'abord, puis « Autres », et « À venir » à la fin. */
 export function shelfOrder(game: GameId): string[] {
-  return [SOON, ...planOf(game).order, OTHERS]
+  return [...planOf(game).order, OTHERS, SOON]
 }
 
 /** Range les extensions en rayons, puis la plus récente d'abord dans chaque rayon. */

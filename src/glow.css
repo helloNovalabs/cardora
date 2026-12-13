@@ -38,10 +38,11 @@
   .main { padding-top: 104px !important; max-width: 1180px; }
   .hm-start { margin-top: -104px !important; padding-top: 170px !important; }
 }
+/* Portable : le nom en petit sous chaque icône (pas d'icônes muettes) */
 @media (min-width: 900px) and (max-width: 1180px) {
-  .tb-link span { display: none; }
-  .tb-link { padding: 0 12px; }
-  .tb-link.on span { display: inline; }
+  .tb-link { flex-direction: column; justify-content: center; gap: 2px; height: 44px; padding: 0 10px; }
+  .tb-link svg { width: 16px; height: 16px; }
+  .tb-link span { font-size: 10.5px; font-weight: 700; line-height: 1; letter-spacing: .01em; }
 }
 
 /* Téléphone : en-tête vitré et barre du bas plus vivante */
@@ -345,7 +346,7 @@ h2 { letter-spacing: .01em; }
 .cm-fill { position: absolute; top: 50%; height: 6px; margin-top: -3px; border-radius: 99px; background: rgba(var(--ink), .22); }
 .cm-pin { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; transform: translate(-50%, -50%); border: 3px solid rgb(var(--paper)); box-shadow: 0 1px 6px rgba(0,0,0,.25); }
 .cm-pin.now { width: 22px; height: 22px; z-index: 2; }
-.cm-legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; }
+.cm-legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 14px; }
 .cm-legend li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; min-width: 0; }
 .cm-legend li span { flex: 1; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cm-legend li b { font-weight: 800; }
