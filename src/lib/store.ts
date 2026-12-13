@@ -19,8 +19,8 @@ export const boughtOn = (x: { boughtAt?: number | null; addedAt: number }) => x.
 export const dayInput = (t: number) => new Date(t).toLocaleDateString('sv-SE')
 export const fromDayInput = (v: string) => { const t = new Date(v + 'T12:00').getTime(); return Number.isFinite(t) ? Math.min(t, Date.now()) : null }
 /** Carte gradée : société (PSA, CGC…), note, et sa valeur gradée notée par la personne (en euros). */
-export interface Grade { by: string; g: string; value?: number | null; auto?: boolean }
-/* auto = valeur prise des ventes eBay par Cardora (remplacée dès que la personne note la sienne) */
+export interface Grade { by: string; g: string; value?: number | null; auto?: boolean; est?: boolean }
+/* auto = valeur mise par Cardora (remplacée dès que la personne note la sienne) ; est = c'est une estimation, pas de vraies ventes de cette note */
 
 /** Ce que vaut UNE carte : sa valeur gradée si elle est notée, sinon le prix du marché (brut). */
 export const unitValue = (o: Owned) => o.grade?.value ?? toEur(o.price)

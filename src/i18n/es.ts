@@ -1119,6 +1119,15 @@ const d: Record<string, string> = {
   "Le badge « Scannée »": "La insignia «Escaneada»",
   "Une carte ajoutée en la scannant reçoit le badge « Scannée » : sur sa page, dans tes cartes et dans le classeur.": "Una carta añadida escaneándola recibe la insignia «Escaneada»: en su página, en tus cartas y en el archivador.",
   "La page Ajouter commence par le scan ; la recherche à la main est en dessous.": "La página Añadir empieza por el escáner; la búsqueda manual está debajo.",
-  "Choisis une note (PSA 10…) : ses ventes eBay et sa valeur s’affichent toutes seules quand elles sont connues.": "Elige una nota (PSA 10…): sus ventas en eBay y su valor aparecen solos cuando se conocen."
+  "Choisis une note (PSA 10…) : ses ventes eBay et sa valeur s’affichent toutes seules quand elles sont connues.": "Elige una nota (PSA 10…): sus ventas en eBay y su valor aparecen solos cuando se conocen.",
+  "Estimation": "Estimación",
+  "en {g} :": "en {g}:",
+  "entre {a} et {b}": "entre {a} y {b}",
+  "d’après ses ventes en {g}": "según sus ventas en {g}",
+  "d’après le prix de la carte brute": "según el precio de la carta sin gradar",
+  "Pas encore de ventes connues pour cette note, et pas de prix brut pour estimer.": "Aún no hay ventas conocidas para esta nota ni precio sin gradar para estimar.",
+  "Cardora compte cette estimation dans ta collection. Note le prix réel pour la remplacer.": "Cardora cuenta esta estimación en tu colección. Anota el precio real para reemplazarla.",
+  "estim.": "est.",
+  "Ventes eBay réelles (médiane) quand il y en a, sinon une estimation (≈) d’après le prix brut. Moins le prix brut et le coût de la gradation. Touche une société pour faire le calcul en détail.": "Ventas reales de eBay (mediana) cuando las hay; si no, una estimación (≈) según el precio sin gradar. Menos el precio sin gradar y el coste de la gradación. Toca una empresa para el cálculo detallado."
 }
 export default d

@@ -2,7 +2,7 @@ import { WishBox } from '../components/InvestTools'
 import { CopiesBox } from '../components/CopiesBox'
 import { copiesOf, nextToRemove } from '../lib/copies'
 import { versionsForGame } from '../lib/versions'
-import { salesFor } from '../lib/graded'
+import { estimateGraded, type GradedEstimate } from '../lib/graded'
 import { ScanBadge } from '../components/ScanBadge'
 import { t as tr } from '../lib/i18n'
 import { useEffect, useState, type CSSProperties } from 'react'
@@ -78,14 +78,16 @@ export default function CardPage() {
   // Ventes eBay des cartes gradées : Pokémon (numéro TCGplayer donné par TCGdex) et Pokémon japonais (déjà un produit TCGplayer)
   const graded = useGraded(game === 'pokemon' ? detail?.tp : game === 'pokemonjp' ? Number(id) : undefined)
   const own = col.owned[`${game}:${id}`]
-  // Ma carte gradée sans valeur notée : elle prend la médiane des ventes de sa note
+  // Ma carte gradée sans valeur notée : la médiane des ventes de sa note, sinon une estimation (marquée comme telle)
+  const rawEur = toEur(price)
   useEffect(() => {
     const gr = own?.grade
-    const hit = gr && salesFor(graded?.grades, gr, USD_TO_EUR)
-    if (!gr || !hit || (gr.value != null && !gr.auto)) return
-    const v = hit.eur
-    if (gr.value !== v) setGrade(own.card.key, { ...gr, value: v, auto: true })
-  }, [graded, own?.grade?.by, own?.grade?.g])
+    if (!gr || (gr.value != null && !gr.auto)) return
+    const e = estimateGraded(rawEur, gr, graded?.grades, USD_TO_EUR)
+    if (!e) return
+    const est = e.from !== 'sales'
+    if (gr.value !== e.eur || !!gr.est !== est) setGrade(own.card.key, { ...gr, value: e.eur, auto: true, est })
+  }, [graded, rawEur, own?.grade?.by, own?.grade?.g])
 
   if (err) return <div className="stack"><button className="back" onClick={() => nav(-1)}><IBack />{tr('Retour')}</button><p className="down">{tr("Carte introuvable pour l'instant.")}</p></div>
   if (!card) return (
@@ -245,7 +247,7 @@ export default function CardPage() {
               <>
                 {mine && <CopiesBox card={card} o={mine} price={price} versions={versionsForGame(card.game, detail?.versions)} />}
                 <BuyPrice cardKey={card.key} qty={q} buy={col.owned[card.key]?.buy ?? null} now={col.owned[card.key]?.grade?.value ?? toEur(price)} boughtAt={col.owned[card.key]?.boughtAt ?? null} addedAt={col.owned[card.key]?.addedAt ?? Date.now()} />
-                <GradePicker card={card} grade={grade} graded={graded?.grades ?? null} />
+                <GradePicker card={card} grade={grade} graded={graded?.grades ?? null} raw={toEur(price)} />
                 <button className="btn sell-btn" onClick={() => setSelling(true)}>{tr('J’ai vendu cette carte')}</button>
               </>
             )}
@@ -281,8 +283,23 @@ const NOTES = ['10', '9.5', '9', '8.5', '8', '7', '6']
 const GRADE_WORD: Record<string, string> = { '10': 'GEM MINT', '9.5': 'GEM MINT', '9': 'MINT', '8.5': 'NM-MT+', '8': 'NM-MT', '7': 'NEAR MINT', '6': 'EX-MT' }
 
 /** Ma carte est-elle gradée ? Par qui, quelle note, et combien elle vaut dans son boîtier. */
-function GradePicker({ card, grade, graded }: { card: Card; grade: Grade | null; graded: Graded | null }) {
-  const sales = grade ? salesFor(graded, grade, USD_TO_EUR) : null
+/** Ventes réelles d'une note, ou estimation avec sa fourchette et d'où elle vient. */
+function EstimateLine({ est, graded, label }: { est: GradedEstimate | null; graded: Graded | null; label: string }) {
+  if (!est) return <p className="small muted">{tr('Pas encore de ventes connues pour cette note, et pas de prix brut pour estimer.')}</p>
+  if (est.from === 'sales') {
+    const last = graded?.[label]?.last
+    return <p className="small">{tr('Ventes eBay en {g} :', { g: label })} <b className="num">{fmt(est.eur)}</b> ({tr(est.count! > 1 ? '{n} ventes' : '{n} vente', { n: est.count! })}{last ? `, ${tr('la dernière le {d}', { d: new Date(last + 'T12:00').toLocaleDateString('fr-FR') })}` : ''})</p>
+  }
+  return (
+    <p className="small est-line">
+      <span className="est-tag">{tr('Estimation')}</span> {tr('en {g} :', { g: label })} <b className="num">≈ {fmt(est.eur)}</b>{' '}
+      <span className="muted">({tr('entre {a} et {b}', { a: fmt(est.low), b: fmt(est.high) })}, {est.from === 'card' ? tr('d’après ses ventes en {g}', { g: est.base! }) : tr('d’après le prix de la carte brute')})</span>
+    </p>
+  )
+}
+
+function GradePicker({ card, grade, graded, raw }: { card: Card; grade: Grade | null; graded: Graded | null; raw: number | null }) {
+  const est = grade ? estimateGraded(raw, grade, graded, USD_TO_EUR) : null
   const [v, setV] = useState(grade?.value != null ? String(grade.value) : '')
   useEffect(() => { setV(grade?.value != null ? String(grade.value) : '') }, [card.key, grade?.value])
   const pick = (by: string | null, g?: string) => {
@@ -292,7 +309,10 @@ function GradePicker({ card, grade, graded }: { card: Card; grade: Grade | null;
   const commit = () => {
     if (!grade) return
     const n = parseFloat(v.replace(',', '.'))
-    setGrade(card.key, { ...grade, value: Number.isFinite(n) && n >= 0 ? n : null })
+    const value = Number.isFinite(n) && n >= 0 ? n : null
+    if (value === (grade.value ?? null)) return
+    // Prix noté par la personne : Cardora ne le remplace plus (ni ventes ni estimation)
+    setGrade(card.key, { by: grade.by, g: grade.g, value, auto: value == null ? undefined : false })
   }
   const search = grade ? encodeURIComponent(`${card.name} ${card.number} ${grade.by} ${grade.g}`) : ''
   return (
@@ -309,16 +329,14 @@ function GradePicker({ card, grade, graded }: { card: Card; grade: Grade | null;
             {NOTES.map(n => <button key={n} className="chip-btn round" aria-pressed={grade.g === n} onClick={() => pick(grade.by, n)}>{n}</button>)}
             <button className="chip-btn" aria-pressed={grade.g === '5'} onClick={() => pick(grade.by, '5')}>{tr('5 ou moins')}</button>
           </div>
-          <p className="small">{sales
-            ? <>{tr('Ventes eBay en {g} :', { g: `${grade.by} ${grade.g}` })} <b className="num">{fmt(sales.eur)}</b> ({tr(sales.count > 1 ? '{n} ventes' : '{n} vente', { n: sales.count })}{sales.last ? `, ${tr('la dernière le {d}', { d: new Date(sales.last + 'T12:00').toLocaleDateString('fr-FR') })}` : ''})</>
-            : <span className="muted">{tr('Pas encore de ventes connues pour cette note.')}</span>}</p>
+          <EstimateLine est={est} graded={graded} label={`${grade.by} ${grade.g}`} />
           <label className="stack" style={{ gap: 6 }}>
             <span className="kicker">{tr("Ce qu'elle vaut en {g}, en euros", { g: `${grade.by} ${grade.g}` })}</span>
             <input className="field" inputMode="decimal" placeholder={tr('Regarde les ventes eBay, puis note le prix')} value={v} onChange={e => setV(e.target.value)}
               onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
           </label>
           <a className="btn sm" target="_blank" rel="noreferrer" href={`https://www.ebay.fr/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`}>{tr('Voir les ventes en {g} sur eBay ↗', { g: `${grade.by} ${grade.g}` })}</a>
-          <p className="muted tiny">{grade.value != null ? tr('Cardora compte ce prix dans ta collection et ton investissement, à la place du prix brut.') : tr('Tant que tu ne notes pas de prix, Cardora compte le prix brut.')}</p>
+          <p className="muted tiny">{grade.value != null && grade.auto && grade.est ? tr('Cardora compte cette estimation dans ta collection. Note le prix réel pour la remplacer.') : grade.value != null ? tr('Cardora compte ce prix dans ta collection et ton investissement, à la place du prix brut.') : tr('Tant que tu ne notes pas de prix, Cardora compte le prix brut.')}</p>
         </>
       )}
     </section>
@@ -377,7 +395,8 @@ function GradeCalc({ card, price, graded }: { card: Card; price: Price | null; g
   const raw = toEur(price)
   const c = parseFloat(cost.replace(',', '.')) || 0
   const sold = graded?.[`${g.name} 10`]
-  const soldEur = sold ? Math.round(sold.median * USD_TO_EUR) : null
+  const e10 = estimateGraded(raw, { by: g.name, g: '10' }, graded, USD_TO_EUR)
+  const soldEur = e10 ? Math.round(e10.eur) : null
   const typed = parseFloat(seen.replace(',', '.'))
   const gv = Number.isFinite(typed) ? typed : soldEur ?? NaN
   const breakEven = raw != null ? raw + c : null
@@ -392,19 +411,19 @@ function GradeCalc({ card, price, graded }: { card: Card; price: Price | null; g
         <div className="gc-compare">
           <span className="kicker">{tr('Chaque société, si elle obtient 10')}</span>
           {GRADERS.map(x => {
-            const s10 = graded?.[`${x.name} 10`], s9 = graded?.[`${x.name} 9`]
-            const v10 = s10 ? s10.median * USD_TO_EUR : null
+            const e10 = estimateGraded(raw, { by: x.name, g: '10' }, graded, USD_TO_EUR), e9 = estimateGraded(raw, { by: x.name, g: '9' }, graded, USD_TO_EUR)
+            const v10 = e10?.eur ?? null, guess = e10 != null && e10.from !== 'sales'
             const net = v10 != null ? v10 - raw - x.cost : null
             return (
               <button key={x.id} type="button" className={'gc-row' + (x.id === gid ? ' on' : '')} onClick={() => { setGid(x.id); setCost(String(x.cost)) }}>
                 <GradeTag by={x.name} g="10" />
                 <span className="gc-cost">{tr('environ {p}', { p: fmt(x.cost) })}</span>
-                <span className="gc-val num">{v10 != null ? fmt(v10) : <span className="muted">{tr('pas de ventes')}</span>}{s9 ? <small>{tr('en 9 : {p}', { p: fmt(s9.median * USD_TO_EUR) })}</small> : null}</span>
+                <span className="gc-val num">{v10 != null ? <>{guess && '≈ '}{fmt(v10)}</> : <span className="muted">{tr('pas de ventes')}</span>}{e9 ? <small>{tr('en 9 : {p}', { p: (e9.from !== 'sales' ? '≈ ' : '') + fmt(e9.eur) })}</small> : null}</span>
                 <b className={'gc-net ' + (net == null ? 'muted' : net > 0 ? 'up' : 'down')}>{net == null ? '—' : `${net > 0 ? '+' : '−'}${fmt(Math.abs(net))}`}</b>
               </button>
             )
           })}
-          <p className="muted tiny">{tr('Ventes eBay réelles (médiane), moins le prix brut et le coût de la gradation. Touche une société pour faire le calcul en détail.')}</p>
+          <p className="muted tiny">{tr('Ventes eBay réelles (médiane) quand il y en a, sinon une estimation (≈) d’après le prix brut. Moins le prix brut et le coût de la gradation. Touche une société pour faire le calcul en détail.')}</p>
         </div>
       )}
       {raw == null && <Seg full value={gid} onChange={v => { setGid(v); setCost(String(GRADERS.find(x => x.id === v)!.cost)) }} options={GRADERS.map(x => [x.id, x.name] as [string, string])} />}
@@ -430,6 +449,7 @@ function GradeCalc({ card, price, graded }: { card: Card; price: Price | null; g
         {tr('Voir les ventes en {g} 10 sur eBay ↗', { g: g.name })}
       </a>
       {sold && <p className="small">{tr('Ventes eBay en {g} 10 : {p} (médiane de {n} ventes)', { g: g.name, p: fmt(soldEur), n: sold.count })}</p>}
+      {!sold && e10 && <EstimateLine est={e10} graded={graded} label={`${g.name} 10`} />}
       <label className="small muted">
         {tr('Prix vu en {g} 10, en euros', { g: g.name })}
         <input className="field" inputMode="decimal" placeholder={soldEur != null ? String(soldEur) : '150'} value={seen} onChange={e => setSeen(e.target.value)} style={{ marginTop: 6 }} />

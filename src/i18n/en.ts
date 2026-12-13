@@ -1119,6 +1119,15 @@ const d: Record<string, string> = {
   "Le badge « Scannée »": "The “Scanned” badge",
   "Une carte ajoutée en la scannant reçoit le badge « Scannée » : sur sa page, dans tes cartes et dans le classeur.": "A card added by scanning gets the “Scanned” badge: on its page, in your cards and in the binder.",
   "La page Ajouter commence par le scan ; la recherche à la main est en dessous.": "The Add page starts with the scanner; manual search is below.",
-  "Choisis une note (PSA 10…) : ses ventes eBay et sa valeur s’affichent toutes seules quand elles sont connues.": "Pick a grade (PSA 10…): its eBay sales and value show up on their own when known."
+  "Choisis une note (PSA 10…) : ses ventes eBay et sa valeur s’affichent toutes seules quand elles sont connues.": "Pick a grade (PSA 10…): its eBay sales and value show up on their own when known.",
+  "Estimation": "Estimate",
+  "en {g} :": "as {g}:",
+  "entre {a} et {b}": "between {a} and {b}",
+  "d’après ses ventes en {g}": "based on its {g} sales",
+  "d’après le prix de la carte brute": "based on the raw card price",
+  "Pas encore de ventes connues pour cette note, et pas de prix brut pour estimer.": "No known sales for this grade yet, and no raw price to estimate from.",
+  "Cardora compte cette estimation dans ta collection. Note le prix réel pour la remplacer.": "Cardora counts this estimate in your collection. Enter the real price to replace it.",
+  "estim.": "est.",
+  "Ventes eBay réelles (médiane) quand il y en a, sinon une estimation (≈) d’après le prix brut. Moins le prix brut et le coût de la gradation. Touche une société pour faire le calcul en détail.": "Real eBay sales (median) when there are any, otherwise an estimate (≈) from the raw price. Minus the raw price and the grading cost. Tap a company for the detailed calculation."
 }
 export default d
