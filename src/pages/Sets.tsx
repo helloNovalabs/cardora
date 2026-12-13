@@ -1,5 +1,5 @@
 import { LangMenu } from '../components/LangMenu'
-import { PokeFan } from '../components/PokeFan'
+import { SetCover } from '../components/SetCover'
 import { POKE_LANGS, getPokeLang, setPokeLang } from '../lib/pokeLang'
 import { t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
@@ -10,8 +10,6 @@ import type { GameId, SetInfo } from '../lib/types'
 import { IBack, ISearch } from '../components/Icons'
 import { SealedArt } from '../components/Sealed'
 import { isSport } from '../lib/sport'
-import { SetCover } from '../components/SetCover'
-import { SetCards } from '../components/SetCards'
 import { GameLogo, GameMark } from '../components/Logos'
 import { logoError } from '../lib/logo'
 
@@ -76,12 +74,10 @@ export default function Sets() {
     const have = followed ? ownedInSet(col, game, s.id).length : 0
     const pct = followed && s.total ? Math.min(100, (have / s.total) * 100) : 0
     return (
-      <Link key={s.id} to={`/jeux/${game}/${encodeURIComponent(s.id)}`} className={'ext' + (game === 'pokemon' ? ' set-fan' : '') + (isSport(game) && s.logo ? ' cover' : '') + (followed ? ' followed' : '') + (s.soon ? ' soon' : '')} style={gc}>
+      <Link key={s.id} to={`/jeux/${game}/${encodeURIComponent(s.id)}`} className={'ext' + (isSport(game) && s.logo ? ' cover' : '') + (followed ? ' followed' : '') + (s.soon ? ' soon' : '')} style={gc}>
         {s.soon && <span className="soon-tag">{tr('À venir')}</span>}
         <div className="lg">
-          {game === 'pokemon'
-            ? <PokeFan key={pl} set={s} fallback={<ExtLogo game={game} set={s} invert={false} color={gameColor(game)} />} />
-            : <ExtLogo game={game} set={s} invert={game === 'magic'} color={gameColor(game)} />}
+          <ExtLogo game={game} set={s} invert={game === 'magic'} color={gameColor(game)} />
         </div>
         <h3>{s.name}</h3>
         {followed ? (
@@ -144,10 +140,9 @@ function ExtLogo({ game, set, invert, color }: { game: GameId; set: SetInfo; inv
   const [bad, setBad] = useState(false)
   const src = set.logo
   const code = (set.code || set.id).toUpperCase().slice(0, 8)
-  // Pas de logo : le booster de l'extension (TCGplayer), et en attendant un booster dessiné avec son code
-  // Pas de logo : la boîte (TCGplayer), sinon trois cartes de l'extension, sinon le logo du jeu en discret
-  const plain = <span className="ext-ph poke"><GameLogo game={game} name={gameName(game)} /></span>
+  // Juste le logo (choix de l'utilisateur, pas de cartes) ; sans logo : le booster ou la boîte officielle, sinon le logo du jeu et le code
+  const plain = <span className="ext-ph poke"><GameLogo game={game} name={gameName(game)} />{set.code && <span className="code">{code}</span>}</span>
   const drawn = <span className="ext-ph"><SealedArt kind="booster" color={color} label="" size={42} /><span className="code">{code}</span></span>
-  if (!src || bad) return isSport(game) ? drawn : <SetCover game={game} set={set} fallback={<SetCards game={game} set={set} fallback={plain} />} />
+  if (!src || bad) return isSport(game) ? drawn : <SetCover game={game} set={set} fallback={plain} />
   return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" style={invert ? { filter: 'invert(1)', maxHeight: 34 } : undefined} onError={e => logoError(e, () => setBad(true))} />
 }

@@ -1,4 +1,5 @@
 import { logoError } from '../lib/logo'
+import { SetCover } from '../components/SetCover'
 import { Showcase } from '../components/Showcase'
 import { t } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
@@ -8,8 +9,6 @@ import { AppLangPicker } from '../components/AppLang'
 import { CardFace } from '../components/CardFace'
 import { GameLogo, GameMark, LogoMarquee, LogoRow } from '../components/Logos'
 import { GameFace } from '../components/GameFace'
-import { SetCover } from '../components/SetCover'
-import { SetCards } from '../components/SetCards'
 import { Tour } from '../components/Tour'
 import { GAMES as ALL_GAMES, PICK_GAMES, listSets } from '../lib/games'
 import { marketCards, type MarketCard } from '../lib/market'
@@ -103,7 +102,7 @@ function SetShelf({ game }: { game: GameId }) {
             <span className="wl-set-pic">
               {s.logo
                 ? <img src={s.logo} alt="" loading="lazy" draggable={false} onError={e => logoError(e)} />
-                : <SetCover game={game} set={s} fallback={<SetCards game={game} set={s} fallback={<b className="wl-set-txt">{s.code || s.name}</b>} />} />}
+                : <SetCover game={game} set={s} fallback={<b className="wl-set-txt">{s.code || s.name}</b>} />}
             </span>
             <figcaption><b>{s.name}</b>{(s.soon || s.date || s.total > 0) && <small>{[s.soon ? t('À venir') : '', s.date?.slice(0, 4), s.total > 0 ? t('{n} cartes', { n: s.total }) : ''].filter(Boolean).join(', ')}</small>}</figcaption>
           </figure>
