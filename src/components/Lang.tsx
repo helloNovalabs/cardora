@@ -28,7 +28,7 @@ export function LangTag({ code, small = false }: { code?: string; small?: boolea
 /** Choix de la langue d'une carte : un seul bouton, une petite liste. */
 export function LangPicker({ value, onChange, label = 'Langue de la carte', any = false }: { value?: string; onChange: (v: string | undefined) => void; label?: string; any?: boolean }) {
   const options = [...(any ? [{ code: '', label: tr('Toutes les langues') }] : []), ...CARD_LANGS.map(l => ({ code: l.code as string, label: tr(l.name), tag: l.tag }))]
-  return <LangMenu value={value ?? ''} options={options} label={tr(label)} onChange={c => onChange(c || undefined)} />
+  return <LangMenu value={value ?? ''} options={options} label={tr(label)} placeholder={any ? undefined : tr(label)} onChange={c => onChange(c || undefined)} />
 }
 
 /** Où acheter une carte : recherches Cardmarket (avec la langue), TCGplayer et eBay. */

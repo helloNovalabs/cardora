@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { t as tr } from '../lib/i18n'
+import { t as tr, loc } from '../lib/i18n'
 import { GAMES } from '../lib/games'
 import { cancelSale, fmt, saleGain, saleNet, sealedUnit, unitValue, useCollection } from '../lib/store'
 import { useMarketIndex } from './Market'
@@ -11,7 +11,7 @@ import { GameMark } from './Logos'
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 const signed = (n: number) => (n >= 0 ? '+' : '−') + fmt(Math.abs(n))
 const pctTxt = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(n) < 10 ? 1 : 0 })} %`
-const day = (t: number) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+const day = (t: number) => new Date(t).toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** Ventes : ce qui a été encaissé et le bénéfice réel (frais déduits). */
 export function Sales() {

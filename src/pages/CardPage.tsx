@@ -4,7 +4,7 @@ import { copiesOf, nextToRemove } from '../lib/copies'
 import { versionsForGame } from '../lib/versions'
 import { estimateGraded, type GradedEstimate } from '../lib/graded'
 import { ScanBadge } from '../components/ScanBadge'
-import { t as tr } from '../lib/i18n'
+import { t as tr, loc } from '../lib/i18n'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { gameColor, imgLarge, loadCard, loadSet, pokemonDetail, type PokeDetail } from '../lib/games'
@@ -107,7 +107,7 @@ export default function CardPage() {
     ['price', tr('Prix')], ['buy', tr('Acheter')], ...(q > 0 ? [['mine', tr('Ma carte')] as [Tab, string]] : []), ['grade', tr('Gradation')],
   ]
   const total = around?.set.total
-  const released = around?.set.date ? new Date(around.set.date + 'T12:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : null
+  const released = around?.set.date ? new Date(around.set.date + 'T12:00').toLocaleDateString(loc(), { month: 'long', year: 'numeric' }) : null
   const facts = ([
     [tr('Numéro'), total && /^\d+$/.test(card.number) ? `${card.number}/${String(total).padStart(card.number.length, '0')}` : card.number],
     [tr('Extension'), card.setName ?? around?.set.name],
@@ -234,7 +234,7 @@ export default function CardPage() {
                   {figures.filter(([, v]) => v != null && v > 0).map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{fmt(v, price.currency)}</dd></div>)}
                 </dl>
                 <CardMarket price={price} market={detail?.market} buy={mine && !mine.grade && price.currency === 'EUR' ? mine.buy : null} />
-                <p className="muted tiny">{tr('Prix de la carte sans boîtier de gradation, en bon état. Source : {s}.', { s: price.source ?? '' })}{price.updated && !Number.isNaN(Date.parse(price.updated)) ? ' ' + tr('Mis à jour le {d}.', { d: new Date(price.updated).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) }) : ''}</p>
+                <p className="muted tiny">{tr('Prix de la carte sans boîtier de gradation, en bon état. Source : {s}.', { s: price.source ?? '' })}{price.updated && !Number.isNaN(Date.parse(price.updated)) ? ' ' + tr('Mis à jour le {d}.', { d: new Date(price.updated).toLocaleDateString(loc(), { day: 'numeric', month: 'long' }) }) : ''}</p>
                 {detail && <Variants list={detail.variants} />}
                 <GradedPrices card={card} data={graded} mine={grade ? `${grade.by} ${grade.g}` : undefined} />
                 <PriceHistory cardKey={card.key} price={price} tracked={q > 0 || !!col.wish?.[card.key]} />
@@ -287,7 +287,7 @@ function EstimateLine({ est, graded, label }: { est: GradedEstimate | null; grad
   if (!est) return <p className="small muted">{tr('Pas encore de ventes connues pour cette note, et pas de prix brut pour estimer.')}</p>
   if (est.from === 'sales') {
     const last = graded?.[label]?.last
-    return <p className="small">{tr('Ventes eBay en {g} :', { g: label })} <b className="num">{fmt(est.eur)}</b> ({tr(est.count! > 1 ? '{n} ventes' : '{n} vente', { n: est.count! })}{last ? `, ${tr('la dernière le {d}', { d: new Date(last + 'T12:00').toLocaleDateString('fr-FR') })}` : ''})</p>
+    return <p className="small">{tr('Ventes eBay en {g} :', { g: label })} <b className="num">{fmt(est.eur)}</b> ({tr(est.count! > 1 ? '{n} ventes' : '{n} vente', { n: est.count! })}{last ? `, ${tr('la dernière le {d}', { d: new Date(last + 'T12:00').toLocaleDateString(loc()) })}` : ''})</p>
   }
   return (
     <p className="small est-line">

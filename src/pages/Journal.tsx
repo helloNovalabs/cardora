@@ -1,4 +1,4 @@
-import { t as tr } from '../lib/i18n'
+import { t as tr, loc } from '../lib/i18n'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { boughtOn, cancelSale, fmt, saleGain, saleNet, useCollection, type State } from '../lib/store'
@@ -14,8 +14,8 @@ import { SealedPic, SetMark } from '../components/Marks'
 type Line = { id: string; type: 'buy' | 'sell'; at: number; name: string; sub: string; qty: number; amount: number; fees?: number; gain?: number | null; card?: Card; sealedKey?: string; pic?: React.ReactNode; saleId?: string; held?: number }
 const money = (n: number) => signed(n, fmt)
 const cardUrl = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
-const MONTH = (t: number) => new Date(t).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
-const DAY = (t: number) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+const MONTH = (t: number) => new Date(t).toLocaleDateString(loc(), { month: 'long', year: 'numeric' })
+const DAY = (t: number) => new Date(t).toLocaleDateString(loc(), { day: 'numeric', month: 'short' })
 
 /** Tous les mouvements : les achats (cartes et scellé avec un prix payé, à leur date d'achat) et les ventes. */
 function lines(s: State): Line[] {

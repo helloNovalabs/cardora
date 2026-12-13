@@ -1,14 +1,15 @@
-import { t as tr } from '../lib/i18n'
+import { t as tr, loc } from '../lib/i18n'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { GAMES } from '../lib/games'
 import { Chg, Donut } from '../components/Trade'
-import { fmt, nb, ownedInSet, unitValue, useCollection, type Owned } from '../lib/store'
+import { defaultLang, fmt, nb, ownedInSet, unitValue, useCollection, type Owned } from '../lib/store'
+import { copiesOf } from '../lib/copies'
 import { CardFace } from '../components/CardFace'
 import { GameMark } from '../components/Logos'
 
 const cardUrl = (o: Owned) => `/carte/${o.card.game}/${encodeURIComponent(o.card.setId)}/${encodeURIComponent(o.card.id)}`
-const langName = (code: string) => { try { const n = new Intl.DisplayNames(['fr'], { type: 'language' }).of(code); return n ? n[0].toUpperCase() + n.slice(1) : code } catch { return code } }
+const langName = (code: string) => { try { const n = new Intl.DisplayNames([loc()], { type: 'language' }).of(code); return n ? n[0].toUpperCase() + n.slice(1) : code } catch { return code } }
 function count<T>(list: T[], key: (x: T) => string | undefined | null, w: (x: T) => number = () => 1) {
   const m = new Map<string, number>()
   for (const x of list) { const k = key(x); if (k) m.set(k, (m.get(k) ?? 0) + w(x)) }
@@ -31,12 +32,13 @@ export default function Stats() {
     const games = GAMES.map(g => ({ id: g.id, label: g.name, n: owned.filter(o => o.card.game === g.id).reduce((k, o) => k + o.qty, 0) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)
     const rarity = count(owned, o => rarityName(o.card.rarity), o => o.qty).slice(0, 10)
     const bySet = count(owned, o => `${o.card.game}|${o.card.setName ?? o.card.setId}`).slice(0, 10)
-    const langs = count(owned, o => o.lang, o => o.qty)
+    // Chaque exemplaire compte dans sa propre langue (une carte peut en avoir plusieurs)
+    const langs = count(owned.flatMap(o => copiesOf(o, defaultLang(o.card.game))), c => c.lang, c => c.qty)
     const byCompany = count(graded, o => o.grade!.by, o => o.qty)
     const tens = graded.filter(o => o.grade!.g === '10').reduce((n, o) => n + o.qty, 0)
     // Ajouts des 12 derniers mois
     const now = new Date()
-    const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1); return { k: `${d.getFullYear()}-${d.getMonth()}`, label: d.toLocaleDateString('fr-FR', { month: 'short' }), n: 0 } })
+    const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1); return { k: `${d.getFullYear()}-${d.getMonth()}`, label: d.toLocaleDateString(loc(), { month: 'short' }), n: 0 } })
     for (const o of owned) { const d = new Date(o.addedAt); const m = months.find(x => x.k === `${d.getFullYear()}-${d.getMonth()}`); if (m) m.n += o.qty }
     const priced = owned.filter(o => unitValue(o) != null)
     const records = {
@@ -164,7 +166,7 @@ export default function Stats() {
       <section className="stack">
         <div className="sec-h"><h2>{tr('Records')}</h2></div>
         <div className="st-records">
-          {([['La plus chère', st.records.dear, st.records.dear ? fmt(unitValue(st.records.dear)) : ''], ['La dernière arrivée', st.records.last, st.records.last ? new Date(st.records.last.addedAt).toLocaleDateString('fr-FR') : ''], ['La toute première', st.records.first, st.records.first ? new Date(st.records.first.addedAt).toLocaleDateString('fr-FR') : ''], ['Le plus d’exemplaires', st.records.most, st.records.most ? `× ${st.records.most.qty}` : '']] as [string, Owned | undefined, string][])
+          {([['La plus chère', st.records.dear, st.records.dear ? fmt(unitValue(st.records.dear)) : ''], ['La dernière arrivée', st.records.last, st.records.last ? new Date(st.records.last.addedAt).toLocaleDateString(loc()) : ''], ['La toute première', st.records.first, st.records.first ? new Date(st.records.first.addedAt).toLocaleDateString(loc()) : ''], ['Le plus d’exemplaires', st.records.most, st.records.most ? `× ${st.records.most.qty}` : '']] as [string, Owned | undefined, string][])
             .filter(([, o]) => o).map(([l, o, v]) => (
               <Link key={l} to={cardUrl(o!)} className="st-rec">
                 <span className="st-pic"><CardFace card={o!.card} /></span>

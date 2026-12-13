@@ -1,6 +1,6 @@
 import { useId, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { t as tr } from '../lib/i18n'
+import { t as tr, loc } from '../lib/i18n'
 import { fmt } from '../lib/store'
 import { pctTxt, posUrl, signed, type Position } from '../lib/portfolio'
 import { CardFace } from './CardFace'
@@ -13,7 +13,7 @@ import { CountUp } from './Brand'
 
 type Pt = { d: string; v: number }
 const money = (n: number) => signed(n, fmt)
-const day = (d: string, long = false) => new Date(d + 'T12:00').toLocaleDateString('fr-FR', long ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short' })
+const day = (d: string, long = false) => new Date(d + 'T12:00').toLocaleDateString(loc(), long ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short' })
 const buzz = () => { try { navigator.vibrate?.(4) } catch { /* rien */ } }
 
 /** Le haut de la page : la valeur, l'écart, la courbe. Au doigt, la valeur suit le point touché. */

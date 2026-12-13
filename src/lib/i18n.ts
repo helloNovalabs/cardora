@@ -32,6 +32,8 @@ export function setAppLang(l: AppLang) {
   subs.forEach(f => f())
 }
 export const getAppLang = () => lang
+/** Format des dates selon la langue de l'appli (« 13 déc. », « Dec 13 », « 13 dic »). */
+export const loc = () => (lang === 'en' ? 'en-US' : lang === 'es' ? 'es-ES' : 'fr-FR')
 export function useAppLang() {
   return useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f) } }, () => lang)
 }

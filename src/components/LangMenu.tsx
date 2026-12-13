@@ -6,7 +6,7 @@ export type LangOption = { code: string; label: string; tag?: string }
 /** Le seul choix de langue de Cardora : un bouton, une petite liste.
  *  La liste est posée au-dessus de toute la page (portail), collée au bouton, sans jamais sortir de l'écran :
  *  aucun bloc voisin ne peut plus passer devant elle. */
-export function LangMenu({ value, options, onChange, label, short = false, up = false }: { value: string; options: LangOption[]; onChange: (code: string) => void; label: string; short?: boolean; up?: boolean }) {
+export function LangMenu({ value, options, onChange, label, short = false, up = false, placeholder }: { value: string; options: LangOption[]; onChange: (code: string) => void; label: string; short?: boolean; up?: boolean; placeholder?: string }) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<CSSProperties | null>(null)
   const ref = useRef<HTMLDivElement>(null)
@@ -46,7 +46,8 @@ export function LangMenu({ value, options, onChange, label, short = false, up = 
     return () => { document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', esc) }
   }, [open])
 
-  const now = options.find(o => o.code === value) ?? options[0]
+  // Rien de choisi dans cette liste (ex. « Autre langue » quand FR/EN/JP est choisi) : on écrit le titre, pas la 1re langue
+  const now = options.find(o => o.code === value) ?? (placeholder ? { code: '', label: placeholder } as LangOption : options[0])
   return (
     <div className={'lm' + (up ? ' up' : '')} ref={ref}>
       <button type="button" className="lm-btn" aria-haspopup="listbox" aria-expanded={open} aria-label={`${label} : ${now.label}`} onClick={() => setOpen(o => !o)}>

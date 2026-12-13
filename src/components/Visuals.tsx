@@ -1,4 +1,4 @@
-import { t as tr } from '../lib/i18n'
+import { t as tr, loc } from '../lib/i18n'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { fmt } from '../lib/store'
 
@@ -204,7 +204,7 @@ export function ValueChart({ points, currency = 'EUR', label = 'Valeur de la col
   const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
   const area = `${line} L${xy[xy.length - 1][0]},${H - PB} L${xy[0][0]},${H - PB} Z`
   const long = points.length > 1 && Date.parse(points[points.length - 1].d) - Date.parse(points[0].d) > 300 * 864e5
-  const day = (d: string) => new Date(d + 'T12:00').toLocaleDateString('fr-FR', long ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' })
+  const day = (d: string) => new Date(d + 'T12:00').toLocaleDateString(loc(), long ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' })
   const h = hover ?? points.length - 1
   const pick = (e: React.PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect()

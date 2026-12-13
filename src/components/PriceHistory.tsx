@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { t as tr } from '../lib/i18n'
+import { t as tr, loc } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
 import { fmt } from '../lib/store'
 import type { Price } from '../lib/types'
@@ -58,7 +58,7 @@ export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; pri
   const first = shown[0].v, last = shown[shown.length - 1].v
   const ch = first ? ((last - first) / first) * 100 : 0
   const vals = shown.map(p => p.v)
-  const since = new Date(all[0].d + 'T12:00').toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' })
+  const since = new Date(all[0].d + 'T12:00').toLocaleDateString(loc(), { month: 'short', year: 'numeric' })
 
   return (
     <>

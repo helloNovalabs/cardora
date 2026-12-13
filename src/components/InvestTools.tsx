@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import { priceFor, searchCards } from '../lib/games'
-import { fmt, getState, setEmailAlerts, setWishPrice, setWishTarget, toEur, toggleWish, unitValue, useCollection, wishHits, type State } from '../lib/store'
+import { defaultLang, fmt, getState, setEmailAlerts, setWishPrice, setWishTarget, toEur, toggleWish, unitValue, useCollection, wishHits, type State } from '../lib/store'
 import { useAccount } from '../lib/sync'
 import type { Card, Price } from '../lib/types'
 import { CardFace } from './CardFace'
 import { toast } from '../lib/toast'
+import { copiesOf } from '../lib/copies'
+import { versionLabel } from '../lib/versions'
 
 const url = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 const toNum = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null }
@@ -119,9 +121,12 @@ export function TradeCheck() {
 const cell = (v: unknown) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"` }
 /** Télécharge toute la collection dans un fichier pour Excel ou Numbers. */
 export function exportCsv(s: State) {
-  const rows: unknown[][] = [['Type', 'Jeu', 'Nom', 'Extension', 'Numéro', 'Langue', 'Quantité', 'Gradation', 'Prix payé (€)', 'Valeur (€)', 'Date d’achat']]
-  for (const o of Object.values(s.owned)) rows.push(['Carte', o.card.game, o.card.name, o.card.setName ?? o.card.setId, o.card.number, o.lang ?? '', o.qty, o.grade ? `${o.grade.by} ${o.grade.g}` : '', o.buy ?? '', unitValue(o) ?? '', o.boughtAt ? new Date(o.boughtAt).toLocaleDateString('fr-FR') : ''])
-  for (const x of s.sealed ?? []) rows.push(['Scellé', x.game, x.name, x.setName ?? '', '', '', x.qty, '', x.buy ?? '', x.value ?? '', x.boughtAt ? new Date(x.boughtAt).toLocaleDateString('fr-FR') : ''])
+  const rows: unknown[][] = [['Type', 'Jeu', 'Nom', 'Extension', 'Numéro', 'Version', 'Langue', 'État', 'Quantité', 'Gradation', 'Prix payé (€)', 'Valeur (€)', 'Date d’achat']]
+  const day = (t?: number | null) => (t ? new Date(t).toLocaleDateString('fr-FR') : '')
+  // Une ligne par exemplaire différent (version, langue, état), pour que la langue et la version de chacun soient justes
+  for (const o of Object.values(s.owned)) for (const c of copiesOf(o, defaultLang(o.card.game)))
+    rows.push(['Carte', o.card.game, o.card.name, o.card.setName ?? o.card.setId, o.card.number, versionLabel(c.v), c.lang, c.cond ?? '', c.qty, o.grade ? `${o.grade.by} ${o.grade.g}` : '', o.buy ?? '', unitValue(o) ?? '', day(o.boughtAt)])
+  for (const x of s.sealed ?? []) rows.push(['Scellé', x.game, x.name, x.setName ?? '', '', '', '', '', x.qty, '', x.buy ?? '', x.value ?? '', day(x.boughtAt)])
   const blob = new Blob(['﻿' + rows.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)

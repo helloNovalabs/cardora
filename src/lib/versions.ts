@@ -43,7 +43,7 @@ export function versionFromText(s: string): string | undefined {
   const t = s.toLowerCase().trim()
   if (!t) return undefined
   if (/1st|first|1re|premi/.test(t)) return 'first'
-  if (/reverse/.test(t)) return 'reverse'
+  if (/reverse/.test(t)) return /pok[eé] ?ball/.test(t) ? 'reverse-pokeball' : /master ?ball/.test(t) ? 'reverse-masterball' : 'reverse'
   if (/holo/.test(t)) return 'holo'
   if (/normal|standard|non.?foil/.test(t)) return 'normal'
   if (/foil|brillant/.test(t)) return 'foil'
