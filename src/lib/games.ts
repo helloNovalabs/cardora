@@ -584,12 +584,20 @@ export async function loadCard(game: GameId, setId: string, id: string): Promise
   if (game === 'pokemon' && !isPokeTcgCard(id)) {
     const got = await pokeJsonLang<{ id: string; localId: string; name: string; image?: string; rarity?: string; set: { id: string; name: string } }>(`/cards/${encodeURIComponent(id)}`, 12)
     const d = got.data
-    if (!d.image) d.image = (await cachedJson<{ image?: string }>(`${tcgdexAt('en')}/cards/${encodeURIComponent(id)}`, 12).catch(() => null))?.image
+    let tcgPic = ''
+    if (!d.image) {
+      type V = { productId?: number }
+      const en = await cachedJson<{ image?: string; pricing?: { tcgplayer?: Record<string, V | string> } }>(`${tcgdexAt('en')}/cards/${encodeURIComponent(id)}`, 12).catch(() => null)
+      d.image = en?.image
+      // Pas de photo chez TCGdex, même en anglais : celle de TCGplayer (comme dans la liste de l'extension)
+      const pid = Object.values(en?.pricing?.tcgplayer ?? {}).find((v): v is V => typeof v === 'object' && !!v?.productId)?.productId
+      if (!d.image && pid) tcgPic = tcgImage(pid, 'in_1000x1000')
+    }
     const det = await pokemonDetail(id)
     // Trouvée seulement en anglais alors qu'on cherchait en français : la carte n'existe qu'en anglais
     const onlyEn = got.lang === 'en' && getPokeLang() !== 'en'
     return {
-      card: { key: `pokemon:${d.id}`, game, id: d.id, setId: d.set.id, setName: d.set.name, number: d.localId, name: d.name, rarity: d.rarity, image: d.image ? `${d.image}/high.webp` : '', ...(onlyEn ? { langs: ['en'] } : {}) },
+      card: { key: `pokemon:${d.id}`, game, id: d.id, setId: d.set.id, setName: d.set.name, number: d.localId, name: d.name, rarity: d.rarity, image: d.image ? `${d.image}/high.webp` : tcgPic, ...(onlyEn ? { langs: ['en'] } : {}) },
       price: det.price,
     }
   }
