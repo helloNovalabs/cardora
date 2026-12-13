@@ -48,6 +48,7 @@ export const GAMES: GameMeta[] = [
   T('gundam', 'Gundam', 86, '#94A3B8', 727919, 'big', 'Gundam'),
   T('fab', 'Flesh and Blood', 62, '#DC2626', 711020, 'big', 'FleshAndBlood'),
   T('unionarena', 'Union Arena', 81, '#E879F9', 727790, 'big', 'UnionArena'),
+  T('naruto', 'Naruto Card Game', 93, '#F97316', 723456, 'big'),
   { id: 'foot', name: 'Foot', hint: 'Albums Panini, cartes Topps', ready: true, color: '#4ADE80', shelf: 'sport' },
   { id: 'f1', name: 'Formule 1', hint: 'Topps Chrome F1', ready: true, color: '#F87171', shelf: 'sport' },
   T('weiss', 'Weiss Schwarz', 20, '#F472B6', 728353, 'more', 'WeissSchwarz'),
@@ -226,6 +227,8 @@ const POKE_DROP = new Set<string>()
 const SHELF_NAME: Record<string, string> = { promo: 'Promos et événements', ligue: 'Ligue Pokémon', mondiaux: 'Championnats du monde' }
 /** Une extension Pokémon venue de TCGplayer : son id commence par « tcg- ». Ses cartes ont un id en chiffres. */
 export const isPokeTcgSet = (id: string) => id.startsWith('tcg-')
+/** Ce groupe TCGplayer Pokémon a-t-il sa page dans Cardora ? (« tcg-<numéro> ») */
+export const pokeTcgGroups = () => new Set(POKE_TCG.map(x => String(x[0])))
 const isPokeTcgCard = (id: string) => /^\d+$/.test(id)
 
 export async function listSets(game: GameId): Promise<SetInfo[]> {
