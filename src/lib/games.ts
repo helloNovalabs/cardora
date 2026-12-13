@@ -232,6 +232,8 @@ const POKE_SWAP: Record<string, [group: number, name?: string]> = {
 }
 /** Extensions à cacher (aucune pour l'instant : on montre tout). */
 const POKE_DROP = new Set<string>()
+/** Rayon des extensions Pokémon qui ne sont jamais sorties en français. */
+const EN_ONLY = () => t('Sorties seulement en anglais')
 const SHELF_NAME: Record<string, string> = { promo: 'Promos et événements', ligue: 'Ligue Pokémon', mondiaux: 'Championnats du monde' }
 /** Une extension Pokémon venue de TCGplayer : son id commence par « tcg- ». Ses cartes ont un id en chiffres. */
 export const isPokeTcgSet = (id: string) => id.startsWith('tcg-')
@@ -261,11 +263,12 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
       getPokeLang() === 'en' ? Promise.resolve([] as S[]) : cachedJson<S[]>(`${tcgdexAt('en')}/sets`, 72).catch(() => [] as S[]),
     ])
     const enLogo = new Map(en.filter(x => x.logo).map(x => [x.id, x.logo!]))
+    const enName = new Map(en.map(x => [x.id, x.name]))
     const serieName = (sid: string) => [...series.values()].find(x => x.id === sid)?.name
     // Pokémon Pocket (jeu sur téléphone) n'a pas de vraies cartes : on l'enlève
     const list: SetInfo[] = d
       .filter(s => s.cardCount?.official > 0 && (series.size === 0 || series.has(s.id)))
-      .map(s => ({ id: s.id, name: s.name, total: s.cardCount.official, last: s.cardCount.total, logo: (s.logo ?? enLogo.get(s.id)) ? (s.logo ?? enLogo.get(s.id)) + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, group: series.get(s.id)?.name ?? 'Autres',
+      .map(s => ({ id: s.id, name: s.name, alt: enName.get(s.id), total: s.cardCount.official, last: s.cardCount.total, logo: (s.logo ?? enLogo.get(s.id)) ? (s.logo ?? enLogo.get(s.id)) + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, group: series.get(s.id)?.name ?? 'Autres',
         art: series.has(s.id) ? `https://assets.tcgdex.net/${getPokeLang() === 'ja' ? 'fr' : getPokeLang()}/${series.get(s.id)!.id}/${s.id}` : undefined }))
     // Les extensions qui n'existent qu'en anglais, à leur place dans l'ordre de sortie
     const enInfo = new Map(en.map(x => [x.id, x]))
@@ -275,7 +278,7 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
       if (!e) continue
       const at = list.findIndex(s => s.id === x.after)
       const item: SetInfo = { id: x.id, name: x.name, total: e.cardCount.official, last: e.cardCount.total, logo: e.logo ? e.logo + '.webp' : undefined,
-        symbol: e.symbol ? e.symbol + '.webp' : undefined, group: serieName(x.serie) ?? 'Autres', art: `https://assets.tcgdex.net/en/${x.path ?? x.serie}/${x.id}` }
+        symbol: e.symbol ? e.symbol + '.webp' : undefined, group: getPokeLang() === 'en' ? serieName(x.serie) ?? 'Autres' : EN_ONLY(), art: `https://assets.tcgdex.net/en/${x.path ?? x.serie}/${x.id}`, lang: 'en' }
       list.splice(at < 0 ? list.length : at + 1, 0, item)
     }
     list.reverse()
@@ -289,17 +292,17 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
       if (used.has(sw[0])) { list.splice(i, 1); continue }
       used.add(sw[0])
       const named = Object.values(POKE_SWAP).find(v => v[0] === sw[0] && v[1])?.[1]
-      list[i] = { id: 'tcg-' + sw[0], name: named ?? x.name, total: x.total, group: x.group }
+      list[i] = { id: 'tcg-' + sw[0], name: named ?? x.name, total: x.total, group: x.group, lang: 'en' }
     }
     // Puis les kits, promos et événements de TCGplayer
     const groups = await tcgSets(3).catch(() => [] as SetInfo[])
     for (const [g, name, shelf] of POKE_TCG) {
       const info = groups.find(x => x.id === String(g))
       if (!info) continue
-      list.push({ id: 'tcg-' + g, name, total: 0, code: info.code, date: info.date, soon: info.soon, group: SHELF_NAME[shelf] ? t(SHELF_NAME[shelf]) : (serieName(shelf) ?? t('Promos et événements')) })
+      list.push({ id: 'tcg-' + g, name, total: 0, code: info.code, date: info.date, soon: info.soon, lang: 'en', group: SHELF_NAME[shelf] ? t(SHELF_NAME[shelf]) : (serieName(shelf) ?? t('Promos et événements')) })
     }
     // Comme sur Pokécardex : les grandes séries d'abord, puis promos, ligue, kits, championnats, McDonald's et le reste
-    const side = [t(SHELF_NAME.promo), t(SHELF_NAME.ligue), serieName('pop'), serieName('tk'), t(SHELF_NAME.mondiaux), serieName('mc'), serieName('misc')]
+    const side = [t(SHELF_NAME.promo), t(SHELF_NAME.ligue), serieName('pop'), serieName('tk'), t(SHELF_NAME.mondiaux), serieName('mc'), serieName('misc'), EN_ONLY()]
     const rank = (g?: string) => { const i = side.indexOf(g); return i < 0 ? 0 : i + 1 }
     return list.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x.group) - rank(b.x.group) || a.i - b.i).map(o => o.x)
   }
@@ -334,6 +337,8 @@ export interface SetData {
   prices: Record<string, Price> // clé = card.key ; vide pour Pokémon (chargé à part)
   /** Produits scellés de l'extension (jeux TCGplayer), avec photo et prix */
   sealed?: TcgSealed[]
+  /** Cartes de l'extension sorties seulement dans une autre langue (montrées à part) */
+  otherLang?: { lang: string; cards: Card[] }
 }
 
 export async function loadSet(game: GameId, setId: string): Promise<SetData> {
@@ -378,7 +383,10 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
       const pid = Object.values(d?.pricing?.tcgplayer ?? {}).find((v): v is V => typeof v === 'object' && !!v?.productId)?.productId
       if (pid) c.image = tcgImage(pid)
     })
-    return { set: { id: s.id, name: s.name, total: s.cardCount.official || cards.length, logo: s.logo ? s.logo + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, date: s.releaseDate }, cards, prices: {} }
+    // Les cartes sorties seulement en anglais : à part, sous le classeur (pas comptées dans l'extension française)
+    const own = cards.filter(c => !c.langs), other = cards.filter(c => c.langs)
+    return { set: { id: s.id, name: s.name, total: s.cardCount.official || own.length, logo: s.logo ? s.logo + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, date: s.releaseDate }, cards: own, prices: {},
+      ...(other.length ? { otherLang: { lang: 'en', cards: other } } : {}) }
   }
   if (game === 'magic') {
     type C = { id: string; name: string; printed_name?: string; collector_number: string; rarity: string; set: string; set_name: string;

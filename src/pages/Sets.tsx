@@ -76,6 +76,7 @@ export default function Sets() {
     return (
       <Link key={s.id} to={`/jeux/${game}/${encodeURIComponent(s.id)}`} className={'ext' + (isSport(game) && s.logo ? ' cover' : '') + (followed ? ' followed' : '') + (s.soon ? ' soon' : '')} style={gc}>
         {s.soon && <span className="soon-tag">{tr('À venir')}</span>}
+        {!s.soon && isPokemon && s.lang && s.lang !== pl && <span className="soon-tag lang-tag" title={tr('Cartes en anglais')}>EN</span>}
         <div className="lg">
           <ExtLogo game={game} set={s} invert={game === 'magic'} color={gameColor(game)} />
         </div>

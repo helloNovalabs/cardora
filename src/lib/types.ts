@@ -18,6 +18,10 @@ export interface SetInfo {
   group?: string
   /** Pas encore sorti */
   soon?: boolean
+  /** Son nom anglais (pour retrouver son booster chez TCGplayer) */
+  alt?: string
+  /** Ses cartes sont dans cette langue (ex. « en » pour une extension Pokémon prise chez TCGplayer) */
+  lang?: string
 }
 
 export interface Card {

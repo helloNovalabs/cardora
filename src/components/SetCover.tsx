@@ -14,9 +14,12 @@ export async function groupFor(game: GameId, set: SetInfo): Promise<string | nul
   if (set.id.startsWith('tcg-')) return set.id.slice(4) // promo Pokémon venue de TCGplayer
   if (!groupsWait.has(cat)) groupsWait.set(cat, tcgSets(cat))
   const groups = await groupsWait.get(cat)!
-  const id = norm(set.id), name = norm(set.name), code = norm(set.code ?? '')
+  const id = norm(set.id), name = norm(set.name), code = norm(set.code ?? ''), alt = norm(set.alt ?? '')
+  // Nom TCGplayer sans son préfixe (« ME06: Delta Reign » → « Delta Reign »)
+  const bare = (n: string) => norm(n.replace(/^[A-Za-z0-9&]+:\s*/, ''))
   const g = groups.find(x => norm(x.code ?? '') === id || (code && norm(x.code ?? '') === code))
-    ?? groups.find(x => norm(x.name) === name)
+    ?? groups.find(x => norm(x.name) === name || bare(x.name) === name)
+    ?? (alt ? groups.find(x => norm(x.name) === alt || bare(x.name) === alt) : undefined)
   return g?.id ?? null
 }
 

@@ -54,7 +54,7 @@ export default function SetPage() {
       if (game === 'pokemon') {
         setLoadingPrices(true)
         const acc: Record<string, Price> = { ...d.prices }
-        fillPrices(d.cards, acc, p => { if (alive) { setPrices(p); updatePrices(p) } }).finally(() => alive && setLoadingPrices(false))
+        fillPrices([...d.cards, ...(d.otherLang?.cards ?? [])], acc, p => { if (alive) { setPrices(p); updatePrices(p) } }).finally(() => alive && setLoadingPrices(false))
       }
     }).catch(() => alive && setErr(true))
     return () => { alive = false }
@@ -293,6 +293,14 @@ export default function SetPage() {
           </div>
           <p className="muted tiny mob-only" style={{ textAlign: 'center' }}>{tr('Glisse le classeur pour tourner les pages')}</p>
         </>
+      )}
+
+      {data.otherLang && (
+        <section className="stack other-lang" style={{ gap: 8 }}>
+          <div className="sec-h"><h2>{tr('Sorties seulement en anglais')}</h2><span className="muted small">{data.otherLang.cards.length}</span></div>
+          <p className="muted tiny" style={{ marginTop: -4 }}>{tr('Ces cartes de l’extension n’existent pas en français. Elles ne comptent pas dans le classeur.')}</p>
+          <div className={'binder other' + (check ? ' checking' : '')}>{data.otherLang.cards.map(slot)}</div>
+        </section>
       )}
     </div>
   )

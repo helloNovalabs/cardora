@@ -112,7 +112,7 @@ export async function tcgSealedPrice(src: string): Promise<Price | null> {
 }
 
 /** L'image d'une extension (son booster, sinon sa boîte, sinon sa plus belle carte), gardée sur l'appareil. */
-const COVERS_KEY = 'cardora-covers'
+const COVERS_KEY = 'cardora-covers-2' // -2 : les anciennes images (parfois une carte) sont oubliées
 let covers: Record<string, string> | null = null
 const coverWait = new Map<string, Promise<string>>()
 let running = 0
@@ -134,9 +134,9 @@ export function tcgCover(cat: number, group: string): Promise<string> {
       if (!res.ok) throw new Error('HTTP ' + res.status)
       const list = ((await res.json()) as { results: P[] }).results.filter(p => p.imageCount > 0)
       const sealedOnly = list.filter(p => !p.extendedData.some(e => e.name === 'Number' || e.name === 'Rarity'))
+      // Jamais une carte (choix de l'utilisateur) : le booster, sinon la boîte, sinon rien (logo du jeu et nom)
       const pick = [/booster pack/i, /\bpack\b/i, /booster (box|display)/i, /./]
         .map(re => sealedOnly.find(p => re.test(p.name) && !/case|bundle of|lot/i.test(p.name))).find(Boolean)
-        ?? list.find(p => /secret|special|alternate|manga|enchanted|legendary|ultra/i.test(p.extendedData.find(e => e.name === 'Rarity')?.value ?? '')) ?? list[0]
       const url = pick ? tcgImage(pick.productId, '200w') : ''
       covers![k] = url
       try { localStorage.setItem(COVERS_KEY, JSON.stringify(covers)) } catch { /* plein */ }
