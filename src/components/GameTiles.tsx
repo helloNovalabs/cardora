@@ -17,7 +17,7 @@ export default function GameTiles() {
   const col = useCollection()
   const [q, setQ] = useState('')
   const per: Record<string, number> = {}
-  for (const o of Object.values(col.owned)) { const g = o.card.game === 'pokemonjp' ? 'pokemon' : o.card.game; per[g] = (per[g] ?? 0) + o.qty }
+  for (const o of Object.values(col.owned)) { const g = o.card.game === 'pokemonjp' || o.card.game === 'pokemonzh' ? 'pokemon' : o.card.game; per[g] = (per[g] ?? 0) + o.qty }
 
   const tile = (g: GameMeta) => (
     <Link key={g.id} to={`/jeux/${g.id}`} className="gt" aria-label={g.name}>
@@ -27,12 +27,13 @@ export default function GameTiles() {
   )
 
   const t = q.trim().toLowerCase()
-  const shown = GAMES.filter(g => !t || g.name.toLowerCase().includes(t))
+  // Pokémon Chine s'ouvre depuis la page Pokémon (International / Japon / Chine)
+  const shown = GAMES.filter(g => g.id !== 'pokemonzh' && (!t || g.name.toLowerCase().includes(t)))
   return (
     <div className="stack" style={{ gap: 22 }}>
       <div className="search">
         <ISearch />
-        <input className="field" placeholder={tr('Chercher parmi {n} jeux', { n: GAMES.length })} value={q} onChange={e => setQ(e.target.value)} />
+        <input className="field" placeholder={tr('Chercher parmi {n} jeux', { n: GAMES.length - 1 })} value={q} onChange={e => setQ(e.target.value)} />
       </div>
       {SHELVES.map(sh => {
         const list = shown.filter(g => g.shelf === sh.id)

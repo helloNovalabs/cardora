@@ -12,6 +12,7 @@ import { SealedArt } from '../components/Sealed'
 import { isSport } from '../lib/sport'
 import { GameLogo, GameMark } from '../components/Logos'
 import { logoError } from '../lib/logo'
+import { POKE_REGIONS, isPokemonGame, secretCount } from '../lib/pokeRegions'
 
 type Sort = 'serie' | 'name' | 'mine'
 const SORTS: { id: Sort; label: string }[] = [
@@ -30,11 +31,18 @@ export default function Sets() {
   const [sort, setSort] = useState<Sort>('serie')
   const [shut, setShut] = useState<Record<string, boolean>>({})
 
-  const isPokemon = game === 'pokemon' || game === 'pokemonjp'
+  const isPokemon = isPokemonGame(game)
   const [pl, setPl] = useState(getPokeLang)
   const pickLang = (c: string) => {
     setPokeLang(c); setPl(c)
     nav(c === 'ja' ? '/jeux/pokemonjp' : '/jeux/pokemon', { replace: true })
+  }
+  /** International / Japon / Chine (comme Pokécardex) ; International reprend une langue occidentale */
+  const pickRegion = (id: string) => {
+    if (id === game) return
+    if (id === 'pokemonjp') return pickLang('ja')
+    if (id === 'pokemon') return pickLang(pl === 'ja' ? 'fr' : pl)
+    nav('/jeux/' + id, { replace: true })
   }
   useEffect(() => { if (game === 'pokemon' && getPokeLang() === 'ja') nav('/jeux/pokemonjp', { replace: true }) }, [game, nav])
 
@@ -76,18 +84,19 @@ export default function Sets() {
     return (
       <Link key={s.id} to={`/jeux/${game}/${encodeURIComponent(s.id)}`} className={'ext' + (isSport(game) && s.logo ? ' cover' : '') + (followed ? ' followed' : '') + (s.soon ? ' soon' : '')} style={gc}>
         {s.soon && <span className="soon-tag">{tr('À venir')}</span>}
-        {!s.soon && isPokemon && s.lang && s.lang !== pl && <span className="soon-tag lang-tag" title={tr('Cartes en anglais')}>EN</span>}
+        {!s.soon && game === 'pokemon' && s.lang && s.lang !== pl && <span className="soon-tag lang-tag" title={tr('Cartes en anglais')}>EN</span>}
         <div className="lg">
           <ExtLogo game={game} set={s} invert={game === 'magic'} color={gameColor(game)} />
         </div>
         <h3>{s.name}</h3>
+        {game === 'pokemonzh' && <p className="ext-sub">{[s.code, s.alt].filter(Boolean).join(' · ')}</p>}
         {followed ? (
           <>
             <div className="bar"><span style={{ width: pct + '%' }} /></div>
             <div className="meta"><span className="lav">{have} / {s.total}</span><span>{tr('Suivi')}</span></div>
           </>
         ) : (
-          <div className="meta"><span>{s.total ? tr('{n} cartes', { n: s.total }) : s.code ?? ''}</span><span>{fmtDate(s.date)}</span></div>
+          <div className="meta"><span>{s.total ? (secretCount(s) ? tr('{n} + {s} secrètes', { n: s.total, s: secretCount(s) }) : tr('{n} cartes', { n: s.total })) : s.code ?? ''}</span><span>{fmtDate(s.date)}</span></div>
         )}
       </Link>
     )
@@ -98,8 +107,14 @@ export default function Sets() {
       <button className="back" onClick={() => nav('/jeux')}><IBack />{tr('Jeux')}</button>
       <div className="row" style={{ gap: 12 }}>
         <h1 className="sets-h1"><GameMark game={game} name={gameName(game)} size="lg" /></h1>
-        <span style={{ marginLeft: 'auto' }}>{isPokemon && <LangMenu value={game === 'pokemonjp' ? 'ja' : pl} options={POKE_LANGS} label={tr('Langue des cartes')} onChange={pickLang} />}</span>
+        <span style={{ marginLeft: 'auto' }}>{game === 'pokemon' && <LangMenu value={pl} options={POKE_LANGS.filter(l => l.code !== 'ja')} label={tr('Langue des cartes')} onChange={pickLang} />}</span>
       </div>
+      {isPokemon && (
+        <div className="poke-regions" role="tablist" aria-label={tr('Catalogue Pokémon')}>
+          {POKE_REGIONS.map(r => <button key={r.id} role="tab" aria-selected={game === r.id} className={game === r.id ? 'on' : ''} onClick={() => pickRegion(r.id)}>{tr(r.label)}</button>)}
+        </div>
+      )}
+      {game === 'pokemonzh' && <p className="muted tiny" style={{ marginTop: -6 }}>{tr('Cartes en chinois traditionnel (Taïwan, Hong Kong). Pas encore de prix pour ces cartes. Quand la photo chinoise manque, on montre la même carte japonaise.')}</p>}
       {sets && <p className="muted small" style={{ marginTop: -8 }}>{tr(sets.length > 1 ? '{n} extensions' : '{n} extension', { n: sets.length.toLocaleString('fr-FR') })}</p>}
       <div className="search">
         <ISearch />
@@ -108,7 +123,6 @@ export default function Sets() {
       <div className="chips" role="group" aria-label={tr('Ranger les extensions')}>
         {SORTS.map(s => <button key={s.id} className="chip-btn" aria-pressed={sort === s.id} onClick={() => setSort(s.id)}>{tr(s.label)}</button>)}
       </div>
-      {game === 'pokemon' && pl !== 'ja' && !q && <button className="sets-jp" onClick={() => pickLang('ja')}><span><b>{tr('Extensions japonaises')}</b><small>{tr('Plus de 460 extensions sorties au Japon, avec leurs cartes et leurs prix')}</small></span><i aria-hidden>›</i></button>}
       {err && <p className="down small">{tr('Impossible de charger les extensions. Vérifie ta connexion et réessaie.')}</p>}
       {!sets && !err && (
         <div className="grid-ext">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skel" style={{ height: 150 }} />)}</div>

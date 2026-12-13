@@ -133,7 +133,7 @@ export function setGrade(key: string, grade: Grade | null) {
 }
 
 /** Langue d'une carte par défaut : celle des données du jeu (Pokémon et Yu-Gi-Oh! en français, japonais pour Pokémon japonais, sinon anglais). */
-export const defaultLang = (g: GameId) => (g === 'pokemon' ? getPokeLang() : g === 'yugioh' || g === 'foot' ? 'fr' : g === 'pokemonjp' ? 'ja' : 'en')
+export const defaultLang = (g: GameId) => (g === 'pokemon' ? getPokeLang() : g === 'yugioh' || g === 'foot' ? 'fr' : g === 'pokemonjp' ? 'ja' : g === 'pokemonzh' ? 'zh' : 'en')
 /** La langue proposée pour une carte : celle du jeu, sauf si la carte n'existe pas dans cette langue. */
 export const langFor = (c: Card) => { const d = defaultLang(c.game); return !c.langs?.length || c.langs.includes(d) ? d : c.langs[0] }
 export function setCardLang(key: string, lang: string) {

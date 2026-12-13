@@ -7,6 +7,7 @@ import { tcgImage, tcgSet, tcgSets, type TcgSealed, tcgRowsByName } from './tcg'
 import { sportSet, SPORT_SETS } from './sport'
 import { sortByShelf } from './shelves'
 import { t } from './i18n'
+import { sortJp, sortZh } from './pokeRegions'
 
 export interface GameMeta {
   id: GameId
@@ -42,6 +43,7 @@ export const GAMES: GameMeta[] = [
     art: 'https://cards.lorcast.io/card/digital/normal/crd_a6a007b0f7ae4fa19480721bacd2b0b6.avif?1747508548' },
   T('riftbound', 'Riftbound', 89, '#2DD4BF', 732652, 'big', 'Riftbound'),
   T('pokemonjp', 'Pokémon JP', 85, '#FACC15', 716977, 'big', 'Pokemon'),
+  { id: 'pokemonzh', name: 'Pokémon Chine', hint: 'Cartes en chinois (sans prix)', ready: true, color: '#FACC15', shelf: 'big' },
   T('dbfw', 'Dragon Ball Fusion World', 80, '#FB923C', 711459, 'big', 'DragonBallSuper'),
   T('swu', 'Star Wars Unlimited', 79, '#38BDF8', 625157, 'big', 'StarWarsUnlimited'),
   T('digimon', 'Digimon', 63, '#0EA5E9', 493718, 'big', 'Digimon'),
@@ -91,14 +93,16 @@ export const GAMES: GameMeta[] = [
   T('zombie', 'Zombie World Order', 36, '#4ADE80', 139220, 'more'),
 ]
 
-/** Les jeux à montrer : Pokémon japonais n'est pas un jeu à part, c'est une langue de Pokémon. */
-export const PICK_GAMES = GAMES.filter(g => g.id !== 'pokemonjp')
+/** Les jeux à montrer : Pokémon japonais et chinois ne sont pas des jeux à part, ce sont des catalogues de Pokémon. */
+export const PICK_GAMES = GAMES.filter(g => g.id !== 'pokemonjp' && g.id !== 'pokemonzh')
 
 export const gameMeta = (g: GameId) => GAMES.find(x => x.id === g)
 export const gameName = (g: string) => GAMES.find(x => x.id === g)?.name ?? g
 export const gameColor = (g: string) => GAMES.find(x => x.id === g)?.color ?? '#FFFFFF'
 
 export const tcgdexAt = (l: string) => `https://api.tcgdex.net/v2/${l}`
+/** Le catalogue chinois : chinois traditionnel (Taïwan, Hong Kong), le seul avec les photos des cartes */
+const ZH = 'zh-tw'
 const tcgdex = () => tcgdexAt(getPokeLang() === 'ja' ? 'fr' : getPokeLang())
 /** Une fiche Pokémon dans la langue choisie ; si elle n'existe pas dans cette langue, en français puis en anglais. */
 export async function pokeJson<T>(path: string, hours: number): Promise<T> {
@@ -251,8 +255,21 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
   }
   if (isTcgOnly(game)) {
     const list = await tcgSets(gameMeta(game)!.tcg!)
-    // Pokémon japonais garde son rangement par année (Pokémon ne change pas)
-    return game === 'pokemonjp' ? list : sortByShelf(game, list)
+    // Pokémon japonais : par bloc (Méga-Évolution, Écarlate et Violet…), promos et decks à part
+    return game === 'pokemonjp' ? sortJp(list) : sortByShelf(game, list)
+  }
+  if (game === 'pokemonzh') {
+    // Cartes en chinois traditionnel (TCGdex) ; rangées par série puis par date de la même extension au Japon (même code)
+    type S = { id: string; name: string; logo?: string; symbol?: string; cardCount: { total: number; official: number } }
+    type R = { sets: { id: string }[] }
+    const serieOf = (id: string) => cachedJson<R>(`${tcgdexAt(ZH)}/series/${id}`, 168).catch((): R => ({ sets: [] }))
+    const [d, sv, sw, jp] = await Promise.all([
+      cachedJson<S[]>(`${tcgdexAt(ZH)}/sets`, 72), serieOf('SV'), serieOf('S'), tcgSets(85).catch(() => [] as SetInfo[]),
+    ])
+    const serie = new Map<string, string>([...sv.sets.map(x => [x.id, 'SV'] as const), ...sw.sets.map(x => [x.id, 'S'] as const)])
+    const jpBy = new Map<string, { name: string; date?: string }>(jp.filter(x => x.code).map(x => [x.code!.toLowerCase(), { name: x.name.replace(/^[^:]+:\s*/, ''), date: x.date }]))
+    return sortZh(d.filter(s => s.cardCount?.total > 0).map(s => ({ id: s.id, name: s.name, code: s.id, total: s.cardCount.official || s.cardCount.total, last: s.cardCount.total,
+      logo: s.logo ? s.logo + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, lang: 'zh', serie: serie.get(s.id) ?? '' })), jpBy)
   }
   if (game === 'pokemon') {
     type S = { id: string; name: string; logo?: string; symbol?: string; cardCount: { total: number; official: number } }
@@ -349,6 +366,26 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
     const r = await tcgSet(game, 3, g)
     const name = POKE_TCG.find(x => String(x[0]) === g)?.[1] ?? (await listSets('pokemon').catch(() => [] as SetInfo[])).find(x => x.id === setId)?.name ?? r.set.name
     return { ...r, set: { ...r.set, id: setId, name }, cards: r.cards.map(c => ({ ...c, setId, setName: name })) }
+  }
+  if (game === 'pokemonzh') {
+    type C = { id: string; localId: string; name: string; image?: string }
+    type S = { id: string; name: string; logo?: string; symbol?: string; releaseDate?: string; cardCount: { official: number; total: number }; cards: C[] }
+    const s = await cachedJson<S>(`${tcgdexAt(ZH)}/sets/${encodeURIComponent(setId)}`, 72)
+    const cards: Card[] = s.cards.map(c => ({ key: `pokemonzh:${c.id}`, game, id: c.id, setId: s.id, setName: s.name, number: c.localId, name: c.name,
+      image: c.image ? `${c.image}/low.webp` : '', langs: ['zh'] }))
+    // Photos manquantes (7 cartes chinoises sur 10) : la même carte japonaise (même code d'extension, même numéro, même dessin)
+    if (cards.some(c => !c.image)) {
+      const g = (await tcgSets(85).catch(() => [] as SetInfo[])).find(x => x.code?.toLowerCase() === s.id.toLowerCase())
+      const jp = g ? await tcgSet('pokemonjp', 85, g.id).catch(() => null) : null
+      const pic = new Map<number, string>()
+      // Une seule photo par numéro : la carte de base plutôt qu'une variante (« (Master Ball Pattern) »)
+      for (const c of [...(jp?.cards ?? [])].sort((a, b) => Number(a.name.includes('(')) - Number(b.name.includes('(')))) {
+        const n = parseInt(c.number, 10)
+        if (c.image && n && !pic.has(n)) pic.set(n, c.image)
+      }
+      for (const c of cards) if (!c.image) c.image = pic.get(parseInt(c.number, 10)) ?? ''
+    }
+    return { set: { id: s.id, name: s.name, code: s.id, total: s.cardCount.official || cards.length, last: s.cardCount.total, logo: s.logo ? s.logo + '.webp' : undefined, date: s.releaseDate, lang: 'zh' }, cards, prices: {} }
   }
   if (game === 'pokemon') {
     type C = { id: string; localId: string; name: string; image?: string }
@@ -616,7 +653,7 @@ export async function loadCard(game: GameId, setId: string, id: string): Promise
   return { card, price: s.prices[card.key] ?? null }
 }
 
-export const imgLarge = (c: Card) => (c.game === 'pokemon' && c.image.includes('tcgdex') ? c.image.replace('/low.webp', '/high.webp') : c.image.replace('_400w.jpg', '_in_1000x1000.jpg'))
+export const imgLarge = (c: Card) => ((c.game === 'pokemon' || c.game === 'pokemonzh') && c.image.includes('tcgdex') ? c.image.replace('/low.webp', '/high.webp') : c.image.replace('_400w.jpg', '_in_1000x1000.jpg'))
 
 /** Recherche possible directement par nom ? (sinon on passe par les extensions) */
 export const canSearch = (g: GameId) => ['pokemon', 'magic', 'yugioh', 'lorcana'].includes(g)

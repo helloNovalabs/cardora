@@ -26,7 +26,7 @@ const LOGOS: Record<string, [ratio: number, light: 0 | 1]> = {
  * un logo très long n'écrase pas un logo carré. La taille se règle en CSS avec --gs.
  */
 export function GameLogo({ game, name, className = '' }: { game: string; name?: string; className?: string }) {
-  const id = game === 'pokemonjp' ? 'pokemon' : game
+  const id = game === 'pokemonjp' || game === 'pokemonzh' ? 'pokemon' : game
   const label = name ?? GAMES.find(g => g.id === game)?.name ?? game
   const l = LOGOS[id]
   const [bad, setBad] = useState(false)
@@ -40,12 +40,13 @@ export function GameLogo({ game, name, className = '' }: { game: string; name?: 
   )
 }
 
-/** Un jeu, partout dans l'appli (filtres, listes, titres) : son logo, jamais son nom écrit. « Japon » à côté pour les cartes japonaises. */
+/** Un jeu, partout dans l'appli (filtres, listes, titres) : son logo, jamais son nom écrit. « Japon » ou « Chine » à côté pour ces cartes-là. */
 export function GameMark({ game, name, size = 'sm', className = '' }: { game: string; name?: string; size?: 'xs' | 'sm' | 'lg'; className?: string }) {
   return (
     <span className={`gmark gm-${size} ${className}`}>
       <GameLogo game={game} name={name} />
       {game === 'pokemonjp' && <small className="gmark-jp">{tr('Japon')}</small>}
+      {game === 'pokemonzh' && <small className="gmark-jp">{tr('Chine')}</small>}
     </span>
   )
 }

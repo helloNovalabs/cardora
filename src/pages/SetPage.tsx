@@ -181,7 +181,7 @@ export default function SetPage() {
           </div>
           <p className="credit" style={{ marginTop: 10 }}>{tr('Photos des vignettes :')} <a href="https://www.laststicker.com/" target="_blank" rel="noreferrer">laststicker.com</a>. {tr('Quand une photo manque, la vignette est dessinée.')}</p>
         </section>
-      ) : (
+      ) : game === 'pokemonzh' ? null /* pas de prix pour les cartes chinoises : rien à additionner */ : (
       <section className="panel finish">
         <div>
           <span className="kicker">{tr('Combien pour finir ?')}<button className="help" onClick={() => setTip(t => !t)} aria-label={tr("Comment c'est calculé ?")}>?</button></span>

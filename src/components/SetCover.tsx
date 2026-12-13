@@ -3,12 +3,14 @@ import { gameMeta, isTcgOnly } from '../lib/games'
 import { tcgCover, tcgCoverCached, tcgSets } from '../lib/tcg'
 import type { GameId, SetInfo } from '../lib/types'
 
+/** Où chercher le booster : Pokémon Chine prend celui de la même extension japonaise (même code). */
+const catOf = (game: GameId) => (game === 'pokemonzh' ? 85 : gameMeta(game)?.tcg)
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
 const groupsWait = new Map<number, Promise<SetInfo[]>>()
 
 /** Trouve l'extension TCGplayer qui correspond (même id, même code ou même nom). */
 export async function groupFor(game: GameId, set: SetInfo): Promise<string | null> {
-  const cat = gameMeta(game)?.tcg
+  const cat = catOf(game)
   if (!cat) return null
   if (isTcgOnly(game)) return set.id // déjà un id TCGplayer
   if (set.id.startsWith('tcg-')) return set.id.slice(4) // promo Pokémon venue de TCGplayer
@@ -25,7 +27,7 @@ export async function groupFor(game: GameId, set: SetInfo): Promise<string | nul
 
 /** L'image d'une extension sans logo : son booster (ou sa boîte) TCGplayer, chargée quand la tuile arrive à l'écran. */
 export function SetCover({ game, set, fallback }: { game: GameId; set: SetInfo; fallback: React.ReactNode }) {
-  const cat = gameMeta(game)?.tcg
+  const cat = catOf(game)
   const [src, setSrc] = useState<string | undefined>(() => (cat && isTcgOnly(game) ? tcgCoverCached(cat, set.id) : undefined))
   const [bad, setBad] = useState(false)
   const ref = useRef<HTMLSpanElement>(null)

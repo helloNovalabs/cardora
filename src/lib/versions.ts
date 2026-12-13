@@ -34,7 +34,7 @@ export function versionsOf(d: TcgdexVariants): string[] {
 
 /** Les versions à proposer pour une carte : celles de TCGdex pour Pokémon, sinon Normale / Brillante. */
 export function versionsForGame(game: GameId, pokeVersions?: string[]): string[] {
-  if (game !== 'pokemon' && game !== 'pokemonjp') return ['normal', 'foil']
+  if (game !== 'pokemon' && game !== 'pokemonjp' && game !== 'pokemonzh') return ['normal', 'foil']
   return pokeVersions?.length ? pokeVersions : ['normal', 'reverse', 'holo']
 }
 

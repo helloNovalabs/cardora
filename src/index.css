@@ -410,3 +410,9 @@ p { margin: 0; line-height: 1.45; }
 .danger-box { border-color: rgba(251, 113, 133, .45); }
 .btn.danger { background: #E11D48; border-color: #E11D48; color: #fff; }
 .btn.danger:hover:not(:disabled) { background: #BE123C; }
+/* Pokémon : International / Japon / Chine */
+.poke-regions { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); align-self: flex-start; max-width: 100%; }
+.poke-regions button { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; font-size: 14px; padding: 8px 16px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+.poke-regions button:hover { color: rgb(var(--ink)); }
+.poke-regions button.on { background: rgb(var(--ink)); color: rgb(var(--paper)); }
+.ext .ext-sub { font-size: 11px; color: var(--muted); margin: -4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
