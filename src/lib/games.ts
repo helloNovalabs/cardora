@@ -102,10 +102,14 @@ export const tcgdexAt = (l: string) => `https://api.tcgdex.net/v2/${l}`
 const tcgdex = () => tcgdexAt(getPokeLang() === 'ja' ? 'fr' : getPokeLang())
 /** Une fiche Pokémon dans la langue choisie ; si elle n'existe pas dans cette langue, en français puis en anglais. */
 export async function pokeJson<T>(path: string, hours: number): Promise<T> {
+  return (await pokeJsonLang<T>(path, hours)).data
+}
+/** Pareil, avec la langue où la fiche a été trouvée. */
+export async function pokeJsonLang<T>(path: string, hours: number): Promise<{ data: T; lang: string }> {
   const first = getPokeLang() === 'ja' ? 'fr' : getPokeLang()
   let last: unknown
   for (const l of [...new Set([first, 'fr', 'en'])]) {
-    try { return await cachedJson<T>(tcgdexAt(l) + path, hours) } catch (e) { last = e }
+    try { return { data: await cachedJson<T>(tcgdexAt(l) + path, hours), lang: l } } catch (e) { last = e }
   }
   throw last
 }
@@ -344,17 +348,27 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
   if (game === 'pokemon') {
     type C = { id: string; localId: string; name: string; image?: string }
     type S = { id: string; name: string; logo?: string; symbol?: string; releaseDate?: string; cardCount: { official: number }; cards: C[] }
-    const s = await pokeJson<S>(`/sets/${encodeURIComponent(setId)}`, 72)
-    // Cartes sans photo en français (toute l'extension ou quelques-unes) : on prend celles de la version anglaise
-    if (s.cards.some(c => !c.image) && getPokeLang() !== 'en') {
+    const got = await pokeJsonLang<S>(`/sets/${encodeURIComponent(setId)}`, 72)
+    // Une copie : la fiche gardée en mémoire ne doit pas recevoir les ajouts ci-dessous
+    const s: S = { ...got.data, cards: [...got.data.cards] }
+    let enOnly = new Set<string>()
+    if (got.lang !== 'en') {
       const en = await cachedJson<S>(`${tcgdexAt('en')}/sets/${encodeURIComponent(setId)}`, 72).catch(() => null)
+      // Cartes sans photo en français (toute l'extension ou quelques-unes) : on prend celles de la version anglaise
       const pic = new Map((en?.cards ?? []).filter(c => c.image).map(c => [c.localId, c.image!]))
       s.cards = s.cards.map(c => (c.image ? c : { ...c, image: pic.get(c.localId) }))
       if (!s.logo && en?.logo) s.logo = en.logo
+      // Cartes sorties seulement en anglais (Pikachu Van Gogh, promos Wizards…) : ajoutées à leur place, marquées « anglais »
+      const have = new Set(s.cards.map(c => c.localId))
+      const extra = (en?.cards ?? []).filter(c => !have.has(c.localId))
+      if (extra.length) {
+        enOnly = new Set(extra.map(c => c.id))
+        s.cards = [...s.cards, ...extra].sort((a, b) => a.localId.localeCompare(b.localId, 'en', { numeric: true }))
+      }
     }
     const cards: Card[] = s.cards.map(c => ({
       key: `pokemon:${c.id}`, game, id: c.id, setId: s.id, setName: s.name, number: c.localId, name: c.name,
-      image: c.image ? `${c.image}/low.webp` : '',
+      image: c.image ? `${c.image}/low.webp` : '', ...(enOnly.has(c.id) ? { langs: ['en'] } : {}),
     }))
     // Toujours sans photo (surtout des promos) : la photo TCGplayer de la carte, d'après sa fiche anglaise
     const bare = cards.filter(c => !c.image).slice(0, 120)
@@ -568,11 +582,14 @@ export async function priceFor(c: Card): Promise<Price | null> {
 
 export async function loadCard(game: GameId, setId: string, id: string): Promise<{ card: Card; price: Price | null }> {
   if (game === 'pokemon' && !isPokeTcgCard(id)) {
-    const d = await pokeJson<{ id: string; localId: string; name: string; image?: string; rarity?: string; set: { id: string; name: string } }>(`/cards/${encodeURIComponent(id)}`, 12)
+    const got = await pokeJsonLang<{ id: string; localId: string; name: string; image?: string; rarity?: string; set: { id: string; name: string } }>(`/cards/${encodeURIComponent(id)}`, 12)
+    const d = got.data
     if (!d.image) d.image = (await cachedJson<{ image?: string }>(`${tcgdexAt('en')}/cards/${encodeURIComponent(id)}`, 12).catch(() => null))?.image
     const det = await pokemonDetail(id)
+    // Trouvée seulement en anglais alors qu'on cherchait en français : la carte n'existe qu'en anglais
+    const onlyEn = got.lang === 'en' && getPokeLang() !== 'en'
     return {
-      card: { key: `pokemon:${d.id}`, game, id: d.id, setId: d.set.id, setName: d.set.name, number: d.localId, name: d.name, rarity: d.rarity, image: d.image ? `${d.image}/high.webp` : '' },
+      card: { key: `pokemon:${d.id}`, game, id: d.id, setId: d.set.id, setName: d.set.name, number: d.localId, name: d.name, rarity: d.rarity, image: d.image ? `${d.image}/high.webp` : '', ...(onlyEn ? { langs: ['en'] } : {}) },
       price: det.price,
     }
   }

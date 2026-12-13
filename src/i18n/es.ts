@@ -1087,6 +1087,7 @@ const d: Record<string, string> = {
   "État (facultatif)": "Estado (opcional)",
   "État": "Estado",
   "Autre langue": "Otro idioma",
+  "Cette carte n’est sortie qu’en {l}": "Esta carta solo salió en {l}",
   "{n} scannée(s)": "{n} escaneada(s)",
   "Neuf": "Nuevo",
   "Excellent": "Excelente",

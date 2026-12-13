@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { copiesOf, type Cond, type Copy } from '../lib/copies'
 import { t as tr } from '../lib/i18n'
-import { addCard, defaultLang, removeCard, type Owned } from '../lib/store'
+import { addCard, defaultLang, langFor, removeCard, type Owned } from '../lib/store'
 import type { Card, Price } from '../lib/types'
 import { versionLabel } from '../lib/versions'
-import { LangPicker, LangTag } from './Lang'
+import { LangPicker, LangTag, langOf } from './Lang'
 import { IScan } from './Icons'
 
 /** Les états d'une carte, du meilleur au moins bon. */
@@ -17,7 +17,9 @@ export function CopiesBox({ card, o, price, versions }: { card: Card; o: Owned; 
   const list = copiesOf(o, defaultLang(card.game))
   const [open, setOpen] = useState(false)
   const [v, setV] = useState(versions[0] ?? 'normal')
-  const [lang, setLang] = useState(o.lang ?? defaultLang(card.game))
+  // Carte sortie seulement dans certaines langues : on ne propose que celles-là
+  const only = card.langs ?? o.card.langs
+  const [lang, setLang] = useState(only && !only.includes(o.lang ?? '') ? only[0] : o.lang ?? langFor(card))
   const [cond, setCond] = useState<Cond | undefined>(undefined)
   const which = (c: Copy) => ({ v: c.v, lang: c.lang, cond: c.cond })
 
@@ -52,8 +54,9 @@ export function CopiesBox({ card, o, price, versions }: { card: Card; o: Owned; 
           </div>
           <span className="kicker">{tr('Langue')}</span>
           <div className="chips wrap" role="group" aria-label={tr('Langue')}>
-            {MAIN_LANGS.map(l => <button key={l} className="chip-btn" aria-pressed={lang === l} onClick={() => setLang(l)}><LangTag code={l} /></button>)}
-            <LangPicker value={MAIN_LANGS.includes(lang) ? undefined : lang} onChange={l => l && setLang(l)} label="Autre langue" />
+            {(only ?? MAIN_LANGS).map(l => <button key={l} className="chip-btn" aria-pressed={lang === l} onClick={() => setLang(l)}><LangTag code={l} /></button>)}
+            {only ? <span className="muted small">{tr('Cette carte n’est sortie qu’en {l}', { l: only.map(l => tr(langOf(l)?.name ?? l).toLowerCase()).join(', ') })}</span>
+              : <LangPicker value={MAIN_LANGS.includes(lang) ? undefined : lang} onChange={l => l && setLang(l)} label="Autre langue" />}
           </div>
           <span className="kicker">{tr('État (facultatif)')}</span>
           <div className="chips wrap" role="group" aria-label={tr('État')}>

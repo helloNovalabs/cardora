@@ -82,7 +82,7 @@ export function useCollection() {
 
 export function addCard(card: Card, price: Price | null, set?: Followed, opts?: { scanned?: boolean; v?: string; lang?: string; cond?: Cond }) {
   const cur = state.owned[card.key]
-  const lang = opts?.lang ?? cur?.lang ?? defaultLang(card.game)
+  const lang = opts?.lang ?? cur?.lang ?? langFor(card)
   const base: Owned = { ...cur, card, price: price ?? cur?.price ?? null, qty: cur?.qty ?? 0, addedAt: cur?.addedAt ?? Date.now(), buy: cur?.buy ?? null, grade: cur?.grade ?? null, lang: cur?.lang ?? lang }
   const copies = addCopy(cur ? copiesOf(cur, defaultLang(card.game)) : [], { v: opts?.v ?? 'normal', lang, cond: opts?.cond, scanned: opts?.scanned })
   const owned = { ...state.owned, [card.key]: withCopies(base, copies) }
@@ -134,6 +134,8 @@ export function setGrade(key: string, grade: Grade | null) {
 
 /** Langue d'une carte par défaut : celle des données du jeu (Pokémon et Yu-Gi-Oh! en français, japonais pour Pokémon japonais, sinon anglais). */
 export const defaultLang = (g: GameId) => (g === 'pokemon' ? getPokeLang() : g === 'yugioh' || g === 'foot' ? 'fr' : g === 'pokemonjp' ? 'ja' : 'en')
+/** La langue proposée pour une carte : celle du jeu, sauf si la carte n'existe pas dans cette langue. */
+export const langFor = (c: Card) => { const d = defaultLang(c.game); return !c.langs?.length || c.langs.includes(d) ? d : c.langs[0] }
 export function setCardLang(key: string, lang: string) {
   const cur = state.owned[key]
   if (!cur) return

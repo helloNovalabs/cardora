@@ -30,6 +30,8 @@ export interface Card {
   name: string
   image: string
   rarity?: string
+  /** Seulement ces langues : la carte n'est pas sortie dans les autres (ex. Pikachu Van Gogh, en anglais) */
+  langs?: string[]
   /** Cartes de sport : équipe, sous-série, rookie… (elles sont dessinées, pas photographiées) */
   extra?: { team?: string; sub?: string; rc?: boolean; code?: string; k?: string; was?: string }
 }
