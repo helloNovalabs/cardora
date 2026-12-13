@@ -1,8 +1,9 @@
 import { getPokeLang } from './pokeLang'
+import { tpFor, ygoPrintPrice } from './ygo'
 import { versionsOf } from './versions'
 import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
-import { tcgImage, tcgSet, tcgSets, type TcgSealed } from './tcg'
+import { tcgImage, tcgSet, tcgSets, type TcgSealed, tcgRowsByName } from './tcg'
 import { sportSet, SPORT_SETS } from './sport'
 import { sortByShelf } from './shelves'
 import { t } from './i18n'
@@ -113,7 +114,7 @@ const YGO = 'https://db.ygoprodeck.com/api/v7'
 const LOR = 'https://api.lorcast.com/v0'
 
 // ----- Yu-Gi-Oh -----
-type YCard = { id: number; name: string; card_sets?: { set_name: string; set_code: string; set_rarity: string }[];
+type YCard = { id: number; name: string; card_sets?: { set_name: string; set_code: string; set_rarity: string; set_price?: string }[];
   card_prices: { cardmarket_price: string; tcgplayer_price: string }[]; card_images: { image_url: string; image_url_small: string }[] }
 
 async function ygoSet(setName: string): Promise<YCard[]> {
@@ -126,7 +127,7 @@ const ygoCard = (c: YCard, setName?: string): { card: Card; price: Price } => {
   return {
     card: { key: `yugioh:${c.id}`, game: 'yugioh', id: String(c.id), setId: s?.set_name ?? '', setName: s?.set_name,
       number: s?.set_code ?? '', name: c.name, rarity: s?.set_rarity, image: c.card_images[0]?.image_url_small ?? '' },
-    price: { value: num(c.card_prices[0]?.cardmarket_price), currency: 'EUR', source: 'Cardmarket, prix le plus bas toutes éditions (via YGOPRODeck)' },
+    price: ygoPrintPrice(c, s?.set_name),
   }
 }
 
@@ -375,7 +376,7 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
     return { set: { ...info, total: cards.length }, cards, prices }
   }
   if (game === 'yugioh') {
-    const d = await ygoSet(setId)
+    const [d, tp] = await Promise.all([ygoSet(setId), tcgRowsByName(2, setId).catch(() => [])])
     const prices: Record<string, Price> = {}
     const seen = new Set<string>()
     const cards: Card[] = []
@@ -383,7 +384,9 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
       const r = ygoCard(c, setId)
       if (seen.has(r.card.key)) continue
       seen.add(r.card.key)
-      prices[r.card.key] = r.price
+      // Le prix de cette édition : TCGplayer (numéro + rareté), sinon YGOPRODeck ; jamais le prix d'une autre édition
+      const own = tpFor(tp, r.card.number, r.card.rarity) ?? (r.price.source.includes('cette édition') ? r.price : null)
+      if (own) prices[r.card.key] = own
       cards.push(r.card)
     }
     cards.sort((a, b) => a.number.localeCompare(b.number, 'en', { numeric: true }))
