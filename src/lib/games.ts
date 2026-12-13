@@ -1,5 +1,5 @@
 import { getPokeLang } from './pokeLang'
-import { tpFor, ygoPrintPrice } from './ygo'
+import { passcodeOf, tpFor, ygoId, ygoKey, ygoPrintPrice } from './ygo'
 import { versionsOf } from './versions'
 import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
@@ -123,13 +123,17 @@ async function ygoSet(setName: string): Promise<YCard[]> {
   try { return (await cachedJson<{ data: YCard[] }>(url('&language=fr'), 24)).data }
   catch { return (await cachedJson<{ data: YCard[] }>(url(''), 24)).data }
 }
-const ygoCard = (c: YCard, setName?: string): { card: Card; price: Price } => {
-  const s = c.card_sets?.find(x => x.set_name === setName) ?? c.card_sets?.[0]
-  return {
-    card: { key: `yugioh:${c.id}`, game: 'yugioh', id: String(c.id), setId: s?.set_name ?? '', setName: s?.set_name,
-      number: s?.set_code ?? '', name: c.name, rarity: s?.set_rarity, image: c.card_images[0]?.image_url_small ?? '' },
-    price: ygoPrintPrice(c, s?.set_name),
-  }
+/** Chaque impression de la carte (une par extension et par rareté) ; seulement celles de `setName` s'il est donné. */
+const ygoPrints = (c: YCard, setName?: string): { card: Card; price: Price }[] => {
+  const seen = new Set<string>()
+  return (c.card_sets ?? []).filter(s => (!setName || s.set_name === setName) && !seen.has(s.set_name + '|' + s.set_rarity) && seen.add(s.set_name + '|' + s.set_rarity)).map(s => {
+    const id = ygoId(c.id, s.set_rarity)
+    return {
+      card: { key: ygoKey(id, s.set_name), game: 'yugioh', id, setId: s.set_name, setName: s.set_name,
+        number: s.set_code, name: c.name, rarity: s.set_rarity, image: c.card_images[0]?.image_url_small ?? '' },
+      price: ygoPrintPrice(c, s.set_name, s.set_rarity),
+    }
+  })
 }
 
 // ----- Lorcana -----
@@ -391,8 +395,7 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
     const prices: Record<string, Price> = {}
     const seen = new Set<string>()
     const cards: Card[] = []
-    for (const c of d) {
-      const r = ygoCard(c, setId)
+    for (const c of d) for (const r of ygoPrints(c, setId)) {
       if (seen.has(r.card.key)) continue
       seen.add(r.card.key)
       // Le prix de cette édition : TCGplayer (numéro + rareté), sinon YGOPRODeck ; jamais le prix d'une autre édition
@@ -539,7 +542,8 @@ export async function searchCards(game: GameId, q: string): Promise<Card[]> {
   if (game === 'yugioh') {
     try {
       const d = await cachedJson<{ data: YCard[] }>(`${YGO}/cardinfo.php?fname=${encodeURIComponent(q)}&language=fr&num=40&offset=0`, 6)
-      return d.data.map(c => ygoCard(c).card).filter(c => c.setId)
+      // Chaque impression à part (on choisit son édition), les cartes les plus proches du nom d'abord
+      return d.data.flatMap(c => ygoPrints(c).slice(0, 40).map(r => r.card)).slice(0, 80)
     } catch { return [] }
   }
   if (game === 'lorcana') {
@@ -573,7 +577,8 @@ export async function loadCard(game: GameId, setId: string, id: string): Promise
     }
   }
   const s = await loadSet(game, setId)
-  const card = s.cards.find(c => c.id === id)
+  // Yu-Gi-Oh! : un ancien lien (code de la carte seul) ouvre sa première impression dans l'extension
+  const card = s.cards.find(c => c.id === id) ?? (game === 'yugioh' ? s.cards.find(c => passcodeOf(c.id) === id) : undefined)
   if (!card) throw new Error('Carte introuvable')
   return { card, price: s.prices[card.key] ?? null }
 }

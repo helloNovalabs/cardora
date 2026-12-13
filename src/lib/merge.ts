@@ -1,10 +1,13 @@
 import type { Sale, Sealed, Snap, State } from './store'
 import { markScanned } from './copies.ts'
+import { migrateYgo } from './ygo'
 
 /** Réunit deux collections sans rien perdre : pour chaque carte on garde la plus grande quantité
  *  (et le prix d'achat noté d'un côté ou de l'autre), tous les classeurs suivis (ceux de `a` d'abord),
  *  tous les objets scellés et l'historique de valeur jour par jour. */
 export function mergeStates(a: State, b: State): State {
+  // Les deux côtés avec les clés Yu-Gi-Oh! d'aujourd'hui (le compte peut encore avoir les anciennes)
+  a = migrateYgo(a); b = migrateYgo(b)
   const owned: State['owned'] = { ...b.owned }
   for (const k in a.owned) {
     const x = a.owned[k], y = owned[k]

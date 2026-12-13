@@ -62,10 +62,17 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
     const d = await get('https://api.scryfall.com/cards/collection', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifiers: part.map(c => ({ id: c.id })) }) }).catch(() => null)
     for (const x of d?.data ?? []) { const v = n(x.prices?.eur) ?? n(x.prices?.eur_foil); if (v) out.set(`magic:${x.id}`, { v, cur: 'EUR' }) }
   }
-  // Yu-Gi-Oh! : YGOPRODeck, 50 cartes par demande
-  for (const part of chunks(of('yugioh'), 50)) {
-    const d = await get(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${part.map(c => encodeURIComponent(c.id)).join(',')}`).catch(() => null)
-    for (const x of d?.data ?? []) { const v = n(x.card_prices?.[0]?.cardmarket_price); if (v) out.set(`yugioh:${x.id}`, { v, cur: 'EUR' }) }
+  // Yu-Gi-Oh! : YGOPRODeck, 50 codes par demande. Une carte = une impression (id « code~rareté », extension = setId) :
+  // le prix de cette édition (TCGplayer, en dollars), sinon le prix Cardmarket le plus bas (anciennes fiches « code » seul)
+  const ygo = of('yugioh'), code = (c: Card) => c.id.split('~')[0]
+  for (const part of chunks([...new Set(ygo.map(code))], 50)) {
+    const d = await get(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${part.map(encodeURIComponent).join(',')}`).catch(() => null)
+    for (const x of d?.data ?? []) for (const c of ygo.filter(c => code(c) === String(x.id))) {
+      const rarity = c.id.includes('~') ? c.id.slice(c.id.indexOf('~') + 1) : null
+      const print = rarity != null ? (x.card_sets ?? []).find((s: { set_name: string; set_rarity: string }) => s.set_name === c.setId && s.set_rarity === rarity) : null
+      const ed = n(print?.set_price), cm = n(x.card_prices?.[0]?.cardmarket_price)
+      if (ed) out.set(c.key, { v: ed, cur: 'USD' }); else if (cm) out.set(c.key, { v: cm, cur: 'EUR' })
+    }
   }
   // Lorcana : Lorcast (TCGplayer, en dollars), carte par carte
   await pool(of('lorcana'), 5, async c => {

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Card, GameId, Price } from './types'
 import { getPokeLang } from './pokeLang'
+import { migrateYgo } from './ygo'
 import { addCopy, copiesOf, removeCopy, takeCopies, withCopies, type Copy, type Cond } from './copies'
 
 /** `buy` = prix payé pour UNE carte (facultatif, saisi par la personne). */
@@ -56,7 +57,8 @@ const subs = new Set<() => void>()
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw)
+    // Anciennes fiches Yu-Gi-Oh! (une pour toutes les éditions) : passées à leur impression
+    if (raw) return migrateYgo(JSON.parse(raw) as State)
   } catch { /* rien */ }
   return { owned: {}, followed: [] }
 }
