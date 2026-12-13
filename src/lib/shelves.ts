@@ -18,9 +18,10 @@ const EVENT_RULE: Rule = [EVENT, (n, c) => /release event|pre-?release/i.test(n)
 
 /** La règle commune, pour tous les jeux qui n'ont pas mieux. */
 const COMMON: Rule[] = [
-  ['Promos', has(/promo|\bjudges?\b|organized play|weekly play|championship|convention|exclusive|tournament pack|prize/i)],
-  ['Decks', has(/deck|starter|trial|intro battle/i)],
-  ['Coffrets et éditions spéciales', has(/\bbox\b|bundle|gift|collection|\btins?\b|\bkit\b/i)],
+  ['Promos', has(/promo|\bjudges?\b|organized play|weekly play|championship|convention|exclusive|tournament pack|prize|\bopen 20\d\d|event (pack|cards)|giveaway|loot cards/i)],
+  // Decks : par leur nom, ou par leur code dans le nom (« D-TD01: », « S-SD02: », « X-TD03: »…)
+  ['Decks', (n) => /deck|starter|trial|intro battle/i.test(n) || /(^|[\s-])(T?TD|LTD|SD)\d/.test(n)],
+  ['Coffrets et éditions spéciales', has(/\bbox\b|bundle|gift|collection|\btins?\b|\bkit\b|chronicle set|collector'?s set|premium set|card set|treasure pack/i)],
 ]
 const COMMON_ORDER = ['Boosters', 'Decks', 'Coffrets et éditions spéciales', 'Promos', EVENT]
 

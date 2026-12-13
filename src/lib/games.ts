@@ -341,8 +341,8 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
     type C = { id: string; localId: string; name: string; image?: string }
     type S = { id: string; name: string; logo?: string; symbol?: string; releaseDate?: string; cardCount: { official: number }; cards: C[] }
     const s = await pokeJson<S>(`/sets/${encodeURIComponent(setId)}`, 72)
-    // Certaines extensions n'ont pas de photos en français : on prend celles de la version anglaise
-    if (s.cards.filter(c => !c.image).length > s.cards.length / 5 && getPokeLang() !== 'en') {
+    // Cartes sans photo en français (toute l'extension ou quelques-unes) : on prend celles de la version anglaise
+    if (s.cards.some(c => !c.image) && getPokeLang() !== 'en') {
       const en = await cachedJson<S>(`${tcgdexAt('en')}/sets/${encodeURIComponent(setId)}`, 72).catch(() => null)
       const pic = new Map((en?.cards ?? []).filter(c => c.image).map(c => [c.localId, c.image!]))
       s.cards = s.cards.map(c => (c.image ? c : { ...c, image: pic.get(c.localId) }))
@@ -352,6 +352,14 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
       key: `pokemon:${c.id}`, game, id: c.id, setId: s.id, setName: s.name, number: c.localId, name: c.name,
       image: c.image ? `${c.image}/low.webp` : '',
     }))
+    // Toujours sans photo (surtout des promos) : la photo TCGplayer de la carte, d'après sa fiche anglaise
+    const bare = cards.filter(c => !c.image).slice(0, 120)
+    if (bare.length) await pool(bare, 6, async c => {
+      type V = { productId?: number }
+      const d = await cachedJson<{ pricing?: { tcgplayer?: Record<string, V | string> } }>(`${tcgdexAt('en')}/cards/${encodeURIComponent(c.id)}`, 168).catch(() => null)
+      const pid = Object.values(d?.pricing?.tcgplayer ?? {}).find((v): v is V => typeof v === 'object' && !!v?.productId)?.productId
+      if (pid) c.image = tcgImage(pid)
+    })
     return { set: { id: s.id, name: s.name, total: s.cardCount.official || cards.length, logo: s.logo ? s.logo + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, date: s.releaseDate }, cards, prices: {} }
   }
   if (game === 'magic') {

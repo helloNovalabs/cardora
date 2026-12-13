@@ -18,9 +18,12 @@ export interface TcgSealed { id: number; name: string; image: string; price: Pri
 const today = () => new Date().toISOString().slice(0, 10)
 const year = (d: string) => d.slice(0, 4)
 
+/** Extensions TCGplayer sorties depuis longtemps et toujours vides (ni carte ni produit, vu le 13/12/2026) : cachées. */
+const EMPTY_GROUPS = new Set([23692, 23797, 24003, 24002, 23406, 3186, 23326, 23347, 17673, 22892, 3117, 23370, 23404, 24435, 23357, 1083, 1103, 2338])
+
 export async function tcgSets(cat: number): Promise<SetInfo[]> {
   const sets = await cachedMap<{ results: G[] }, SetInfo[]>(`${BASE}/${cat}/groups`, 24, d =>
-    d.results.map(g => ({ id: String(g.groupId), name: g.name, total: 0, date: groupDate(g.publishedOn), code: g.abbreviation })))
+    d.results.filter(g => !EMPTY_GROUPS.has(g.groupId)).map(g => ({ id: String(g.groupId), name: g.name, total: 0, date: groupDate(g.publishedOn), code: g.abbreviation })))
   const t = today()
   return [...sets]
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
@@ -70,9 +73,30 @@ export async function tcgSet(game: GameId, cat: number, group: string) {
     if (price) prices[key] = price
     cards.push({ key, game, id: String(p.id), setId: group, setName: info.name, number: p.num ?? '', name: p.name, rarity: p.r, image: p.img ? tcgImage(p.id) : '' })
   }
+  // Sans photo : celle de la même carte dans l'extension (variante « Master Ball », « Foil »…),
+  // sinon dans l'autre édition de l'extension (« 2nd Edition », « Unlimited »…)
+  borrowImages(cards, list)
+  if (cards.some(c => !c.image)) {
+    const twin = sets.find(s => s.id !== group && sameSetName(s.name, info.name))
+    if (twin) borrowImages(cards, await products(cat, twin.id).catch(() => [] as Lite[]))
+  }
   cards.sort((a, b) => (a.number ? 0 : 1) - (b.number ? 0 : 1) || a.number.localeCompare(b.number, 'en', { numeric: true }) || a.name.localeCompare(b.name))
   sealed.sort((a, b) => (b.price?.value ?? 0) - (a.price?.value ?? 0))
   return { set: { ...info, total: cards.length }, cards, prices, sealed }
+}
+
+/** Le nom d'une carte sans sa variante entre parenthèses ou crochets à la fin. */
+const baseName = (n: string) => n.replace(/(\s*[([][^)\]]*[)\]])+\s*$/, '').trim().toLowerCase()
+/** Deux éditions de la même extension (« X » et « X (2nd Edition) », « X [Unlimited] »…). */
+export const sameSetName = (a: string, b: string) => {
+  const ed = /(\s*[([](1st|2nd|3rd|first|second|unlimited|limited)?\s*(edition|printing)?[)\]])+\s*$/i
+  return a !== b && (ed.test(a) || ed.test(b)) && a.replace(ed, '').trim().toLowerCase() === b.replace(ed, '').trim().toLowerCase()
+}
+/** Donne aux cartes sans photo celle d'une carte de même numéro et même nom (hors variante). */
+export function borrowImages(cards: Card[], donors: { id: number; name: string; num?: string; img: boolean }[]) {
+  const pic = new Map<string, number>()
+  for (const d of donors) if (d.img && d.num) { const k = d.num + '|' + baseName(d.name); if (!pic.has(k)) pic.set(k, d.id) }
+  for (const c of cards) if (!c.image && c.number) { const id = pic.get(c.number + '|' + baseName(c.name)); if (id) c.image = tcgImage(id) }
 }
 
 /** Produits scellés d'une extension (displays, boosters, coffrets…) avec leur photo et leur prix. */
