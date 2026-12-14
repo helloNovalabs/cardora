@@ -101,6 +101,11 @@ export function removeCard(key: string, which?: { v: string; lang: string; cond?
   save({ ...state, owned })
 }
 
+/** Remet une fiche telle quelle (« Annuler » après un retrait : prix payé, note et exemplaires compris). */
+export function restoreCard(o: Owned) {
+  save({ ...state, owned: { ...state.owned, [o.card.key]: o } })
+}
+
 export function updatePrices(prices: Record<string, Price>) {
   let changed = false
   const owned = { ...state.owned }

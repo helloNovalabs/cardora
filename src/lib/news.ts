@@ -2,6 +2,23 @@
 type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-14',
+    date: '14 décembre 2026',
+    parts: [
+      {
+        title: 'Le master set Pokémon',
+        items: [
+          'Dans une extension Pokémon, touche « Master set » : chaque carte montre ses versions à cocher (Normale, Holo, Reverse, Reverse Pokéball, Reverse Masterball…).',
+          'Tu vois combien de versions tu as, ce qu’elles valent et combien il reste à payer, en tout et version par version.',
+        ],
+      },
+      {
+        title: 'Pokémon en trois catalogues',
+        items: ['International, Japon et Chine, avec les extensions rangées par bloc et le nombre de cartes secrètes.'],
+      },
+    ],
+  },
+  {
     id: '2026-12-12',
     date: '12 décembre 2026',
     parts: [

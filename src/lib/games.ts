@@ -1,6 +1,7 @@
 import { getPokeLang } from './pokeLang'
 import { passcodeOf, tpFor, ygoId, ygoKey, ygoPrintPrice } from './ygo'
-import { versionsOf } from './versions'
+import { versionsOf, type TcgdexVariants } from './versions'
+import { byVersion, masterVersions, tpVersion, type MasterInfo } from './master'
 import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
 import { tcgImage, tcgSet, tcgSets, type TcgSealed, tcgRowsByName } from './tcg'
@@ -503,22 +504,28 @@ export interface Variant { label: string; cm?: number | null; tp?: number | null
 export interface MarketFigs { cmLow?: number | null; cmAvg?: number | null; cmTrend?: number | null; cmAvg30?: number | null; tpLow?: number | null; tpMid?: number | null; tpMarket?: number | null; tpHigh?: number | null; tpDirect?: number | null; tpLabel?: string }
 export interface PokeDetail { rarity?: string; price: Price; variants: Variant[]; tp?: number; market?: MarketFigs; illustrator?: string; hp?: number; types?: string[]; stage?: string; mark?: string; category?: string
   /** Versions d'impression connues de TCGdex (normal, reverse, reverse-pokeball…) */
-  versions?: string[] }
+  versions?: string[]
+  /** Les versions à avoir pour le master set, avec le prix de chacune */
+  master?: MasterInfo }
 
 type TP = { productId?: number; marketPrice?: number; midPrice?: number; lowPrice?: number; highPrice?: number; directLowPrice?: number }
 /** Noms des variantes TCGplayer, en français */
 const TP_NAMES: [string, string][] = [['normal', 'Normale'], ['holofoil', 'Holo'], ['reverseHolofoil', 'Reverse'], ['1stEditionHolofoil', '1re édition holo'],
   ['1stEditionNormal', '1re édition'], ['unlimitedHolofoil', 'Holo (illimitée)'], ['unlimited', 'Illimitée']]
 
+/** TCGplayer écrit ses clés « reverse-holofoil » (avant : « reverseHolofoil ») : on garde l'ancienne forme partout. */
+const tpKey = (k: string) => (k === '1st-edition' ? '1stEditionNormal' : k.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()))
+
 export async function pokemonDetail(id: string): Promise<PokeDetail> {
-  type D = { rarity?: string; illustrator?: string; hp?: number; types?: string[]; stage?: string; regulationMark?: string; category?: string; variants?: Record<string, boolean>; variants_detailed?: { type?: string; foil?: string }[]; pricing?: { cardmarket?: CM; tcgplayer?: Record<string, TP | string> } }
+  type D = { rarity?: string; illustrator?: string; hp?: number; types?: string[]; stage?: string; regulationMark?: string; category?: string; pricing?: { cardmarket?: CM; tcgplayer?: Record<string, TP | string> } } & TcgdexVariants
   let d = await pokeJson<D>(`/cards/${encodeURIComponent(id)}`, 12)
-  const versions = versionsOf(d)
-  const info = { versions, illustrator: d.illustrator, hp: d.hp, types: d.types, stage: d.stage, mark: d.regulationMark, category: d.category }
+  const raw = d
+  const info = { illustrator: d.illustrator, hp: d.hp, types: d.types, stage: d.stage, mark: d.regulationMark, category: d.category }
   // Pas de prix dans cette langue : on essaie la fiche anglaise (mêmes cartes, mêmes prix)
   if (!d.pricing?.cardmarket && !d.pricing?.tcgplayer) d = await cachedJson<D>(`${tcgdexAt('en')}/cards/${encodeURIComponent(id)}`, 12).catch(() => d)
   const cm = d.pricing?.cardmarket
   const tps = Object.entries(d.pricing?.tcgplayer ?? {}).filter((e): e is [string, TP] => typeof e[1] === 'object' && e[1] != null)
+    .map(([k, v]): [string, TP] => [tpKey(k), v])
   const tpOf = (x?: TP) => num(x?.marketPrice) ?? num(x?.midPrice)
   const pick = (a?: number, b?: number) => num(a) ?? num(b)
 
@@ -553,16 +560,28 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
     tpHigh: num(tpMain?.[1].highPrice), tpDirect: num(tpMain?.[1].directLowPrice),
     tpLabel: tpMain ? (TP_NAMES.find(n => n[0] === tpMain[0])?.[1] ?? tpMain[0]) : undefined,
   }
-  return { rarity: d.rarity ?? undefined, price, variants, market, tp: tps.map(([, v]) => v.productId).find(x => x != null), ...info }
+  // Master set : les versions des boosters et leur prix (la première au prix de la carte, les Reverse chez Cardmarket sinon TCGplayer)
+  const master: MasterInfo = { versions: masterVersions(raw, tps.map(([k]) => k)), prices: {} }
+  const usd = (v?: number | null): Price | null => (v == null ? null : { value: v, currency: 'USD', source: 'TCGplayer (via TCGdex)' })
+  for (const v of master.versions) {
+    const tp = usd(tpOf(tps.find(([k, x]) => tpVersion(k) === v && tpOf(x) != null)?.[1]))
+    const p = v === master.versions[0] && price.value != null ? price
+      : v === 'reverse' && cmH ? { value: cmH, currency: 'EUR' as const, source: 'Cardmarket (via TCGdex)' } : tp
+    if (p) master.prices[v] = p
+  }
+  // « Ma carte » propose tout : les versions des boosters et les tirages à part
+  const versions = [...new Set([...master.versions, ...versionsOf(raw)])].sort(byVersion)
+  return { versions, master, rarity: d.rarity ?? undefined, price, variants, market, tp: tps.map(([, v]) => v.productId).find(x => x != null), ...info }
 }
 
-/** Remplit les prix manquants d'une liste de cartes. Appelle onProgress au fil de l'eau. */
-export async function fillPrices(cards: Card[], prices: Record<string, Price>, onProgress: (p: Record<string, Price>) => void) {
+/** Remplit les prix manquants d'une liste de cartes, et dans `master` leurs versions. Appelle onProgress au fil de l'eau. */
+export async function fillPrices(cards: Card[], prices: Record<string, Price>, onProgress: (p: Record<string, Price>) => void, master: Record<string, MasterInfo> = {}) {
   const todo = cards.filter(c => c.game === 'pokemon' && !isPokeTcgCard(c.id) && !prices[c.key])
   let last = Date.now()
   await pool(todo, 8, async c => {
     const d = await pokemonDetail(c.id)
     prices[c.key] = d.price
+    if (d.master) master[c.key] = d.master
     if (Date.now() - last > 300) { last = Date.now(); onProgress({ ...prices }) }
   })
   onProgress({ ...prices })
