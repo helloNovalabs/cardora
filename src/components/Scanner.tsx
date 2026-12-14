@@ -2,32 +2,35 @@ import { t as tr } from '../lib/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { identify, scanPhoto, type Found } from '../lib/identify'
-import type { ScanKind, ScanReply } from '../lib/scanTypes'
+import { identify, identifyPage, scanPhoto, type Found, type PageCard } from '../lib/identify'
+import type { ScanMode, ScanReply } from '../lib/scanTypes'
 import { priceFor } from '../lib/games'
 import { addCard, fmt, toEur, useCollection, type SealedKind } from '../lib/store'
 import { guessKind } from '../lib/sealedKind'
 import type { TcgSealed } from '../lib/tcg'
 import type { Card, Price } from '../lib/types'
 import { CardFace } from './CardFace'
+import { langRead, PageResult } from './PageResult'
 import { toast } from '../lib/toast'
 
 type Err = NonNullable<ScanReply['error']> | 'nothing'
-type Phase = { at: 'live' } | { at: 'busy'; shot: string } | { at: 'found'; shot: string; found: Found } | { at: 'error'; shot?: string; err: Err }
+type Phase = { at: 'live' } | { at: 'busy'; shot: string } | { at: 'found'; shot: string; found: Found } | { at: 'page'; shot: string; cards: PageCard[] } | { at: 'error'; shot?: string; err: Err }
 
 /** Le vrai scan : caméra plein écran, cadre carte ou boîte, l'IA reconnaît, la vraie carte s'affiche en grand.
  *  Rien n'est ajouté sans un toucher. La caméra reste ouverte pour la suivante. */
 export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
-  mode: ScanKind
+  mode: ScanMode
   game?: string
   onClose: () => void
   onSealed?: (game: string, setName: string, item: TcgSealed, kind: SealedKind) => void
   onSearch?: (name: string) => void
 }) {
-  const [mode, setMode] = useState<ScanKind>(start)
+  const [mode, setMode] = useState<ScanMode>(start)
   const [phase, setPhase] = useState<Phase>({ at: 'live' })
   const [cam, setCam] = useState<'wait' | 'on' | 'off'>(() => (typeof navigator.mediaDevices?.getUserMedia === 'function' ? 'wait' : 'off'))
   const [left, setLeft] = useState<number | null>(null)
+  /** La caméra du navigateur n'est pas assez fine pour une page : on conseille l'appareil photo */
+  const [blurry, setBlurry] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const file = useRef<HTMLInputElement>(null)
@@ -48,6 +51,19 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     return () => { dead = true; stream.current?.getTracks().forEach(t => t.stop()); stream.current = null }
   }, [])
 
+  // Une page entière : il faut lire 9 petits numéros, on demande à la caméra toute sa finesse
+  useEffect(() => {
+    if (cam !== 'on' || mode !== 'page') return
+    const track = stream.current?.getVideoTracks()[0]
+    if (!track) return
+    let alive = true
+    track.applyConstraints({ width: { ideal: 3840 }, height: { ideal: 2160 } }).catch(() => { /* la caméra garde sa taille */ }).then(() => {
+      const { width = 0, height = 0 } = track.getSettings()
+      if (alive) setBlurry(Math.min(width, height) < 1400)
+    })
+    return () => { alive = false }
+  }, [cam, mode])
+
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', k)
@@ -62,6 +78,10 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     const r = await scanPhoto(blob, mode, game)
     if (r.left != null && !r.error) setLeft(r.left)
     if (r.error === 'limit') setLeft(0)
+    if (r.cards?.length && !r.error) {
+      setPhase({ at: 'page', shot, cards: await identifyPage(r.cards) })
+      return
+    }
     if (!r.read) { setPhase({ at: 'error', shot, err: r.error ?? 'unreadable' }); return }
     const found = await identify(r.read).catch(() => null)
     const empty = !found || (found.kind === 'card' ? found.top.length === 0 : found.items.length === 0)
@@ -75,7 +95,7 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     const vr = v.getBoundingClientRect(), fr = f.getBoundingClientRect()
     const scale = Math.max(vr.width / v.videoWidth, vr.height / v.videoHeight)
     const ox = (vr.width - v.videoWidth * scale) / 2, oy = (vr.height - v.videoHeight * scale) / 2
-    const pad = 0.08
+    const pad = mode === 'page' ? 0.04 : 0.08
     let sx = (fr.left - vr.left - ox) / scale, sy = (fr.top - vr.top - oy) / scale
     let sw = fr.width / scale, sh = fr.height / scale
     sx -= sw * pad; sy -= sh * pad; sw *= 1 + 2 * pad; sh *= 1 + 2 * pad
@@ -99,21 +119,23 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
         <div className="scn-seg" role="tablist">
-          {(['card', 'sealed'] as const).map(m => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => { setMode(m); again() }}>
-              {m === 'card' ? tr('Carte') : tr('Scellé')}
+          {(['card', 'page', 'sealed'] as const).map(m => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} disabled={busy} onClick={() => { setMode(m); again() }}>
+              {m === 'card' ? tr('Carte') : m === 'page' ? tr('Page') : tr('Scellé')}
             </button>
           ))}
         </div>
         <span className="scn-left">{left != null ? tr('{n} scans restants aujourd’hui', { n: left }) : ''}</span>
       </div>
 
-      {cam !== 'off' && phase.at !== 'found' && (
+      {cam !== 'off' && phase.at !== 'found' && phase.at !== 'page' && (
         <div className="scn-stage">
           <div ref={frame} className={'scn-frame ' + mode + (busy ? ' busy' : '')}><i /><i /><i /><i /></div>
           <p className="scn-hint">
-            {busy ? (mode === 'card' ? tr('Je regarde ta carte…') : tr('Je regarde ton objet…'))
+            {busy ? (mode === 'page' ? tr('Je regarde toute la page, ça peut prendre 30 secondes…') : mode === 'card' ? tr('Je regarde ta carte…') : tr('Je regarde ton objet…'))
               : cam === 'wait' ? tr('J’ouvre la caméra…')
+              : mode === 'page' && blurry ? tr('Pour lire les petits numéros, touche « Photo » en bas et prends la page entière, bien à plat.')
+              : mode === 'page' ? tr('Mets la page entière dans le cadre, bien à plat. Évite les reflets sur le plastique.')
               : mode === 'card' ? tr('Mets la carte dans le cadre, à plat et sans reflet.') : tr('Mets la face avant de la boîte ou du booster dans le cadre.')}
           </p>
         </div>
@@ -124,7 +146,7 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
           onDragOver={e => e.preventDefault()}
           onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f?.type.startsWith('image/')) void run(f) }}>
           <b>{tr('Dépose ta photo ou choisis-la')}</b>
-          <p>{mode === 'card' ? tr('Une seule carte par photo, bien nette.') : tr('Une photo de la face avant du produit.')}</p>
+          <p>{mode === 'page' ? tr('La page de classeur entière, bien nette : 9 cartes d’un coup.') : mode === 'card' ? tr('Une seule carte par photo, bien nette.') : tr('Une photo de la face avant du produit.')}</p>
           <button type="button" className="btn primary" onClick={() => file.current?.click()}>{tr('Choisir une photo')}</button>
         </div>
       )}
@@ -146,6 +168,8 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
           if (onSealed) { onSealed(f.game, f.set?.name ?? '', item, guessKind(item.name)); onClose() }
         }} canPick={!!onSealed} />
       )}
+      {phase.at === 'page' && <PageResult cards={phase.cards} shot={phase.shot} game={game ?? phase.cards.find(c => c.read && c.read.game !== 'autre')?.read?.game ?? 'pokemon'} onNext={again} />}
+      {busy && cam === 'off' && <p className="scn-hint scn-wait">{mode === 'page' ? tr('Je regarde toute la page, ça peut prendre 30 secondes…') : mode === 'card' ? tr('Je regarde ta carte…') : tr('Je regarde ton objet…')}</p>}
       {phase.at === 'error' && <ErrorSheet err={phase.err} onNext={again} onClose={onClose} onSearch={onSearch ? () => { onSearch(''); onClose() } : undefined} />}
 
       <input ref={file} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(f) }} />
@@ -165,7 +189,7 @@ function CardResult({ found, onNext, onSearch }: { found: Extract<Found, { kind:
   const have = col.owned[card.key]?.qty ?? 0
   const eur = toEur(price)
   const add = () => {
-    addCard(card, price ?? null, undefined, { scanned: true })
+    addCard(card, price ?? null, undefined, { scanned: true, lang: langRead(card, found.read) })
     setAdded(n => n + 1)
     navigator.vibrate?.(25)
     toast(tr('{c} ajoutée', { c: card.name }), { img: card.image })

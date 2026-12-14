@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { parseScan } from '../api/scan.ts'
+import { parsePage, parseScan } from '../api/scan.ts'
 // JSON propre
 assert.deepEqual(parseScan('{"kind":"card","game":"pokemon","name":"Dracaufeu ex","number":"199/165","set_name":"151","set_code":"MEW","lang":"fr","confidence":0.92}'),
   { kind: 'card', game: 'pokemon', name: 'Dracaufeu ex', number: '199/165', setName: '151', setCode: 'MEW', lang: 'fr', confidence: 0.92 })
@@ -18,4 +18,21 @@ assert.equal(parseScan('{"kind":"card","game":"pokemon","confidence":0.9}'), nul
 assert.equal(parseScan('{"kind":"sealed","game":"pokemon","confidence":0.9}'), null) // scellé sans extension ni type
 assert.equal(parseScan('{"kind":"nothing","confidence":0}'), null)
 assert.equal(parseScan('{"kind":"card", cassé'), null)
+// page de classeur : remise dans l'ordre (rangées puis colonnes), illisible gardée à sa place
+const at = (t: number, l: number) => [t, l, t + 300, l + 300]
+const page = parsePage(JSON.stringify({ cards: [
+  { box_2d: at(345, 10), game: 'pokemon', name: 'C', number: '3', confidence: 0.9 },
+  { box_2d: at(20, 340), game: 'pokemon', name: 'B', number: '2', confidence: 0.9 },
+  { box_2d: at(30, 5), game: 'pokemon', name: 'A', number: '1', confidence: 0.9 },
+  { box_2d: at(340, 340), name: '', number: '', confidence: 0 },
+] }))
+assert.deepEqual(page.map(c => c.read?.name ?? null), ['A', 'B', 'C', null])
+assert.deepEqual(Object.fromEntries(Object.entries(page[0].box!).map(([k, v]) => [k, +v.toFixed(4)])), { x: 0.005, y: 0.03, w: 0.3, h: 0.3 })
+// liste sans objet autour, place absurde ignorée, 12 cartes au plus
+assert.equal(parsePage('[{"name":"A","confidence":1,"box_2d":[5,5,5,5]}]')[0].box, undefined)
+assert.equal(parsePage(JSON.stringify({ cards: Array.from({ length: 20 }, () => ({ name: 'A', confidence: 1 })) })).length, 12)
+// rien de lisible : vide (le scan est rendu)
+assert.deepEqual(parsePage('{"cards":[]}'), [])
+assert.deepEqual(parsePage('{"cards":[{"box_2d":[0,0,300,300],"name":""}]}'), [])
+assert.deepEqual(parsePage('pas de json'), [])
 console.log('scan OK')

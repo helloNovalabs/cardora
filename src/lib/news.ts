@@ -6,6 +6,13 @@ export const UPDATES: Update[] = [
     date: '14 décembre 2026',
     parts: [
       {
+        title: 'Scanner une page de classeur',
+        items: [
+          'Prends en photo une page entière : Cardora reconnaît jusqu’à 9 cartes d’un coup. Tu corriges si besoin, puis tu touches « Tout ajouter ».',
+          'Une page compte pour un seul scan sur tes 30 par jour.',
+        ],
+      },
+      {
         title: 'Le master set Pokémon',
         items: [
           'Dans une extension Pokémon, touche « Master set » : chaque carte montre ses versions à cocher (Normale, Holo, Reverse, Reverse Pokéball, Reverse Masterball…).',

@@ -1,4 +1,4 @@
-import type { ScanKind, ScanRead, ScanReply } from './scanTypes'
+import type { PageRead, ScanMode, ScanRead, ScanReply } from './scanTypes'
 import type { Card, SetInfo } from './types'
 import type { TcgSealed } from './tcg'
 import { guessKind } from './sealedKind.ts'
@@ -23,13 +23,22 @@ const sameSet = (read: ScanRead, c: Card) => {
   return want.some(w => w && have.some(h => h && (h === w || h.includes(w) || w.includes(h))))
 }
 
-/** Classe les cartes trouvées ; `sure` seulement si une seule carte sort clairement en tête. */
-export function rankCards(read: ScanRead, list: Card[]): { sure: Card | null; top: Card[] } {
+/** Le total imprimé après la barre (« 199/165 » : 165). Il dit de quelle extension vient la carte. */
+export function printedTotal(n: string | undefined): number | null {
+  const m = n?.replace(/\s/g, '').match(/^[^/]+\/(\d+)$/)
+  return m ? Number(m[1]) : null
+}
+
+/** Classe les cartes trouvées ; `sure` seulement si une seule carte sort clairement en tête.
+ *  `totals` : le nombre de cartes imprimé de chaque extension, quand on le connaît. */
+export function rankCards(read: ScanRead, list: Card[], totals?: Map<string, number>): { sure: Card | null; top: Card[] } {
   const names = [read.name, read.nameEn].filter(Boolean).map(v => norm(v!))
+  const total = printedTotal(read.number)
   const score = (c: Card) => {
     let s = 0
     if (sameNumber(read.number, c.number)) s += 4
     if (sameSet(read, c)) s += 2
+    if (total && totals?.get(c.setId) === total) s += 2
     const n = norm(c.name)
     if (names.includes(n)) s += 2
     else if (names.some(w => w && (n.includes(w) || w.includes(n)))) s += 1
@@ -62,10 +71,10 @@ export function rankSealed(read: ScanRead, items: TcgSealed[]): TcgSealed[] {
   return [...ok.filter(p => guessKind(p.name) === read.productType), ...ok.filter(p => guessKind(p.name) !== read.productType)]
 }
 
-/** Réduit la photo (1 024 px au plus, JPEG 0,85) et la renvoie en base64 sans préfixe. */
-export async function shrinkPhoto(file: Blob): Promise<string> {
+/** Réduit la photo (1 024 px au plus, 2 400 pour une page entière, JPEG 0,85) et la renvoie en base64 sans préfixe. */
+export async function shrinkPhoto(file: Blob, max = 1024): Promise<string> {
   const bmp = await createImageBitmap(file)
-  const scale = Math.min(1, 1024 / Math.max(bmp.width, bmp.height))
+  const scale = Math.min(1, max / Math.max(bmp.width, bmp.height))
   const c = document.createElement('canvas')
   c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale)
   c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height)
@@ -74,12 +83,12 @@ export async function shrinkPhoto(file: Blob): Promise<string> {
 }
 
 /** Envoie la photo au serveur de scan, avec le jeton de la personne connectée. */
-export async function scanPhoto(file: Blob, mode: ScanKind, game?: string): Promise<ScanReply> {
+export async function scanPhoto(file: Blob, mode: ScanMode, game?: string): Promise<ScanReply> {
   const { supabase } = await import('./supabase')
   const token = (await supabase.auth.getSession()).data.session?.access_token
   if (!token) return { read: null, left: 0, error: 'login' }
   try {
-    const image = await shrinkPhoto(file)
+    const image = await shrinkPhoto(file, mode === 'page' ? 2400 : 1024)
     const r = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ image, mode, game }) })
     const j = (await r.json().catch(() => null)) as ScanReply | null
     return j ?? { read: null, left: 0, error: 'source' }
@@ -107,6 +116,7 @@ export async function identify(read: ScanRead): Promise<Found> {
   }
 
   let list: Card[] = []
+  if (game === 'pokemon') return { kind: 'card', read, ...(await findPokemon(read)) }
   if (canSearch(game)) {
     for (const q of [...new Set([read.nameEn, read.name].filter(Boolean) as string[])]) {
       list = await searchCards(game, q).catch(() => [])
@@ -117,4 +127,38 @@ export async function identify(read: ScanRead): Promise<Found> {
     if (set) list = (await tcg.tcgSet(game, cat, set.id).catch(() => null))?.cards ?? []
   }
   return { kind: 'card', read, ...rankCards(read, list) }
+}
+
+/** Pokémon : on cherche le nom avec le numéro (« Pikachu » seul donne plus de 200 cartes), puis le nom seul.
+ *  Le nom de l'extension et le total imprimé départagent les cartes de même numéro. */
+async function findPokemon(read: ScanRead): Promise<{ sure: Card | null; top: Card[] }> {
+  const { listSets, searchCards } = await import('./games')
+  const names = [...new Set([read.name, read.nameEn].filter(Boolean) as string[])]
+  const sets = await listSets('pokemon').catch(() => [] as SetInfo[])
+  const byId = new Map(sets.map(s => [s.id, s]))
+  const totals = new Map(sets.map(s => [s.id, s.total]))
+  const num = read.number?.replace(/\s/g, '').split('/')[0]
+  let list: Card[] = []
+  for (const number of num ? [num, undefined] : [undefined]) {
+    for (const q of names) {
+      const found = await searchCards('pokemon', q, number).catch(() => [] as Card[])
+      // Les cartes du jeu sur téléphone (Pokémon Pocket) n'existent pas en vrai
+      const real = byId.size ? found.filter(c => byId.has(c.setId)) : found
+      list = real.map(c => ({ ...c, setName: c.setName ?? byId.get(c.setId)?.name }))
+      if (number) list = list.filter(c => sameNumber(number, c.number))
+      if (list.length) return rankCards(read, list, totals)
+    }
+  }
+  return { sure: null, top: [] }
+}
+
+/** Une carte d'une page : sa place sur la photo, ce que l'IA a lu et les cartes du catalogue qui correspondent. */
+export interface PageCard { box?: PageRead['box']; read: ScanRead | null; sure: Card | null; top: Card[] }
+
+/** Cherche toutes les cartes d'une page en même temps. Une carte introuvable garde sa place, à compléter à la main. */
+export async function identifyPage(cards: PageRead[]): Promise<PageCard[]> {
+  return Promise.all(cards.map(async ({ read, box }) => {
+    const f = read && await identify(read).catch(() => null)
+    return { box, read, sure: f?.kind === 'card' ? f.sure : null, top: f?.kind === 'card' ? f.top : [] }
+  }))
 }

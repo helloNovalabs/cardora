@@ -589,7 +589,8 @@ export async function fillPrices(cards: Card[], prices: Record<string, Price>, o
 
 // ---------- Recherche ----------
 
-export async function searchCards(game: GameId, q: string): Promise<Card[]> {
+/** `number` (Pokémon) : seulement les cartes qui portent ce numéro. */
+export async function searchCards(game: GameId, q: string, number?: string): Promise<Card[]> {
   q = q.trim()
   if (q.length < 2) return []
   if (game === 'pokemon') {
@@ -597,7 +598,7 @@ export async function searchCards(game: GameId, q: string): Promise<Card[]> {
     // On cherche dans la langue choisie, puis en français et en anglais (« Charizard » trouve Dracaufeu)
     let d: C[] = []
     for (const l of [...new Set([getPokeLang() === 'ja' ? 'fr' : getPokeLang(), 'fr', 'en'])]) {
-      d = await cachedJson<C[]>(`${tcgdexAt(l)}/cards?name=${encodeURIComponent(q)}&pagination:itemsPerPage=40`, 6).catch(() => [])
+      d = await cachedJson<C[]>(`${tcgdexAt(l)}/cards?name=${encodeURIComponent(q)}${number ? `&localId=${encodeURIComponent(number)}` : ''}&pagination:itemsPerPage=40`, 6).catch(() => [])
       if (d.length) break
     }
     return d

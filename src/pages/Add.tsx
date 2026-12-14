@@ -40,7 +40,7 @@ export default function Add() {
     }, 350)
   }, [q, game])
 
-  const [scanning, setScanning] = useState(false)
+  const [scanning, setScanning] = useState<'card' | 'page' | null>(null)
 
   const add = async (c: Card) => {
     toast(tr('{c} ajoutée', { c: c.name }), { img: c.image })
@@ -54,11 +54,17 @@ export default function Add() {
         <p className="muted small">{tr('Scanne ta carte, ou tape son nom et touche-la.')} <Link to="/investir/scelle?voir=nouveau" className="link">{tr('Un booster, un display, un coffret ? Ajoute-le au scellé.')}</Link></p>
       </div>
 
-      <button type="button" className="add-scan" onClick={() => setScanning(true)}>
+      <button type="button" className="add-scan" onClick={() => setScanning('card')}>
         <span className="add-scan-ico" aria-hidden>
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" /><rect x="8.5" y="7" width="7" height="10" rx="1.2" /></svg>
         </span>
         <span className="add-scan-txt"><b>{tr('Scanner une carte')}</b><span>{tr('Vise ta carte avec la caméra, Cardora la reconnaît.')}</span></span>
+      </button>
+      <button type="button" className="add-scan add-page" onClick={() => setScanning('page')}>
+        <span className="add-scan-ico" aria-hidden>
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M9.3 3v18M14.7 3v18M4 9h16M4 15h16" /></svg>
+        </span>
+        <span className="add-scan-txt"><b>{tr('Scanner une page')}</b><span>{tr('9 cartes d’un coup, en une photo de ton classeur.')}</span></span>
       </button>
       <p className="small muted" style={{ marginTop: -6 }}>{tr('Les cartes scannées reçoivent le badge « Scannée ».')}</p>
 
@@ -102,7 +108,7 @@ export default function Add() {
         </div>
       )}
 
-      {scanning && <Scanner mode="card" game={canSearch(game) || game === 'onepiece' ? game : undefined} onClose={() => setScanning(false)} onSearch={name => { if (name) setQ(name) }} />}
+      {scanning && <Scanner mode={scanning} game={canSearch(game) || game === 'onepiece' ? game : undefined} onClose={() => setScanning(null)} onSearch={name => { if (name) setQ(name) }} />}
     </div>
   )
 }

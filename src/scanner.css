@@ -90,3 +90,44 @@
 .sl-picked { display: flex; align-items: center; gap: 16px; padding: 14px; border-radius: 18px; background: var(--card-2); }
 .sl-picked img { width: 110px; height: 110px; object-fit: contain; border-radius: 12px; background: #fff; flex-shrink: 0; }
 .sl-picked b { font-size: 16px; line-height: 1.25; }
+
+/* Page de classeur : cadre de 9 pochettes, puis les cartes reconnues à leur place */
+.scn-seg button { white-space: nowrap; }
+.scn-frame.page { width: min(88vw, 60vh * 63 / 88, 620px); border-radius: 12px; }
+.scn-frame.page::before { content: ''; position: absolute; inset: 0; border-radius: 12px; background: linear-gradient(90deg, transparent calc(33.33% - 1px), rgba(255, 255, 255, .45) 33.33%, transparent calc(33.33% + 1px), transparent calc(66.66% - 1px), rgba(255, 255, 255, .45) 66.66%, transparent calc(66.66% + 1px)), linear-gradient(transparent calc(33.33% - 1px), rgba(255, 255, 255, .45) 33.33%, transparent calc(33.33% + 1px), transparent calc(66.66% - 1px), rgba(255, 255, 255, .45) 66.66%, transparent calc(66.66% + 1px)); }
+.scn-sheet.pg { max-height: 88vh; padding-bottom: 0; }
+.pg-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+.pg-slot, .pg-choice { position: relative; display: grid; gap: 2px; align-content: start; width: 100%; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pg-face { position: relative; display: block; aspect-ratio: 63 / 88; margin-bottom: 4px; overflow: hidden; border-radius: 7px; background: var(--card-2); outline: 2.5px solid transparent; outline-offset: 2px; }
+.pg-face > img, .pg-face > .noimg { width: 100%; height: 100%; object-fit: cover; }
+.pg-crop { position: absolute; inset: 0; overflow: hidden; }
+.pg-crop img { position: absolute; max-width: none; }
+.pg-slot.on .pg-face { outline-color: var(--up); }
+.pg-slot.ask .pg-face { outline: 2.5px dashed rgb(var(--ink)); }
+.pg-slot.off .pg-face { opacity: .4; }
+.pg-slot b, .pg-choice b { font-size: 13px; line-height: 1.2; overflow-wrap: anywhere; }
+.pg-slot small, .pg-choice small { font-size: 12px; line-height: 1.25; color: var(--text-2); }
+.pg-ok { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--up); color: rgb(var(--paper)); }
+.pg-ok svg { width: 14px; height: 14px; }
+.pg-foot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 -20px; padding: 12px 20px max(16px, env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+.pg-foot .btn { flex: 1 1 auto; }
+.pg-fix-top { display: flex; gap: 14px; align-items: center; }
+.pg-fix-pic { position: relative; flex: 0 0 96px; aspect-ratio: 63 / 88; overflow: hidden; border-radius: 7px; background: var(--card-2); }
+.pg-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px 10px; }
+.pg-choice.on .pg-face { outline-color: rgb(var(--ink)); }
+.pg-slot:focus-visible, .pg-choice:focus-visible { outline: 2px solid rgb(var(--ink)); outline-offset: 4px; border-radius: 8px; }
+/* La bulle (« 9 cartes ajoutées, Annuler ») passe au-dessus de la caméra, en haut pour laisser le bouton photo libre */
+body:has(.scn) :is(.toaster, .toast) { z-index: 950; top: calc(104px + env(safe-area-inset-top)); bottom: auto; }
+@media (max-width: 480px) { .scn-seg button { min-width: 0; padding: 0 11px; font-size: 13px; } }
+/* Photo choisie depuis l'appareil : le message d'attente, sans le cadre de la caméra */
+.scn-wait { position: absolute; z-index: 3; left: 50%; bottom: 60px; translate: -50% 0; padding: 12px 18px; border-radius: 14px; background: rgba(0, 0, 0, .7); }
+.add-page { margin-top: -6px; background: var(--card); color: var(--text); border: 1.5px solid var(--line-2); box-shadow: none; }
+.add-page .add-scan-ico { background: var(--card-2); }
+.pg-foot .btn { padding-inline: 14px; white-space: nowrap; }
+.pg-foot { flex-wrap: nowrap; }
+.pg-foot .btn:not(.primary) { flex-grow: 0; }
+/* Sur le fond noir de la caméra, dans les deux modes */
+.scn-drop .btn.primary { background: #fff; color: #111; }
+body:has(.scn) :is(.toaster, .toast) { background: #fff; color: #111; }
+body:has(.scn) :is(.toaster, .toast) button { background: rgba(0, 0, 0, .1); color: #111; }
+.scn-frame.page + .scn-hint { padding: 9px 14px; border-radius: 12px; background: rgba(0, 0, 0, .68); font-size: 14px; }

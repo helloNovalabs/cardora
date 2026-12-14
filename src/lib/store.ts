@@ -106,6 +106,13 @@ export function restoreCard(o: Owned) {
   save({ ...state, owned: { ...state.owned, [o.card.key]: o } })
 }
 
+/** Remet plusieurs fiches comme avant un ajout groupé (undefined : la carte n'y était pas). */
+export function restoreCards(before: Record<string, Owned | undefined>) {
+  const owned = { ...state.owned }
+  for (const [k, o] of Object.entries(before)) if (o) owned[k] = o; else delete owned[k]
+  save({ ...state, owned })
+}
+
 export function updatePrices(prices: Record<string, Price>) {
   let changed = false
   const owned = { ...state.owned }

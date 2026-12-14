@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { sameNumber, rankCards, findSet, rankSealed } from '../src/lib/identify.ts'
+import { printedTotal, sameNumber, rankCards, findSet, rankSealed } from '../src/lib/identify.ts'
 const c = (id: string, name: string, number: string, setId = 's', setName = '151') => ({ key: 'pokemon:' + id, game: 'pokemon', id, setId, setName, number, name, image: '' })
 assert.ok(sameNumber('004/165', '4'))
 assert.ok(sameNumber('op05-119', 'OP05-119'))
@@ -15,6 +15,9 @@ assert.equal(low.sure, null); assert.equal(low.top[0].id, 'b')
 // deux cartes avec le même numéro dans deux extensions et pas d'extension lue → pas « sûr »
 const twin = [c('x', 'Pikachu', '25', 's1', 'A'), c('y', 'Pikachu', '25', 's2', 'B')]
 assert.equal(rankCards({ kind: 'card', game: 'pokemon', name: 'Pikachu', number: '25', confidence: 0.95 }, twin as any).sure, null)
+// … sauf si le total imprimé (« 25/165 ») désigne une seule extension
+assert.equal(rankCards({ kind: 'card', game: 'pokemon', name: 'Pikachu', number: '25/165', confidence: 0.95 }, twin as any, new Map([['s1', 102], ['s2', 165]])).sure?.id, 'y')
+assert.equal(printedTotal('199/165'), 165); assert.equal(printedTotal('OP05-119'), null); assert.equal(printedTotal('TG05/TG30'), null)
 // 6 propositions au plus
 const many = Array.from({ length: 10 }, (_, i) => c('m' + i, 'Évoli', String(i + 1)))
 assert.equal(rankCards({ kind: 'card', game: 'pokemon', name: 'Evoli', confidence: 0.9 }, many as any).top.length, 6)
