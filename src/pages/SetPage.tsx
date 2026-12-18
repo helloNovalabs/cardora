@@ -21,6 +21,7 @@ import { GradeTag } from '../components/Marks'
 import { GameMark } from '../components/Logos'
 import { logoError } from '../lib/logo'
 import { BinderMoney } from '../components/BinderMoney'
+import { SubSets } from '../components/SubSets'
 import { change30 } from '../lib/binderInvest'
 import { pctTxt } from '../lib/portfolio'
 
@@ -202,6 +203,8 @@ export default function SetPage() {
           {isFollowed ? tr('✓ Dans mes classeurs') : tr('Suivre ce classeur')}
         </button>
       )}
+
+      <SubSets game={game} setId={data.set.id} />
 
       {canMaster && <Seg value={master ? 'master' : 'one'} onChange={v => pickMaster(v === 'master')} options={[['one', tr('Une de chaque')], ['master', tr('Master set')]]} />}
 

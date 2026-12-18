@@ -22,6 +22,12 @@ export interface SetInfo {
   alt?: string
   /** Ses cartes sont dans cette langue (ex. « en » pour une extension Pokémon prise chez TCGplayer) */
   lang?: string
+  /** Sous-série rangée avec son extension principale (ex. Collection Classique avec 30ᵉ Anniversaire) : l'id de l'extension principale */
+  parent?: string
+  /** Extension principale : ses sous-séries (galerie, collection classique, énergies…) */
+  subs?: { id: string; name: string; total: number }[]
+  /** Pas de logo : celui de sa série (ex. promos Méga-Évolution) */
+  seriesLogo?: string
 }
 
 export interface Card {

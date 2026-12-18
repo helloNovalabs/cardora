@@ -1237,6 +1237,14 @@ const d: Record<string, string> = {
   "{p} sur 30 jours": "{p} over 30 days",
   "Gain sur ce que tu as payé": "Gain on what you paid",
   "pour {n} cartes": "for {n} cards",
-  "pour {n} carte": "for {n} card"
+  "pour {n} carte": "for {n} card",
+  "Extension principale": "Main set",
+  "Va avec cette extension": "Goes with this set",
+  "Ce qui bouge dans tes cartes": "What’s moving in your cards",
+  "En hausse": "Rising",
+  "En baisse": "Falling",
+  "Rien en hausse pour l’instant.": "Nothing rising for now.",
+  "Rien en baisse pour l’instant.": "Nothing falling for now.",
+  "Derniers ajouts": "Latest additions"
 }
 export default d

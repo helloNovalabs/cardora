@@ -19,6 +19,9 @@ import { GameFace } from '../components/GameFace'
 import { LogoRow } from '../components/Logos'
 import { Showcase } from '../components/Showcase'
 import { Upcoming } from '../components/Upcoming'
+import { ValueChart } from '../components/Visuals'
+import { TradeRow } from '../components/Trade'
+import { positions } from '../lib/portfolio'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
@@ -39,6 +42,11 @@ export default function Home() {
 
   const hist = s.history ?? []
   const prev = hist.length > 1 ? hist[hist.length - 2].v : null
+  const curve = hist.slice(-90).map(h => ({ d: h.d, v: h.v }))
+  const moves = positions(s).filter(p => p.kind !== 'sealed' && p.ch30 != null && Math.abs(p.ch30) >= 1)
+  const ups = moves.filter(p => p.ch30! > 0).sort((a, b) => b.ch30! - a.ch30!).slice(0, 5)
+  const downs = moves.filter(p => p.ch30! < 0).sort((a, b) => a.ch30! - b.ch30!).slice(0, 5)
+  const recent = [...owned].sort((a, b) => b.addedAt - a.addedAt).slice(0, 10)
   const diff = prev != null ? value + (s.sealed?.reduce((n, x) => n + (x.value ?? x.buy ?? 0) * x.qty, 0) ?? 0) - prev : 0
 
   return (
@@ -55,6 +63,7 @@ export default function Home() {
             {best && <><i />{tr('la plus chère')} <b>{fmt(unitValue(best))}</b></>}
           </p>
           {count > 0 && <Link to="/collection" className="link hm-all">{tr('Voir toutes mes cartes')}</Link>}
+          {curve.length > 1 && <div className="hm-curve"><ValueChart points={curve} label="Valeur de la collection" /></div>}
           {byGame.length > 1 && value > 0 && (
             <div className="hm-mix" aria-label={byGame.map(p => `${p.label} ${fmt(p.value)}`).join(', ')}>
               {byGame.map(p => <span key={p.label} title={`${p.label} : ${fmt(p.value)}`} style={{ flexGrow: Math.max(p.value, value * .02), background: p.color }} />)}
@@ -75,6 +84,16 @@ export default function Home() {
         <BinderTiles s={s} max={6} />
       </section>
 
+      {(ups.length > 0 || downs.length > 0) && (
+        <section className="stack" style={{ gap: 6 }}>
+          <div className="sec-h"><h2>{tr('Ce qui bouge dans tes cartes')}</h2><span className="muted small">{tr('sur 30 jours')}</span></div>
+          <div className="hm-moves">
+            <div className="panel"><h3>{tr('En hausse')}</h3>{ups.length ? ups.map(p => <TradeRow key={p.id} p={p} />) : <p className="muted small">{tr('Rien en hausse pour l’instant.')}</p>}</div>
+            <div className="panel"><h3>{tr('En baisse')}</h3>{downs.length ? downs.map(p => <TradeRow key={p.id} p={p} />) : <p className="muted small">{tr('Rien en baisse pour l’instant.')}</p>}</div>
+          </div>
+        </section>
+      )}
+
       {top.length > 3 && (
         <section className="stack" style={{ gap: 6 }}>
           <div className="sec-h"><h2>{tr('Mes cartes les plus chères')}</h2><Link to="/collection">{tr('Toutes mes cartes')}</Link></div>
@@ -87,6 +106,21 @@ export default function Home() {
                   <span className={'rank' + (i === 0 ? ' r1' : '')}>{i + 1}</span>
                 </div>
                 <span className="nm ellipsis">{o.card.name}{o.qty > 1 ? ` ×${o.qty}` : ''}</span>
+                <span className="price-pill">{fmt(unitValue(o))}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {owned.length > 3 && (
+        <section className="stack" style={{ gap: 6 }}>
+          <div className="sec-h"><h2>{tr('Derniers ajouts')}</h2><Link to="/collection">{tr('Toutes mes cartes')}</Link></div>
+          <div className="rail">
+            {recent.map(o => (
+              <Link key={o.card.key} to={cardUrl(o.card)} className="mini">
+                <div className="pic"><CardFace card={o.card} /></div>
+                <span className="nm ellipsis">{o.card.name}</span>
                 <span className="price-pill">{fmt(unitValue(o))}</span>
               </Link>
             ))}

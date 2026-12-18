@@ -56,7 +56,8 @@ export default function Sets() {
   /** Les extensions rangées en rayons (série, année…) dans l'ordre où elles arrivent. */
   const groups = useMemo(() => {
     const t = q.trim().toLowerCase()
-    const list = (sets ?? []).filter(s => !t || s.name.toLowerCase().includes(t) || s.id.toLowerCase().includes(t) || (s.code ?? '').toLowerCase().includes(t))
+    // Les sous-séries (Collection Classique, Galerie…) sont dans la tuile de leur extension, sauf quand on les cherche
+    const list = (sets ?? []).filter(s => t ? s.name.toLowerCase().includes(t) || s.id.toLowerCase().includes(t) || (s.code ?? '').toLowerCase().includes(t) : !s.parent)
     if (sort === 'name') return [{ name: '', items: [...list].sort((a, b) => a.name.localeCompare(b.name, 'fr')) }]
     const out: { name: string; items: SetInfo[] }[] = []
     if (sort === 'mine') {
@@ -90,6 +91,7 @@ export default function Sets() {
         </div>
         <h3>{s.name}</h3>
         {game === 'pokemonzh' && <p className="ext-sub">{[s.code, s.alt].filter(Boolean).join(' · ')}</p>}
+        {s.subs && <p className="ext-sub">{s.subs.map(x => '+ ' + x.name.replace(s.name, '').trim()).join(', ')}</p>}
         {followed ? (
           <>
             <div className="bar"><span style={{ width: pct + '%' }} /></div>
@@ -156,7 +158,9 @@ function ExtLogo({ game, set, invert, color }: { game: GameId; set: SetInfo; inv
   const src = set.logo
   const code = (set.code || set.id).toUpperCase().slice(0, 8)
   // Juste le logo (choix de l'utilisateur, pas de cartes) ; sans logo : le booster ou la boîte officielle, sinon le logo du jeu et le code
-  const plain = <span className="ext-ph poke"><GameLogo game={game} name={gameName(game)} />{set.code && <span className="code">{code}</span>}</span>
+  const plain = set.seriesLogo
+    ? <img src={set.seriesLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
+    : <span className="ext-ph poke"><GameLogo game={game} name={gameName(game)} /></span>
   const drawn = <span className="ext-ph"><SealedArt kind="booster" color={color} label="" size={42} /><span className="code">{code}</span></span>
   if (!src || bad) return isSport(game) ? drawn : <SetCover game={game} set={set} fallback={plain} />
   return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" style={invert ? { filter: 'invert(1)', maxHeight: 34 } : undefined} onError={e => logoError(e, () => setBad(true))} />

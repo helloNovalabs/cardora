@@ -216,6 +216,31 @@ const POKE_TCG: [group: number, name: string, shelf: string][] = [
   [22880, 'Pack Récompense', 'ligue'], [1539, 'Cartes de Ligue et de Championnat', 'ligue'],
   [2282, 'Decks des Championnats du monde', 'mondiaux'],
 ]
+/** Sous-séries rangées avec leur extension principale (id TCGdex d'origine → extension principale) :
+ *  collections classiques, galeries de dresseurs, coffres étincelants, énergies. */
+export const POKE_PARENT: Record<string, string> = {
+  '30th-c': '30th', mee: 'me01', sve: 'sv01', cel25c: 'cel25', cel25cc: 'cel25',
+  'swsh12.5gg': 'swsh12.5', swsh12tg: 'swsh12', swsh11tg: 'swsh11', swsh10tg: 'swsh10', swsh9tg: 'swsh9',
+  'swsh4.5sv': 'swsh4.5', sma: 'sm115', rc: 'g1', 'tcg-1729': 'g1',
+}
+
+/** Range les sous-séries sous leur extension principale, et donne aux extensions sans logo celui de leur série. */
+export function nestPokeSets(list: (SetInfo & { from?: string })[], noSerie: string[] = []): SetInfo[] {
+  const byId = new Map(list.map(x => [x.id, x]))
+  for (const x of list) {
+    const pid = POKE_PARENT[x.from ?? x.id] ?? POKE_PARENT[x.id]
+    const p = pid ? byId.get(pid) : undefined
+    if (!p || p === x) continue
+    x.parent = p.id
+    ;(p.subs ??= []).push({ id: x.id, name: x.name, total: x.total })
+  }
+  // Logo de série : celui de la plus ancienne extension du même rayon qui en a un (la liste va de la plus récente à la plus ancienne)
+  const serieLogo = new Map<string, string>()
+  for (const x of list) if (x.logo && x.group && !noSerie.includes(x.group) && !x.id.startsWith('tcg-')) serieLogo.set(x.group, x.logo)
+  for (const x of list) if (!x.logo && x.group && serieLogo.has(x.group)) x.seriesLogo = serieLogo.get(x.group)
+  return list.map(({ from: _f, ...x }) => x)
+}
+
 /** Extensions TCGdex sans aucune photo de carte : on prend les mêmes chez TCGplayer (photos et prix).
  *  Les kits du dresseur vont par deux chez TCGplayer : une seule tuile pour les deux decks. */
 const POKE_SWAP: Record<string, [group: number, name?: string]> = {
@@ -310,7 +335,7 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
       if (used.has(sw[0])) { list.splice(i, 1); continue }
       used.add(sw[0])
       const named = Object.values(POKE_SWAP).find(v => v[0] === sw[0] && v[1])?.[1]
-      list[i] = { id: 'tcg-' + sw[0], name: named ?? x.name, total: x.total, group: x.group, lang: 'en' }
+      list[i] = { id: 'tcg-' + sw[0], name: named ?? x.name, total: x.total, group: x.group, lang: 'en', from: x.id } as SetInfo
     }
     // Puis les kits, promos et événements de TCGplayer
     const groups = await tcgSets(3).catch(() => [] as SetInfo[])
@@ -322,7 +347,7 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
     // Comme sur Pokécardex : les grandes séries d'abord, puis promos, ligue, kits, championnats, McDonald's et le reste
     const side = [t(SHELF_NAME.promo), t(SHELF_NAME.ligue), serieName('pop'), serieName('tk'), t(SHELF_NAME.mondiaux), serieName('mc'), serieName('misc'), EN_ONLY()]
     const rank = (g?: string) => { const i = side.indexOf(g); return i < 0 ? 0 : i + 1 }
-    return list.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x.group) - rank(b.x.group) || a.i - b.i).map(o => o.x)
+    return nestPokeSets(list.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x.group) - rank(b.x.group) || a.i - b.i).map(o => o.x), [EN_ONLY()])
   }
   if (game === 'magic') {
     type S = { code: string; name: string; card_count: number; icon_svg_uri: string; released_at: string; set_type: string; digital: boolean }
