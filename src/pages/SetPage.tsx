@@ -8,7 +8,7 @@ import { masterStats, patternPrices, withPatternPrices, type MasterInfo } from '
 import { tcgSet } from '../lib/tcg'
 import { MasterSet } from '../components/MasterSet'
 import { groupFor } from '../components/SetCover'
-import { addCard, fmt, follow, refreshFollowed, removeCard, saveSealed, toEur, unfollow, updatePrices, useCollection, USD_TO_EUR, guessKind, defaultLang } from '../lib/store'
+import { addCard, fmt, follow, refreshFollowed, removeCard, saveSealed, toEur, unfollow, updatePrices, useCollection, ownedInSet, USD_TO_EUR, guessKind, defaultLang } from '../lib/store'
 import { CardFace } from '../components/CardFace'
 import { LangTag } from '../components/Lang'
 import { isSport } from '../lib/sport'
@@ -20,6 +20,9 @@ import { CountUp } from '../components/Brand'
 import { GradeTag } from '../components/Marks'
 import { GameMark } from '../components/Logos'
 import { logoError } from '../lib/logo'
+import { BinderMoney } from '../components/BinderMoney'
+import { change30 } from '../lib/binderInvest'
+import { pctTxt } from '../lib/portfolio'
 
 type Filter = 'all' | 'have' | 'miss'
 type Order = 'num' | 'down' | 'up' | 'name'
@@ -154,6 +157,8 @@ export default function SetPage() {
   const slot = (c: Card) => {
     const q = has(c)
     const pr = prices[c.key]
+    // Flèche hausse / baisse sur 30 jours, seulement pour mes cartes
+    const ch = q > 0 && !col.owned[c.key]?.grade?.value ? change30(pr?.avg30 ? pr : col.owned[c.key]?.price) : null
     return (
       <button key={c.key} className={'slot ' + (q ? 'have' : 'miss') + (popped === c.key && q ? ' pop' : '')} onClick={() => tap(c)} aria-label={`${c.name} n° ${c.number}${q ? tr(', dans ta collection') : tr(', manquante')}`}>
         <CardFace card={c} />
@@ -163,7 +168,7 @@ export default function SetPage() {
         {q > 0 && <ScanBadge o={col.owned[c.key]} small />}
         {q > 0 && <VersionTags o={col.owned[c.key]} slot />}
         {q > 1 && <span className="qty">×{q}</span>}
-        {!sport && <span className="tag">{pr?.value != null ? fmt(pr.value, pr.currency) : `n° ${c.number}`}</span>}
+        {!sport && <span className="tag" title={ch != null ? tr('{p} sur 30 jours', { p: pctTxt(ch) }) : undefined}>{pr?.value != null ? fmt(pr.value, pr.currency) : `n° ${c.number}`}{ch != null && Math.abs(ch) >= 2 && <i className={'tag-ch ' + (ch > 0 ? 'up' : 'down')} aria-label={tr('{p} sur 30 jours', { p: pctTxt(ch) })}>{ch > 0 ? '▲' : '▼'}</i>}</span>}
       </button>
     )
   }
@@ -199,6 +204,8 @@ export default function SetPage() {
       )}
 
       {canMaster && <Seg value={master ? 'master' : 'one'} onChange={v => pickMaster(v === 'master')} options={[['one', tr('Une de chaque')], ['master', tr('Master set')]]} />}
+
+      <BinderMoney mine={ownedInSet(col, game, data.set.id)} url={cardUrl} />
 
       {party && <Confetti />}
       {ms && <MasterSet key={data.set.id} cards={data.cards} infos={full} stats={ms} loading={loadingPrices} set={followedInfo ?? undefined} url={cardUrl} />}

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import { fmt, ownedInSet, unitValue, type State } from '../lib/store'
+import { binderMoney } from '../lib/binderInvest'
 import { CardFace } from './CardFace'
 import { GameMark } from './Logos'
 
@@ -14,7 +15,7 @@ export function BinderTiles({ s, max }: { s: State; max?: number }) {
     <div className="hm-binders">
       {list.map(f => {
         const mine = ownedInSet(s, f.game, f.setId)
-        const worth = mine.reduce((n, o) => n + (unitValue(o) ?? 0) * o.qty, 0)
+        const { value: worth, gain } = binderMoney(mine, 0)
         const pct = f.total ? Math.min(100, (mine.length / f.total) * 100) : 0
         const peek = [...mine].sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 3)
         return (
@@ -25,7 +26,7 @@ export function BinderTiles({ s, max }: { s: State; max?: number }) {
             </span>
             <span className="txt">
               <b className="ellipsis">{f.name}</b>
-              <small><GameMark game={f.game} size="xs" />{worth > 0 && <span>{fmt(worth)}</span>}</small>
+              <small><GameMark game={f.game} size="xs" />{worth > 0 && <span>{fmt(worth)}</span>}{gain != null && Math.abs(gain) >= 0.01 && <span className={gain > 0 ? 'up' : 'down'} title={tr('Gain sur ce que tu as payé')}>{gain > 0 ? '+' : '−'}{fmt(Math.abs(gain))}</span>}</small>
             </span>
             <strong>{Math.round(pct)} %</strong>
             <span className="bar"><span style={{ width: pct + '%' }} /></span>

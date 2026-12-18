@@ -1226,6 +1226,17 @@ const d: Record<string, string> = {
   "Catalogue": "Catalogue",
   "{n} classeur suivi": "{n} binder followed",
   "Les extensions que tu collectionnes.": "The sets you collect.",
-  "Tous les jeux, leurs extensions et leurs cartes. Ouvre une extension et touche « Suivre ce classeur » pour la ranger dans Ma collection.": "Every game, its sets and its cards. Open a set and tap “Follow this binder” to keep it in My collection."
+  "Tous les jeux, leurs extensions et leurs cartes. Ouvre une extension et touche « Suivre ce classeur » pour la ranger dans Ma collection.": "Every game, its sets and its cards. Open a set and tap “Follow this binder” to keep it in My collection.",
+  "Mon investissement dans ce classeur": "My investment in this binder",
+  "Mes cartes valent": "My cards are worth",
+  "Gain": "Gain",
+  "{n} cartes sans prix d’achat : leur gain n’est pas compté.": "{n} cards without a purchase price: their gain isn’t counted.",
+  "{n} carte sans prix d’achat : son gain n’est pas compté.": "{n} card without a purchase price: its gain isn’t counted.",
+  "Mes cartes qui montent le plus": "My cards rising the most",
+  "sur 30 jours": "over 30 days",
+  "{p} sur 30 jours": "{p} over 30 days",
+  "Gain sur ce que tu as payé": "Gain on what you paid",
+  "pour {n} cartes": "for {n} cards",
+  "pour {n} carte": "for {n} card"
 }
 export default d

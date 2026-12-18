@@ -1051,3 +1051,16 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 /* Prix sous chaque carte du classeur : toujours lisible, en clair comme en sombre (18/12) */
 .slot .tag { background: rgb(var(--paper)); color: rgb(var(--ink)); backdrop-filter: none; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); font-size: 11.5px; }
 .slot.miss .tag { background: rgba(var(--paper), .92); color: var(--text-2); }
+
+/* Investissement dans un classeur */
+.bm { display: grid; gap: 14px; padding: 20px; min-width: 0; }
+.bm-figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.bm-figs > div { display: grid; gap: 2px; min-width: 0; }
+.bm-figs small { color: var(--muted); font-size: 12.5px; font-weight: 650; }
+.bm-figs b { font-size: clamp(18px, 4.6vw, 26px); font-weight: 800; line-height: 1.15; }
+.bm-figs b em { font-style: normal; font-size: .6em; font-weight: 700; }
+.bm h3 small { font-size: 12px; font-weight: 600; }
+.price-pill.bm-up { color: var(--up); }
+.slot .tag-ch { font-style: normal; font-size: 8px; margin-left: 4px; vertical-align: 1px; }
+.slot .tag-ch.up { color: var(--up); }
+.slot .tag-ch.down { color: var(--down); }
