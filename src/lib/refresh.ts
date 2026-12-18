@@ -50,6 +50,8 @@ export function refreshPrices(force = false): Promise<void> {
       }
     }))
     flush()
+    // Moyennes 7 et 30 jours pour les jeux dont la source n'en donne pas (One Piece, Lorcana…) et pour le scellé
+    await import('./history').then(m => m.fillFromHistory()).catch(() => {})
     localStorage.setItem(KEY, String(Date.now()))
   })().finally(() => { job = null; listeners.forEach(f => f(-1, 0)) })
   return job

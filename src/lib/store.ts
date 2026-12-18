@@ -37,6 +37,9 @@ export interface Sealed {
   image?: string
   /** Produit TCGplayer « jeu/extension/produit » : le prix se met à jour tout seul */
   src?: string
+  /** Moyennes 7 et 30 jours (en euros), d'après les relevés du matin de Cardora */
+  avg7?: number | null
+  avg30?: number | null
 }
 /** Une photo par jour de ce que vaut tout (cartes + scellé), et de ce qui a été payé. */
 export interface Snap { d: string; v: number; cards: number; sealed: number }
@@ -118,9 +121,22 @@ export function updatePrices(prices: Record<string, Price>) {
   const owned = { ...state.owned }
   for (const k in prices) {
     const o = owned[k]
-    if (o && prices[k]?.value !== o.price?.value) { owned[k] = { ...o, price: prices[k] }; changed = true }
+    const n = prices[k], c = o?.price
+    if (o && (n?.value !== c?.value || n?.avg30 !== c?.avg30 || n?.avg7 !== c?.avg7)) { owned[k] = { ...o, price: n }; changed = true }
   }
   if (changed) save({ ...state, owned })
+}
+
+/** Moyennes 7 et 30 jours du scellé suivi, tirées des relevés du matin de Cardora (en euros). */
+export function updateSealedAvg(avg: Record<string, { avg7: number | null; avg30: number | null }>) {
+  let changed = false
+  const sealed = (state.sealed ?? []).map(x => {
+    const a = avg[x.id]
+    if (!a || (a.avg7 === (x.avg7 ?? null) && a.avg30 === (x.avg30 ?? null))) return x
+    changed = true
+    return { ...x, avg7: a.avg7, avg30: a.avg30 }
+  })
+  if (changed) save({ ...state, sealed })
 }
 
 export function follow(f: Followed) {

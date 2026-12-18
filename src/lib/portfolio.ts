@@ -49,7 +49,7 @@ export function positions(s: State): Position[] {
     out.push({
       id: x.id, kind: 'sealed', name: x.setName || gameName(x.game), sub: x.name, game: x.game,
       qty: x.qty, unit, value, buy: x.buy, cost, gain, pct: gain != null && cost ? (gain / cost) * 100 : null,
-      ch30: null, addedAt: x.addedAt, sealed: x, ...w, annual: annualize(value, cost, w.days),
+      ch30: x.src && x.value != null && x.avg30 ? ((x.value - x.avg30) / x.avg30) * 100 : null, addedAt: x.addedAt, sealed: x, ...w, annual: annualize(value, cost, w.days),
     })
   }
   return out

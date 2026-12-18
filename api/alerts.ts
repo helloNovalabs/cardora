@@ -3,6 +3,8 @@
  *  1. Historique des prix : pour toutes les cartes que quelqu'un possède ou veut, on relève le prix du jour
  *     et on l'écrit dans la table price_history (une ligne par carte et par jour). C'est ce qui permet
  *     d'afficher la courbe sur plusieurs mois et plusieurs années sur la fiche d'une carte.
+ *     On relève aussi le scellé suivi (clé « sealed:<cat>/<groupe>/<produit> ») et TOUTES les cartes des classeurs suivis
+ *     des jeux TCGplayer (un seul fichier de prix par extension) : l'appli en tire ses moyennes 7 et 30 jours.
  *  2. Alertes « prix cible atteint » : pour chaque compte qui a coché « Me prévenir par e-mail »,
  *     UN e-mail avec les cartes voulues passées sous le prix cible. Chaque alerte n'est envoyée qu'une fois
  *     (table alert_sent) ; si le prix remonte au-dessus de la cible, elle pourra repartir plus tard.
@@ -24,7 +26,8 @@ const TCG: Record<string, number> = { riftbound: 89, pokemonjp: 85, dbfw: 80, sw
 
 type Card = { key: string; game: string; id: string; setId: string; name: string; image: string }
 type Wish = { card: Card; target: number | null }
-type Data = { owned?: Record<string, { card: Card }>; wish?: Record<string, Wish>; alerts?: { email?: boolean } }
+type Data = { owned?: Record<string, { card: Card }>; wish?: Record<string, Wish>; alerts?: { email?: boolean }
+  followed?: { game: string; setId: string }[]; sealed?: { src?: string }[] }
 /** Prix d'une carte dans sa monnaie d'origine (euros Cardmarket, ou dollars TCGplayer). */
 type P = { v: number; cur: 'EUR' | 'USD' }
 
@@ -82,17 +85,46 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
   })
   // Tous les jeux TCGplayer : un fichier de prix par extension
   const groups = new Map<string, Card[]>()
-  for (const c of cards) if (TCG[c.game] && /^\d+$/.test(c.setId)) { const k = `${TCG[c.game]}/${c.setId}`; groups.set(k, [...(groups.get(k) ?? []), c]) }
+  for (const c of cards) { const k = tcgGroup(c.game, c.setId); if (k && !out.has(c.key)) groups.set(k, [...(groups.get(k) ?? []), c]) }
   await pool([...groups.entries()], 6, async ([k, list]) => {
-    const d = await get(`https://tcgcsv.com/tcgplayer/${k}/prices`)
-    const best = new Map<number, { v: number; normal: boolean }>()
-    for (const p of d?.results ?? []) {
-      const v = n(p.marketPrice) ?? n(p.midPrice)
-      const normal = p.subTypeName === 'Normal'
-      const cur = best.get(p.productId)
-      if (v && (!cur || (normal && !cur.normal))) best.set(p.productId, { v, normal })
+    const best = await groupPrices(k)
+    for (const c of list) { const v = best.get(Number(c.id)); if (v) out.set(c.key, { v, cur: 'USD' }) }
+  })
+  return out
+}
+
+/** « catégorie/groupe » TCGplayer d'une extension (jeux TCGplayer, et promos Pokémon « tcg-<groupe> »). */
+export function tcgGroup(game: string, setId: string): string | null {
+  if (game === 'pokemon' && /^tcg-\d+$/.test(setId)) return `3/${setId.slice(4)}`
+  return TCG[game] && /^\d+$/.test(setId) ? `${TCG[game]}/${setId}` : null
+}
+
+/** Le prix de chaque produit d'une extension TCGplayer (version « Normal » d'abord), en dollars. */
+async function groupPrices(k: string): Promise<Map<number, number>> {
+  const d = await get(`https://tcgcsv.com/tcgplayer/${k}/prices`)
+  const best = new Map<number, { v: number; normal: boolean }>()
+  for (const p of d?.results ?? []) {
+    const v = n(p.marketPrice) ?? n(p.midPrice)
+    const normal = p.subTypeName === 'Normal'
+    const cur = best.get(p.productId)
+    if (v && (!cur || (normal && !cur.normal))) best.set(p.productId, { v, normal })
+  }
+  return new Map([...best].map(([id, b]) => [id, b.v]))
+}
+
+/** Le scellé suivi et toutes les cartes des classeurs suivis (jeux TCGplayer) : un fichier de prix par extension. */
+export async function extraPrices(followed: { game: string; setId: string }[], sealed: string[]): Promise<Map<string, P>> {
+  const out = new Map<string, P>()
+  const want = new Map<string, { games: Set<string>; products: Set<number> }>()
+  const slot = (k: string) => { let x = want.get(k); if (!x) want.set(k, x = { games: new Set(), products: new Set() }); return x }
+  for (const f of followed) { const k = tcgGroup(f.game, f.setId); if (k) slot(k).games.add(f.game) }
+  for (const src of sealed) { const m = /^(\d+\/\d+)\/(\d+)$/.exec(src); if (m) slot(m[1]).products.add(Number(m[2])) }
+  await pool([...want.entries()].slice(0, 300), 6, async ([k, w]) => {
+    const best = await groupPrices(k)
+    for (const [id, v] of best) {
+      for (const g of w.games) out.set(`${g}:${id}`, { v, cur: 'USD' })
+      if (w.products.has(id)) out.set(`sealed:${k}/${id}`, { v, cur: 'USD' })
     }
-    for (const c of list) { const b = best.get(Number(c.id)); if (b) out.set(c.key, { v: b.v, cur: 'USD' }) }
   })
   return out
 }
@@ -188,6 +220,11 @@ export async function GET(req: Request) {
   const mine = cards.size
   for (const c of await marketCards()) if (!cards.has(c.key)) cards.set(c.key, c)
   const prices = await pricesNow([...cards.values()])
+  // Le scellé suivi et les classeurs suivis entiers (jeux TCGplayer) : pour les moyennes 7 et 30 jours de l'appli
+  const followed = cols.flatMap(c => c.data?.followed ?? [])
+  const sealedSrc = [...new Set(cols.flatMap(c => (c.data?.sealed ?? []).map(x => x?.src).filter((x): x is string => !!x)))]
+  const extra = await extraPrices(followed, sealedSrc).catch(() => new Map<string, P>())
+  for (const [k, p] of extra) if (!prices.has(k)) prices.set(k, p)
 
   // 2. Un point par carte pour aujourd'hui (heure de Paris), remplacé s'il existe déjà
   const d = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
@@ -240,7 +277,7 @@ export async function GET(req: Request) {
       })
     }
   }
-  const result = { collections: cols.length, cards: mine, market: cards.size - mine, priced: prices.size, day: d, alerts: brevo && from ? mails : 'Brevo pas réglé' }
+  const result = { collections: cols.length, cards: mine, market: cards.size - mine, priced: prices.size, extra: extra.size, day: d, alerts: brevo && from ? mails : 'Brevo pas réglé' }
   console.log('Cardora matin :', JSON.stringify(result))
   return Response.json(result)
 }
