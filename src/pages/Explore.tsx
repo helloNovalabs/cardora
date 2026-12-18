@@ -5,8 +5,8 @@ export default function Explore() {
   return (
     <div className="stack fade-in" style={{ gap: 20 }}>
       <div className="stack" style={{ gap: 6 }}>
-        <h1>{tr('Classeurs')}</h1>
-        <p className="muted small">{tr("Choisis un jeu, puis l'extension que tu collectionnes.")}</p>
+        <h1>{tr('Catalogue')}</h1>
+        <p className="muted small">{tr('Tous les jeux, leurs extensions et leurs cartes. Ouvre une extension et touche « Suivre ce classeur » pour la ranger dans Ma collection.')}</p>
       </div>
       <GameTiles />
     </div>

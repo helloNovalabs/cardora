@@ -95,7 +95,6 @@ export default function Collection() {
             <b className="num">{n}</b> {tr(n > 1 ? 'cartes' : 'carte')}, <b className="num">{fmt(v)}</b>
             {(game || filter || q.trim()) ? <span> {tr('(sur {n} en tout)', { n: owned.reduce((x, o) => x + o.qty, 0) })}</span> : null}
           </p>
-          <p className="col-more"><Link to="/envies">{tr('Mes envies')}</Link><Link to="/stats">{tr('Statistiques')}</Link></p>
         </div>
         <div className="col-price">
           {prog ? (

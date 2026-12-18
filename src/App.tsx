@@ -25,21 +25,26 @@ const Stats = lazy(() => import('./pages/Stats'))
 const Landing = lazy(() => import('./pages/Landing'))
 const Shop = lazy(() => import('./pages/Shop'))
 const Collection = lazy(() => import('./pages/Collection'))
+const Binders = lazy(() => import('./pages/Binders'))
 const News = lazy(() => import('./pages/News'))
 
 type Tab = { to: string; label: string; short: string; icon: ReactNode; match: (p: string) => boolean }
 /** Le menu de l'appli (comme avant les deux espaces). L'investissement a une seule entrée, et ses onglets à lui. */
 const MENU: Tab[] = [
-  { to: '/', label: 'Ma collection', short: 'Accueil', icon: <IHome />, match: p => p === '/' },
-  { to: '/collection', label: 'Toutes mes cartes', short: 'Cartes', icon: <ICards />, match: p => p.startsWith('/collection') || p.startsWith('/carte') },
-  { to: '/jeux', label: 'Classeurs', short: 'Classeurs', icon: <IBinder />, match: p => p.startsWith('/jeux') },
-  { to: '/envies', label: 'Mes envies', short: 'Envies', icon: <IHeart />, match: p => p.startsWith('/envies') },
-  { to: '/stats', label: 'Statistiques', short: 'Stats', icon: <IPie />, match: p => p.startsWith('/stats') },
+  { to: '/', label: 'Accueil', short: 'Accueil', icon: <IHome />, match: p => p === '/' },
+  { to: '/classeurs', label: 'Ma collection', short: 'Collection', icon: <IBinder />, match: p => ['/classeurs', '/collection', '/envies', '/stats', '/carte'].some(x => p.startsWith(x)) },
+  { to: '/jeux', label: 'Catalogue', short: 'Catalogue', icon: <ICards />, match: p => p.startsWith('/jeux') },
   { to: '/boutique', label: 'Marché', short: 'Marché', icon: <IBag />, match: p => p.startsWith('/boutique') },
   { to: '/investir', label: 'Investissement', short: 'Investir', icon: <IChart />, match: p => p.startsWith('/investir') },
 ]
-/** Au téléphone, 5 places dans la barre du bas. Envies et Stats s'ouvrent depuis « Toutes mes cartes ». */
-const DOCK = ['/', '/collection', '/jeux', '/boutique', '/investir']
+/** Les onglets de « Ma collection » : mes classeurs, toutes mes cartes, mes envies, mes statistiques. */
+const COL_TABS: Tab[] = [
+  { to: '/classeurs', label: 'Classeurs', short: 'Classeurs', icon: <IBinder />, match: p => p.startsWith('/classeurs') },
+  { to: '/collection', label: 'Toutes mes cartes', short: 'Cartes', icon: <ICards />, match: p => p.startsWith('/collection') },
+  { to: '/envies', label: 'Envies', short: 'Envies', icon: <IHeart />, match: p => p.startsWith('/envies') },
+  { to: '/stats', label: 'Statistiques', short: 'Stats', icon: <IPie />, match: p => p.startsWith('/stats') },
+]
+const COL_PATHS = ['/classeurs', '/collection', '/envies', '/stats']
 const INV_TABS: Tab[] = [
   { to: '/investir', label: 'Portefeuille', short: 'Portefeuille', icon: <IChart />, match: p => p === '/investir' },
   { to: '/investir/positions', label: 'Positions', short: 'Positions', icon: <IList />, match: p => p.startsWith('/investir/positions') },
@@ -47,11 +52,11 @@ const INV_TABS: Tab[] = [
   { to: '/investir/journal', label: 'Achats et ventes', short: 'Journal', icon: <IReceipt />, match: p => p.startsWith('/investir/journal') },
 ]
 
-/** Les onglets de la partie Investissement, en haut de ses pages. */
-function InvestTabs({ path }: { path: string }) {
+/** Les onglets d'une partie (Ma collection, Investissement), en haut de ses pages. */
+function SubTabs({ path, tabs, label }: { path: string; tabs: Tab[]; label: string }) {
   return (
-    <nav className="inv-tabs" aria-label={tr('Investissement')}>
-      {INV_TABS.map(x => <Link key={x.to} to={x.to} className={x.match(path) ? 'on' : ''} aria-current={x.match(path) ? 'page' : undefined}>{x.icon}{tr(x.label)}</Link>)}
+    <nav className="inv-tabs" aria-label={tr(label)}>
+      {tabs.map(x => <Link key={x.to} to={x.to} className={x.match(path) ? 'on' : ''} aria-current={x.match(path) ? 'page' : undefined}>{x.icon}{tr(x.label)}</Link>)}
     </nav>
   )
 }
@@ -98,7 +103,7 @@ function TopBar({ active }: { active: number }) {
           {pill && <span className="tb-pill" style={{ transform: `translateX(${pill.x}px)`, width: pill.w, opacity: hover != null && hover !== active ? .55 : 1 }} />}
           {MENU.map((x, i) => (
             <NavLink key={x.to} to={x.to} className={() => 'tb-link' + (i === active ? ' on' : '')} end={x.to === '/'} onMouseEnter={() => setHover(i)} title={tr(x.label)}>
-              {x.icon}<span>{tr(x.short === 'Accueil' ? 'Accueil' : x.short)}</span>
+              {x.icon}<span>{tr(x.short)}</span>
             </NavLink>
           ))}
         </nav>
@@ -125,7 +130,7 @@ export default function App() {
   // Les prix de toutes les cartes, remis à jour une fois par jour
   useEffect(() => { const id = window.setTimeout(() => { import('./lib/refresh').then(m => m.refreshPrices()).catch(() => {}) }, 4000); return () => window.clearTimeout(id) }, [])
   const active = MENU.findIndex(x => x.match(pathname))
-  const dock = MENU.filter(x => DOCK.includes(x.to))
+  const dock = MENU
   const dockOn = dock.findIndex(x => x.match(pathname))
   const appLang = useAppLang()
 
@@ -147,7 +152,8 @@ export default function App() {
           <ThemeToggle />
           <Link to="/compte" aria-label={tr('Mon compte')}><Avatar /></Link>
         </header>
-        {pathname.startsWith('/investir') && <InvestTabs path={pathname} />}
+        {pathname.startsWith('/investir') && <SubTabs path={pathname} tabs={INV_TABS} label="Investissement" />}
+        {COL_PATHS.some(x => pathname.startsWith(x)) && <SubTabs path={pathname} tabs={COL_TABS} label="Ma collection" />}
         <Toaster />
         <div key={pathname.split('/').slice(0, 2).join('/')} className="page-in">
         <Suspense key={appLang} fallback={<div className="stack" style={{ gap: 16 }}><div className="skel" style={{ height: 60 }} /><div className="skel" style={{ height: 320 }} /></div>}>
@@ -158,6 +164,7 @@ export default function App() {
           <Route path="/jeux/:game/:setId" element={<SetPage />} />
           <Route path="/carte/:game/:setId/:id" element={<CardPage />} />
           <Route path="/ajouter" element={<Add />} />
+          <Route path="/classeurs" element={<Binders />} />
           <Route path="/collection" element={<Collection />} />
           <Route path="/investir" element={<Invest />} />
           <Route path="/investir/positions" element={<Positions />} />

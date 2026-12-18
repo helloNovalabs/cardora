@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { t as tr } from '../lib/i18n'
 import { Link, Navigate } from 'react-router-dom'
 import { wasSeen } from '../lib/seen'
-import { fmt, ownedInSet, unitValue, useCollection } from '../lib/store'
+import { fmt, unitValue, useCollection } from '../lib/store'
+import { BinderTiles } from '../components/Binders'
 import { CardFace } from '../components/CardFace'
 import { MarketRail, MarketTicker, pctText, url as mUrl, useMarket } from '../components/Market'
 import { GAMES, PICK_GAMES } from '../lib/games'
@@ -15,7 +16,7 @@ import { GradeTag } from '../components/Marks'
 import { Deck, type DeckCard } from '../components/Deck'
 import { TrustStrip } from '../components/Logos'
 import { GameFace } from '../components/GameFace'
-import { GameMark, LogoRow } from '../components/Logos'
+import { LogoRow } from '../components/Logos'
 import { Showcase } from '../components/Showcase'
 import { Upcoming } from '../components/Upcoming'
 
@@ -70,34 +71,8 @@ export default function Home() {
       </section>
 
       <section className="stack">
-        <div className="sec-h"><h2>{tr('Mes classeurs')}</h2><Link to="/jeux">{tr('Nouveau classeur')}</Link></div>
-        {s.followed.length === 0 ? (
-          <Link to="/jeux" className="hm-none">{tr('Ouvre une extension et touche « Suivre ce classeur » : tu verras ici ta progression.')}</Link>
-        ) : (
-          <div className="hm-binders">
-            {s.followed.map(f => {
-              const mine = ownedInSet(s, f.game, f.setId)
-              const worth = mine.reduce((n, o) => n + (unitValue(o) ?? 0) * o.qty, 0)
-              const pct = f.total ? Math.min(100, (mine.length / f.total) * 100) : 0
-              const peek = [...mine].sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 3)
-              return (
-                <Link key={f.game + f.setId} to={`/jeux/${f.game}/${encodeURIComponent(f.setId)}`} className="hm-binder">
-                  <span className="peek">
-                    {peek.map(o => <span key={o.card.key}><CardFace card={o.card} /></span>)}
-                    {peek.length === 0 && f.logo && <img className="lg" src={f.logo} alt="" loading="lazy" style={f.game === 'magic' ? { filter: 'invert(1)' } : undefined} />}
-                  </span>
-                  <span className="txt">
-                    <b className="ellipsis">{f.name}</b>
-                    <small><GameMark game={f.game} size="xs" />{worth > 0 && <span>{fmt(worth)}</span>}</small>
-                  </span>
-                  <strong>{Math.round(pct)} %</strong>
-                  <span className="bar"><span style={{ width: pct + '%' }} /></span>
-                  <small className="cnt">{mine.length} / {f.total || '?'}</small>
-                </Link>
-              )
-            })}
-          </div>
-        )}
+        <div className="sec-h"><h2>{tr('Mes classeurs')}</h2><Link to={s.followed.length > 6 ? '/classeurs' : '/jeux'}>{tr(s.followed.length > 6 ? 'Tout voir' : 'Nouveau classeur')}</Link></div>
+        <BinderTiles s={s} max={6} />
       </section>
 
       {top.length > 3 && (
@@ -119,8 +94,6 @@ export default function Home() {
         </section>
       )}
 
-      <Upcoming />
-      <MarketRail />
       <TrustStrip />
     </div>
   )

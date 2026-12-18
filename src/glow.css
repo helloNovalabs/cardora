@@ -465,3 +465,7 @@ h2 { letter-spacing: .01em; }
 .marquee .glogo { --gs: clamp(44px, 7vw, 58px); }
 .ext-ph.poke .glogo { --gs: 54px; opacity: .45; filter: grayscale(1); }
 .hm-binder small:has(> .gmark) { display: flex; align-items: center; gap: 8px; }
+
+/* La barre « Toutes / J'ai / Manquantes » d'un classeur reste visible sous le menu du haut (avant : elle passait dessous) */
+@media (min-width: 900px) { .toolbar { top: 72px; } }
+@media (max-width: 899px) { .toolbar { top: calc(58px + env(safe-area-inset-top)); } }

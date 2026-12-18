@@ -1222,6 +1222,10 @@ const d: Record<string, string> = {
   "Pas encore de ventes connues pour cette note, et pas de prix brut pour estimer.": "No known sales for this grade yet, and no raw price to estimate from.",
   "Cardora compte cette estimation dans ta collection. Note le prix réel pour la remplacer.": "Cardora counts this estimate in your collection. Enter the real price to replace it.",
   "estim.": "est.",
-  "Ventes eBay réelles (médiane) quand il y en a, sinon une estimation (≈) d’après le prix brut. Moins le prix brut et le coût de la gradation. Touche une société pour faire le calcul en détail.": "Real eBay sales (median) when there are any, otherwise an estimate (≈) from the raw price. Minus the raw price and the grading cost. Tap a company for the detailed calculation."
+  "Ventes eBay réelles (médiane) quand il y en a, sinon une estimation (≈) d’après le prix brut. Moins le prix brut et le coût de la gradation. Touche une société pour faire le calcul en détail.": "Real eBay sales (median) when there are any, otherwise an estimate (≈) from the raw price. Minus the raw price and the grading cost. Tap a company for the detailed calculation.",
+  "Catalogue": "Catalogue",
+  "{n} classeur suivi": "{n} binder followed",
+  "Les extensions que tu collectionnes.": "The sets you collect.",
+  "Tous les jeux, leurs extensions et leurs cartes. Ouvre une extension et touche « Suivre ce classeur » pour la ranger dans Ma collection.": "Every game, its sets and its cards. Open a set and tap “Follow this binder” to keep it in My collection."
 }
 export default d
