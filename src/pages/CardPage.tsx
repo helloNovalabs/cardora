@@ -11,7 +11,8 @@ import { gameColor, imgLarge, loadCard, loadSet, pokemonDetail, type PokeDetail 
 import { FEES, SellSheet } from '../components/SellSheet'
 import { GradeTag, SetMark } from '../components/Marks'
 import { currentMode } from '../lib/mode'
-import { PriceHistory } from '../components/PriceHistory'
+import { PriceHistory, useHistory } from '../components/PriceHistory'
+import { SiteTable, StockHead } from '../components/StockHead'
 import { CardMarket } from '../components/CardMarket'
 import { GradedPrices, Variants, useGraded, type Graded } from '../components/PriceMore'
 import { annualize, pctTxt, since } from '../lib/portfolio'
@@ -78,6 +79,7 @@ export default function CardPage() {
   // Ventes eBay des cartes gradées : Pokémon (numéro TCGplayer donné par TCGdex) et Pokémon japonais (déjà un produit TCGplayer)
   const graded = useGraded(game === 'pokemon' ? detail?.tp : game === 'pokemonjp' ? Number(id) : undefined)
   const own = col.owned[`${game}:${id}`]
+  const hist = useHistory(`${game}:${id}`, price?.currency ?? 'EUR')
   // Ma carte gradée sans valeur notée : la médiane des ventes de sa note, sinon une estimation (marquée comme telle)
   const rawEur = toEur(price)
   useEffect(() => {
@@ -96,15 +98,15 @@ export default function CardPage() {
 
   const q = col.owned[card.key]?.qty ?? 0
   const grade = col.owned[card.key]?.grade ?? null
-  const trend = price?.value != null && price.avg30 ? Math.round(((price.value - price.avg30) / price.avg30) * 100) : null
   const add = () => { addCard(card, price); setBump(b => b + 1); if (navigator.vibrate) navigator.vibrate(12); toast(q > 0 ? tr('Un exemplaire de plus') : tr('Ajoutée à ta collection'), { img: card.image }) }
 
   const face = <HoloCard src={card.image ? imgLarge(card) : ''} face={card.image ? undefined : <CardFace card={card} big />} alt={card.name} rare={!/^(common|commune|c)$/i.test(card.rarity ?? '')} className={grade ? undefined : 'card-big'} />
-  const invSide = currentMode() === 'inv' && q > 0
-  const pane = (tab === 'mine' || tab === 'inv') && q === 0 ? 'price' : tab === 'inv' && !invSide ? 'price' : tab
+  const invFirst = currentMode() === 'inv' && q > 0
+  const pane = (tab === 'mine' || tab === 'inv') && q === 0 ? 'price' : tab
+  const invTab: [Tab, string][] = q > 0 ? [['inv', tr('Investissement')]] : []
   const tabs: [Tab, string][] = [
-    ...(invSide ? [['inv', tr('Investissement')] as [Tab, string]] : []),
-    ['price', tr('Prix')], ['buy', tr('Acheter')], ...(q > 0 ? [['mine', tr('Ma carte')] as [Tab, string]] : []), ['grade', tr('Gradation')],
+    ...(invFirst ? invTab : []),
+    ['price', tr('Prix')], ...(invFirst ? [] : invTab), ['buy', tr('Acheter')], ...(q > 0 ? [['mine', tr('Ma carte')] as [Tab, string]] : []), ['grade', tr('Gradation')],
   ]
   const total = around?.set.total
   const released = around?.set.date ? new Date(around.set.date + 'T12:00').toLocaleDateString(loc(), { month: 'long', year: 'numeric' }) : null
@@ -175,9 +177,9 @@ export default function CardPage() {
           {price?.value != null ? (
             <div className="cp-price">
               <strong>{fmt(price.value, price.currency)}</strong>
-              {trend != null && trend !== 0 && <em className={trend > 0 ? 'up' : 'down'}>{tr('{s}{n} % en 30 jours', { s: trend > 0 ? '+' : '−', n: Math.abs(trend) })}</em>}
             </div>
           ) : null}
+          {price?.value != null && <StockHead pts={hist} price={price} />}
           {price?.value != null && col.owned[card.key]?.grade?.value != null ? (
             <p className="cp-mine">
               <span>{tr('Prix sans gradation. La tienne vaut')}</span><GradeTag by={col.owned[card.key]!.grade!.by} g={col.owned[card.key]!.grade!.g} />
@@ -225,8 +227,9 @@ export default function CardPage() {
               </>
             ) : (
               <>
-                {(price.avg30 || price.avg7) && <h3 className="small ph-title">{tr('Tendance sur 30 jours')}<span className="muted"> {tr('Touche un point pour voir son prix.')}</span></h3>}
-                {(price.avg30 || price.avg7) && <PriceChart currency={price.currency} mark={mine?.buy != null && price.currency === 'EUR' && !mine.grade ? { v: mine.buy, label: tr('Payée') } : undefined} points={[
+                <PriceHistory cardKey={card.key} price={price} tracked={q > 0 || !!col.wish?.[card.key]} />
+                {(price.avg30 || price.avg7) && (hist?.length ?? 0) < 3 && <h3 className="small ph-title">{tr('Tendance sur 30 jours')}<span className="muted"> {tr('Touche un point pour voir son prix.')}</span></h3>}
+                {(price.avg30 || price.avg7) && (hist?.length ?? 0) < 3 && <PriceChart currency={price.currency} mark={mine?.buy != null && price.currency === 'EUR' && !mine.grade ? { v: mine.buy, label: tr('Payée') } : undefined} points={[
                   { label: tr('Moy. 30 j'), v: price.avg30 }, { label: tr('Moy. 7 j'), v: price.avg7 },
                   { label: tr('Hier'), v: price.avg1 }, { label: tr("Aujourd'hui"), v: price.value },
                 ]} />}
@@ -236,8 +239,8 @@ export default function CardPage() {
                 <CardMarket price={price} market={detail?.market} buy={mine && !mine.grade && price.currency === 'EUR' ? mine.buy : null} />
                 <p className="muted tiny">{tr('Prix de la carte sans boîtier de gradation, en bon état. Source : {s}.', { s: price.source ?? '' })}{price.updated && !Number.isNaN(Date.parse(price.updated)) ? ' ' + tr('Mis à jour le {d}.', { d: new Date(price.updated).toLocaleDateString(loc(), { day: 'numeric', month: 'long' }) }) : ''}</p>
                 {detail && <Variants list={detail.variants} />}
+                <SiteTable price={price} market={detail?.market} />
                 <GradedPrices card={card} data={graded} mine={grade ? `${grade.by} ${grade.g}` : undefined} />
-                <PriceHistory cardKey={card.key} price={price} tracked={q > 0 || !!col.wish?.[card.key]} />
               </>
             ))}
             {pane === 'inv' && mine && <InvestPane o={mine} price={price} graded={graded?.grades ?? null} onSell={() => setSelling(true)} />}

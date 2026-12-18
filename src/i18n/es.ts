@@ -1245,6 +1245,20 @@ const d: Record<string, string> = {
   "En baisse": "A la baja",
   "Rien en hausse pour l’instant.": "Nada al alza por ahora.",
   "Rien en baisse pour l’instant.": "Nada a la baja por ahora.",
-  "Derniers ajouts": "Últimas incorporaciones"
+  "Derniers ajouts": "Últimas incorporaciones",
+  "1 j": "1 d",
+  "7 j": "7 d",
+  "90 j": "90 d",
+  "Plus haut 1 an": "Máximo 1 año",
+  "Plus bas 1 an": "Mínimo 1 año",
+  "Variations du prix": "Variaciones del precio",
+  "Le prix sur chaque site": "El precio en cada web",
+  "Prix du marché": "Precio de mercado",
+  "Prix moyen": "Precio medio",
+  "Le plus cher": "El más caro",
+  "Europe, en euros": "Europa, en euros",
+  "États-Unis, converti en euros": "Estados Unidos, convertido a euros",
+  "Tendance": "Tendencia",
+  "Le moins cher": "El más barato"
 }
 export default d

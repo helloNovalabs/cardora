@@ -3,7 +3,6 @@ import type { MarketFigs } from '../lib/games'
 import { fmt, USD_TO_EUR } from '../lib/store'
 import type { Price } from '../lib/types'
 import { SourceLogo } from './Logos'
-import { Chg } from './Trade'
 
 const pct = (a?: number | null, b?: number | null) => (a != null && b ? ((a - b) / b) * 100 : null)
 const ok = (v?: number | null): v is number => v != null && v > 0
@@ -17,7 +16,7 @@ export function CardMarket({ price, market, buy }: { price: Price; market?: Mark
   const v = price.value
   if (v == null) return null
   const eur = price.currency === 'EUR'
-  const ch7 = pct(v, price.avg7), ch30 = pct(v, price.avg30)
+  const ch30 = pct(v, price.avg30)
 
   // Le sens : prix du jour face à la moyenne du mois
   const dir = ch30 == null ? null : ch30 > 8 ? 'up' : ch30 < -8 ? 'down' : 'flat'
@@ -54,14 +53,6 @@ export function CardMarket({ price, market, buy }: { price: Price; market?: Mark
   return (
     <section className="cm" aria-label={tr('Le marché de cette carte')}>
       <div className="cm-kpis">
-        <div className="cm-kpi">
-          <span>{tr('Sur 7 jours')}</span>
-          <Chg v={ch7} />
-        </div>
-        <div className="cm-kpi">
-          <span>{tr('Sur 30 jours')}</span>
-          <Chg v={ch30} />
-        </div>
         {dir && (
           <div className={'cm-kpi cm-dir ' + dir}>
             <span>{tr('Le prix est')}</span>

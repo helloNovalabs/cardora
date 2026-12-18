@@ -1079,3 +1079,16 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 .hm-moves h3 { padding: 0 10px 6px; font-size: 15px; }
 .hm-moves p { padding: 0 10px; }
 @media (min-width: 820px) { .hm-moves { grid-template-columns: 1fr 1fr; } }
+
+/* Fiche carte façon bourse */
+.stk { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+.stk-c { display: grid; gap: 2px; padding: 7px 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); min-width: 62px; }
+.stk-c span { font-size: 11px; font-weight: 700; color: var(--muted); }
+.stk-c b { font-size: 13.5px; }
+.sites-g { display: grid; gap: 10px; }
+@media (min-width: 560px) { .sites-g { grid-template-columns: 1fr 1fr; } }
+.sites-c { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.sites-c dl { display: grid; gap: 3px; margin: 6px 0 0; }
+.sites-c dl div { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; }
+.sites-c dt { color: var(--muted); }
+.sites-c dd { margin: 0; font-weight: 750; }

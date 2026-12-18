@@ -1245,6 +1245,20 @@ const d: Record<string, string> = {
   "En baisse": "Falling",
   "Rien en hausse pour l’instant.": "Nothing rising for now.",
   "Rien en baisse pour l’instant.": "Nothing falling for now.",
-  "Derniers ajouts": "Latest additions"
+  "Derniers ajouts": "Latest additions",
+  "1 j": "1 d",
+  "7 j": "7 d",
+  "90 j": "90 d",
+  "Plus haut 1 an": "1-year high",
+  "Plus bas 1 an": "1-year low",
+  "Variations du prix": "Price changes",
+  "Le prix sur chaque site": "Price on each site",
+  "Prix du marché": "Market price",
+  "Prix moyen": "Average price",
+  "Le plus cher": "Highest",
+  "Europe, en euros": "Europe, in euros",
+  "États-Unis, converti en euros": "United States, converted to euros",
+  "Tendance": "Trend",
+  "Le moins cher": "Lowest"
 }
 export default d

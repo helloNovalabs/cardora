@@ -10,7 +10,7 @@ const RANGES: [string, number][] = [['1m', 31], ['6m', 183], ['1a', 366], ['all'
 const cache = new Map<string, Pt[]>()
 
 /** Les prix relevés chaque matin par Cardora pour cette carte (table price_history). */
-function useHistory(key: string, cur: 'EUR' | 'USD') {
+export function useHistory(key: string, cur: 'EUR' | 'USD') {
   const [pts, setPts] = useState<Pt[] | null>(() => cache.get(key) ?? null)
   useEffect(() => {
     let live = true
