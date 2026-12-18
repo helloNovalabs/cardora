@@ -9,6 +9,10 @@ import { useMarketIndex } from './Market'
 import { GameMark } from './Logos'
 import { SetMark } from './Marks'
 import { FEES } from './SellSheet'
+import { sellSignals, HOT_PCT } from '../lib/sellAlerts'
+import { posUrl } from '../lib/portfolio'
+import { EmailAlerts } from './InvestTools'
+import { PosPic } from '../pages/Invest'
 
 const money = (n: number) => signed(n, fmt)
 const cls = (n: number | null) => (n == null ? 'muted' : n >= 0 ? 'up' : 'down')
@@ -141,6 +145,41 @@ export function SellAll({ pos }: { pos: Position[] }) {
           {r.noBuy > 0 && <> {tr(r.noBuy > 1 ? '{n} objets sans prix d’achat ne comptent pas dans le bénéfice.' : '{n} objet sans prix d’achat ne compte pas dans le bénéfice.', { n: r.noBuy })}</>}
           {r.noPrice > 0 && <> {tr(r.noPrice > 1 ? '{n} objets n’ont pas de prix du jour.' : '{n} objet n’a pas de prix du jour.', { n: r.noPrice })}</>}
         </p>
+      </div>
+    </section>
+  )
+}
+
+/** « Bon moment pour vendre ? » : prix visé atteint, ou carte qui flambe sur 30 jours. */
+export function SellNow({ pos }: { pos: Position[] }) {
+  const list = useMemo(() => sellSignals(pos), [pos])
+  const hasTarget = pos.some(p => p.owned?.sell != null)
+  return (
+    <section className="stack">
+      <div className="sec-h"><h2>{tr('Bon moment pour vendre ?')}</h2>{list.length > 0 && <span className="muted small">{list.length}</span>}</div>
+      <div className="box stack" style={{ gap: 12 }}>
+        {list.length ? (
+          <div className="tr-list">
+            {list.slice(0, 8).map(({ p, target, hot }) => (
+              <Link key={p.id} to={posUrl(p)} className="sn-row">
+                <span className="sn-pic"><PosPic p={p} /></span>
+                <span className="sn-txt">
+                  <b className="ellipsis">{p.qty > 1 ? `${p.qty} × ` : ''}{p.name}</b>
+                  <small className="muted">
+                    {target != null && tr('Ton prix est atteint (tu visais {t})', { t: fmt(target) })}
+                    {target != null && hot != null && ', '}
+                    {hot != null && tr('{p} sur 30 jours', { p: pctTxt(hot) })}
+                  </small>
+                </span>
+                <span className="sn-right"><b className="num">{fmt(p.unit!)}</b>{p.gain != null && <small className={cls(p.gain)}>{money(p.gain)}</small>}</span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p className="muted small">{hasTarget ? tr('Aucune carte n’a atteint ton prix de vente, et aucune ne flambe en ce moment.') : tr('Aucune carte ne flambe en ce moment. Pour être prévenu à ton prix, ouvre une carte, onglet « Ma carte », et note « Je la vendrais à ».')}</p>
+        )}
+        <p className="muted tiny">{tr('Une carte flambe quand elle vaut au moins {p} % de plus que sa moyenne sur 30 jours. Ce n’est pas un conseil de vente : c’est à toi de voir.', { p: HOT_PCT })}</p>
+        <EmailAlerts />
       </div>
     </section>
   )

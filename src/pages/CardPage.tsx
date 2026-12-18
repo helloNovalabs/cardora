@@ -16,7 +16,7 @@ import { SiteTable, StockHead } from '../components/StockHead'
 import { CardMarket } from '../components/CardMarket'
 import { GradedPrices, Variants, useGraded, type Graded } from '../components/PriceMore'
 import { annualize, pctTxt, since } from '../lib/portfolio'
-import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setGrade, toEur, totals, useCollection, USD_TO_EUR, type Grade, type Owned } from '../lib/store'
+import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setSell, setGrade, toEur, totals, useCollection, USD_TO_EUR, type Grade, type Owned } from '../lib/store'
 import { LangPicker, buyLinks, langOf } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
 import type { Card, GameId, Price, SetInfo } from '../lib/types'
@@ -249,6 +249,7 @@ export default function CardPage() {
               <>
                 {mine && <CopiesBox card={card} o={mine} price={price} versions={versionsForGame(card.game, detail?.versions)} />}
                 <BuyPrice cardKey={card.key} qty={q} buy={col.owned[card.key]?.buy ?? null} now={col.owned[card.key]?.grade?.value ?? toEur(price)} boughtAt={col.owned[card.key]?.boughtAt ?? null} addedAt={col.owned[card.key]?.addedAt ?? Date.now()} />
+                <SellTarget cardKey={card.key} sell={col.owned[card.key]?.sell ?? null} now={col.owned[card.key]?.grade?.value ?? toEur(price)} />
                 <GradePicker card={card} grade={grade} graded={graded?.grades ?? null} raw={toEur(price)} />
                 <button className="btn sell-btn" onClick={() => setSelling(true)}>{tr('J’ai vendu cette carte')}</button>
               </>
@@ -385,6 +386,30 @@ function BuyPrice({ cardKey, qty, buy, now, boughtAt, addedAt }: { cardKey: stri
         {yearly != null && <> {tr('Ça fait {p} par an.', { p: pctTxt(yearly) })}</>}
         {boughtAt == null && <> {tr('Pour l’instant, c’est la date où tu l’as ajoutée dans Cardora.')}</>}
       </p>
+    </section>
+  )
+}
+
+/** « Me prévenir si elle vaut … » : le prix auquel la personne voudrait vendre. */
+function SellTarget({ cardKey, sell, now }: { cardKey: string; sell: number | null; now: number | null }) {
+  const [v, setV] = useState(sell != null ? String(sell).replace('.', ',') : '')
+  useEffect(() => { setV(sell != null ? String(sell).replace('.', ',') : '') }, [cardKey, sell])
+  const commit = () => {
+    const n = parseFloat(v.replace(',', '.'))
+    const next = Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null
+    if (next !== sell) { setSell(cardKey, next); toast(next == null ? tr('Prix de vente retiré') : tr('Prix de vente enregistré')) }
+  }
+  const reached = sell != null && now != null && now >= sell
+  return (
+    <section className="box buy">
+      <label className="stack" style={{ gap: 6, maxWidth: 320 }}>
+        <span className="kicker">{tr('Je la vendrais à (pour une), en euros')}</span>
+        <input className="field" inputMode="decimal" placeholder={now != null ? tr('Par ex. {p}', { p: String(Math.ceil(now * 1.2)) }) : tr('Par ex. 50')} value={v} onChange={e => setV(e.target.value)}
+          onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
+      </label>
+      {reached
+        ? <div className="verdict up"><b className="up">{tr('Prix atteint')}</b>{tr('Elle vaut {p} aujourd’hui : c’est le moment si tu veux vendre.', { p: fmt(now!) })}</div>
+        : <p className="muted tiny">{sell != null && now != null ? tr('Elle vaut {p} aujourd’hui. Cardora te prévient dans Investissement quand elle atteint ton prix, et par e-mail si tu l’as demandé.', { p: fmt(now) }) : tr('Note un prix : Cardora te prévient dans Investissement quand la carte l’atteint, et par e-mail si tu l’as demandé.')}</p>}
     </section>
   )
 }

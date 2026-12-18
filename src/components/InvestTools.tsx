@@ -150,13 +150,13 @@ export function EmailAlerts() {
   const col = useCollection()
   const acc = useAccount()
   const on = !!col.alerts?.email
-  if (!acc.email) return <p className="tiny muted">{tr('Pour recevoir un e-mail quand une carte atteint ton prix cible,')} <Link to="/compte" className="link">{tr('connecte-toi')}</Link>.</p>
+  if (!acc.email) return <p className="tiny muted">{tr('Pour recevoir un e-mail quand une carte atteint ton prix,')} <Link to="/compte" className="link">{tr('connecte-toi')}</Link>.</p>
   return (
     <label className="alert-toggle">
       <input type="checkbox" checked={on} onChange={e => setEmailAlerts(e.target.checked)} />
       <span>
         <b className="small">{tr('Me prévenir par e-mail')}</b>
-        <span className="tiny muted">{on ? tr('Un e-mail à {e} quand une carte passe sous ton prix cible (vérifié chaque matin).', { e: acc.email }) : tr('Un e-mail quand une carte passe sous ton prix cible. Tu peux couper quand tu veux.')}</span>
+        <span className="tiny muted">{on ? tr('Un e-mail à {e} quand une envie passe sous ton prix cible, ou qu’une de tes cartes atteint ton prix de vente ou flambe (vérifié chaque matin).', { e: acc.email }) : tr('Un e-mail quand une envie passe sous ton prix cible, ou qu’une de tes cartes est bonne à vendre. Tu peux couper quand tu veux.')}</span>
       </span>
     </label>
   )

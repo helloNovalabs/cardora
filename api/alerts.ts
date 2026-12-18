@@ -26,7 +26,8 @@ const TCG: Record<string, number> = { riftbound: 89, pokemonjp: 85, dbfw: 80, sw
 
 type Card = { key: string; game: string; id: string; setId: string; name: string; image: string }
 type Wish = { card: Card; target: number | null }
-type Data = { owned?: Record<string, { card: Card }>; wish?: Record<string, Wish>; alerts?: { email?: boolean }
+type Own = { card: Card; sell?: number | null; grade?: { value?: number | null } | null }
+type Data = { owned?: Record<string, Own>; wish?: Record<string, Wish>; alerts?: { email?: boolean }
   followed?: { game: string; setId: string }[]; sealed?: { src?: string }[] }
 /** Prix d'une carte dans sa monnaie d'origine (euros Cardmarket, ou dollars TCGplayer). */
 type P = { v: number; cur: 'EUR' | 'USD' }
@@ -191,6 +192,48 @@ export function mailHtml(hits: { card: Card; price: number; target: number }[]) 
   </div></body></html>`
 }
 
+/** Même règle que l'appli (src/lib/sellAlerts.ts) : +25 % sur la moyenne 30 jours, et au moins 5 €. */
+export const HOT_PCT = 25, HOT_MIN = 5
+export type SellHit = { card: Card; price: number; target: number | null; hot: number | null }
+
+/** Les cartes d'une collection bonnes à vendre ce matin. `avg` = moyenne 30 jours en euros (si assez de relevés). */
+export function sellHitsOf(owned: Own[], priceOf: (k: string) => number | null, avg: Map<string, number>): SellHit[] {
+  const out: SellHit[] = []
+  for (const o of owned) {
+    if (!o?.card?.key) continue
+    const graded = o.grade?.value ?? null
+    const v = graded ?? priceOf(o.card.key)
+    if (v == null) continue
+    const target = o.sell != null && o.sell > 0 && v >= o.sell ? o.sell : null
+    const a = graded == null ? avg.get(o.card.key) : undefined
+    const ch = a ? ((v - a) / a) * 100 : null
+    const hot = ch != null && ch >= HOT_PCT && v >= HOT_MIN ? ch : null
+    if (target != null || hot != null) out.push({ card: o.card, price: v, target, hot })
+  }
+  return out
+}
+
+export function sellMailHtml(hits: SellHit[]) {
+  const why = (h: SellHit) => [h.target != null ? `ton prix est atteint (tu visais ${eur(h.target)})` : '', h.hot != null ? `+${Math.round(h.hot)} % sur 30 jours` : ''].filter(Boolean).join(', ')
+  const rows = hits.map(h => `
+    <tr><td style="padding:10px 0;border-bottom:1px solid #222">
+      <a href="${link(h.card)}" style="color:#fff;text-decoration:none;display:flex;gap:14px;align-items:center">
+        ${h.card.image ? `<img src="${esc(h.card.image.replace(/\.webp$/, '.png'))}" width="56" style="border-radius:4px;display:block" alt="">` : ''}
+        <span><b style="font-size:16px">${esc(h.card.name)}</b><br>
+        <span style="color:#3FB950;font-size:15px">${eur(h.price)}</span>
+        <span style="color:#8C8C92;font-size:13px">, ${esc(why(h))}</span></span>
+      </a></td></tr>`).join('')
+  return `<!doctype html><html><body style="margin:0;background:#000;color:#fff;font-family:Helvetica,Arial,sans-serif">
+  <div style="max-width:520px;margin:0 auto;padding:28px 20px">
+    <p style="font-size:13px;letter-spacing:.14em;color:#8C8C92;margin:0 0 6px">CARDORA</p>
+    <h1 style="font-size:26px;margin:0 0 18px">${hits.length === 1 ? 'Une de tes cartes est bonne à vendre' : `${hits.length} de tes cartes sont bonnes à vendre`}</h1>
+    <table style="width:100%;border-collapse:collapse">${rows}</table>
+    <p style="font-size:13px;color:#8C8C92;margin:18px 0 0">Prix du jour (Cardmarket, ou TCGplayer converti en euros). Ce n'est pas un conseil de vente : vérifie les offres avant de vendre.</p>
+    <p style="margin:20px 0"><a href="${SITE}/investir" style="background:#fff;color:#000;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700">Voir dans Cardora</a></p>
+    <p style="font-size:12px;color:#8C8C92">Tu reçois cet e-mail parce que tu as coché « Me prévenir par e-mail » dans Cardora. Pour arrêter, décoche-le dans Investissement.</p>
+  </div></body></html>`
+}
+
 export async function GET(req: Request) {
   const env = process.env
   const key = env.SUPABASE_SECRET_KEY, cron = env.CRON_SECRET
@@ -243,10 +286,63 @@ export async function GET(req: Request) {
     const sentRows = (await sb(`/rest/v1/alert_sent?select=user_id,card_key,target`)) as { user_id: string; card_key: string; target: number }[]
     const sent = new Set(sentRows.map(r => `${r.user_id}|${r.card_key}|${Number(r.target)}`))
 
+    // Moyennes 30 jours (en euros) des cartes possédées par les personnes qui veulent des e-mails, pour repérer celles qui flambent
+    const avg = new Map<string, number>()
+    const ownedKeys = [...new Set(asked.flatMap(c => Object.values(c.data.owned ?? {}).map(o => o?.card?.key).filter((k): k is string => !!k)))]
+    const from30 = new Date(Date.now() - 30 * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
+    for (const part of chunks(ownedKeys, 80)) {
+      try {
+        const list = part.map(k => `"${k.replace(/"/g, '')}"`).join(',')
+        const hist = (await sb(`/rest/v1/price_history?select=card_key,v,cur&d=gte.${from30}&d=lt.${d}&card_key=in.(${encodeURIComponent(list)})`)) as { card_key: string; v: number; cur: 'EUR' | 'USD' }[]
+        const acc = new Map<string, number[]>()
+        for (const r of hist) acc.set(r.card_key, [...(acc.get(r.card_key) ?? []), eurOf({ v: Number(r.v), cur: r.cur })])
+        // Au moins 10 relevés, sinon la moyenne ne veut rien dire
+        for (const [k, l] of acc) if (l.length >= 10) avg.set(k, l.reduce((n, x) => n + x, 0) / l.length)
+      } catch { /* sans historique, pas d'alerte « flambe » pour ces cartes */ }
+    }
+    const priceOf = (k: string) => { const p = prices.get(k); return p ? eurOf(p) : null }
+
     for (const col of asked) {
       const email = mailOf.get(col.user_id)
+      if (!email) continue
+
+      // Cartes bonnes à vendre : un e-mail à part. Une même raison ne repart pas tant qu'elle reste vraie.
+      const owned = Object.values(col.data.owned ?? {})
+      const sh = sellHitsOf(owned, priceOf, avg)
+      const tagsNow = new Set<string>()
+      const fresh: SellHit[] = []
+      for (const h of sh) {
+        const tags = [h.target != null ? `vente:${h.card.key}|${Number(h.target)}` : '', h.hot != null ? `flambe:${h.card.key}|0` : ''].filter(Boolean)
+        tags.forEach(t => tagsNow.add(t))
+        if (tags.some(t => !sent.has(`${col.user_id}|${t}`))) fresh.push(h)
+      }
+      // Ce qui n'est plus vrai pourra repartir plus tard
+      for (const r of sentRows) {
+        if (r.user_id !== col.user_id || !/^(vente|flambe):/.test(r.card_key)) continue
+        if (!tagsNow.has(`${r.card_key}|${Number(r.target)}`)) await sb(`/rest/v1/alert_sent?user_id=eq.${col.user_id}&card_key=eq.${encodeURIComponent(r.card_key)}&target=eq.${Number(r.target)}`, { method: 'DELETE' })
+      }
+      if (fresh.length) {
+        const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: { 'api-key': brevo, 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            sender: { name: 'Cardora', email: from }, to: [{ email }],
+            subject: fresh.length === 1 ? `${fresh[0].card.name} est bonne à vendre (${eur(fresh[0].price)})` : `${fresh.length} de tes cartes sont bonnes à vendre`,
+            htmlContent: sellMailHtml(fresh),
+          }),
+        })
+        if (r.ok) {
+          mails++
+          const rows = fresh.flatMap(h => [
+            ...(h.target != null ? [{ user_id: col.user_id, card_key: `vente:${h.card.key}`, target: h.target }] : []),
+            ...(h.hot != null ? [{ user_id: col.user_id, card_key: `flambe:${h.card.key}`, target: 0 }] : []),
+          ])
+          await sb(`/rest/v1/alert_sent`, { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(rows) })
+        }
+      }
+
       const wishes = Object.values(col.data.wish ?? {}).filter(w => w.target != null && w.card?.key)
-      if (!email || !wishes.length) continue
+      if (!wishes.length) continue
       const hits: { card: Card; price: number; target: number }[] = []
       const back: string[] = []
       for (const w of wishes) {

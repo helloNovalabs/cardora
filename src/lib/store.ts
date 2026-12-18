@@ -8,6 +8,8 @@ import { addCopy, copiesOf, removeCopy, takeCopies, withCopies, type Copy, type 
 export interface Owned { card: Card; qty: number; price: Price | null; addedAt: number; buy?: number | null; grade?: Grade | null; lang?: string
   /** Vraie date d'achat notée par la personne (sinon on prend la date d'ajout dans Cardora). */
   boughtAt?: number | null
+  /** Prix de vente visé (pour une) : Cardora prévient quand la carte l'atteint. */
+  sell?: number | null
   /** Combien d'exemplaires ont été ajoutés en scannant la carte (jamais plus que qty). */
   scanned?: number
   /** Le détail des exemplaires (version, langue, état). Absent sur les fiches d'avant : une Normale dans `lang`. */
@@ -177,6 +179,11 @@ export function setBuy(key: string, buy: number | null) {
   const cur = state.owned[key]
   if (!cur || cur.buy === buy) return
   save({ ...state, owned: { ...state.owned, [key]: { ...cur, buy } } })
+}
+export function setSell(key: string, sell: number | null) {
+  const cur = state.owned[key]
+  if (!cur || (cur.sell ?? null) === sell) return
+  save({ ...state, owned: { ...state.owned, [key]: { ...cur, sell } } })
 }
 export function setBought(key: string, at: number | null) {
   const cur = state.owned[key]

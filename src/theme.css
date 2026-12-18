@@ -1100,3 +1100,12 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 .bw-row:last-child { border-bottom: 0; }
 .bw-right { display: grid; justify-items: end; gap: 1px; white-space: nowrap; }
 .bw-right small { font-size: 12px; }
+
+/* Investir : bon moment pour vendre */
+.sn-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.sn-row:last-child { border-bottom: 0; }
+.sn-pic { width: 44px; overflow: hidden; }
+.sn-txt { display: grid; gap: 2px; min-width: 0; }
+.sn-txt small { font-size: 12.5px; }
+.sn-right { display: grid; justify-items: end; gap: 1px; white-space: nowrap; }
+.sn-right small { font-size: 12px; }

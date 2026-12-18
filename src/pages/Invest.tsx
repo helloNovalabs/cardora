@@ -6,7 +6,7 @@ import { fmt, getState, saveSealed, toEur, useCollection } from '../lib/store'
 import { pctTxt, perf, signed, since, summary, type Position } from '../lib/portfolio'
 import { CardFace } from '../components/CardFace'
 import { gameName } from '../lib/games'
-import { BestWorstSets, PortfolioVsMarket, Returns, SellAll } from '../components/InvestPlus'
+import { BestWorstSets, PortfolioVsMarket, Returns, SellAll, SellNow } from '../components/InvestPlus'
 import { Chg, Donut, Heatmap, PosTicker, TradeHero, TradeRow } from '../components/Trade'
 import { SealedPic } from '../components/Marks'
 
@@ -107,6 +107,8 @@ export default function Invest() {
           <span className="link small">{tr('Compléter')}</span>
         </Link>
       )}
+
+      <SellNow pos={sum.pos} />
 
       <div className="pf-two">
         <section className="stack">
