@@ -1047,3 +1047,7 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
   .ms-box { gap: 5px; padding: 0 7px 0 6px; font-size: 12.5px; }
   .ms-box i { width: 16px; height: 16px; }
 }
+
+/* Prix sous chaque carte du classeur : toujours lisible, en clair comme en sombre (18/12) */
+.slot .tag { background: rgb(var(--paper)); color: rgb(var(--ink)); backdrop-filter: none; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); font-size: 11.5px; }
+.slot.miss .tag { background: rgba(var(--paper), .92); color: var(--text-2); }
