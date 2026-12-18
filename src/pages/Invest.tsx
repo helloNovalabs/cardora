@@ -6,7 +6,7 @@ import { fmt, getState, saveSealed, toEur, useCollection } from '../lib/store'
 import { pctTxt, perf, signed, since, summary, type Position } from '../lib/portfolio'
 import { CardFace } from '../components/CardFace'
 import { gameName } from '../lib/games'
-import { VsMarket } from '../components/InvestMore'
+import { BestWorstSets, PortfolioVsMarket, Returns, SellAll } from '../components/InvestPlus'
 import { Chg, Donut, Heatmap, PosTicker, TradeHero, TradeRow } from '../components/Trade'
 import { SealedPic } from '../components/Marks'
 
@@ -126,9 +126,11 @@ export default function Invest() {
         </section>
       </div>
 
+      <Returns pos={sum.pos} />
+
       <Heatmap list={sum.pos} total={total} />
 
-      <VsMarket />
+      <PortfolioVsMarket pos={sum.pos} />
 
       {(ups.length > 0 || downs.length > 0) && (
         <div className="pf-two">
@@ -150,6 +152,9 @@ export default function Invest() {
         </div>
       )}
 
+      <BestWorstSets pos={sum.pos} />
+
+      <SellAll pos={sum.pos} />
     </div>
   )
 }

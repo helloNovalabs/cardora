@@ -1092,3 +1092,11 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 .sites-c dl div { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; }
 .sites-c dt { color: var(--muted); }
 .sites-c dd { margin: 0; font-weight: 750; }
+
+/* Investir : rendement par extension, meilleures et pires extensions */
+.bg-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; }
+.bg-label img { max-height: 22px; max-width: 64px; object-fit: contain; flex: none; }
+.bw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.bw-row:last-child { border-bottom: 0; }
+.bw-right { display: grid; justify-items: end; gap: 1px; white-space: nowrap; }
+.bw-right small { font-size: 12px; }
