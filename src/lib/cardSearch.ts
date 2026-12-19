@@ -1,0 +1,79 @@
+import { canSearch, gameMeta, isTcgOnly, searchCards } from './games'
+import { toEur } from './store'
+import { tcgSet, tcgSets } from './tcg'
+import type { Card, GameId, Price } from './types'
+
+/** Le texte comparé sans accents ni majuscules (« Évoli » = « evoli »). */
+export const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+
+/** Les jeux où l'on peut chercher une carte par son nom. */
+export const canFind = (game: GameId) => canSearch(game) || isTcgOnly(game)
+
+const MAX = 60
+const AT_ONCE = 4
+
+/**
+ * Cherche les cartes d'un jeu par leur nom, lot par lot.
+ * Pokémon, Magic, Yu-Gi-Oh! et Lorcana : un seul lot (leur propre recherche, prix chargés à part).
+ * Jeux TCGplayer : extensions de la plus récente à la plus ancienne, 4 à la fois, jusqu'à 60 cartes.
+ * Si `signal` est annulé (nouvelle lettre tapée), plus aucun lot n'est envoyé.
+ */
+export async function findCards(game: GameId, q: string, onBatch: (cards: Card[], prices: Record<string, Price>) => void, signal: AbortSignal): Promise<void> {
+  const want = plain(q)
+  if (want.length < 2) return
+  if (canSearch(game)) {
+    const cards = await searchCards(game, q).catch(() => [] as Card[])
+    if (!signal.aborted) onBatch(cards, {})
+    return
+  }
+  const cat = gameMeta(game)?.tcg
+  if (!isTcgOnly(game) || !cat) return
+  const words = want.split(/\s+/)
+  const sets = await tcgSets(cat).catch(() => [])
+  let count = 0
+  for (let i = 0; i < sets.length && count < MAX; i += AT_ONCE) {
+    if (signal.aborted) return
+    const got = await Promise.all(sets.slice(i, i + AT_ONCE).map(s => tcgSet(game, cat, s.id).catch(() => null)))
+    if (signal.aborted) return
+    const cards: Card[] = []
+    const prices: Record<string, Price> = {}
+    for (const r of got) {
+      if (!r) continue
+      for (const c of r.cards) {
+        if (count + cards.length >= MAX) break
+        const n = plain(c.name)
+        if (!words.every(w => n.includes(w))) continue
+        cards.push(c)
+        if (r.prices[c.key]) prices[c.key] = r.prices[c.key]
+      }
+    }
+    count += cards.length
+    if (cards.length) onBatch(cards, prices)
+  }
+}
+
+export type Filters = { set?: string; rarity?: string; max?: number; sort: 'cheap' | 'dear' | 'new' }
+
+/** Filtre et trie les cartes trouvées. « new » garde l'ordre d'arrivée (les extensions récentes d'abord). */
+export function applyFilters(cards: Card[], prices: Record<string, Price | null | undefined>, f: Filters): Card[] {
+  const eur = (c: Card) => toEur(prices[c.key])
+  let out = cards.filter(c => (!f.set || c.setId === f.set) && (!f.rarity || c.rarity === f.rarity))
+  if (f.max != null) out = out.filter(c => { const v = eur(c); return v != null && v <= f.max! })
+  if (f.sort === 'new') return out
+  const dir = f.sort === 'cheap' ? 1 : -1
+  return out
+    .map((c, i) => ({ c, i, v: eur(c) }))
+    .sort((a, b) => (a.v == null ? 1 : 0) - (b.v == null ? 1 : 0) || (a.v != null && b.v != null ? (a.v - b.v) * dir : 0) || a.i - b.i)
+    .map(x => x.c)
+}
+
+/** Noms à proposer pendant la frappe : ceux qui commencent par le texte d'abord, puis ceux qui le contiennent. */
+export function nameSuggestions(cards: Card[], q: string, n = 6): string[] {
+  const want = plain(q)
+  if (!want) return []
+  // « Monkey.D.Luffy (001) (Alternate Art) » → « Monkey.D.Luffy » : le nom seul, sans la variante
+  const names = [...new Set(cards.map(c => c.name.replace(/(\s*[([][^)\]]*[)\]])+\s*$/, '').trim()).filter(Boolean))]
+  const starts = names.filter(x => plain(x).startsWith(want))
+  const has = names.filter(x => !plain(x).startsWith(want) && plain(x).includes(want))
+  return [...starts, ...has].slice(0, n)
+}
