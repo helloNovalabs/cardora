@@ -1,4 +1,5 @@
 import type { Card, GameId, SetInfo } from './types'
+import { MORE_ALBUMS } from '../data/moreAlbums'
 
 /** Cartes de sport : pas d'API gratuite. Les listes officielles (checklists) sont rangées dans src/data,
  *  et les cartes sont dessinées (pas de photo libre de droits). Prix : notés par la personne. */
@@ -33,6 +34,16 @@ const LS: Record<string, number> = {
   'l1-2526': 11771, 'axl-l1-2627': 12475, 'axl-l1-2526': 11414, 'l2-2526': 11772, wc2026: 12176, 'axl-wc26': 12029,
   'ucl-2526': 11732, 'ma-ucl-2526': 11483, 'f365-2026': 11592, 'axl-f365-2526': 11415, 'pl-2526': 11908, 'liga-2526': 11361,
   'calcio-2526': 11718, 'bl-2526': 11697, 'ta-2026': 12348, 'chrome-2025': 11964,
+}
+// Les albums en plus, rangés avec les autres de leur rayon (pays, coupes…)
+const SHELF_ORDER = ['France', 'Coupe du monde 2026', 'Coupes d’Europe', 'FIFA 365 (grands clubs du monde)', 'Angleterre', 'Espagne', 'Italie', 'Allemagne', 'Portugal', 'Turbo Attax', 'Topps Chrome', 'Autres collections F1']
+for (const m of MORE_ALBUMS) {
+  SPORT_SETS[m.game].push({ id: m.id, name: m.name, total: m.total, date: m.date, group: m.group, code: m.code })
+  LS[m.id] = m.ls
+}
+for (const k of Object.keys(SPORT_SETS)) {
+  const at = (g?: string) => { const i = SHELF_ORDER.indexOf(g ?? ''); return i < 0 ? 99 : i }
+  SPORT_SETS[k] = SPORT_SETS[k].map((s, i) => [s, i] as const).sort((a, b) => at(a[0].group) - at(b[0].group) || (b[0].date ?? '').slice(0, 4).localeCompare((a[0].date ?? '').slice(0, 4)) || a[1] - b[1]).map(([s]) => s)
 }
 const LS_IMG = 'https://www.laststicker.com/i/'
 for (const list of Object.values(SPORT_SETS)) for (const s of list) {
