@@ -1318,6 +1318,7 @@ const d: Record<string, string> = {
   "Moyenne du mois": "Monthly average",
   "Moyen": "Fair",
   "Cher": "Pricey",
-  "Le moins cher vu : {v}": "Lowest seen: {v}"
+  "Le moins cher vu : {v}": "Lowest seen: {v}",
+  "Cardora ne voit pas le stock des vendeurs : chaque bouton ouvre la carte, ou sa recherche, sur le site. À toi de vérifier qu'elle y est en vente et à quel prix.": "Cardora can't see sellers' stock: each button opens the card, or a search for it, on the site. Check that it is for sale there and at what price."
 }
 export default d

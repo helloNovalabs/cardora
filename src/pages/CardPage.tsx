@@ -7,7 +7,7 @@ import { ScanBadge } from '../components/ScanBadge'
 import { t as tr, loc } from '../lib/i18n'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { gameColor, imgLarge, loadCard, loadSet, pokemonDetail, type PokeDetail } from '../lib/games'
+import { gameColor, imgLarge, isTcgOnly, loadCard, loadSet, pokemonDetail, type PokeDetail } from '../lib/games'
 import { FEES, SellSheet } from '../components/SellSheet'
 import { GradeTag, SetMark } from '../components/Marks'
 import { currentMode } from '../lib/mode'
@@ -244,7 +244,7 @@ export default function CardPage() {
               </>
             ))}
             {pane === 'inv' && mine && <InvestPane o={mine} price={price} graded={graded?.grades ?? null} onSell={() => setSelling(true)} />}
-            {pane === 'buy' && <LangBox card={card} owned={false} lang={col.owned[card.key]?.lang} />}
+            {pane === 'buy' && <LangBox card={card} owned={false} lang={col.owned[card.key]?.lang} tcgId={isTcgOnly(card.game) ? card.id : detail?.tp} />}
             {pane === 'mine' && (
               <>
                 {mine && <CopiesBox card={card} o={mine} price={price} versions={versionsForGame(card.game, detail?.versions)} />}
@@ -264,7 +264,7 @@ export default function CardPage() {
 }
 
 /** La langue de ma carte (si je l'ai), et où l'acheter dans une langue. */
-function LangBox({ card, owned, lang }: { card: Card; owned: boolean; lang?: string }) {
+function LangBox({ card, owned, lang, tcgId }: { card: Card; owned: boolean; lang?: string; tcgId?: string | number }) {
   const [want, setWant] = useState<string | undefined>(lang ?? defaultLang(card.game))
   useEffect(() => { setWant(lang ?? defaultLang(card.game)) }, [card.key, lang])
   const cur = owned ? lang ?? defaultLang(card.game) : want
@@ -275,7 +275,7 @@ function LangBox({ card, owned, lang }: { card: Card; owned: boolean; lang?: str
       <LangPicker value={cur} onChange={pick} />
       <p className="muted tiny">{tr('Le prix au-dessus vaut pour toutes les langues. Une carte japonaise ou anglaise peut coûter bien plus ou bien moins : regarde les offres dans sa langue.')}</p>
       <div className="row wrap" style={{ gap: 8 }}>
-        {buyLinks(card.game, card.name, cur, card.number).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{i === 0 && cur ? tr('{v} en {l}', { v: l.name, l: langOf(cur)?.tag ?? '' }) : l.name}</a>)}
+        {buyLinks(card.game, card.name, cur, card.number, tcgId).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{i === 0 && cur ? tr('{v} en {l}', { v: l.name, l: langOf(cur)?.tag ?? '' }) : l.name}</a>)}
       </div>
     </section>
   )

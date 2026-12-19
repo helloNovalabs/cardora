@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { TradeCheck } from '../components/InvestTools'
 import { PICK_GAMES, gameColor, gameMeta } from '../lib/games'
 import { tcgSealed, tcgSets, type TcgSealed } from '../lib/tcg'
-import { canSearch, priceFor, searchCards } from '../lib/games'
+import { canSearch, isTcgOnly, priceFor, searchCards } from '../lib/games'
 import { LangPicker, buyLinks } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
 import { GameTop, MarketIndex, MarketTrends, SetTrends } from '../components/Market'
@@ -67,12 +67,12 @@ function WishShelf({ wishes }: { wishes: Wish[] }) {
                   ? <span className={'tiny ' + (hit ? 'up' : 'muted')}>{hit ? tr('À ton prix (cible {v})', { v: fmt(w.target) }) : Number.isFinite(g) ? tr('Ta cible : {v}, encore {p} %', { v: fmt(w.target), p: Math.round(g) }) : tr('Ta cible : {v}', { v: fmt(w.target) })}</span>
                   : <Link to="/envies" className="tiny muted">{tr('Fixer ma cible')}</Link>}
               </div>
-              <div className="prod-act">{buyLinks(c.game, c.name, undefined, c.number).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}</div>
+              <div className="prod-act">{buyLinks(c.game, c.name, undefined, c.number, isTcgOnly(c.game) ? c.id : undefined).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}</div>
             </article>
           )
         })}
       </div>
-      <p className="muted tiny">{tr("Cardora ne voit pas le stock des vendeurs : chaque bouton ouvre la recherche de la carte sur le site, à toi de vérifier qu'elle y est en vente et à quel prix.")}</p>
+      <p className="muted tiny">{tr("Cardora ne voit pas le stock des vendeurs : chaque bouton ouvre la carte, ou sa recherche, sur le site. À toi de vérifier qu'elle y est en vente et à quel prix.")}</p>
     </section>
   )
 }
@@ -197,7 +197,7 @@ export default function Shop() {
                     <h3 title={c.name}>{c.name}</h3>
                     <span className="tiny muted set-line"><SetMark game={c.game} setId={c.setId} name={c.setName} />{c.setName ?? c.setId.toUpperCase()}, n° {c.number}</span>
                     <div className="prod-price">{p === undefined ? <span className="tiny muted">{tr('Prix…')}</span> : p ? <><b>{fmt(toEur(p) ?? 0)}</b><span className="tiny muted">{tr('prix du marché, toutes langues')}</span></> : <span className="tiny muted">{tr('Pas de prix connu')}</span>}</div>
-                    <div className="prod-act">{buyLinks(c.game, c.name, lang, c.number).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}</div>
+                    <div className="prod-act">{buyLinks(c.game, c.name, lang, c.number, isTcgOnly(c.game) ? c.id : undefined).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}</div>
                   </article>
                 )
               })}

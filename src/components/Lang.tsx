@@ -31,14 +31,18 @@ export function LangPicker({ value, onChange, label = 'Langue de la carte', any 
   return <LangMenu value={value ?? ''} options={options} label={tr(label)} placeholder={any ? undefined : tr(label)} onChange={c => onChange(c || undefined)} />
 }
 
-/** Où acheter une carte : recherches Cardmarket (avec la langue), TCGplayer et eBay. */
-export function buyLinks(game: GameId, q: string, lang?: string, extra = '') {
+/**
+ * Où acheter une carte. TCGplayer ouvre la fiche exacte quand on a son numéro de produit ;
+ * Cardmarket cherche le nom avec le numéro (« 122/086 » → 122) et la langue ; eBay, le nom, le numéro et la langue.
+ */
+export function buyLinks(game: GameId, q: string, lang?: string, extra = '', tcgId?: string | number) {
   const cm = gameMeta(game)?.cm
   const l = langOf(lang)
-  const e = encodeURIComponent(q)
+  const num = extra.split('/')[0].trim()
+  const cmQ = encodeURIComponent([q, num].filter(Boolean).join(' '))
   return [
-    cm && { name: 'Cardmarket', url: `https://www.cardmarket.com/fr/${cm}/Products/Search?searchString=${e}${l ? `&language=${l.cm}` : ''}` },
-    { name: 'TCGplayer', url: `https://www.tcgplayer.com/search/all/product?q=${e}` },
+    cm && { name: 'Cardmarket', url: `https://www.cardmarket.com/fr/${cm}/Products/Search?searchString=${cmQ}${l ? `&language=${l.cm}` : ''}` },
+    { name: 'TCGplayer', url: tcgId ? `https://www.tcgplayer.com/product/${encodeURIComponent(String(tcgId))}` : `https://www.tcgplayer.com/search/all/product?q=${encodeURIComponent(q)}` },
     // eBay : le nom avec le numéro et la langue, pour tomber sur la bonne carte
     { name: 'eBay', url: `https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent([q, extra, l?.tag].filter(Boolean).join(' '))}` },
   ].filter(Boolean) as { name: string; url: string }[]
