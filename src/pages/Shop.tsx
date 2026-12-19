@@ -12,7 +12,7 @@ import { ISearch } from '../components/Icons'
 import { Upcoming } from '../components/Upcoming'
 import { toEur } from '../lib/store'
 import type { Card, Price } from '../lib/types'
-import { fmt, guessKind, saveSealed, USD_TO_EUR, useCollection } from '../lib/store'
+import { fmt, getState, guessKind, saveSealed, setWishPrice, USD_TO_EUR, useCollection, type Wish } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
 import { toast } from '../lib/toast'
 import { SetMark } from '../components/Marks'
@@ -31,6 +31,48 @@ const when = (d?: string) => (d ? `${Number(d.slice(8, 10))} ${MOIS[Number(d.sli
 
 type Shelf = { set: SetInfo; items: TcgSealed[] }
 
+/** Écart entre le prix du moment et la cible, en % (négatif ou nul = à ton prix). */
+const gap = (w: Wish) => { const p = toEur(w.price); return w.target != null && p != null ? ((p - w.target) / w.target) * 100 : Infinity }
+const cardUrl = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
+
+/** Mes envies en haut du Marché : prix du moment, ma cible, et les vendeurs où la chercher. */
+function WishShelf({ wishes }: { wishes: Wish[] }) {
+  // Le prix du moment de chaque envie (enregistré, comme sur la page Envies)
+  useEffect(() => { for (const w of Object.values(getState().wish ?? {})) priceFor(w.card).then(p => { if (p) setWishPrice(w.card.key, p) }).catch(() => {}) }, [])
+  // D'abord celles à ton prix, puis les plus proches de ta cible, puis les plus récentes
+  const list = [...wishes].sort((a, b) => (gap(a) <= 0 ? 0 : 1) - (gap(b) <= 0 ? 0 : 1) || gap(a) - gap(b) || b.addedAt - a.addedAt)
+  const hits = list.filter(w => gap(w) <= 0).length
+  return (
+    <section className="stack" style={{ gap: 10 }}>
+      <div className="sec-h">
+        <div className="row" style={{ gap: 10, alignItems: 'baseline' }}><h2>{tr('Mes envies')}</h2>
+        <span className={'small ' + (hits ? 'up' : 'muted')}>{hits ? tr('{n} à ton prix', { n: hits }) : `${list.length} ${tr(list.length > 1 ? 'cartes' : 'carte')}`}</span></div>
+        <Link to="/envies" className="link">{tr('Toutes mes envies')}</Link>
+      </div>
+      <div className="shop-grid">
+        {list.slice(0, 8).map(w => {
+          const c = w.card, p = toEur(w.price), g = gap(w), hit = g <= 0
+          return (
+            <article key={c.key} className={'prod hunt-card' + (hit ? ' hit' : '')}>
+              <Link to={cardUrl(c)} className="hunt-pic"><CardFace card={c} /></Link>
+              <h3 title={c.name}>{c.name}</h3>
+              <span className="tiny muted set-line"><SetMark game={c.game} setId={c.setId} name={c.setName} />{c.setName ?? c.setId.toUpperCase()}, n° {c.number}</span>
+              <div className="prod-price">
+                {p != null ? <b>{fmt(p)}</b> : <span className="tiny muted">{tr('Pas de prix connu')}</span>}
+                {w.target != null
+                  ? <span className={'tiny ' + (hit ? 'up' : 'muted')}>{hit ? tr('À ton prix (cible {v})', { v: fmt(w.target) }) : Number.isFinite(g) ? tr('Ta cible : {v}, encore {p} %', { v: fmt(w.target), p: Math.round(g) }) : tr('Ta cible : {v}', { v: fmt(w.target) })}</span>
+                  : <Link to="/envies" className="tiny muted">{tr('Fixer ma cible')}</Link>}
+              </div>
+              <div className="prod-act">{buyLinks(c.game, c.name, undefined, c.number).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}</div>
+            </article>
+          )
+        })}
+      </div>
+      <p className="muted tiny">{tr("Cardora ne voit pas le stock des vendeurs : chaque bouton ouvre la recherche de la carte sur le site, à toi de vérifier qu'elle y est en vente et à quel prix.")}</p>
+    </section>
+  )
+}
+
 export default function Shop() {
   const col = useCollection()
   const [game, setGame] = useState<GameId>('pokemon')
@@ -39,6 +81,7 @@ export default function Shop() {
   const [shelves, setShelves] = useState<Shelf[] | null>(null)
   const [err, setErr] = useState(false)
   const mine = new Set((col.sealed ?? []).map(x => x.id))
+  const wishes = Object.values(col.wish ?? {})
   const [q, setQ] = useState('')
   const [lang, setLang] = useState<string | undefined>()
   const [found, setFound] = useState<Card[] | null>(null)
@@ -98,6 +141,8 @@ export default function Shop() {
           {tr('Ce qui monte, ce qui baisse, et où acheter.')}
         </p>
       </div>
+
+      {q.trim().length < 2 && wishes.length > 0 && <WishShelf wishes={wishes} />}
 
       <div className="hunt">
         <div className="search"><ISearch /><input className="field" placeholder={tr('Quelle carte tu cherches ?')} value={q} onChange={e => setQ(e.target.value)} /></div>

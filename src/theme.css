@@ -672,6 +672,7 @@ a.pf-row:hover { background: rgba(var(--ink), .04); }
 .wl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
 .wl-card { display: grid; grid-template-columns: 64px 1fr auto; grid-template-areas: 'pic txt price' 'pic act act'; gap: 8px 12px; padding: 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); align-items: center; }
 .wl-card.hit { border-color: var(--up); }
+.prod.hit { border-color: var(--up) !important; }
 .wl-pic { grid-area: pic; display: block; width: 64px; }
 .wl-txt { grid-area: txt; display: grid; min-width: 0; }
 .wl-price { grid-area: price; display: grid; justify-items: end; }
