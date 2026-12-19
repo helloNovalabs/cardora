@@ -9,7 +9,7 @@ import { applyFilters, canFind, findCards, nameSuggestions, setRanks, type Filte
 import { LangMenu } from '../components/LangMenu'
 import { VerdictPill } from '../components/PriceVerdict'
 import { BoughtButton } from '../components/PurchaseSheet'
-import { LangPicker, buyLinks } from '../components/Lang'
+import { LangPicker, buyLang, buyLinks, frFirst } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
 import { GameTop, MarketIndex, MarketTrends, SetTrends } from '../components/Market'
 import { ISearch } from '../components/Icons'
@@ -72,7 +72,7 @@ function WishShelf({ wishes, budget }: { wishes: Wish[]; budget: number | null }
                   ? <span className={'tiny ' + (hit ? 'up' : 'muted')}>{hit ? tr('À ton prix (cible {v})', { v: fmt(w.target) }) : Number.isFinite(g) ? tr('Ta cible : {v}, encore {p} %', { v: fmt(w.target), p: Math.round(g) }) : tr('Ta cible : {v}', { v: fmt(w.target) })}</span>
                   : <Link to="/envies" className="tiny muted">{tr('Fixer ma cible')}</Link>}
               </div>
-              <div className="prod-act">{buyLinks(c.game, c.name, undefined, c.number, isTcgOnly(c.game) ? c.id : undefined).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}<BoughtButton card={c} price={w.price} /></div>
+              <div className="prod-act">{buyLinks(c.game, c.name, buyLang(c.game), c.number, isTcgOnly(c.game) ? c.id : undefined).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}<BoughtButton card={c} price={w.price} /></div>
             </article>
           )
         })}
@@ -95,7 +95,9 @@ export default function Shop() {
   const mine = new Set((col.sealed ?? []).map(x => x.id))
   const wishes = Object.values(col.wish ?? {})
   const [q, setQ] = useState('')
-  const [lang, setLang] = useState<string | undefined>()
+  // Langue de la carte cherchée : le français pour les Français (si le jeu existe en français), sinon toutes
+  const [lang, setLang] = useState<string | undefined>(() => frFirst(game))
+  useEffect(() => { setLang(frFirst(game)) }, [game])
   const [found, setFound] = useState<Card[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [prices, setPrices] = useState<Record<string, Price | null>>({})

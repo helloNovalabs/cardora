@@ -25,4 +25,8 @@ describe('liens vendeurs vers la carte exacte', () => {
   it('eBay : nom, numéro et langue', () => {
     expect(url(buyLinks('pokemon', 'Dracaufeu', 'fr', '199'), 'eBay')).toContain('_nkw=Dracaufeu%20199%20FR')
   })
+  it('Voggt et Whatnot : la recherche du nom', () => {
+    expect(url(buyLinks('pokemon', 'Dracaufeu ex', 'fr', '199'), 'Voggt')).toMatch(/voggt\.com\/(fr\/)?search\?key=Dracaufeu%20ex$/)
+    expect(url(buyLinks('pokemon', 'Dracaufeu ex', 'fr', '199'), 'Whatnot')).toMatch(/whatnot\.com\/(fr-FR\/)?search\?query=Dracaufeu%20ex$/)
+  })
 })

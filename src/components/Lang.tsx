@@ -1,6 +1,7 @@
-import { t as tr } from '../lib/i18n'
+import { getAppLang, t as tr } from '../lib/i18n'
 import { LangMenu } from './LangMenu'
 import { gameMeta } from '../lib/games'
+import { defaultLang } from '../lib/store'
 import type { GameId } from '../lib/types'
 
 /** Langues des cartes, avec leur numéro chez Cardmarket (filtre « langue » des offres). */
@@ -38,12 +39,28 @@ export function LangPicker({ value, onChange, label = 'Langue de la carte', any 
 export function buyLinks(game: GameId, q: string, lang?: string, extra = '', tcgId?: string | number) {
   const cm = gameMeta(game)?.cm
   const l = langOf(lang)
+  const fr = getAppLang() === 'fr'
   const num = extra.split('/')[0].trim()
   const cmQ = encodeURIComponent([q, num].filter(Boolean).join(' '))
+  const tcg = { name: 'TCGplayer', url: tcgId ? `https://www.tcgplayer.com/product/${encodeURIComponent(String(tcgId))}` : `https://www.tcgplayer.com/search/all/product?q=${encodeURIComponent(q)}` }
   return [
     cm && { name: 'Cardmarket', url: `https://www.cardmarket.com/fr/${cm}/Products/Search?searchString=${cmQ}${l ? `&language=${l.cm}` : ''}` },
-    { name: 'TCGplayer', url: tcgId ? `https://www.tcgplayer.com/product/${encodeURIComponent(String(tcgId))}` : `https://www.tcgplayer.com/search/all/product?q=${encodeURIComponent(q)}` },
+    // TCGplayer (États-Unis) ne vend presque que des cartes en anglais : en dernier pour les Français
+    !fr && tcg,
     // eBay : le nom avec le numéro et la langue, pour tomber sur la bonne carte
     { name: 'eBay', url: `https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent([q, extra, l?.tag].filter(Boolean).join(' '))}` },
+    // Ventes en direct : le nom seul (les vendeurs n'écrivent presque jamais le numéro)
+    { name: 'Voggt', url: `https://voggt.com/${fr ? 'fr/' : ''}search?key=${encodeURIComponent(q)}` },
+    { name: 'Whatnot', url: `https://www.whatnot.com/${fr ? 'fr-FR/' : ''}search?query=${encodeURIComponent(q)}` },
+    fr && tcg,
   ].filter(Boolean) as { name: string; url: string }[]
 }
+
+/** Les jeux dont les cartes sortent aussi en français. */
+const IN_FR = new Set<GameId>(['pokemon', 'yugioh', 'magic', 'lorcana', 'onepiece', 'riftbound'] as GameId[])
+
+/** Appli en français et jeu qui existe en français : on cherche d'abord des cartes en français. */
+export const frFirst = (game: GameId): 'fr' | undefined => (getAppLang() === 'fr' && IN_FR.has(game) ? 'fr' : undefined)
+
+/** La langue proposée pour acheter une carte : le français pour les Français, sinon celle du jeu. */
+export const buyLang = (game: GameId) => frFirst(game) ?? defaultLang(game)

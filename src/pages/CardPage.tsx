@@ -19,7 +19,7 @@ import { PriceVerdict } from '../components/PriceVerdict'
 import { BoughtButton } from '../components/PurchaseSheet'
 import { annualize, pctTxt, since } from '../lib/portfolio'
 import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setSell, setGrade, toEur, totals, useCollection, USD_TO_EUR, type Grade, type Owned } from '../lib/store'
-import { LangPicker, buyLinks, langOf } from '../components/Lang'
+import { LangPicker, buyLang, buyLinks, langOf } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
 import type { Card, GameId, Price, SetInfo } from '../lib/types'
 import { IBack, IGrade, ILeft, IPlus, IRight, IShare } from '../components/Icons'
@@ -277,8 +277,8 @@ export default function CardPage() {
 
 /** La langue de ma carte (si je l'ai), et où l'acheter dans une langue. */
 function LangBox({ card, owned, lang, tcgId }: { card: Card; owned: boolean; lang?: string; tcgId?: string | number }) {
-  const [want, setWant] = useState<string | undefined>(lang ?? defaultLang(card.game))
-  useEffect(() => { setWant(lang ?? defaultLang(card.game)) }, [card.key, lang])
+  const [want, setWant] = useState<string | undefined>(lang ?? buyLang(card.game))
+  useEffect(() => { setWant(lang ?? buyLang(card.game)) }, [card.key, lang])
   const cur = owned ? lang ?? defaultLang(card.game) : want
   const pick = (v?: string) => { if (!v) return; if (owned) setCardLang(card.key, v); else setWant(v) }
   return (
