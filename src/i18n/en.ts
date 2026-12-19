@@ -1310,6 +1310,14 @@ const d: Record<string, string> = {
   "Europe, en euros": "Europe, in euros",
   "États-Unis, converti en euros": "United States, converted to euros",
   "Tendance": "Trend",
-  "Le moins cher": "Lowest"
+  "Le moins cher": "Lowest",
+  "Bon prix ?": "Good price?",
+  "Bon moment : {n} % sous la moyenne du mois": "Good time: {n}% below the monthly average",
+  "Plus cher que d’habitude : {n} % au-dessus de la moyenne du mois": "Pricier than usual: {n}% above the monthly average",
+  "Dans la moyenne du mois": "In line with the monthly average",
+  "Moyenne du mois": "Monthly average",
+  "Moyen": "Fair",
+  "Cher": "Pricey",
+  "Le moins cher vu : {v}": "Lowest seen: {v}"
 }
 export default d

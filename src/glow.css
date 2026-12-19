@@ -469,3 +469,15 @@ h2 { letter-spacing: .01em; }
 /* La barre « Toutes / J'ai / Manquantes » d'un classeur reste visible sous le menu du haut (avant : elle passait dessous) */
 @media (min-width: 900px) { .toolbar { top: 72px; } }
 @media (max-width: 899px) { .toolbar { top: calc(58px + env(safe-area-inset-top)); } }
+
+/* Jauge « Bon prix ? » */
+.pv { display: grid; gap: 10px; margin: 14px 0; padding: 16px 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.pv-bar { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr; height: 26px; border-radius: 10px; overflow: visible; border: 1px solid var(--line-2); }
+.pv-z { display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+.pv-z + .pv-z { border-left: 1px solid var(--line-2); }
+.pv.bon .pv-z.bon { color: var(--up); background: color-mix(in srgb, var(--up) 12%, transparent); border-radius: 9px 0 0 9px; }
+.pv.moyen .pv-z.moyen { color: rgb(var(--ink)); background: var(--line); }
+.pv.cher .pv-z.cher { color: var(--down); background: color-mix(in srgb, var(--down) 12%, transparent); border-radius: 0 9px 9px 0; }
+.pv-bar i { position: absolute; top: -5px; bottom: -5px; width: 3px; border-radius: 2px; background: rgb(var(--ink)); transform: translateX(-50%); transition: left .6s ease; }
+.pv-txt { margin: 0; font-weight: 600; }
+.pv.bon .pv-txt { color: var(--up); } .pv.cher .pv-txt { color: var(--down); }
