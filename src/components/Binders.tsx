@@ -34,6 +34,49 @@ export function BinderTiles({ s, max }: { s: State; max?: number }) {
           </Link>
         )
       })}
+      {max && <Suggested s={s} room={fill(list.length)} />}
     </div>
+  )
+}
+
+/** Place libre dans la grille de l'accueil (3 par ligne) : jamais une ligne à moitié vide. */
+const fill = (n: number) => (n % 3 === 0 ? 0 : 3 - (n % 3))
+
+/** Les extensions dont on a déjà des cartes sans les suivre : proposées comme classeurs, puis « Nouveau classeur ». */
+function Suggested({ s, room }: { s: State; room: number }) {
+  if (room <= 0) return null
+  const by = new Map<string, { game: string; setId: string; name: string; cards: State['owned'][string][] }>()
+  for (const o of Object.values(s.owned)) {
+    const c = o.card
+    if (!c.setId || s.followed.some(f => f.game === c.game && f.setId === c.setId)) continue
+    const k = c.game + ':' + c.setId
+    const g = by.get(k) ?? { game: c.game, setId: c.setId, name: c.setName || c.setId, cards: [] }
+    g.cards.push(o)
+    by.set(k, g)
+  }
+  const sets = [...by.values()].sort((a, b) => b.cards.length - a.cards.length).slice(0, room - 1 > 0 ? room - 1 : room)
+  return (
+    <>
+      {sets.map(g => {
+        const peek = [...g.cards].sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 3)
+        return (
+          <Link key={g.game + g.setId} to={`/jeux/${g.game}/${encodeURIComponent(g.setId)}`} className="hm-binder hm-suggest">
+            <span className="peek">{peek.map(o => <span key={o.card.key}><CardFace card={o.card} /></span>)}</span>
+            <span className="txt">
+              <b className="ellipsis">{g.name}</b>
+              <small>{tr(g.cards.length > 1 ? 'Tu as déjà {n} cartes de cette extension' : 'Tu as déjà {n} carte de cette extension', { n: g.cards.length })}</small>
+            </span>
+            <span className="hm-follow">{tr('Suivre')}</span>
+          </Link>
+        )
+      })}
+      {sets.length < room && (
+        <Link to="/jeux" className="hm-binder hm-new">
+          <span className="plus" aria-hidden>+</span>
+          <b>{tr('Nouveau classeur')}</b>
+          <small>{tr('Choisis une extension dans le Catalogue et suis ta progression carte par carte.')}</small>
+        </Link>
+      )}
+    </>
   )
 }

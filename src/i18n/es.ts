@@ -1,5 +1,9 @@
 /* Traductions générées : clé = texte français. */
 const d: Record<string, string> = {
+  "Tu as déjà {n} cartes de cette extension": "Ya tienes {n} cartas de esta expansión",
+  "Tu as déjà {n} carte de cette extension": "Ya tienes {n} carta de esta expansión",
+  "Suivre": "Seguir",
+  "Choisis une extension dans le Catalogue et suis ta progression carte par carte.": "Elige una expansión en el Catálogo y sigue tu progreso carta a carta.",
   "Pas encore de photos françaises pour cette extension : les cartes sont montrées avec leur photo anglaise.": "Todavía no hay fotos en francés de esta expansión: las cartas se muestran con su foto en inglés.",
   "{n} cartes n’ont pas encore de photo française : elles sont montrées avec leur photo anglaise.": "{n} cartas aún no tienen foto en francés: se muestran con su foto en inglés.",
   "{n} carte n’a pas encore de photo française : elle est montrée avec sa photo anglaise.": "{n} carta aún no tiene foto en francés: se muestra con su foto en inglés.",
