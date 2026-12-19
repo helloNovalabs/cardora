@@ -635,11 +635,17 @@ export async function searchCards(game: GameId, q: string, number?: string): Pro
       d = await cachedJson<C[]>(`${tcgdexAt(l)}/cards?name=${encodeURIComponent(q)}${number ? `&localId=${encodeURIComponent(number)}` : ''}&pagination:itemsPerPage=40`, 6).catch(() => [])
       if (d.length) break
     }
+    // Le nom de l'extension (la recherche ne donne que son code, ex. « dp3 »)
+    const names = new Map((await listSets('pokemon').catch(() => [] as SetInfo[])).map(x => [x.id, x.name]))
     return d
-      .map(c => ({
-        key: `pokemon:${c.id}`, game, id: c.id, setId: c.id.slice(0, c.id.lastIndexOf('-')), number: c.localId, name: c.name,
-        image: c.image ? `${c.image}/low.webp` : '',
-      }))
+      .map(c => {
+        const setId = c.id.slice(0, c.id.lastIndexOf('-'))
+        const setName = names.get(setId)
+        return {
+          key: `pokemon:${c.id}`, game, id: c.id, setId, ...(setName ? { setName } : {}), number: c.localId, name: c.name,
+          image: c.image ? `${c.image}/low.webp` : '',
+        }
+      })
       .sort((a, b) => Number(!!b.image) - Number(!!a.image))
   }
   if (game === 'magic') {

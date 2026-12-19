@@ -10,6 +10,7 @@ import { CardFace } from '../components/CardFace'
 import { GameTop, MarketIndex, MarketTrends, SetTrends } from '../components/Market'
 import { ISearch } from '../components/Icons'
 import { Upcoming } from '../components/Upcoming'
+import { useSetName } from '../lib/setNames'
 import { toEur } from '../lib/store'
 import type { Card, Price } from '../lib/types'
 import { fmt, getState, guessKind, saveSealed, setWishPrice, USD_TO_EUR, useCollection, type Wish } from '../lib/store'
@@ -42,6 +43,7 @@ function WishShelf({ wishes }: { wishes: Wish[] }) {
   // D'abord celles à ton prix, puis les plus proches de ta cible, puis les plus récentes
   const list = [...wishes].sort((a, b) => (gap(a) <= 0 ? 0 : 1) - (gap(b) <= 0 ? 0 : 1) || gap(a) - gap(b) || b.addedAt - a.addedAt)
   const hits = list.filter(w => gap(w) <= 0).length
+  const setName = useSetName(list.map(w => w.card))
   return (
     <section className="stack" style={{ gap: 10 }}>
       <div className="sec-h">
@@ -56,7 +58,7 @@ function WishShelf({ wishes }: { wishes: Wish[] }) {
             <article key={c.key} className={'prod hunt-card' + (hit ? ' hit' : '')}>
               <Link to={cardUrl(c)} className="hunt-pic"><CardFace card={c} /></Link>
               <h3 title={c.name}>{c.name}</h3>
-              <span className="tiny muted set-line"><SetMark game={c.game} setId={c.setId} name={c.setName} />{c.setName ?? c.setId.toUpperCase()}, n° {c.number}</span>
+              <span className="tiny muted set-line"><SetMark game={c.game} setId={c.setId} name={setName(c)} />{setName(c) ?? c.setId.toUpperCase()}, n° {c.number}</span>
               <div className="prod-price">
                 {p != null ? <b>{fmt(p)}</b> : <span className="tiny muted">{tr('Pas de prix connu')}</span>}
                 {w.target != null
