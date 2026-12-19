@@ -1,3 +1,4 @@
+import { getPokeLang } from '../lib/pokeLang'
 import { t as tr } from '../lib/i18n'
 import { VersionTags } from '../components/CopiesBox'
 import { ScanBadge } from '../components/ScanBadge'
@@ -204,6 +205,14 @@ export default function SetPage() {
         </button>
       )}
 
+      {game === 'pokemon' && getPokeLang() !== 'en' && (data.set.lang === 'en' || data.set.id.startsWith('tcg-')) && (
+        <p className="lang-note small"><span className="lang-tag">EN</span>{tr('Les cartes de cette extension sont en anglais : c’est la seule version que Cardora a avec photos et prix.')}</p>
+      )}
+      {game === 'pokemon' && getPokeLang() !== 'en' && !!data.enPics && !(data.set.lang === 'en' || data.set.id.startsWith('tcg-')) && (
+        <p className="lang-note small"><span className="lang-tag">EN</span>{data.enPics >= data.cards.length
+          ? tr('Pas encore de photos françaises pour cette extension : les cartes sont montrées avec leur photo anglaise.')
+          : tr(data.enPics > 1 ? '{n} cartes n’ont pas encore de photo française : elles sont montrées avec leur photo anglaise.' : '{n} carte n’a pas encore de photo française : elle est montrée avec sa photo anglaise.', { n: data.enPics })}</p>
+      )}
       <SubSets game={game} setId={data.set.id} />
 
       {canMaster && <Seg value={master ? 'master' : 'one'} onChange={v => pickMaster(v === 'master')} options={[['one', tr('Une de chaque')], ['master', tr('Master set')]]} />}

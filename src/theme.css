@@ -69,11 +69,11 @@ body { background: var(--bg); color: var(--text); font-synthesis: none; }
 :focus-visible { outline: 2px solid rgb(var(--ink)); outline-offset: 3px; }
 
 /* Titres et chiffres : Anton, en capitales */
-h1, h2 { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: .005em; font-variation-settings: normal; }
+h1, h2 { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .005em; font-variation-settings: normal; }
 h1 { font-size: clamp(36px, 6vw, 54px); line-height: .92; }
 h2 { font-size: 24px; line-height: 1; }
 h3 { font-family: var(--font); font-weight: 750; letter-spacing: -.01em; }
-.num, .stat b, .donut-c b, .ring span, .ext .lg .code, .value-big, .finish .big { font-family: var(--display); font-weight: 400; letter-spacing: 0; }
+.num, .stat b, .donut-c b, .ring span, .ext .lg .code, .value-big, .finish .big { font-family: var(--display); font-weight: 700; letter-spacing: 0; }
 .value-big { font-size: clamp(64px, 14vw, 112px); line-height: .88; }
 .finish .big { font-size: clamp(56px, 12vw, 88px); line-height: .9; }
 
@@ -116,11 +116,11 @@ select.field { border-radius: 12px; }
 @keyframes holo-spin { to { transform: rotate(360deg); } }
 .stat { background: rgba(0, 0, 0, .6); }
 .set-card::before { opacity: .45; }
-.step .n { background: rgb(var(--ink)); color: rgb(var(--paper)); border: 0; font-family: var(--display); font-weight: 400; font-size: 18px; }
+.step .n { background: rgb(var(--ink)); color: rgb(var(--paper)); border: 0; font-family: var(--display); font-weight: 700; font-size: 18px; }
 
 /* ===== Coquille ===== */
 .side { background: var(--side) !important; border-right: 1px solid var(--line); }
-.brand { font-family: var(--display); font-weight: 400; font-size: 24px; letter-spacing: .04em; text-transform: uppercase; }
+.brand { font-family: var(--display); font-weight: 700; font-size: 24px; letter-spacing: .04em; text-transform: uppercase; }
 .logo { filter: none; }
 .nav a { border-radius: 10px; font-weight: 650; }
 .nav a:hover { background: rgba(var(--ink), .05); }
@@ -234,11 +234,11 @@ select.field { border-radius: 12px; }
 .mk-spark polyline { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mk-spark.up polyline { stroke: var(--up); } .mk-spark.down polyline { stroke: var(--down); }
 .mk-num { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.mk-num strong { font-family: var(--display); font-weight: 400; font-size: 23px; }
+.mk-num strong { font-family: var(--display); font-weight: 700; font-size: 23px; }
 .mk-num em { font-style: normal; font-size: 13.5px; font-weight: 800; }
 .mk-item.first { grid-template-columns: 132px 1fr; padding: 14px; background: radial-gradient(90% 130% at 0% 50%, var(--card-2), var(--card) 70%); }
 .mk-item.first .mk-rank { left: 7px; top: 6px; }
-.mk-item.first .mk-info b { font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1.04; white-space: normal; text-transform: uppercase; }
+.mk-item.first .mk-info b { font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1.04; white-space: normal; text-transform: uppercase; }
 .mk-item.first .mk-spark { height: 46px; }
 .mk-item.first .mk-num strong { font-size: 40px; }
 .mk-item.first .mk-num em { font-size: 18px; }
@@ -311,7 +311,7 @@ select.field { border-radius: 12px; }
 .hm-binder .txt { display: grid; min-width: 0; }
 .hm-binder .txt b { font-size: 15.5px; font-weight: 750; }
 .hm-binder small { color: var(--muted); font-size: 12.5px; }
-.hm-binder strong { font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1; }
+.hm-binder strong { font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1; }
 .hm-binder .bar { grid-column: 1; height: 4px; align-self: center; }
 .hm-binder .cnt { grid-column: 2; text-align: right; }
 .hm-start { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; min-height: min(72vh, 620px); margin: -16px -16px 0; padding: 90px 16px 26px; }
@@ -347,7 +347,7 @@ select.field { border-radius: 12px; }
 .cp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: -6px 0 0; color: var(--text-2); font-size: 15px; }
 .cp-meta a { color: rgb(var(--ink)); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(var(--ink), .4); }
 .cp-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
-.cp-price strong { font-family: var(--display); font-weight: 400; font-size: clamp(62px, 13vw, 118px); line-height: 1; white-space: nowrap; }
+.cp-price strong { font-family: var(--display); font-weight: 700; font-size: clamp(62px, 13vw, 118px); line-height: 1; white-space: nowrap; }
 .cp-price em { font-style: normal; font-weight: 800; font-size: 16px; }
 .cp-mine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: -4px 0 0; color: var(--muted); font-size: 14px; }
 .cp-mine b { color: rgb(var(--ink)); font-size: 30px; line-height: 1; }
@@ -449,7 +449,7 @@ select.field { border-radius: 12px; }
 .mk-cost-row:hover { border-color: rgba(var(--ink), .35); }
 .mk-cost-row span { display: grid; gap: 2px; min-width: 0; }
 .mk-cost-row small { color: var(--muted); font-size: 12px; }
-.mk-cost-row strong { font-family: var(--display); font-weight: 400; font-size: 24px; white-space: nowrap; }
+.mk-cost-row strong { font-family: var(--display); font-weight: 700; font-size: 24px; white-space: nowrap; }
 
 .sale-row { grid-template-columns: 46px 1fr auto auto; }
 
@@ -464,7 +464,7 @@ select.field { border-radius: 12px; }
 .sell-sum b { font-size: 20px; }
 .sale-sum { grid-template-columns: 1fr 1fr; }
 .sale-sum > div { flex-direction: column; align-items: flex-start; gap: 2px; }
-.sale-sum b { font-family: var(--display); font-weight: 400; font-size: 32px; }
+.sale-sum b { font-family: var(--display); font-weight: 700; font-size: 32px; }
 .sell-btn { width: 100%; margin-top: 14px; }
 .sell .qty-mini { gap: 10px; }
 
@@ -484,14 +484,14 @@ select.field { border-radius: 12px; }
 .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
 .vs-col { display: grid; gap: 2px; }
 .vs-col span { color: var(--muted); font-size: 13px; }
-.vs-col b { font-family: var(--display); font-weight: 400; font-size: 38px; line-height: 1; }
+.vs-col b { font-family: var(--display); font-weight: 700; font-size: 38px; line-height: 1; }
 .vs p { grid-column: 1 / -1; margin: 0; }
 
 /* ----- Indice du marché ----- */
 .mk-index { display: grid; gap: 18px; padding: 20px; border-radius: 18px; border: 1px solid var(--line); background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--up) 10%, transparent), var(--card) 60%); }
 .mk-index.down { background: radial-gradient(120% 140% at 0% 0%, rgba(255, 77, 109, .12), var(--card) 60%); }
 .mk-idx-main { display: grid; gap: 4px; }
-.mk-idx-main strong { font-family: var(--display); font-weight: 400; font-size: 64px; line-height: .95; }
+.mk-idx-main strong { font-family: var(--display); font-weight: 700; font-size: 64px; line-height: .95; }
 .mk-index.up .mk-idx-main strong { color: var(--up); } .mk-index.down .mk-idx-main strong { color: var(--down); }
 .mk-idx-side { display: grid; gap: 10px; align-content: center; }
 .mk-idx-side p { margin: 0; }
@@ -775,7 +775,7 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 .cp-own { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; width: 100%; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line); background: rgba(var(--card-rgb), .78); box-shadow: var(--shadow); color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; transition: border-color .2s; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .cp-own:hover { border-color: rgba(var(--ink), .3); }
 .cp-own-k { font-weight: 800; }
-.cp-own b { font-family: var(--display); font-weight: 400; font-size: 18px; }
+.cp-own b { font-family: var(--display); font-weight: 700; font-size: 18px; }
 .cp-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
 .cp-row .wish-box { flex: 0 1 auto; margin-top: 0; }
 .cp-share svg { width: 17px; height: 17px; }
@@ -880,7 +880,7 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 .inv-figs > div:nth-child(3n) { border-right: 0; }
 .inv-figs > div:nth-last-child(-n+3) { border-bottom: 0; }
 .inv-figs span { font-size: 12px; font-weight: 700; color: var(--muted); }
-.inv-figs b { font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1.05; }
+.inv-figs b { font-family: var(--display); font-weight: 700; font-size: 24px; line-height: 1.05; }
 .inv-figs small { font-size: 12px; font-weight: 650; }
 .inv-sell { display: grid; }
 .inv-sell > div { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1.3fr; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
@@ -935,7 +935,7 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 .gt-count { position: absolute; top: 8px; right: 8px; padding: 3px 8px; border-radius: 999px; background: #fff; color: #111; font-size: 12px; font-weight: 700; }
 .gt.on { outline: 2px solid #fff; outline-offset: 2px; }
 .gt.all { align-content: center; gap: 4px; background: rgb(var(--ink)); color: rgb(var(--paper)); }
-.gt.all b { font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1; text-transform: uppercase; }
+.gt.all b { font-family: var(--display); font-weight: 700; font-size: 24px; line-height: 1; text-transform: uppercase; }
 .gt.all small { font-size: 12.5px; opacity: .75; }
 .gt-grid.small .gt { height: 88px; }
 @media (hover: hover) { .gt:hover { transform: translateY(-3px); } .gt:hover .gt-art { filter: brightness(.6); } }
@@ -1109,3 +1109,35 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 .sn-txt small { font-size: 12.5px; }
 .sn-right { display: grid; justify-items: end; gap: 1px; white-space: nowrap; }
 .sn-right small { font-size: 12px; }
+
+/* Page d'une extension : ses cartes sont en anglais */
+.lang-note { display: flex; align-items: center; gap: 10px; margin: -6px 0 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.lang-note .lang-tag { flex: none; }
+
+/* Boutons à choix : le fond noir est posé sur le bouton choisi (plus de fond qui glisse et coupe le texte) */
+.seg .ind { display: none; }
+.seg button { transition: background-color .15s, color .15s; }
+.seg button.on { background: rgb(var(--ink)); color: rgb(var(--paper)); }
+
+/* =========================================================
+   19/12 : titres plus calmes. Fini les capitales étroites partout :
+   une seule famille (Hanken Grotesk), en gras, écriture normale.
+   Anton reste seulement pour le logo CARDORA.
+   ========================================================= */
+:root { --display: 'Hanken Grotesk Variable', system-ui, sans-serif; --bg: #F6F6F4; }
+h1, h2 { font-weight: 750; text-transform: none; letter-spacing: -.025em; }
+h1 { font-size: clamp(28px, 4vw, 38px); line-height: 1.1; }
+h2 { font-size: 19px; line-height: 1.2; letter-spacing: -.015em; }
+.num, .stat b, .donut-c b, .ring span, .ext .lg .code, .value-big, .finish .big { font-weight: 750; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.value-big { font-size: clamp(44px, 8vw, 68px); line-height: 1; }
+.finish .big { font-size: clamp(40px, 7vw, 60px); line-height: 1; }
+.cp-price strong { font-size: clamp(40px, 7vw, 64px); letter-spacing: -.03em; }
+.st-hero > div > b { font-size: clamp(40px, 7vw, 60px); letter-spacing: -.03em; }
+.mk-idx-main strong { font-size: 46px; letter-spacing: -.03em; }
+.vs-col b, .hm-binder strong, .mk-item.first .mk-info b { letter-spacing: -.02em; }
+.mk-item.first .mk-info b, .gt.all b, .scn-info h2, .scn-sealed-title, .add-scan-txt b, .gate-bottom h1 { text-transform: none; letter-spacing: -.02em; }
+.brand, .gate-logo b { font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; }
+.mk-tabs button, .cp-tabs button { text-transform: none; letter-spacing: 0; font-family: var(--font); font-weight: 700; }
+.mk-tabs button { font-size: 17px; }
+.cp-tabs button { font-size: clamp(15px, 1.6vw, 18px); }
+.page-in { animation-duration: .18s !important; }

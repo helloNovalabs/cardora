@@ -1,5 +1,9 @@
 /* Traductions générées : clé = texte français. */
 const d: Record<string, string> = {
+  "Pas encore de photos françaises pour cette extension : les cartes sont montrées avec leur photo anglaise.": "No French pictures for this set yet: the cards are shown with their English picture.",
+  "{n} cartes n’ont pas encore de photo française : elles sont montrées avec leur photo anglaise.": "{n} cards have no French picture yet: they are shown with their English picture.",
+  "{n} carte n’a pas encore de photo française : elle est montrée avec sa photo anglaise.": "{n} card has no French picture yet: it is shown with its English picture.",
+  "Les cartes de cette extension sont en anglais : c’est la seule version que Cardora a avec photos et prix.": "The cards in this set are in English: it is the only version Cardora has with photos and prices.",
   "Prix de vente retiré": "Sale price removed",
   "Prix de vente enregistré": "Sale price saved",
   "Je la vendrais à (pour une), en euros": "I would sell it for (each), in euros",

@@ -225,12 +225,14 @@ export const POKE_PARENT: Record<string, string> = {
 }
 
 /** Range les sous-séries sous leur extension principale, et donne aux extensions sans logo celui de leur série. */
-export function nestPokeSets(list: (SetInfo & { from?: string })[], noSerie: string[] = []): SetInfo[] {
+export function nestPokeSets(list: (SetInfo & { from?: string })[], noSerie: string[] = [], splitLang = false): SetInfo[] {
   const byId = new Map(list.map(x => [x.id, x]))
   for (const x of list) {
     const pid = POKE_PARENT[x.from ?? x.id] ?? POKE_PARENT[x.id]
     const p = pid ? byId.get(pid) : undefined
     if (!p || p === x) continue
+    // Des cartes anglaises ne se rangent pas sous une extension française : elles restent dans « Cartes en anglais »
+    if (splitLang && (x.lang ?? '') !== (p.lang ?? '')) continue
     x.parent = p.id
     ;(p.subs ??= []).push({ id: x.id, name: x.name, total: x.total })
   }
@@ -260,10 +262,12 @@ const POKE_SWAP: Record<string, [group: number, name?: string]> = {
   '2024sv': [24163], '2023sv': [23306], '2022swsh': [3150], '2021swsh': [2782], '2019sm-fr': [2555], '2018sm-fr': [2364],
   '2017sm': [2148], '2016xy': [3087], '2015xy': [1694], '2014xy': [1692], '2012bw': [1427], '2011bw': [1401],
 }
+/** Logos que TCGdex range en français mais qui sont l'image anglaise (« Pitch Black » pour Nuit Noire) : remplacés par le logo de la série. */
+const LOGO_EN_ART = new Set(['me05'])
 /** Extensions à cacher (aucune pour l'instant : on montre tout). */
 const POKE_DROP = new Set<string>()
-/** Rayon des extensions Pokémon qui ne sont jamais sorties en français. */
-const EN_ONLY = () => t('Sorties seulement en anglais')
+/** Rayon des extensions Pokémon dont les cartes sont en anglais (jamais sorties dans la langue choisie, ou seulement trouvées chez TCGplayer). */
+const EN_ONLY = () => t('Cartes en anglais')
 const SHELF_NAME: Record<string, string> = { promo: 'Promos et événements', ligue: 'Ligue Pokémon', mondiaux: 'Championnats du monde' }
 /** Une extension Pokémon venue de TCGplayer : son id commence par « tcg- ». Ses cartes ont un id en chiffres. */
 export const isPokeTcgSet = (id: string) => id.startsWith('tcg-')
@@ -305,13 +309,12 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
       // Logos anglais : pour les extensions qui n'en ont pas dans la langue choisie
       getPokeLang() === 'en' ? Promise.resolve([] as S[]) : cachedJson<S[]>(`${tcgdexAt('en')}/sets`, 72).catch(() => [] as S[]),
     ])
-    const enLogo = new Map(en.filter(x => x.logo).map(x => [x.id, x.logo!]))
     const enName = new Map(en.map(x => [x.id, x.name]))
     const serieName = (sid: string) => [...series.values()].find(x => x.id === sid)?.name
     // Pokémon Pocket (jeu sur téléphone) n'a pas de vraies cartes : on l'enlève
     const list: SetInfo[] = d
       .filter(s => s.cardCount?.official > 0 && (series.size === 0 || series.has(s.id)))
-      .map(s => ({ id: s.id, name: s.name, alt: enName.get(s.id), total: s.cardCount.official, last: s.cardCount.total, logo: (s.logo ?? enLogo.get(s.id)) ? (s.logo ?? enLogo.get(s.id)) + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, group: series.get(s.id)?.name ?? 'Autres',
+      .map(s => ({ id: s.id, name: s.name, alt: enName.get(s.id), total: s.cardCount.official, last: s.cardCount.total, logo: s.logo && !(getPokeLang() !== 'en' && LOGO_EN_ART.has(s.id)) ? s.logo + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, group: series.get(s.id)?.name ?? 'Autres',
         art: series.has(s.id) ? `https://assets.tcgdex.net/${getPokeLang() === 'ja' ? 'fr' : getPokeLang()}/${series.get(s.id)!.id}/${s.id}` : undefined }))
     // Les extensions qui n'existent qu'en anglais, à leur place dans l'ordre de sortie
     const enInfo = new Map(en.map(x => [x.id, x]))
@@ -345,9 +348,12 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
       list.push({ id: 'tcg-' + g, name, total: 0, code: info.code, date: info.date, soon: info.soon, lang: 'en', group: SHELF_NAME[shelf] ? t(SHELF_NAME[shelf]) : (serieName(shelf) ?? t('Promos et événements')) })
     }
     // Comme sur Pokécardex : les grandes séries d'abord, puis promos, ligue, kits, championnats, McDonald's et le reste
+    // Langue choisie autre que l'anglais : tout ce qui a des cartes anglaises va dans son propre rayon, en bas
+    const split = getPokeLang() !== 'en'
+    if (split) for (const x of list) if (x.lang === 'en') x.group = EN_ONLY()
     const side = [t(SHELF_NAME.promo), t(SHELF_NAME.ligue), serieName('pop'), serieName('tk'), t(SHELF_NAME.mondiaux), serieName('mc'), serieName('misc'), EN_ONLY()]
     const rank = (g?: string) => { const i = side.indexOf(g); return i < 0 ? 0 : i + 1 }
-    return nestPokeSets(list.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x.group) - rank(b.x.group) || a.i - b.i).map(o => o.x), [EN_ONLY()])
+    return nestPokeSets(list.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x.group) - rank(b.x.group) || a.i - b.i).map(o => o.x), [EN_ONLY()], split)
   }
   if (game === 'magic') {
     type S = { code: string; name: string; card_count: number; icon_svg_uri: string; released_at: string; set_type: string; digital: boolean }
@@ -382,6 +388,8 @@ export interface SetData {
   sealed?: TcgSealed[]
   /** Cartes de l'extension sorties seulement dans une autre langue (montrées à part) */
   otherLang?: { lang: string; cards: Card[] }
+  /** Cartes montrées avec leur photo anglaise, faute de photo dans la langue choisie */
+  enPics?: number
 }
 
 export async function loadSet(game: GameId, setId: string): Promise<SetData> {
@@ -420,12 +428,13 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
     // Une copie : la fiche gardée en mémoire ne doit pas recevoir les ajouts ci-dessous
     const s: S = { ...got.data, cards: [...got.data.cards] }
     let enOnly = new Set<string>()
+    const enPic = new Set<string>()
     if (got.lang !== 'en') {
       const en = await cachedJson<S>(`${tcgdexAt('en')}/sets/${encodeURIComponent(setId)}`, 72).catch(() => null)
       // Cartes sans photo en français (toute l'extension ou quelques-unes) : on prend celles de la version anglaise
       const pic = new Map((en?.cards ?? []).filter(c => c.image).map(c => [c.localId, c.image!]))
-      s.cards = s.cards.map(c => (c.image ? c : { ...c, image: pic.get(c.localId) }))
-      if (!s.logo && en?.logo) s.logo = en.logo
+      // (on les compte : la page le dit, au lieu de mélanger les langues sans prévenir ; pas de logo anglais sous un nom français)
+      s.cards = s.cards.map(c => (c.image ? c : pic.get(c.localId) ? (enPic.add(c.id), { ...c, image: pic.get(c.localId) }) : c))
       // Cartes sorties seulement en anglais (Pikachu Van Gogh, promos Wizards…) : ajoutées à leur place, marquées « anglais »
       const have = new Set(s.cards.map(c => c.localId))
       const extra = (en?.cards ?? []).filter(c => !have.has(c.localId))
@@ -444,12 +453,12 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
       type V = { productId?: number }
       const d = await cachedJson<{ pricing?: { tcgplayer?: Record<string, V | string> } }>(`${tcgdexAt('en')}/cards/${encodeURIComponent(c.id)}`, 168).catch(() => null)
       const pid = Object.values(d?.pricing?.tcgplayer ?? {}).find((v): v is V => typeof v === 'object' && !!v?.productId)?.productId
-      if (pid) c.image = tcgImage(pid)
+      if (pid) { c.image = tcgImage(pid); if (got.lang !== 'en') enPic.add(c.id) }
     })
     // Les cartes sorties seulement en anglais : à part, sous le classeur (pas comptées dans l'extension française)
     const own = cards.filter(c => !c.langs), other = cards.filter(c => c.langs)
-    return { set: { id: s.id, name: s.name, total: s.cardCount.official || own.length, logo: s.logo ? s.logo + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, date: s.releaseDate }, cards: own, prices: {},
-      ...(other.length ? { otherLang: { lang: 'en', cards: other } } : {}) }
+    return { set: { id: s.id, name: s.name, total: s.cardCount.official || own.length, logo: s.logo ? s.logo + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, date: s.releaseDate, ...(got.lang === 'en' && getPokeLang() !== 'en' ? { lang: 'en' } : {}) }, cards: own, prices: {},
+      ...(other.length ? { otherLang: { lang: 'en', cards: other } } : {}), enPics: own.filter(c => enPic.has(c.id)).length }
   }
   if (game === 'magic') {
     type C = { id: string; name: string; printed_name?: string; collector_number: string; rarity: string; set: string; set_name: string;

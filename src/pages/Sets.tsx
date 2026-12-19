@@ -157,11 +157,11 @@ function ExtLogo({ game, set, invert, color }: { game: GameId; set: SetInfo; inv
   const [bad, setBad] = useState(false)
   const src = set.logo
   const code = (set.code || set.id).toUpperCase().slice(0, 8)
-  // Juste le logo (choix de l'utilisateur, pas de cartes) ; sans logo : le booster ou la boîte officielle, sinon le logo du jeu et le code
+  // Juste le logo (choix de l'utilisateur, pas de cartes) ; sans logo : Pokémon prend le logo de sa série, les autres jeux le booster ou la boîte officielle, sinon le logo du jeu et le code
   const plain = set.seriesLogo
     ? <img src={set.seriesLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
     : <span className="ext-ph poke"><GameLogo game={game} name={gameName(game)} /></span>
   const drawn = <span className="ext-ph"><SealedArt kind="booster" color={color} label="" size={42} /><span className="code">{code}</span></span>
-  if (!src || bad) return isSport(game) ? drawn : <SetCover game={game} set={set} fallback={plain} />
+  if (!src || bad) return isSport(game) ? drawn : game === 'pokemon' && set.seriesLogo ? plain : <SetCover game={game} set={set} fallback={plain} />
   return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" style={invert ? { filter: 'invert(1)', maxHeight: 34 } : undefined} onError={e => logoError(e, () => setBad(true))} />
 }
