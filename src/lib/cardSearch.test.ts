@@ -11,7 +11,7 @@ vi.mock('./tcg', async orig => ({
     return { set: { id: group, name: 'Ext', total: 8 }, cards, prices: { [`${game}:${group}-1`]: { value: 2, currency: 'USD', source: '' } }, sealed: [] }
   },
 }))
-const { applyFilters, canFind, findCards, nameSuggestions } = await import('./cardSearch')
+const { applyFilters, canFind, findCards, nameSuggestions, rankSets } = await import('./cardSearch')
 
 const c = (id: string, name: string, setId = 's1', rarity = 'Rare'): Card => ({ key: 'g:' + id, game: 'onepiece', id, setId, number: id, name, image: '', rarity })
 const eur = (v: number): Price => ({ value: v, currency: 'EUR', source: '' })
@@ -74,5 +74,29 @@ describe('recherche TCGplayer', () => {
     const got: Card[] = []
     await findCards('onepiece', 'on', cs => { got.push(...cs) }, new AbortController().signal)
     expect(got.length).toBe(60)
+  })
+})
+
+describe('Plus récentes par vraie date', () => {
+  const c = (id: string, setId: string): Card => ({ key: 'g:' + id, game: 'magic', id, setId, number: '1', name: id, image: '' })
+  it('range les extensions par date de sortie, la plus récente d\'abord', () => {
+    const rank = rankSets([
+      { id: 'old', name: 'Vieille', total: 1, date: '1999-01-01' },
+      { id: 'new', name: 'Neuve', total: 1, date: '2026-11-01' },
+      { id: 'mid', name: 'Moyenne', total: 1, date: '2015-05-01' },
+    ])
+    expect([...rank.entries()]).toEqual([['new', 0], ['mid', 1], ['old', 2]])
+  })
+  it('garde l\'ordre de la liste sans dates, et le code d\'origine d\'une copie TCGplayer', () => {
+    const rank = rankSets([{ id: 'sv9', name: 'A', total: 1 }, { id: 'tcg-5', name: 'B', total: 1, from: 'sv8' } as never, { id: 'sv7', name: 'C', total: 1 }])
+    expect(rank.get('sv9')).toBe(0)
+    expect(rank.get('sv8')).toBe(1)
+    expect(rank.get('sv7')).toBe(2)
+  })
+  it('trie les cartes avec le rang, inconnues à la fin, égalités dans l\'ordre d\'arrivée', () => {
+    const rank = new Map([['new', 0], ['old', 1]])
+    const cards = [c('a', 'old'), c('b', 'zzz'), c('c', 'new'), c('d', 'old'), c('e', 'new')]
+    expect(applyFilters(cards, {}, { sort: 'new' }, rank).map(x => x.id)).toEqual(['c', 'e', 'a', 'd', 'b'])
+    expect(applyFilters(cards, {}, { sort: 'new' }).map(x => x.id)).toEqual(['a', 'b', 'c', 'd', 'e'])
   })
 })

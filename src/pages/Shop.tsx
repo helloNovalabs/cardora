@@ -5,7 +5,7 @@ import { TradeCheck } from '../components/InvestTools'
 import { PICK_GAMES, gameColor, gameMeta } from '../lib/games'
 import { tcgSealed, tcgSets, type TcgSealed } from '../lib/tcg'
 import { canSearch, isTcgOnly, priceFor } from '../lib/games'
-import { applyFilters, canFind, findCards, nameSuggestions, type Filters } from '../lib/cardSearch'
+import { applyFilters, canFind, findCards, nameSuggestions, setRanks, type Filters } from '../lib/cardSearch'
 import { LangMenu } from '../components/LangMenu'
 import { VerdictPill } from '../components/PriceVerdict'
 import { BoughtButton } from '../components/PurchaseSheet'
@@ -131,12 +131,23 @@ export default function Shop() {
   }, [q, game])
 
   const sugg = useMemo(() => (found ? nameSuggestions(found, q).filter(n => n.toLowerCase() !== q.trim().toLowerCase()) : []), [found, q])
-  const shown = useMemo(() => (found ? applyFilters(found, prices, filt) : []), [found, prices, filt])
+  // Rang des extensions par date de sortie, pour le tri « Plus récentes » (chargé une fois par jeu)
+  const [ranks, setRanksOf] = useState<{ game: GameId; rank: Map<string, number> | null } | null>(null)
+  useEffect(() => {
+    if (!canSearch(game) || ranks?.game === game) return
+    let live = true
+    setRanks(game).then(rank => { if (live) setRanksOf({ game, rank }) }).catch(() => {})
+    return () => { live = false }
+  }, [game, ranks?.game])
+  const rank = ranks?.game === game ? ranks.rank : null
+  const shown = useMemo(() => (found ? applyFilters(found, prices, filt, rank) : []), [found, prices, filt, rank])
   const setOpts = useMemo(() => {
     const m = new Map<string, string>()
     for (const c of found ?? []) if (!m.has(c.setId)) m.set(c.setId, c.setName ?? c.setId.toUpperCase())
-    return [...m].map(([code, label]) => ({ code, label }))
-  }, [found])
+    // Les extensions de la plus récente à la plus ancienne dans le filtre aussi
+    const r = (code: string) => rank?.get(code) ?? Infinity
+    return [...m].map(([code, label]) => ({ code, label })).sort((a, b) => (r(a.code) === r(b.code) ? 0 : r(a.code) < r(b.code) ? -1 : 1))
+  }, [found, rank])
   const rarOpts = useMemo(() => [...new Set((found ?? []).map(c => c.rarity).filter((r): r is string => !!r))].sort().map(r => ({ code: r, label: r })), [found])
   const setMax = (v: string) => { setMaxTxt(v); const n = Number(v.replace(',', '.')); setFilt(f => ({ ...f, max: v.trim() && n > 0 ? n : undefined })) }
   const filtered = !!(filt.set || filt.rarity || filt.max != null)

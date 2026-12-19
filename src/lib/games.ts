@@ -653,7 +653,7 @@ export async function searchCards(game: GameId, q: string, number?: string): Pro
   if (game === 'magic') {
     type C = { id: string; name: string; collector_number: string; set: string; set_name: string; image_uris?: { normal: string }; card_faces?: { image_uris?: { normal: string } }[] }
     try {
-      const d = await cachedJson<{ data: C[] }>(`${SCRY}/cards/search?q=${encodeURIComponent(q)}&unique=prints`, 6)
+      const d = await cachedJson<{ data: C[] }>(`${SCRY}/cards/search?q=${encodeURIComponent(q)}&unique=prints&order=released&dir=desc`, 6)
       return d.data.slice(0, 40).map(c => ({
         key: `magic:${c.id}`, game, id: c.id, setId: c.set, setName: c.set_name, number: c.collector_number, name: c.name,
         image: c.image_uris?.normal ?? c.card_faces?.[0]?.image_uris?.normal ?? '',

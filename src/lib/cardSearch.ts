@@ -1,7 +1,7 @@
-import { canSearch, gameMeta, isTcgOnly, searchCards } from './games'
+import { canSearch, gameMeta, isTcgOnly, listSets, searchCards } from './games'
 import { toEur } from './store'
 import { tcgSet, tcgSets } from './tcg'
-import type { Card, GameId, Price } from './types'
+import type { Card, GameId, Price, SetInfo } from './types'
 
 /** Le texte comparé sans accents ni majuscules (« Évoli » = « evoli »). */
 export const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
@@ -54,12 +54,43 @@ export async function findCards(game: GameId, q: string, onBatch: (cards: Card[]
 
 export type Filters = { set?: string; rarity?: string; max?: number; sort: 'cheap' | 'dear' | 'new' }
 
-/** Filtre et trie les cartes trouvées. « new » garde l'ordre d'arrivée (les extensions récentes d'abord). */
-export function applyFilters(cards: Card[], prices: Record<string, Price | null | undefined>, f: Filters): Card[] {
+/**
+ * Rang de chaque extension, de la plus récente (0) à la plus ancienne.
+ * Par date de sortie quand toutes celles qui en ont une sont datées ; sinon l'ordre de la liste (Pokémon : déjà la plus récente d'abord).
+ * Une extension remplacée par sa copie TCGplayer (« tcg-… ») garde aussi son code d'origine.
+ */
+export function rankSets(sets: SetInfo[]): Map<string, number> {
+  const dated = sets.some(s => s.date)
+  const list = dated ? sets.map((s, i) => ({ s, i })).sort((a, b) => (b.s.date ?? '').localeCompare(a.s.date ?? '') || a.i - b.i).map(x => x.s) : sets
+  const rank = new Map<string, number>()
+  list.forEach((s, i) => {
+    if (!rank.has(s.id)) rank.set(s.id, i)
+    const from = (s as SetInfo & { from?: string }).from
+    if (from && !rank.has(from)) rank.set(from, i)
+  })
+  return rank
+}
+
+/** Rang des extensions d'un jeu cherché par son nom (Pokémon, Magic, Yu-Gi-Oh!, Lorcana) ; null pour les autres, déjà dans l'ordre. */
+export async function setRanks(game: GameId): Promise<Map<string, number> | null> {
+  if (!canSearch(game)) return null
+  return rankSets(await listSets(game).catch(() => [] as SetInfo[]))
+}
+
+/**
+ * Filtre et trie les cartes trouvées.
+ * « new » : les extensions les plus récentes d'abord quand `rank` est donné, sinon l'ordre d'arrivée ;
+ * à égalité (même extension, ou extension inconnue), l'ordre d'arrivée.
+ */
+export function applyFilters(cards: Card[], prices: Record<string, Price | null | undefined>, f: Filters, rank?: Map<string, number> | null): Card[] {
   const eur = (c: Card) => toEur(prices[c.key])
   let out = cards.filter(c => (!f.set || c.setId === f.set) && (!f.rarity || c.rarity === f.rarity))
   if (f.max != null) out = out.filter(c => { const v = eur(c); return v != null && v <= f.max! })
-  if (f.sort === 'new') return out
+  if (f.sort === 'new') {
+    if (!rank?.size) return out
+    const r = (c: Card) => rank.get(c.setId) ?? Infinity
+    return out.map((c, i) => ({ c, i, r: r(c) })).sort((a, b) => (a.r === b.r ? 0 : a.r < b.r ? -1 : 1) || a.i - b.i).map(x => x.c)
+  }
   const dir = f.sort === 'cheap' ? 1 : -1
   return out
     .map((c, i) => ({ c, i, v: eur(c) }))
