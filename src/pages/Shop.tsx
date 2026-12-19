@@ -11,6 +11,8 @@ import { GameTop, MarketIndex, MarketTrends, SetTrends } from '../components/Mar
 import { ISearch } from '../components/Icons'
 import { Upcoming } from '../components/Upcoming'
 import { useSetName } from '../lib/setNames'
+import { favFirst, useStartGame } from '../lib/favGames'
+import { useFavGames } from '../lib/sync'
 import { toEur } from '../lib/store'
 import type { Card, Price } from '../lib/types'
 import { fmt, getState, guessKind, saveSealed, setWishPrice, USD_TO_EUR, useCollection, type Wish } from '../lib/store'
@@ -77,7 +79,10 @@ function WishShelf({ wishes }: { wishes: Wish[] }) {
 
 export default function Shop() {
   const col = useCollection()
-  const [game, setGame] = useState<GameId>('pokemon')
+  const favs = useFavGames()
+  const [game, setGame] = useStartGame(g => !!gameMeta(g)?.tcg)
+  // Mes jeux d'abord dans les puces (ceux qui ont une boutique), puis les grands jeux
+  const chips = favFirst([...new Set([...favs.filter(g => gameMeta(g)?.tcg), ...MAIN])], g => g, favs).slice(0, Math.max(MAIN.length, favs.length))
   const [more, setMore] = useState(false)
   const [kind, setKind] = useState(0)
   const [shelves, setShelves] = useState<Shelf[] | null>(null)
@@ -152,10 +157,10 @@ export default function Shop() {
       </div>
 
       <div className="chips">
-        {MAIN.map(id => (
+        {chips.map(id => (
           <button key={id} className={'chip' + (game === id ? ' on' : '')} style={{ '--gc': gameColor(id) } as CSSProperties} onClick={() => setGame(id)}><GameMark game={id} /></button>
         ))}
-        {!MAIN.includes(game) && <button className="chip on" onClick={() => setMore(true)}><GameMark game={game} /></button>}
+        {!chips.includes(game) && <button className="chip on" onClick={() => setMore(true)}><GameMark game={game} /></button>}
         <button className="chip-btn" aria-expanded={more} onClick={() => setMore(m => !m)}>{tr('Autres jeux')}</button>
       </div>
       {more && (

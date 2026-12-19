@@ -10,6 +10,7 @@ import { t as tr, useAppLang } from './lib/i18n'
 import { useMode } from './lib/mode'
 import Home from './pages/Home'
 import { Toaster } from './components/Toaster'
+import { GamePick } from './components/GamePick'
 const Explore = lazy(() => import('./pages/Explore'))
 const Sets = lazy(() => import('./pages/Sets'))
 const SetPage = lazy(() => import('./pages/SetPage'))
@@ -155,6 +156,7 @@ export default function App() {
         {pathname.startsWith('/investir') && <SubTabs path={pathname} tabs={INV_TABS} label="Investissement" />}
         {COL_PATHS.some(x => pathname.startsWith(x)) && <SubTabs path={pathname} tabs={COL_TABS} label="Ma collection" />}
         <Toaster />
+        <GamePick />
         <div key={pathname.split('/').slice(0, 2).join('/')} className="page-in">
         <Suspense key={appLang} fallback={<div className="stack" style={{ gap: 16 }}><div className="skel" style={{ height: 60 }} /><div className="skel" style={{ height: 320 }} /></div>}>
         <Routes>

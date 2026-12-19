@@ -5,6 +5,7 @@ import { PICK_GAMES as GAMES, type GameMeta } from '../lib/games'
 import { useCollection } from '../lib/store'
 import { ISearch } from './Icons'
 import { GameFace } from './GameFace'
+import { useFavGames } from '../lib/sync'
 
 const SHELVES: { id: GameMeta['shelf']; title: string; hint: string }[] = [
   { id: 'big', title: 'Les plus collectionnés', hint: '' },
@@ -15,6 +16,7 @@ const SHELVES: { id: GameMeta['shelf']; title: string; hint: string }[] = [
 /** Les jeux en tuiles toutes pareilles : trois rayons et une recherche (page Classeurs). */
 export default function GameTiles() {
   const col = useCollection()
+  const favs = useFavGames()
   const [q, setQ] = useState('')
   const per: Record<string, number> = {}
   for (const o of Object.values(col.owned)) { const g = o.card.game === 'pokemonjp' || o.card.game === 'pokemonzh' ? 'pokemon' : o.card.game; per[g] = (per[g] ?? 0) + o.qty }
@@ -35,6 +37,15 @@ export default function GameTiles() {
         <ISearch />
         <input className="field" placeholder={tr('Chercher parmi {n} jeux', { n: GAMES.length - 1 })} value={q} onChange={e => setQ(e.target.value)} />
       </div>
+      {!t && favs.length > 0 && (() => {
+        const mine = favs.map(id => GAMES.find(g => g.id === id)).filter((g): g is GameMeta => !!g)
+        return mine.length > 0 && (
+          <section className="stack" style={{ gap: 10 }}>
+            <div className="sec-h"><h2>{tr('Mes jeux')}</h2><Link to="/compte" className="link small">{tr('Changer')}</Link></div>
+            <div className="gt-grid">{mine.map(tile)}</div>
+          </section>
+        )
+      })()}
       {SHELVES.map(sh => {
         const list = shown.filter(g => g.shelf === sh.id)
         if (!list.length) return null

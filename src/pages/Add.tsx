@@ -12,6 +12,8 @@ import { GameMark } from '../components/Logos'
 import { ImportBox } from '../components/ImportBox'
 import type { CSSProperties } from 'react'
 import { toast } from '../lib/toast'
+import { favFirst, useStartGame } from '../lib/favGames'
+import { useFavGames } from '../lib/sync'
 
 const OPTIONS: { id: GameId; name: string }[] = [
   { id: 'pokemon', name: 'Pokémon' },
@@ -24,7 +26,8 @@ const OPTIONS: { id: GameId; name: string }[] = [
 
 export default function Add() {
   const col = useCollection()
-  const [game, setGame] = useState<GameId>('pokemon')
+  const favs = useFavGames()
+  const [game, setGame] = useStartGame(g => OPTIONS.some(o => o.id === g))
   const [params] = useSearchParams()
   const [q, setQ] = useState(() => params.get('q') ?? '')
   const [res, setRes] = useState<Card[] | null>(null)
@@ -70,7 +73,7 @@ export default function Add() {
 
       <h2 style={{ fontSize: 18, marginTop: 8 }}>{tr('Chercher à la main')}</h2>
       <div className="chips">
-        {OPTIONS.map(o => (
+        {favFirst(OPTIONS.filter(o => o.id !== 'autre'), o => o.id, favs).concat(OPTIONS.filter(o => o.id === 'autre')).map(o => (
           <button key={o.id} className={'chip' + (game === o.id ? ' on' : '')} style={{ '--gc': gameColor(o.id) } as CSSProperties} onClick={() => setGame(o.id)}>{o.id === 'autre' ? tr(o.name) : <GameMark game={o.id} name={o.name} />}</button>
         ))}
       </div>

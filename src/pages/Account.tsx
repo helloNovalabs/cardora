@@ -7,6 +7,7 @@ import { AuthScreen } from '../components/AuthScreen'
 import { fmt, replaceState, totals, useCollection } from '../lib/store'
 import { COUNTRIES, countryName } from '../lib/countries'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { MyGames } from '../components/GamePick'
 import { EmailAlerts, exportCsv } from '../components/InvestTools'
 
 const STATUS = {
@@ -59,6 +60,8 @@ export default function Account() {
         </section>
 
         <MyInfo />
+
+        <MyGames />
 
         <section className="stack" style={{ gap: 10 }}>
           <h2>{tr('Réglages')}</h2>

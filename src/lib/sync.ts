@@ -6,7 +6,9 @@ import { mergeStates } from './merge'
 
 export type SyncStatus = 'off' | 'sync' | 'ok' | 'error'
 /** Ce que la personne dit d'elle à l'inscription (gardé dans son compte Supabase, « user_metadata »). */
-export interface Profile { first?: string; last?: string; pseudo?: string; country?: string }
+export interface Profile { first?: string; last?: string; pseudo?: string; country?: string
+  /** Les jeux qu'elle collectionne (demandé juste après l'inscription). Absent = pas encore demandé ; [] = passé. */
+  games?: string[] }
 interface Account { email: string | null; status: SyncStatus; savedAt: number | null; profile: Profile; since: string | null }
 
 let account: Account = { email: null, status: 'off', savedAt: null, profile: {}, since: null }
@@ -52,7 +54,7 @@ export function startSync() {
     userId = id
     const meta = (session?.user.user_metadata ?? {}) as Profile
     set({ email: session?.user.email ?? null, status: id ? 'sync' : 'off', since: session?.user.created_at ?? null,
-      profile: { first: meta.first, last: meta.last, pseudo: meta.pseudo, country: meta.country } })
+      profile: { first: meta.first, last: meta.last, pseudo: meta.pseudo, country: meta.country, games: Array.isArray(meta.games) ? meta.games : undefined } })
     // on sort du rappel avant d'appeler la base (recommandé par Supabase)
     if (id) window.setTimeout(pull, 0)
   })).catch(() => {})
@@ -63,7 +65,8 @@ export function startSync() {
 /** Nettoie ce qui est tapé (espaces en trop, longueur raisonnable). */
 export const cleanProfile = (p: Profile): Profile => {
   const c = (v?: string, n = 40) => v?.replace(/\s+/g, ' ').trim().slice(0, n) || undefined
-  return { first: c(p.first), last: c(p.last), pseudo: c(p.pseudo?.replace(/^@/, ''), 30), country: c(p.country, 2) }
+  return { first: c(p.first), last: c(p.last), pseudo: c(p.pseudo?.replace(/^@/, ''), 30), country: c(p.country, 2),
+    ...(Array.isArray(p.games) ? { games: [...new Set(p.games.filter(g => typeof g === 'string'))].slice(0, 20) } : {}) }
 }
 
 /** Envoie le code. À la création du compte, « profile » (prénom, nom…) est gardé avec le compte. */
@@ -83,15 +86,25 @@ export async function verifyCode(email: string, token: string, profile?: Profile
     return null
   } catch { return frError('network') }
 }
-/** Change prénom, nom, pseudo ou pays. Renvoie un message d'erreur ou null. */
+/** Change prénom, nom, pseudo ou pays (et garde les jeux choisis). Renvoie un message d'erreur ou null. */
 export async function saveProfile(p: Profile) {
-  const profile = cleanProfile(p)
+  const profile = { ...cleanProfile(p), ...(account.profile.games ? { games: account.profile.games } : {}) }
   // null efface un champ vidé (undefined serait ignoré par Supabase)
   const { error } = await (await sb()).auth.updateUser({ data: { first: profile.first ?? null, last: profile.last ?? null, pseudo: profile.pseudo ?? null, country: profile.country ?? null } })
   if (error) return 'Pas pu enregistrer. Vérifie ta connexion internet et réessaie.'
   set({ profile })
   return null
 }
+/** Les jeux que la personne collectionne. Renvoie un message d'erreur ou null. */
+export async function saveGames(games: string[]) {
+  const list = cleanProfile({ games }).games ?? []
+  const { error } = await (await sb()).auth.updateUser({ data: { games: list } })
+  if (error) return 'Pas pu enregistrer. Vérifie ta connexion internet et réessaie.'
+  set({ profile: { ...account.profile, games: list } })
+  return null
+}
+/** Ses jeux préférés (vide si pas de compte ou pas choisis). */
+export const useFavGames = () => useAccount().profile.games ?? []
 /** Supprime le compte et sa collection en ligne (fonction SQL 002). Renvoie un message d'erreur ou null. */
 export async function deleteAccount() {
   window.clearTimeout(timer)
