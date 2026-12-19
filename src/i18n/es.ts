@@ -1334,6 +1334,14 @@ const d: Record<string, string> = {
   "Je cherche encore dans les autres extensions…": "Sigo buscando en las otras expansiones…",
   "Prix du marché, toutes langues. Cardora ne voit pas le stock des vendeurs : chaque bouton ouvre la carte, ou sa recherche, sur le site.": "Precio de mercado, todos los idiomas. Cardora no ve el stock de los vendedores: cada botón abre la carta, o su búsqueda, en el sitio.",
   "Bon prix": "Buen precio",
-  "{n} % par rapport à la moyenne du mois": "{n} % respecto a la media del mes"
+  "{n} % par rapport à la moyenne du mois": "{n} % respecto a la media del mes",
+  "Je l’ai achetée": "La he comprado",
+  "Payée (pour une), en euros": "Pagada (por unidad), en euros",
+  "Prix du jour : {v}": "Precio de hoy: {v}",
+  "Date d’achat": "Fecha de compra",
+  "Total payé": "Total pagado",
+  "Elle sort de tes envies et rejoint ta collection.": "Sale de tus deseos y entra en tu colección.",
+  "{c} ajoutée à ta collection": "{c} añadida a tu colección",
+  "Tu l’as achetée ? Note ce que tu l’as payée : elle rejoint ta collection, et Investir suit ton bénéfice.": "¿La has comprado? Anota lo que pagaste: entra en tu colección e Invertir sigue tu beneficio."
 }
 export default d

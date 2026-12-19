@@ -15,6 +15,8 @@ import { PriceHistory, useHistory } from '../components/PriceHistory'
 import { SiteTable, StockHead } from '../components/StockHead'
 import { CardMarket } from '../components/CardMarket'
 import { GradedPrices, Variants, useGraded, type Graded } from '../components/PriceMore'
+import { PriceVerdict } from '../components/PriceVerdict'
+import { BoughtButton } from '../components/PurchaseSheet'
 import { annualize, pctTxt, since } from '../lib/portfolio'
 import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setSell, setGrade, toEur, totals, useCollection, USD_TO_EUR, type Grade, type Owned } from '../lib/store'
 import { LangPicker, buyLinks, langOf } from '../components/Lang'
@@ -244,7 +246,17 @@ export default function CardPage() {
               </>
             ))}
             {pane === 'inv' && mine && <InvestPane o={mine} price={price} graded={graded?.grades ?? null} onSell={() => setSelling(true)} />}
-            {pane === 'buy' && <LangBox card={card} owned={false} lang={col.owned[card.key]?.lang} tcgId={isTcgOnly(card.game) ? card.id : detail?.tp} />}
+            {pane === 'buy' && (
+              <>
+                <PriceVerdict price={price} />
+                {detail && detail.variants.length > 0 && <Variants list={detail.variants} />}
+                <LangBox card={card} owned={false} lang={col.owned[card.key]?.lang} tcgId={isTcgOnly(card.game) ? card.id : detail?.tp} />
+                <div className="box row between wrap" style={{ gap: 10 }}>
+                  <span className="small">{tr('Tu l’as achetée ? Note ce que tu l’as payée : elle rejoint ta collection, et Investir suit ton bénéfice.')}</span>
+                  <BoughtButton card={card} price={price} className="btn primary" />
+                </div>
+              </>
+            )}
             {pane === 'mine' && (
               <>
                 {mine && <CopiesBox card={card} o={mine} price={price} versions={versionsForGame(card.game, detail?.versions)} />}

@@ -8,6 +8,7 @@ import { canSearch, isTcgOnly, priceFor } from '../lib/games'
 import { applyFilters, canFind, findCards, nameSuggestions, type Filters } from '../lib/cardSearch'
 import { LangMenu } from '../components/LangMenu'
 import { VerdictPill } from '../components/PriceVerdict'
+import { BoughtButton } from '../components/PurchaseSheet'
 import { LangPicker, buyLinks } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
 import { GameTop, MarketIndex, MarketTrends, SetTrends } from '../components/Market'
@@ -70,7 +71,7 @@ function WishShelf({ wishes }: { wishes: Wish[] }) {
                   ? <span className={'tiny ' + (hit ? 'up' : 'muted')}>{hit ? tr('À ton prix (cible {v})', { v: fmt(w.target) }) : Number.isFinite(g) ? tr('Ta cible : {v}, encore {p} %', { v: fmt(w.target), p: Math.round(g) }) : tr('Ta cible : {v}', { v: fmt(w.target) })}</span>
                   : <Link to="/envies" className="tiny muted">{tr('Fixer ma cible')}</Link>}
               </div>
-              <div className="prod-act">{buyLinks(c.game, c.name, undefined, c.number, isTcgOnly(c.game) ? c.id : undefined).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}</div>
+              <div className="prod-act">{buyLinks(c.game, c.name, undefined, c.number, isTcgOnly(c.game) ? c.id : undefined).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}<BoughtButton card={c} price={w.price} /></div>
             </article>
           )
         })}
@@ -247,7 +248,7 @@ export default function Shop() {
                     <h3 title={c.name}>{c.name}</h3>
                     <span className="tiny muted set-line"><SetMark game={c.game} setId={c.setId} name={c.setName} />{c.setName ?? c.setId.toUpperCase()}, n° {c.number}</span>
                     <div className="prod-price">{p === undefined ? <span className="tiny muted">{tr('Prix…')}</span> : toEur(p) != null ? <><b>{fmt(toEur(p))}</b><VerdictPill price={p} /></> : <span className="tiny muted">{tr('Pas de prix connu')}</span>}</div>
-                    <div className="prod-act">{buyLinks(c.game, c.name, lang, c.number, isTcgOnly(c.game) ? c.id : undefined).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}</div>
+                    <div className="prod-act">{buyLinks(c.game, c.name, lang, c.number, isTcgOnly(c.game) ? c.id : undefined).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}<BoughtButton card={c} price={p} /></div>
                   </article>
                 )
               })}
