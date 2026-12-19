@@ -1187,3 +1187,18 @@ h2 { font-size: 19px; line-height: 1.2; letter-spacing: -.015em; }
 .gp-act { justify-content: flex-end; gap: 10px; }
 .gp-grid button { position: relative; }
 .gp-check { position: absolute; top: 6px; right: 8px; font-size: 12px; font-weight: 800; color: rgb(var(--paper)); }
+
+/* Marché : suggestions, filtres et tri de la recherche */
+.shop > .hunt { position: relative; z-index: 20; }
+.hunt-q .sugg { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; background: var(--card); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, .14); }
+.sugg button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: inherit; font: 600 15px var(--font); text-align: left; cursor: pointer; }
+.sugg button svg { width: 15px; height: 15px; color: var(--muted); flex: none; }
+.sugg button:hover, .sugg button:focus-visible { background: var(--line); }
+.hunt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.hunt-max { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.hunt-max .field { width: 84px; height: 40px; padding: 0 10px; font-size: 15px; }
+.hunt-bar .seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.pv-pill { display: inline-block; width: fit-content; justify-self: start; align-self: start; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; border: 1px solid var(--line-2); color: var(--muted); }
+.pv-pill.bon { color: var(--up); border-color: color-mix(in srgb, var(--up) 40%, transparent); background: color-mix(in srgb, var(--up) 10%, transparent); }
+.pv-pill.cher { color: var(--down); border-color: color-mix(in srgb, var(--down) 40%, transparent); background: color-mix(in srgb, var(--down) 10%, transparent); }
+@media (max-width: 560px) { .hunt-bar .seg { width: 100%; } }

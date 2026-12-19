@@ -1,10 +1,13 @@
 import { t as tr } from '../lib/i18n'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { TradeCheck } from '../components/InvestTools'
 import { PICK_GAMES, gameColor, gameMeta } from '../lib/games'
 import { tcgSealed, tcgSets, type TcgSealed } from '../lib/tcg'
-import { canSearch, isTcgOnly, priceFor, searchCards } from '../lib/games'
+import { canSearch, isTcgOnly, priceFor } from '../lib/games'
+import { applyFilters, canFind, findCards, nameSuggestions, type Filters } from '../lib/cardSearch'
+import { LangMenu } from '../components/LangMenu'
+import { VerdictPill } from '../components/PriceVerdict'
 import { LangPicker, buyLinks } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
 import { GameTop, MarketIndex, MarketTrends, SetTrends } from '../components/Market'
@@ -95,20 +98,46 @@ export default function Shop() {
   const [busy, setBusy] = useState(false)
   const [prices, setPrices] = useState<Record<string, Price | null>>({})
 
-  // Chercher une carte à acheter
+  const [focus, setFocus] = useState(false)
+  const [filt, setFilt] = useState<Filters>({ sort: 'new' })
+  const [maxTxt, setMaxTxt] = useState('')
+
+  // Chercher une carte à acheter : les résultats arrivent lot par lot ; une nouvelle lettre annule la recherche d'avant
   useEffect(() => {
     const t = q.trim()
-    if (t.length < 2 || !canSearch(game)) { setFound(null); return }
+    if (t.length < 2 || !canFind(game)) { setFound(null); setBusy(false); return }
+    const ac = new AbortController()
     setBusy(true)
     const id = window.setTimeout(() => {
-      searchCards(game, t).then(list => {
-        setFound(list)
-        // Le prix des 12 premières, une par une
-        for (const c of list.slice(0, 12)) priceFor(c).then(p => setPrices(x => ({ ...x, [c.key]: p })))
-      }).catch(() => setFound([])).finally(() => setBusy(false))
-    }, 400)
-    return () => window.clearTimeout(id)
+      let first = true
+      findCards(game, t, (cards, p) => {
+        // Le premier lot remplace les résultats d'avant (valeur lue ici, pas dans la mise à jour, qui peut tourner plus tard)
+        const fresh = first
+        first = false
+        if (fresh) { setPrices({}); setFilt(f => ({ sort: f.sort, max: f.max })) }
+        setFound(x => (fresh ? cards : [...(x ?? []), ...cards.filter(c => !x?.some(y => y.key === c.key))]))
+        // Pokémon, Magic, Yu-Gi-Oh!, Lorcana : le prix de chaque carte, une par une ; jeux TCGplayer : il arrive avec le lot
+        if (canSearch(game)) for (const c of cards.slice(0, 40)) priceFor(c).then(v => { if (!ac.signal.aborted) setPrices(x => ({ ...x, [c.key]: v })) })
+        else setPrices(x => ({ ...x, ...p }))
+      }, ac.signal).catch(() => {}).finally(() => {
+        if (ac.signal.aborted) return
+        setBusy(false)
+        if (first) setFound([])
+      })
+    }, 350)
+    return () => { window.clearTimeout(id); ac.abort() }
   }, [q, game])
+
+  const sugg = useMemo(() => (found ? nameSuggestions(found, q).filter(n => n.toLowerCase() !== q.trim().toLowerCase()) : []), [found, q])
+  const shown = useMemo(() => (found ? applyFilters(found, prices, filt) : []), [found, prices, filt])
+  const setOpts = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const c of found ?? []) if (!m.has(c.setId)) m.set(c.setId, c.setName ?? c.setId.toUpperCase())
+    return [...m].map(([code, label]) => ({ code, label }))
+  }, [found])
+  const rarOpts = useMemo(() => [...new Set((found ?? []).map(c => c.rarity).filter((r): r is string => !!r))].sort().map(r => ({ code: r, label: r })), [found])
+  const setMax = (v: string) => { setMaxTxt(v); const n = Number(v.replace(',', '.')); setFilt(f => ({ ...f, max: v.trim() && n > 0 ? n : undefined })) }
+  const filtered = !!(filt.set || filt.rarity || filt.max != null)
 
   useEffect(() => {
     const cat = gameMeta(game)?.tcg
@@ -152,7 +181,16 @@ export default function Shop() {
       {q.trim().length < 2 && wishes.length > 0 && <WishShelf wishes={wishes} />}
 
       <div className="hunt">
-        <div className="search"><ISearch /><input className="field" placeholder={tr('Quelle carte tu cherches ?')} value={q} onChange={e => setQ(e.target.value)} /></div>
+        <div className="search hunt-q">
+          <ISearch />
+          <input className="field" placeholder={tr('Quelle carte tu cherches ?')} value={q} onChange={e => setQ(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+            role="combobox" aria-expanded={focus && sugg.length > 0} aria-controls="hunt-sugg" aria-autocomplete="list" />
+          {focus && sugg.length > 0 && (
+            <ul className="sugg" id="hunt-sugg" role="listbox" aria-label={tr('Noms proposés')}>
+              {sugg.map(n => <li key={n} role="option" aria-selected={false}><button type="button" onMouseDown={e => e.preventDefault()} onClick={() => { setQ(n); setFocus(false) }}><ISearch />{n}</button></li>)}
+            </ul>
+          )}
+        </div>
         <LangPicker value={lang} onChange={setLang} any label="Langue de la carte cherchée" />
       </div>
 
@@ -178,31 +216,45 @@ export default function Shop() {
 
       {q.trim().length >= 2 && (
         <section className="stack" style={{ gap: 10 }}>
-          <div className="sec-h"><h2>{tr('Où trouver « {q} »', { q: q.trim() })}</h2>{found && <span className="muted small">{found.length} {tr(found.length > 1 ? 'cartes' : 'carte')}</span>}</div>
-          {!canSearch(game) && (
+          <div className="sec-h"><h2>{tr('Où trouver « {q} »', { q: q.trim() })}</h2>{found && found.length > 0 && <span className="muted small">{filtered ? tr('{n} sur {t}', { n: shown.length, t: found.length }) : `${found.length} ${tr(found.length > 1 ? 'cartes' : 'carte')}`}</span>}</div>
+          {!canFind(game) && (
             <div className="box stack">
               <p className="small">{tr("Pour ce jeu, je t'emmène directement chez les vendeurs :")}</p>
               <div className="row wrap" style={{ gap: 8 }}>{buyLinks(game, q.trim(), lang).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}</div>
             </div>
           )}
-          {busy && <div className="shop-grid">{Array.from({ length: 4 }, (_, i) => <div key={i} className="skel" style={{ height: 300 }} />)}</div>}
+          {found && found.length > 0 && (
+            <div className="hunt-bar" role="group" aria-label={tr('Filtres')}>
+              {setOpts.length > 1 && <LangMenu value={filt.set ?? ''} label={tr('Extension')} options={[{ code: '', label: tr('Toutes les extensions') }, ...setOpts]} onChange={v => setFilt(f => ({ ...f, set: v || undefined }))} />}
+              {rarOpts.length > 1 && <LangMenu value={filt.rarity ?? ''} label={tr('Rareté')} options={[{ code: '', label: tr('Toutes les raretés') }, ...rarOpts]} onChange={v => setFilt(f => ({ ...f, rarity: v || undefined }))} />}
+              <label className="hunt-max"><span>{tr('Prix max')}</span><input className="field" inputMode="decimal" placeholder="—" value={maxTxt} onChange={e => setMax(e.target.value)} aria-label={tr('Prix maximum en euros')} /><span>€</span></label>
+              <div className="seg" role="group" aria-label={tr('Trier')}>
+                {([['cheap', 'Moins chères'], ['dear', 'Plus chères'], ['new', 'Plus récentes']] as const).map(([k, l]) => <button key={k} className="chip-btn" aria-pressed={filt.sort === k} onClick={() => setFilt(f => ({ ...f, sort: k }))}>{tr(l)}</button>)}
+              </div>
+              {filtered && <button className="link small" onClick={() => { setFilt(f => ({ sort: f.sort })); setMaxTxt('') }}>{tr('Effacer les filtres')}</button>}
+            </div>
+          )}
+          {busy && !found?.length && <div className="shop-grid">{Array.from({ length: 4 }, (_, i) => <div key={i} className="skel" style={{ height: 300 }} />)}</div>}
           {found && !busy && found.length === 0 && <p className="muted small">{tr("Aucune carte trouvée. Vérifie l'orthographe ou essaie le nom en anglais.")}</p>}
-          {found && !busy && found.length > 0 && (
+          {found && found.length > 0 && shown.length === 0 && <p className="muted small">{tr('Aucune carte avec ces filtres.')}</p>}
+          {shown.length > 0 && (
             <div className="shop-grid">
-              {found.slice(0, 24).map(c => {
+              {shown.map(c => {
                 const p = prices[c.key]
-                                return (
+                return (
                   <article key={c.key} className="prod hunt-card">
-                    <Link to={`/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`} className="hunt-pic"><CardFace card={c} /></Link>
+                    <Link to={cardUrl(c)} className="hunt-pic"><CardFace card={c} /></Link>
                     <h3 title={c.name}>{c.name}</h3>
                     <span className="tiny muted set-line"><SetMark game={c.game} setId={c.setId} name={c.setName} />{c.setName ?? c.setId.toUpperCase()}, n° {c.number}</span>
-                    <div className="prod-price">{p === undefined ? <span className="tiny muted">{tr('Prix…')}</span> : p ? <><b>{fmt(toEur(p) ?? 0)}</b><span className="tiny muted">{tr('prix du marché, toutes langues')}</span></> : <span className="tiny muted">{tr('Pas de prix connu')}</span>}</div>
+                    <div className="prod-price">{p === undefined ? <span className="tiny muted">{tr('Prix…')}</span> : toEur(p) != null ? <><b>{fmt(toEur(p))}</b><VerdictPill price={p} /></> : <span className="tiny muted">{tr('Pas de prix connu')}</span>}</div>
                     <div className="prod-act">{buyLinks(c.game, c.name, lang, c.number, isTcgOnly(c.game) ? c.id : undefined).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}</div>
                   </article>
                 )
               })}
             </div>
           )}
+          {busy && !!found?.length && isTcgOnly(game) && <p className="muted small">{tr('Je cherche encore dans les autres extensions…')}</p>}
+          {shown.length > 0 && <p className="muted tiny">{tr("Prix du marché, toutes langues. Cardora ne voit pas le stock des vendeurs : chaque bouton ouvre la carte, ou sa recherche, sur le site.")}</p>}
         </section>
       )}
 

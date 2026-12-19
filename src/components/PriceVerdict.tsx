@@ -31,3 +31,12 @@ export function PriceVerdict({ price }: { price: Price | null | undefined }) {
     </section>
   )
 }
+
+/** La jauge en petit, pour une liste de cartes : la couleur et le mot. */
+export function VerdictPill({ price }: { price: Price | null | undefined }) {
+  const v = priceVerdict(price)
+  if (!v) return null
+  const word = v.level === 'bon' ? tr('Bon prix') : v.level === 'cher' ? tr('Cher') : tr('Prix moyen')
+  const why = v.level === 'moyen' ? tr('Dans la moyenne du mois') : tr('{n} % par rapport à la moyenne du mois', { n: (v.gap > 0 ? '+' : '') + v.gap })
+  return <span className={'pv-pill ' + v.level} title={why}>{word}</span>
+}

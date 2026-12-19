@@ -1319,6 +1319,21 @@ const d: Record<string, string> = {
   "Moyen": "Fair",
   "Cher": "Pricey",
   "Le moins cher vu : {v}": "Lowest seen: {v}",
-  "Cardora ne voit pas le stock des vendeurs : chaque bouton ouvre la carte, ou sa recherche, sur le site. À toi de vérifier qu'elle y est en vente et à quel prix.": "Cardora can't see sellers' stock: each button opens the card, or a search for it, on the site. Check that it is for sale there and at what price."
+  "Cardora ne voit pas le stock des vendeurs : chaque bouton ouvre la carte, ou sa recherche, sur le site. À toi de vérifier qu'elle y est en vente et à quel prix.": "Cardora can't see sellers' stock: each button opens the card, or a search for it, on the site. Check that it is for sale there and at what price.",
+  "Noms proposés": "Suggested names",
+  "{n} sur {t}": "{n} of {t}",
+  "Filtres": "Filters",
+  "Toutes les extensions": "All sets",
+  "Prix max": "Max price",
+  "Prix maximum en euros": "Maximum price in euros",
+  "Moins chères": "Cheapest",
+  "Plus chères": "Most expensive",
+  "Plus récentes": "Newest",
+  "Effacer les filtres": "Clear filters",
+  "Aucune carte avec ces filtres.": "No card matches these filters.",
+  "Je cherche encore dans les autres extensions…": "Still searching the other sets…",
+  "Prix du marché, toutes langues. Cardora ne voit pas le stock des vendeurs : chaque bouton ouvre la carte, ou sa recherche, sur le site.": "Market price, all languages. Cardora can't see sellers' stock: each button opens the card, or a search for it, on the site.",
+  "Bon prix": "Good price",
+  "{n} % par rapport à la moyenne du mois": "{n}% vs the monthly average"
 }
 export default d
