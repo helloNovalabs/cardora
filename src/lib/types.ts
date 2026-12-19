@@ -28,6 +28,8 @@ export interface SetInfo {
   subs?: { id: string; name: string; total: number }[]
   /** Pas de logo : celui de sa série (ex. promos Méga-Évolution) */
   seriesLogo?: string
+  /** Sa vraie série (Pokémon), même rangée ailleurs (ex. « Cartes en anglais ») : sert à lui donner le logo de sa série */
+  serie?: string
 }
 
 export interface Card {

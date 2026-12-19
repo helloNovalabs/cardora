@@ -77,3 +77,10 @@ html.au-open, html.au-open body { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .au-form, .au-box.on:empty::after { animation: none; } }
 @media (max-width: 480px) { .au-code { gap: 5px; } .au-box { height: 52px; border-radius: 10px; font-size: 22px; } }
+/* Inscription : deux champs côte à côte (prénom et nom, pseudo et pays), l'un sous l'autre sur petit téléphone */
+.au-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.au-two > div { display: grid; gap: 6px; min-width: 0; }
+.au-opt { font-weight: 500; opacity: .7; }
+select.au-field { appearance: none; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
+select.au-field option { color: #111; }
+@media (max-width: 380px) { .au-two { grid-template-columns: 1fr; } }

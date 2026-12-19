@@ -1164,3 +1164,18 @@ h2 { font-size: 19px; line-height: 1.2; letter-spacing: -.015em; }
 .ext h3 { min-height: 2.5em; }
 .ext .meta { margin-top: auto; padding-top: 2px; font-variant-numeric: tabular-nums; }
 .ext .ext-sub + .meta, .ext h3 + .meta { margin-top: auto; }
+
+/* Mon compte */
+.acc-head { display: flex; gap: 16px; align-items: center; }
+.acc-av { width: 64px !important; height: 64px !important; font-size: 26px !important; flex: none; }
+.acc-name { font-family: var(--display); font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; overflow-wrap: anywhere; }
+.acc-sub { margin: 2px 0 4px; }
+.acc .ps-sum > a { display: grid; gap: 3px; align-content: start; padding: 16px; background: var(--card); min-width: 0; color: inherit; text-decoration: none; transition: background .2s; }
+.acc .ps-sum > a:hover { background: rgba(var(--ink), .04); }
+.acc .ps-sum > a span { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.acc .ps-sum > a b { font-size: 22px; }
+.acc-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.acc-form label { display: grid; gap: 6px; min-width: 0; }
+.acc-form label > span { font-size: 13px; font-weight: 700; color: var(--muted); }
+.acc-save { grid-column: 1 / -1; align-items: center; }
+@media (max-width: 560px) { .acc-form { grid-template-columns: 1fr; } .acc .ps-sum { grid-template-columns: repeat(2, 1fr); } }

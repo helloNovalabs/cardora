@@ -237,9 +237,11 @@ export function nestPokeSets(list: (SetInfo & { from?: string })[], noSerie: str
     ;(p.subs ??= []).push({ id: x.id, name: x.name, total: x.total })
   }
   // Logo de série : celui de la plus ancienne extension du même rayon qui en a un (la liste va de la plus récente à la plus ancienne)
+  // On regarde la vraie série si on la connaît (une extension aux cartes anglaises garde le logo de sa série)
+  const key = (x: SetInfo) => x.serie ?? x.group
   const serieLogo = new Map<string, string>()
-  for (const x of list) if (x.logo && x.group && !noSerie.includes(x.group) && !x.id.startsWith('tcg-')) serieLogo.set(x.group, x.logo)
-  for (const x of list) if (!x.logo && x.group && serieLogo.has(x.group)) x.seriesLogo = serieLogo.get(x.group)
+  for (const x of list) { const k = key(x); if (x.logo && k && x.group && !noSerie.includes(x.group) && !x.id.startsWith('tcg-')) serieLogo.set(k, x.logo) }
+  for (const x of list) { const k = key(x); if (!x.logo && k && serieLogo.has(k)) x.seriesLogo = serieLogo.get(k) }
   return list.map(({ from: _f, ...x }) => x)
 }
 
@@ -314,7 +316,7 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
     // Pokémon Pocket (jeu sur téléphone) n'a pas de vraies cartes : on l'enlève
     const list: SetInfo[] = d
       .filter(s => s.cardCount?.official > 0 && (series.size === 0 || series.has(s.id)))
-      .map(s => ({ id: s.id, name: s.name, alt: enName.get(s.id), total: s.cardCount.official, last: s.cardCount.total, logo: s.logo && !(getPokeLang() !== 'en' && LOGO_EN_ART.has(s.id)) ? s.logo + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, group: series.get(s.id)?.name ?? 'Autres',
+      .map(s => ({ id: s.id, name: s.name, alt: enName.get(s.id), total: s.cardCount.official, last: s.cardCount.total, logo: s.logo && !(getPokeLang() !== 'en' && LOGO_EN_ART.has(s.id)) ? s.logo + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, group: series.get(s.id)?.name ?? 'Autres', serie: series.get(s.id)?.name,
         art: series.has(s.id) ? `https://assets.tcgdex.net/${getPokeLang() === 'ja' ? 'fr' : getPokeLang()}/${series.get(s.id)!.id}/${s.id}` : undefined }))
     // Les extensions qui n'existent qu'en anglais, à leur place dans l'ordre de sortie
     const enInfo = new Map(en.map(x => [x.id, x]))
@@ -324,7 +326,7 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
       if (!e) continue
       const at = list.findIndex(s => s.id === x.after)
       const item: SetInfo = { id: x.id, name: x.name, total: e.cardCount.official, last: e.cardCount.total, logo: e.logo ? e.logo + '.webp' : undefined,
-        symbol: e.symbol ? e.symbol + '.webp' : undefined, group: getPokeLang() === 'en' ? serieName(x.serie) ?? 'Autres' : EN_ONLY(), art: `https://assets.tcgdex.net/en/${x.path ?? x.serie}/${x.id}`, lang: 'en' }
+        symbol: e.symbol ? e.symbol + '.webp' : undefined, group: getPokeLang() === 'en' ? serieName(x.serie) ?? 'Autres' : EN_ONLY(), serie: serieName(x.serie), art: `https://assets.tcgdex.net/en/${x.path ?? x.serie}/${x.id}`, lang: 'en' }
       list.splice(at < 0 ? list.length : at + 1, 0, item)
     }
     list.reverse()
@@ -338,14 +340,14 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
       if (used.has(sw[0])) { list.splice(i, 1); continue }
       used.add(sw[0])
       const named = Object.values(POKE_SWAP).find(v => v[0] === sw[0] && v[1])?.[1]
-      list[i] = { id: 'tcg-' + sw[0], name: named ?? x.name, total: x.total, group: x.group, lang: 'en', from: x.id } as SetInfo
+      list[i] = { id: 'tcg-' + sw[0], name: named ?? x.name, total: x.total, group: x.group, serie: x.serie, lang: 'en', from: x.id } as SetInfo
     }
     // Puis les kits, promos et événements de TCGplayer
     const groups = await tcgSets(3).catch(() => [] as SetInfo[])
     for (const [g, name, shelf] of POKE_TCG) {
       const info = groups.find(x => x.id === String(g))
       if (!info) continue
-      list.push({ id: 'tcg-' + g, name, total: 0, code: info.code, date: info.date, soon: info.soon, lang: 'en', group: SHELF_NAME[shelf] ? t(SHELF_NAME[shelf]) : (serieName(shelf) ?? t('Promos et événements')) })
+      list.push({ id: 'tcg-' + g, name, total: 0, code: info.code, date: info.date, soon: info.soon, lang: 'en', group: SHELF_NAME[shelf] ? t(SHELF_NAME[shelf]) : (serieName(shelf) ?? t('Promos et événements')), serie: serieName(shelf) })
     }
     // Comme sur Pokécardex : les grandes séries d'abord, puis promos, ligue, kits, championnats, McDonald's et le reste
     // Langue choisie autre que l'anglais : tout ce qui a des cartes anglaises va dans son propre rayon, en bas

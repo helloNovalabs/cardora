@@ -64,7 +64,7 @@ function SubTabs({ path, tabs, label }: { path: string; tabs: Tab[]; label: stri
 function Avatar() {
   const acc = useAccount()
   return acc.email
-    ? <span className="avatar on">{acc.email[0].toUpperCase()}</span>
+    ? <span className="avatar on">{(acc.profile.first || acc.email)[0].toUpperCase()}</span>
     : <span className="avatar"><IUser /></span>
 }
 
@@ -100,9 +100,9 @@ function TopBar({ active }: { active: number }) {
       <div className="tb-in">
         <Link to="/" className="tb-brand" aria-label="Cardora"><Brand /></Link>
         <nav className="tb-nav" ref={nav} onMouseLeave={() => setHover(null)}>
-          {pill && <span className="tb-pill" style={{ transform: `translateX(${pill.x}px)`, width: pill.w, opacity: hover != null && hover !== active ? .55 : 1 }} />}
+          {pill && <span className="tb-pill" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} />}
           {MENU.map((x, i) => (
-            <NavLink key={x.to} to={x.to} className={() => 'tb-link' + (i === active ? ' on' : '')} end={x.to === '/'} onMouseEnter={() => setHover(i)} title={tr(x.label)}>
+            <NavLink key={x.to} to={x.to} className={() => 'tb-link' + (i === at ? ' on' : '')} end={x.to === '/'} onMouseEnter={() => setHover(i)} title={tr(x.label)}>
               {x.icon}<span>{tr(x.short)}</span>
             </NavLink>
           ))}

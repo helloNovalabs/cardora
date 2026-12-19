@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
-import { sendCode, verifyCode } from '../lib/sync'
+import { sendCode, verifyCode, type Profile } from '../lib/sync'
+import { COUNTRIES } from '../lib/countries'
 import { Brand } from './Brand'
 import { AppLangPicker } from './AppLang'
 import { isMobileApp } from './Gate'
@@ -13,9 +14,9 @@ const CARDS = ['sv/sv08.5/156', 'sv/sv03.5/199', 'sv/sv08.5/166'].map(p => `http
 const WAIT = 60
 
 /** Le code reçu par e-mail : un seul vrai champ (le collage et le remplissage automatique du téléphone marchent), dessiné en cases.
- *  Supabase envoie un code à 8 chiffres : 8 cases, et on accepte jusqu'à 10 au cas où le réglage change.
+ *  Supabase envoie un code à 6 chiffres (réglage « Email OTP Length ») : 6 cases ; on accepte jusqu'à 10 au cas où le réglage change.
  *  On valide après une courte pause (on ne coupe pas quelqu'un qui tape encore), tout de suite à 10. */
-const BOXES = 8
+const BOXES = 6
 function CodeBoxes({ value, onChange, onDone }: { value: string; onChange: (v: string) => void; onDone: (v: string) => void }) {
   const ref = useRef<HTMLInputElement>(null)
   const [focus, setFocus] = useState(true)
@@ -44,15 +45,15 @@ function CodeBoxes({ value, onChange, onDone }: { value: string; onChange: (v: s
 /** On garde l'adresse et l'étape « code » quelques minutes : sur iPhone, la page se recharge souvent
  *  quand on revient de l'appli Mail, et il ne faut pas repartir de zéro (un nouveau code annulerait l'ancien). */
 const PENDING = 'cardora-code-pending'
-const readPending = (): { email: string; at: number } | null => {
+const readPending = (): { email: string; at: number; profile?: Profile } | null => {
   try {
     const p = JSON.parse(sessionStorage.getItem(PENDING) ?? localStorage.getItem(PENDING) ?? 'null')
     return p && Date.now() - p.at < 15 * 60_000 ? p : null
   } catch { return null }
 }
-const savePending = (email: string | null) => {
+const savePending = (email: string | null, profile?: Profile) => {
   try {
-    if (email) { const v = JSON.stringify({ email, at: Date.now() }); sessionStorage.setItem(PENDING, v); localStorage.setItem(PENDING, v) }
+    if (email) { const v = JSON.stringify({ email, at: Date.now(), profile }); sessionStorage.setItem(PENDING, v); localStorage.setItem(PENDING, v) }
     else { sessionStorage.removeItem(PENDING); localStorage.removeItem(PENDING) }
   } catch { /* stockage plein ou bloqué */ }
 }
@@ -68,6 +69,8 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
   const [email, setEmail] = useState(() => readPending()?.email ?? '')
   const [step, setStep] = useState<'email' | 'code'>(() => (readPending() ? 'code' : 'email'))
   const [code, setCode] = useState('')
+  const [me, setMe] = useState<Profile>(() => readPending()?.profile ?? { country: 'FR' })
+  const put = (k: keyof Profile) => (e: { target: { value: string } }) => { setMe(p => ({ ...p, [k]: e.target.value })); setErr(null) }
   const [busy, setBusy] = useState(false)
   /** Empêche de vérifier deux fois le même code (pause + bouton) */
   const lock = useRef(false)
@@ -81,18 +84,20 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
   }, [left])
   useEffect(() => { document.documentElement.classList.add('au-open'); return () => document.documentElement.classList.remove('au-open') }, [])
 
-  const ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
+  const named = !creating || (!!me.first?.trim() && !!me.last?.trim())
+  const ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) && named
+  const profile = creating ? me : undefined
   const askCode = async () => {
     if (!ok || busy) return
     setBusy(true); setErr(null)
-    const e = await sendCode(email.trim())
+    const e = await sendCode(email.trim(), profile)
     setBusy(false)
-    if (e) setErr(e); else { setStep('code'); setCode(''); setLeft(WAIT); savePending(email.trim()) }
+    if (e) setErr(e); else { setStep('code'); setCode(''); setLeft(WAIT); savePending(email.trim(), profile) }
   }
   const check = async (c = code) => {
     if (c.length < 6 || lock.current) return
     lock.current = true; setBusy(true); setErr(null)
-    const e = await verifyCode(email.trim(), c)
+    const e = await verifyCode(email.trim(), c, readPending()?.profile ?? profile)
     lock.current = false; setBusy(false)
     if (e) setErr(e); else savePending(null) // on garde les chiffres tapés : on peut corriger ou compléter
   }
@@ -131,10 +136,26 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
               </div>
               <h1>{tr(creating ? 'Crée ton classeur' : 'Content de te revoir')}</h1>
               <p className="au-sub">{tr(creating
-                ? 'Ton adresse e-mail suffit. On t’envoie un code, sans mot de passe à retenir.'
+                ? 'Quelques infos et ton adresse e-mail. On t’envoie un code, sans mot de passe à retenir.'
                 : 'Entre ton adresse e-mail, on t’envoie un code pour retrouver ta collection.')}</p>
+              {creating && <>
+                <div className="au-two">
+                  <div><label className="au-label" htmlFor="au-first">{tr('Prénom')}</label>
+                    <input id="au-first" className="au-field" autoComplete="given-name" autoFocus value={me.first ?? ''} onChange={put('first')} maxLength={40} required /></div>
+                  <div><label className="au-label" htmlFor="au-last">{tr('Nom')}</label>
+                    <input id="au-last" className="au-field" autoComplete="family-name" value={me.last ?? ''} onChange={put('last')} maxLength={40} required /></div>
+                </div>
+                <div className="au-two">
+                  <div><label className="au-label" htmlFor="au-pseudo">{tr('Pseudo')} <span className="au-opt">{tr('(si tu veux)')}</span></label>
+                    <input id="au-pseudo" className="au-field" autoComplete="nickname" placeholder="dresseur75" value={me.pseudo ?? ''} onChange={put('pseudo')} maxLength={30} /></div>
+                  <div><label className="au-label" htmlFor="au-country">{tr('Pays')}</label>
+                    <select id="au-country" className="au-field" autoComplete="country" value={me.country ?? 'FR'} onChange={put('country')}>
+                      {COUNTRIES.map(([c, n]) => <option key={c} value={c}>{tr(n)}</option>)}
+                    </select></div>
+                </div>
+              </>}
               <label className="au-label" htmlFor="au-mail">{tr('Ton adresse e-mail')}</label>
-              <input id="au-mail" className="au-field" type="email" autoComplete="email" inputMode="email" placeholder="toi@exemple.fr" autoFocus value={email} onChange={e => { setEmail(e.target.value); setErr(null) }} />
+              <input id="au-mail" className="au-field" type="email" autoComplete="email" inputMode="email" placeholder="toi@exemple.fr" autoFocus={!creating} value={email} onChange={e => { setEmail(e.target.value); setErr(null) }} />
               {err && <p className="au-err" role="alert">{tr(err)}</p>}
               <button className="au-go" disabled={busy || !ok}>{busy ? tr('Envoi…') : tr('Recevoir mon code')}</button>
               {nb > 0 && <p className="au-note">{tr(nb > 1 ? 'Les {n} cartes déjà sur cet appareil seront ajoutées à ton compte.' : 'La carte déjà sur cet appareil sera ajoutée à ton compte.', { n: nb })}</p>}

@@ -1,5 +1,4 @@
 import { logoError } from '../lib/logo'
-import { SetCover } from '../components/SetCover'
 import { Showcase } from '../components/Showcase'
 import { t } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
@@ -100,9 +99,10 @@ function SetShelf({ game }: { game: GameId }) {
         {(list ? (all ? list : list.slice(0, FIRST)) : Array.from({ length: 12 }, () => null)).map((s, i) => s ? (
           <figure key={s.id} className={'wl-set g-' + game} style={{ '--i': Math.min(i, FIRST) } as CSSProperties}>
             <span className="wl-set-pic">
-              {s.logo
-                ? <img src={s.logo} alt="" loading="lazy" draggable={false} onError={e => logoError(e)} />
-                : <SetCover game={game} set={s} fallback={<b className="wl-set-txt">{s.code || s.name}</b>} />}
+              {/* Le logo de l'extension, sinon celui de sa série, sinon celui du jeu : jamais de booster */}
+              {s.logo || s.seriesLogo
+                ? <img src={s.logo || s.seriesLogo} alt="" loading="lazy" draggable={false} onError={e => logoError(e)} />
+                : <span className="wl-set-game"><GameLogo game={game} name={s.name} /></span>}
             </span>
             <figcaption><b>{s.name}</b>{(s.soon || s.date || s.total > 0) && <small>{[s.soon ? t('À venir') : '', s.date?.slice(0, 4), s.total > 0 ? t('{n} cartes', { n: s.total }) : ''].filter(Boolean).join(', ')}</small>}</figcaption>
           </figure>

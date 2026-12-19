@@ -5,9 +5,11 @@ import { getState, replaceState, setOnLocalChange, type State } from './store'
 import { mergeStates } from './merge'
 
 export type SyncStatus = 'off' | 'sync' | 'ok' | 'error'
-interface Account { email: string | null; status: SyncStatus; savedAt: number | null }
+/** Ce que la personne dit d'elle à l'inscription (gardé dans son compte Supabase, « user_metadata »). */
+export interface Profile { first?: string; last?: string; pseudo?: string; country?: string }
+interface Account { email: string | null; status: SyncStatus; savedAt: number | null; profile: Profile; since: string | null }
 
-let account: Account = { email: null, status: 'off', savedAt: null }
+let account: Account = { email: null, status: 'off', savedAt: null, profile: {}, since: null }
 let userId: string | null = null
 let timer: number | undefined
 const subs = new Set<() => void>()
@@ -48,7 +50,9 @@ export function startSync() {
     const id = session?.user.id ?? null
     if (id === userId) return
     userId = id
-    set({ email: session?.user.email ?? null, status: id ? 'sync' : 'off' })
+    const meta = (session?.user.user_metadata ?? {}) as Profile
+    set({ email: session?.user.email ?? null, status: id ? 'sync' : 'off', since: session?.user.created_at ?? null,
+      profile: { first: meta.first, last: meta.last, pseudo: meta.pseudo, country: meta.country } })
     // on sort du rappel avant d'appeler la base (recommandé par Supabase)
     if (id) window.setTimeout(pull, 0)
   })).catch(() => {})
@@ -56,17 +60,37 @@ export function startSync() {
   window.addEventListener('focus', () => { if (userId && account.status === 'error') push() })
 }
 
-export async function sendCode(email: string) {
+/** Nettoie ce qui est tapé (espaces en trop, longueur raisonnable). */
+export const cleanProfile = (p: Profile): Profile => {
+  const c = (v?: string, n = 40) => v?.replace(/\s+/g, ' ').trim().slice(0, n) || undefined
+  return { first: c(p.first), last: c(p.last), pseudo: c(p.pseudo?.replace(/^@/, ''), 30), country: c(p.country, 2) }
+}
+
+/** Envoie le code. À la création du compte, « profile » (prénom, nom…) est gardé avec le compte. */
+export async function sendCode(email: string, profile?: Profile) {
   try {
-    const { error } = await (await sb()).auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: location.origin + '/compte' } })
+    const { error } = await (await sb()).auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: location.origin + '/compte', ...(profile ? { data: cleanProfile(profile) } : {}) } })
     return error ? frError(error.message, error.status) : null
   } catch { return frError('network') }
 }
-export async function verifyCode(email: string, token: string) {
+export async function verifyCode(email: string, token: string, profile?: Profile) {
   try {
-    const { error } = await (await sb()).auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: 'email' })
-    return error ? frError(error.message, error.status) : null
+    const { data, error } = await (await sb()).auth.verifyOtp({ email: email.trim().toLowerCase(), token, type: 'email' })
+    if (error) return frError(error.message, error.status)
+    // Compte déjà existant créé sans ces infos : on les ajoute (sans écraser ce qui est déjà rempli)
+    const meta = (data.user?.user_metadata ?? {}) as Profile
+    if (profile && !meta.first && !meta.last) await saveProfile({ ...cleanProfile(profile), ...Object.fromEntries(Object.entries(meta).filter(([, v]) => v)) })
+    return null
   } catch { return frError('network') }
+}
+/** Change prénom, nom, pseudo ou pays. Renvoie un message d'erreur ou null. */
+export async function saveProfile(p: Profile) {
+  const profile = cleanProfile(p)
+  // null efface un champ vidé (undefined serait ignoré par Supabase)
+  const { error } = await (await sb()).auth.updateUser({ data: { first: profile.first ?? null, last: profile.last ?? null, pseudo: profile.pseudo ?? null, country: profile.country ?? null } })
+  if (error) return 'Pas pu enregistrer. Vérifie ta connexion internet et réessaie.'
+  set({ profile })
+  return null
 }
 /** Supprime le compte et sa collection en ligne (fonction SQL 002). Renvoie un message d'erreur ou null. */
 export async function deleteAccount() {

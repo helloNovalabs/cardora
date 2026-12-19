@@ -1,5 +1,4 @@
 import { LangMenu } from '../components/LangMenu'
-import { SetCover } from '../components/SetCover'
 import { POKE_LANGS, getPokeLang, setPokeLang } from '../lib/pokeLang'
 import { t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
@@ -8,7 +7,6 @@ import { gameColor, gameName, listSets } from '../lib/games'
 import { ownedInSet, useCollection } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
 import { IBack, ISearch } from '../components/Icons'
-import { SealedArt } from '../components/Sealed'
 import { isSport } from '../lib/sport'
 import { GameLogo, GameMark } from '../components/Logos'
 import { logoError } from '../lib/logo'
@@ -87,7 +85,7 @@ export default function Sets() {
         {s.soon && <span className="soon-tag">{tr('À venir')}</span>}
         {!s.soon && game === 'pokemon' && s.lang && s.lang !== pl && <span className="soon-tag lang-tag" title={tr('Cartes en anglais')}>EN</span>}
         <div className="lg">
-          <ExtLogo game={game} set={s} invert={game === 'magic'} color={gameColor(game)} />
+          <ExtLogo game={game} set={s} invert={game === 'magic'} />
         </div>
         <h3>{s.name}</h3>
         {game === 'pokemonzh' && <p className="ext-sub">{[s.code, s.alt].filter(Boolean).join(' · ')}</p>}
@@ -153,15 +151,13 @@ function fmtDate(d?: string) {
   return m ? `${MOIS[m - 1]} ${d.slice(0, 4)}` : d.slice(0, 4)
 }
 
-function ExtLogo({ game, set, invert, color }: { game: GameId; set: SetInfo; invert: boolean; color: string }) {
+function ExtLogo({ game, set, invert }: { game: GameId; set: SetInfo; invert: boolean }) {
   const [bad, setBad] = useState(false)
   const src = set.logo
-  const code = (set.code || set.id).toUpperCase().slice(0, 8)
-  // Juste le logo (choix de l'utilisateur, pas de cartes) ; sans logo : Pokémon prend le logo de sa série, les autres jeux le booster ou la boîte officielle, sinon le logo du jeu et le code
+  // Juste le logo (choix de l'utilisateur : ni cartes, ni booster) ; sans logo : celui de sa série, sinon celui du jeu
   const plain = set.seriesLogo
     ? <img src={set.seriesLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
     : <span className="ext-ph poke"><GameLogo game={game} name={gameName(game)} /></span>
-  const drawn = <span className="ext-ph"><SealedArt kind="booster" color={color} label="" size={42} /><span className="code">{code}</span></span>
-  if (!src || bad) return isSport(game) ? drawn : game === 'pokemon' && set.seriesLogo ? plain : <SetCover game={game} set={set} fallback={plain} />
+  if (!src || bad) return plain
   return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" style={invert ? { filter: 'invert(1)', maxHeight: 34 } : undefined} onError={e => logoError(e, () => setBad(true))} />
 }
