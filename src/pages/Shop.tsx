@@ -43,19 +43,20 @@ const gap = (w: Wish) => { const p = toEur(w.price); return w.target != null && 
 const cardUrl = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
 /** Mes envies en haut du Marché : prix du moment, ma cible, et les vendeurs où la chercher. */
-function WishShelf({ wishes }: { wishes: Wish[] }) {
+function WishShelf({ wishes, budget }: { wishes: Wish[]; budget: number | null }) {
   // Le prix du moment de chaque envie (enregistré, comme sur la page Envies)
   useEffect(() => { for (const w of Object.values(getState().wish ?? {})) priceFor(w.card).then(p => { if (p) setWishPrice(w.card.key, p) }).catch(() => {}) }, [])
   // D'abord celles à ton prix, puis les plus proches de ta cible, puis les plus récentes
   const list = [...wishes].sort((a, b) => (gap(a) <= 0 ? 0 : 1) - (gap(b) <= 0 ? 0 : 1) || gap(a) - gap(b) || b.addedAt - a.addedAt)
   const hits = list.filter(w => gap(w) <= 0).length
   const setName = useSetName(list.map(w => w.card))
+  const total = wishes.reduce((n, w) => n + (toEur(w.price) ?? 0), 0)
   return (
     <section className="stack" style={{ gap: 10 }}>
       <div className="sec-h">
         <div className="row" style={{ gap: 10, alignItems: 'baseline' }}><h2>{tr('Mes envies')}</h2>
         <span className={'small ' + (hits ? 'up' : 'muted')}>{hits ? tr('{n} à ton prix', { n: hits }) : `${list.length} ${tr(list.length > 1 ? 'cartes' : 'carte')}`}</span></div>
-        <Link to="/envies" className="link">{tr('Toutes mes envies')}</Link>
+        <span className="row" style={{ gap: 14, alignItems: 'baseline' }}><span className="muted small">{budget ? tr('Total {x}, budget {y}', { x: fmt(total), y: fmt(budget) }) : tr('Total {x}', { x: fmt(total) })}</span><Link to="/envies" className="link">{tr('Toutes mes envies')}</Link></span>
       </div>
       <div className="shop-grid">
         {list.slice(0, 8).map(w => {
@@ -179,7 +180,7 @@ export default function Shop() {
         </p>
       </div>
 
-      {q.trim().length < 2 && wishes.length > 0 && <WishShelf wishes={wishes} />}
+      {q.trim().length < 2 && wishes.length > 0 && <WishShelf wishes={wishes} budget={col.budget ?? null} />}
 
       <div className="hunt">
         <div className="search hunt-q">

@@ -31,8 +31,9 @@ export function mergeStates(a: State, b: State): State {
 
   const wish = { ...b.wish, ...a.wish }
   const alerts = a.alerts ?? b.alerts
+  const budget = a.budget ?? b.budget ?? null
   const sales: Sale[] = [...(a.sales ?? [])]
   for (const x of b.sales ?? []) if (!sales.some(y => y.id === x.id)) sales.push(x)
   sales.sort((x, y) => y.at - x.at)
-  return { owned, followed, sealed, history, ...(Object.keys(wish).length ? { wish } : {}), ...(alerts ? { alerts } : {}), ...(sales.length ? { sales } : {}) }
+  return { owned, followed, sealed, history, ...(Object.keys(wish).length ? { wish } : {}), ...(alerts ? { alerts } : {}), ...(sales.length ? { sales } : {}), ...(budget != null ? { budget } : {}) }
 }

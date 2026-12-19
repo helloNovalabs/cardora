@@ -45,7 +45,9 @@ export interface Sealed {
 }
 /** Une photo par jour de ce que vaut tout (cartes + scellé), et de ce qui a été payé. */
 export interface Snap { d: string; v: number; cards: number; sealed: number }
-export interface State { owned: Record<string, Owned>; followed: Followed[]; sealed?: Sealed[]; history?: Snap[]; wish?: Record<string, Wish>; alerts?: Alerts; sales?: Sale[] }
+export interface State { owned: Record<string, Owned>; followed: Followed[]; sealed?: Sealed[]; history?: Snap[]; wish?: Record<string, Wish>; alerts?: Alerts; sales?: Sale[]
+  /** Budget pour la liste « À acheter » (en euros), gardé dans la collection pour suivre sur tous les appareils. */
+  budget?: number | null }
 /** Une vente : combien de cartes, à quel prix (pour une), les frais (en tout) et ce qu'elles avaient coûté (pour une, si noté). */
 export interface Sale { id: string; card: Card; qty: number; price: number; fees: number; buy: number | null; at: number; grade?: Grade | null; lang?: string; boughtAt?: number
   /** Les exemplaires vendus (version, langue…), remis tels quels si on annule la vente. */
@@ -202,6 +204,13 @@ export function setWishTarget(key: string, target: number | null) {
   const w = state.wish?.[key]
   if (!w || w.target === target) return
   save({ ...state, wish: { ...state.wish, [key]: { ...w, target } } })
+}
+/** Mon budget pour la liste « À acheter » (null : pas de budget). */
+export function setBudget(v: number | null) {
+  const budget = v != null && v > 0 ? Math.round(v * 100) / 100 : null
+  if ((state.budget ?? null) === budget) return
+  const { budget: _old, ...rest } = state
+  save(budget == null ? rest : { ...rest, budget })
 }
 export function setWishPrice(key: string, price: Price) {
   const w = state.wish?.[key]

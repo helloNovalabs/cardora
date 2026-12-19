@@ -1342,6 +1342,17 @@ const d: Record<string, string> = {
   "Total payé": "Total paid",
   "Elle sort de tes envies et rejoint ta collection.": "It leaves your wishlist and joins your collection.",
   "{c} ajoutée à ta collection": "{c} added to your collection",
-  "Tu l’as achetée ? Note ce que tu l’as payée : elle rejoint ta collection, et Investir suit ton bénéfice.": "Bought it? Note what you paid: it joins your collection and Invest tracks your profit."
+  "Tu l’as achetée ? Note ce que tu l’as payée : elle rejoint ta collection, et Investir suit ton bénéfice.": "Bought it? Note what you paid: it joins your collection and Invest tracks your profit.",
+  "Mon budget": "My budget",
+  "Aucun": "None",
+  "Mon budget en euros": "My budget in euros",
+  "À acheter": "To buy",
+  "{n} dans ton budget pour {t}": "{n} within your budget for {t}",
+  "il te reste {v}": "{v} left",
+  "Note un budget : Cardora range d’abord les cartes à ton prix, puis les moins chères, jusqu’à ton budget.": "Set a budget: Cardora puts cards at your price first, then the cheapest, up to your budget.",
+  "Dans mon budget": "Within my budget",
+  "Plus tard": "Later",
+  "Total {x}, budget {y}": "Total {x}, budget {y}",
+  "Total {x}": "Total {x}"
 }
 export default d
