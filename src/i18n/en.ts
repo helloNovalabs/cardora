@@ -1616,5 +1616,9 @@ const d: Record<string, string> = {
   "Si je vends tout": "If I sell everything",
   "placé depuis {d}, {p} par an": "invested for {d}, {p} a year",
   "Portefeuille : une courbe en noir et blanc, le bilan en un coup d’œil, puis tes placements, ce qui bouge, la répartition et « Si je vends tout » rangés en onglets.": "Portfolio: a black and white chart, the summary at a glance, then your investments, what's moving, the breakdown and “If I sell everything” in tabs.",
+  "Ta collection sur ton téléphone et ton ordinateur": "Your collection on your phone and your computer",
+  "Un e-mail quand une carte atteint ton prix": "An email when a card reaches your price",
+  "Tout est sauvegardé, même si tu changes d’appareil": "Everything is saved, even if you change devices",
+  "Connexion : les cartes en éventail sur téléphone, les logos des jeux et ce que ton compte garde pour toi.": "Sign-in: cards fanned out on phone, the game logos and what your account keeps for you.",
 }
 export default d

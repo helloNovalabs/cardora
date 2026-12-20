@@ -7,6 +7,9 @@ import { COUNTRIES } from '../lib/countries'
 import { Brand } from './Brand'
 import { AppLangPicker } from './AppLang'
 import { isMobileApp } from './Gate'
+import { LogoRow } from './Logos'
+import { IBinder, IChart, ICheck } from './Icons'
+import { PICK_GAMES } from '../lib/games'
 import '../auth.css'
 
 /** Les 9 cartes de la page de classeur, prises dans plusieurs jeux. */
@@ -125,7 +128,10 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
         <div className="au-page">
           {CARDS.map((src, i) => <span key={src}><img src={src} alt="" draggable={false} className={i < inPage ? 'in' : ''} /></span>)}
         </div>
-        <p className="au-quote">{tr('Toutes tes cartes, et leur prix du jour.')}</p>
+        <div className="au-art-foot">
+          <p className="au-quote">{tr('Toutes tes cartes, et leur prix du jour.')}</p>
+          <LogoRow games={['pokemon', 'onepiece', 'magic', 'yugioh']} more={tr('et {n} autres jeux', { n: PICK_GAMES.length - 4 })} />
+        </div>
       </section>
 
       <section className="au-side">
@@ -171,6 +177,11 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
               {err && <p className="au-err" role="alert">{tr(err)}</p>}
               <button className="au-go" disabled={busy || !ok}>{busy ? tr('Envoi…') : tr('Recevoir mon code')}</button>
               {nb > 0 && <p className="au-note">{tr(nb > 1 ? 'Les {n} cartes déjà sur cet appareil seront ajoutées à ton compte.' : 'La carte déjà sur cet appareil sera ajoutée à ton compte.', { n: nb })}</p>}
+              <ul className="au-perks">
+                <li><IBinder />{tr('Ta collection sur ton téléphone et ton ordinateur')}</li>
+                <li><IChart />{tr('Un e-mail quand une carte atteint ton prix')}</li>
+                <li><ICheck />{tr('Tout est sauvegardé, même si tu changes d’appareil')}</li>
+              </ul>
               <p className="au-fine">{tr('Gratuit. Aucune carte bancaire demandée. Tu peux supprimer ton compte quand tu veux.')}</p>
             </form>
           ) : (

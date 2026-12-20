@@ -1616,5 +1616,9 @@ const d: Record<string, string> = {
   "Si je vends tout": "Si lo vendo todo",
   "placé depuis {d}, {p} par an": "invertido desde hace {d}, {p} al año",
   "Portefeuille : une courbe en noir et blanc, le bilan en un coup d’œil, puis tes placements, ce qui bouge, la répartition et « Si je vends tout » rangés en onglets.": "Cartera: una curva en blanco y negro, el balance de un vistazo, y luego tus inversiones, lo que se mueve, el reparto y «Si lo vendo todo» en pestañas.",
+  "Ta collection sur ton téléphone et ton ordinateur": "Tu colección en tu móvil y tu ordenador",
+  "Un e-mail quand une carte atteint ton prix": "Un correo cuando una carta alcanza tu precio",
+  "Tout est sauvegardé, même si tu changes d’appareil": "Todo queda guardado, aunque cambies de dispositivo",
+  "Connexion : les cartes en éventail sur téléphone, les logos des jeux et ce que ton compte garde pour toi.": "Inicio de sesión: cartas en abanico en el móvil, los logos de los juegos y lo que tu cuenta guarda para ti.",
 }
 export default d
