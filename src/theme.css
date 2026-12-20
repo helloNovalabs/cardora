@@ -1923,3 +1923,68 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
   .acc-nums span { font-size: 11.5px; }
 }
 @media (prefers-reduced-motion: reduce) { .acc-sync.sync i { animation: none; } }
+
+/* ==========================================================================
+   Ma collection (20/12/2026) : le même bloc noir en haut de Classeurs,
+   Toutes mes cartes et Envies (valeur à gauche, détails à droite).
+   ========================================================================== */
+.cs-sum { display: grid; grid-template-columns: minmax(200px, .8fr) minmax(0, 1.5fr); gap: 22px 48px; align-items: center; padding: 26px 28px; border-radius: 24px; background: #17171A; color: #fff; }
+:root[data-theme='dark'] .cs-sum { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); }
+.cs-total { display: grid; gap: 4px; min-width: 0; }
+.cs-total > span, .cs-total small { color: rgba(255, 255, 255, .66); font-size: 14.5px; }
+.cs-total > b { font-size: clamp(40px, 5vw, 60px); line-height: 1; letter-spacing: -.045em; }
+.cs-sum em { font-style: normal; font-weight: 750; }
+.cs-sum .up { color: #3DD176 !important; } .cs-sum .down { color: #FF7482 !important; }
+.cs-prog { display: grid; gap: 12px; min-width: 0; }
+.cs-prog > p { display: flex; align-items: baseline; gap: 6px; margin: 0; font-size: 16px; color: rgba(255, 255, 255, .72); }
+.cs-prog > p b { font-size: 26px; color: #fff; }
+.cs-prog > p span { margin-left: auto; font-size: 18px; font-weight: 750; color: #fff; }
+.cs-bar { height: 10px; border-radius: 99px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.cs-bar i { display: block; height: 100%; min-width: 4px; border-radius: inherit; background: #fff; }
+.cs-facts { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); margin: 4px 0 0; padding: 0; list-style: none; }
+.cs-facts li { display: grid; gap: 1px; min-width: 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.cs-facts li + li { padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, .12); }
+.cs-facts b { font-size: 22px; line-height: 1.1; }
+.cs-facts span { font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, .64); }
+.cs-next { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .14); }
+.cs-next p { margin: 0; font-size: 14.5px; line-height: 1.4; color: rgba(255, 255, 255, .8); }
+.cs-next p b { color: #fff; }
+.cs-sum .btn { flex-shrink: 0; border-color: #fff; background: #fff; color: #111; }
+.cs-sum .btn.ghost { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .4); }
+.cs-sum .btn.ghost:hover { border-color: #fff; }
+.cs-sum .spin { display: inline-block; width: 13px; height: 13px; margin: 0 6px -2px 0; border-width: 2px; border-color: rgba(255, 255, 255, .25); border-top-color: #fff; }
+
+/* Les tuiles de classeur : moins de vide, chiffres plus calmes */
+.bd { align-items: center; }
+.bd-side { align-self: stretch; }
+.bd-logo { height: 62px; margin-bottom: 10px; } .bd-logo > img { max-height: 62px; }
+.bd-pct strong { font-size: 30px; }
+.bd-pct small { font-size: 14px; }
+.bd .bar { height: 6px; }
+.bd.done { border-color: rgba(var(--ink), .5); }
+.bd-done { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text); }
+.bd-done::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--up); }
+
+@media (max-width: 760px) {
+  .cs-sum { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 22px 20px; border-radius: 22px; }
+  .cs-next { flex-wrap: wrap; }
+  .cs-facts li + li { padding-left: 10px; }
+  .cs-facts span { font-size: 11.5px; }
+}
+@media (max-width: 560px) {
+  .bd-logo { height: 42px; margin-bottom: 6px; } .bd-logo > img { max-height: 42px; }
+  .bd-pct strong { font-size: 24px; }
+}
+.cs-head { align-items: center; flex-wrap: nowrap; }
+.cs-head h1 { margin: 0; min-width: 0; }
+.cs-head .btn { flex-shrink: 0; white-space: nowrap; }
+@media (max-width: 560px) { .cs-head .btn { height: 40px; padding: 0 14px; font-size: 14px; } }
+.col .po-tools .seg { flex-shrink: 0; height: 48px; }
+.col .cs-total { align-self: center; }
+@media (max-width: 560px) {
+  .col .po-tools { flex-wrap: wrap; }
+  .col .po-tools .search { flex: 1 1 100%; }
+  .col .po-tools select { flex: 1; max-width: none; }
+  .col .cs-facts { --cols: 2 !important; row-gap: 12px; }
+  .col .cs-facts li:nth-child(3) { padding-left: 0; border-left: 0; }
+}

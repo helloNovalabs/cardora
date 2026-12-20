@@ -6,7 +6,6 @@ import { fmt, getState, setBudget, setWishPrice, setWishTarget, toEur, toggleWis
 import { planBudget } from '../lib/budget'
 import { CardFace } from '../components/CardFace'
 import { EmailAlerts } from '../components/InvestTools'
-import { Seg } from '../components/Visuals'
 import { toast } from '../lib/toast'
 import { SetMark } from '../components/Marks'
 import { useSetName } from '../lib/setNames'
@@ -76,7 +75,7 @@ export default function Wishes() {
   }
 
   return (
-    <div className="stack fade-in" style={{ gap: 20 }}>
+    <div className="stack fade-in wl" style={{ gap: 20 }}>
       <div className="sec-h"><h1>{tr('Mes envies')}</h1><Link to="/ajouter" className="link">{tr('Chercher une carte')}</Link></div>
       {all.length === 0 ? (
         <div className="box stack" style={{ gap: 8 }}>
@@ -85,15 +84,27 @@ export default function Wishes() {
         </div>
       ) : (
         <>
-          <section className="ps-sum">
-            <div><span>{tr('Cartes voulues')}</span><b className="num">{all.length}</b></div>
-            <div><span>{tr('À ton prix')}</span><b className={'num ' + (hits.length ? 'up' : '')}>{hits.length}</b></div>
-            <div><span>{tr('Tout acheter aujourd’hui')}</span><b className="num">{fmt(cost)}</b></div>
-            <div><span>{tr('Aux prix que tu vises')}</span><b className="num">{fmt(atTarget)}</b><small className="muted">{cost > atTarget ? tr('{v} d’économie', { v: fmt(cost - atTarget) }) : ' '}</small></div>
+          <section className="cs-sum">
+            <div className="cs-total">
+              <span>{tr('Tout acheter aujourd’hui')}</span>
+              <b className="num">{fmt(cost)}</b>
+              <small>{cost > atTarget ? tr('{v} aux prix que tu vises, {e} d’économie', { v: fmt(atTarget), e: fmt(cost - atTarget) }) : tr(all.length > 1 ? '{n} cartes voulues' : '{n} carte voulue', { n: all.length })}</small>
+            </div>
+            <div className="cs-prog">
+              <ul className="cs-facts">
+                <li><b className="num">{all.length}</b><span>{tr(all.length > 1 ? 'cartes voulues' : 'carte voulue')}</span></li>
+                <li><b className={'num' + (hits.length ? ' up' : '')}>{hits.length}</b><span>{tr('à ton prix')}</span></li>
+                <li><b className="num">{all.filter(w => w.target != null).length}</b><span>{tr('avec une cible')}</span></li>
+              </ul>
+            </div>
           </section>
           <EmailAlerts />
-          <div className="row between wrap" style={{ gap: 10 }}>
-            <Seg value={f} onChange={setF} options={[['all', tr('Toutes')], ['hit', tr('À mon prix')], ['target', tr('Avec une cible')]]} />
+          <div className="po-filters">
+            <div className="po-scroll">
+              {([['all', 'Toutes', all.length], ['hit', 'À mon prix', hits.length], ['target', 'Avec une cible', all.filter(w => w.target != null).length]] as const).map(([k, l, c]) => (k === 'all' || c > 0 || f === k) && (
+                <button key={k} className="chip-btn" aria-pressed={f === k} onClick={() => setF(k)}>{tr(l)} <small>{c}</small></button>
+              ))}
+            </div>
             <select className="field sm" value={sort} onChange={e => setSort(Number(e.target.value))} aria-label={tr('Trier')}>{SORTS.map(([l], i) => <option key={l} value={i}>{tr(l)}</option>)}</select>
           </div>
           <section className="wl-plan">

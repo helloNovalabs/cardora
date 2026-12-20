@@ -73,6 +73,8 @@ export default function Collection() {
   const n = shown.reduce((x, o) => x + o.qty, 0)
   const v = shown.reduce((x, o) => x + (unitValue(o) ?? 0) * o.qty, 0)
   const dbl = owned.filter(o => o.qty > 1)
+  const withBuy = shown.filter(o => o.buy != null && unitValue(o) != null)
+  const gain = withBuy.length ? withBuy.reduce((x, o) => x + (gainOf(o) ?? 0), 0) : null
 
   const copyDoubles = () => {
     const txt = dbl.sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0))
@@ -118,30 +120,36 @@ export default function Collection() {
   }
 
   return (
-    <div className="stack fade-in col" style={{ gap: 16 }}>
-      <div className="col-head">
-        <div>
-          <h1>{tr('Toutes mes cartes')}</h1>
-          <p className="muted small">
-            <b className="num">{n}</b> {tr(n > 1 ? 'cartes' : 'carte')}, <b className="num">{fmt(v)}</b>
-            {(game || filter || q.trim()) ? <span> {tr('(sur {n} en tout)', { n: owned.reduce((x, o) => x + o.qty, 0) })}</span> : null}
-          </p>
-        </div>
-        <div className="col-price">
-          {prog ? (
-            <span className="small"><span className="spin" aria-hidden /> {tr('Mise à jour des prix')} {prog[1] ? `${prog[0]} / ${prog[1]}` : ''}</span>
-          ) : (
-            <>
-              <span className="tiny muted">{tr('Prix mis à jour')} {ago(pricesAt())}</span>
-              <button className="btn sm" onClick={() => refreshPrices(true)}>{tr('Mettre à jour')}</button>
-            </>
-          )}
-        </div>
-      </div>
+    <div className="stack fade-in col" style={{ gap: 18 }}>
+      <h1>{tr('Toutes mes cartes')}</h1>
 
-      <div className="col-tools">
+      <section className="cs-sum">
+        <div className="cs-total">
+          <span>{(game || filter || q.trim()) ? tr('Valeur de ta sélection') : tr('Valeur de tes cartes')}</span>
+          <b className="num">{fmt(v)}</b>
+          {gain != null && Math.abs(gain) >= 0.5
+            ? <small><em className={gain > 0 ? 'up' : 'down'}>{signed(gain)}</em> {tr('sur ce que tu as payé')}</small>
+            : <small>{tr(n > 1 ? '{n} cartes' : '{n} carte', { n })}</small>}
+        </div>
+        <div className="cs-prog">
+          <ul className="cs-facts" style={{ '--cols': 4 } as CSSProperties}>
+            <li><b className="num">{n}</b><span>{tr(n > 1 ? 'cartes' : 'carte')}</span></li>
+            <li><b className="num">{shown.length}</b><span>{tr(shown.length > 1 ? 'différentes' : 'différente')}</span></li>
+            <li><b className="num">{shown.filter(o => o.qty > 1).length}</b><span>{tr('en double')}</span></li>
+            <li><b className="num">{shown.filter(o => o.grade).length}</b><span>{tr(shown.filter(o => o.grade).length > 1 ? 'gradées' : 'gradée')}</span></li>
+          </ul>
+        </div>
+        <div className="cs-next">
+          {prog
+            ? <p><span className="spin" aria-hidden />{tr('Mise à jour des prix')} {prog[1] ? `${prog[0]} / ${prog[1]}` : ''}</p>
+            : <p>{tr('Prix mis à jour')} {ago(pricesAt())}</p>}
+          {!prog && <button className="btn sm ghost" onClick={() => refreshPrices(true)}>{tr('Mettre à jour')}</button>}
+        </div>
+      </section>
+
+      <div className="po-tools">
         <div className="search grow"><ISearch /><input className="field" placeholder={tr('Chercher dans ma collection')} value={q} onChange={e => setQ(e.target.value)} aria-label={tr('Chercher dans ma collection')} /></div>
-        <select className="field" value={sort} onChange={e => setSort(Number(e.target.value))} aria-label={tr('Trier')}>
+        <select className="field sm" value={sort} onChange={e => setSort(Number(e.target.value))} aria-label={tr('Trier')}>
           {SORTS.map(([l], i) => <option key={l} value={i}>{tr(l)}</option>)}
         </select>
         <div className="seg col-view" role="group" aria-label={tr('Affichage')}>
@@ -150,20 +158,20 @@ export default function Collection() {
         </div>
       </div>
 
-      {games.length > 1 && (
-        <div className="chips">
-          <button className={'chip' + (!game ? ' on' : '')} onClick={() => set('jeu', '')}>{tr('Tous les jeux')}</button>
-          {games.map(g => (
-            <button key={g.id} className={'chip' + (game === g.id ? ' on' : '')} style={{ '--gc': g.color } as CSSProperties} onClick={() => set('jeu', g.id)}><GameMark game={g.id} name={g.name} /></button>
-          ))}
+      <div className="po-filters">
+        <div className="po-scroll">
+          {FILTERS.map(([l, f], i) => {
+            const c = owned.filter(f).length
+            if (i && !c && filter !== i) return null
+            return <button key={l} className="chip-btn" aria-pressed={filter === i} onClick={() => set('voir', i ? l : '')}>{tr(l)} <small>{c}</small></button>
+          })}
         </div>
-      )}
-      <div className="chips">
-        {FILTERS.map(([l, f], i) => {
-          const c = owned.filter(f).length
-          if (i && !c) return null
-          return <button key={l} className="chip-btn" aria-pressed={filter === i} onClick={() => set('voir', i ? l : '')}>{tr(l)}{i ? ` (${c})` : ''}</button>
-        })}
+        {games.length > 1 && (
+          <div className="po-scroll">
+            {games.map(g => <button key={g.id} className="chip-btn" aria-pressed={game === g.id} aria-label={g.name} onClick={() => set('jeu', game === g.id ? '' : g.id)}><GameMark game={g.id} name={g.name} /></button>)}
+            {game && <button className="link" onClick={() => set('jeu', '')}>{tr('Tous les jeux')}</button>}
+          </div>
+        )}
       </div>
 
       {filter === 1 && dbl.length > 0 && (

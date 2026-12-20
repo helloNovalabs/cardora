@@ -8,6 +8,7 @@ export const UPDATES: Update[] = [
       {
         title: 'Tes classeurs comme en vrai',
         items: [
+          'Ma collection : chaque onglet commence par un bloc noir avec la valeur, ce que tu as gagné et les chiffres utiles. Classeurs montre celui qui est le plus près d’être fini.',
           'L’accueil montre ta plus belle page : tes 9 cartes les plus chères, rangées dans leurs pochettes.',
           '« Ce qui bouge » compte en euros : tu vois ce que ta collection a vraiment gagné ou perdu en 30 jours.',
           'Positions compare ce que tu as payé et ce que ça vaut aujourd’hui. Touche une ligne pour noter ton prix d’achat.',
