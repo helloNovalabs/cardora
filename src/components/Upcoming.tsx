@@ -43,11 +43,12 @@ export function Upcoming() {
       <div className="up-rail">
         {(list ?? Array.from({ length: 6 }, () => null)).map((u, i) => u ? (
           <Link key={u.game + u.name} to={href(u)} className={'up-card' + (u.newGame ? ' new' : '')}>
+            <span className="up-d">
+              {u.date.length > 7 ? <><strong className="num">{Number(u.date.slice(8, 10))}</strong><span>{monthName(Number(u.date.slice(5, 7)))}<small>{u.date.slice(0, 4)}</small></span></> : <span>{when(u.date)}</span>}
+            </span>
             <span className="up-logo"><GameLogo game={u.game} /></span>
-            {u.newGame && <span className="up-new">{tr('Nouveau jeu')}</span>}
             <b className="up-name">{splitCode(u.name).code && <i className="up-code">{splitCode(u.name).code}</i>}{splitCode(u.name).name}</b>
-            {u.note && <span className="muted tiny">{tr(u.note)}</span>}
-            <span className="up-when"><span>{when(u.date)}</span>{u.date.length > 7 && <em>{tr(days(u.date) > 1 ? 'dans {n} jours' : 'demain', { n: days(u.date) })}</em>}</span>
+            <span className="up-when">{u.newGame ? tr('Nouveau jeu') : u.date.length > 7 ? tr(days(u.date) > 1 ? 'dans {n} jours' : 'demain', { n: days(u.date) }) : ''}</span>
           </Link>
         ) : <span key={i} className="up-card skel" />)}
       </div>

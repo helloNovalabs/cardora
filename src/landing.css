@@ -32,11 +32,11 @@
 @keyframes wl-up { to { transform: translateY(-50%); } }
 .wl-veil { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 80% at 30% 50%, rgba(8, 8, 10, .92) 20%, rgba(8, 8, 10, .55) 60%, rgba(8, 8, 10, .25)), linear-gradient(transparent 70%, var(--bg)); }
 .wl-hero-in { position: relative; z-index: 2; width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 120px 0 80px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 40px; align-items: center; }
-.wl-copy h1 { display: grid; margin: 0; font-family: var(--display); font-size: clamp(54px, 7.4vw, 128px); font-weight: 800; line-height: .88; letter-spacing: -.045em; text-transform: uppercase; }
+.wl-copy h1 { display: grid; margin: 0; font-family: var(--display); font-size: clamp(40px, 7.4vw, 120px); font-weight: 800; line-height: .98; letter-spacing: -.045em; }
 .wl-copy h1 span { display: block; animation: wl-rise .9s cubic-bezier(.2, .8, .2, 1) both; }
 .wl-copy h1 span:nth-child(2) { animation-delay: .08s; }
 .wl-copy h1 span:nth-child(3) { animation-delay: .16s; }
-.wl-copy h1 em { font-style: normal; color: transparent; -webkit-text-stroke: 2px #fff; }
+.wl-copy h1 em { font-style: normal; }
 @keyframes wl-rise { from { opacity: 0; transform: translateY(16px); } }
 .wl-copy p { max-width: 540px; margin: 28px 0 0; font-size: 19px; line-height: 1.5; color: var(--mute); animation: wl-rise .9s .25s both; }
 .wl-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; animation: wl-rise .9s .32s both; }
@@ -66,7 +66,7 @@
 
 /* Les jeux */
 .wl-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 36px; }
-.wl h2 { margin: 0; font-family: var(--display); font-size: clamp(36px, 4.6vw, 72px); font-weight: 800; line-height: .95; letter-spacing: -.04em; text-transform: uppercase; }
+.wl h2 { margin: 0; font-family: var(--display); font-size: clamp(36px, 4.6vw, 72px); font-weight: 800; line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
 .wl-head p { margin: 0; color: var(--mute); font-size: 17px; }
 
 /* Les extensions : la liste des jeux reste collée, les vraies extensions à droite */
@@ -151,7 +151,7 @@
 .wl-fine { max-width: 640px; margin: 48px 0 0; color: rgba(245, 245, 244, .4); font-size: 12.5px; }
 .wl-maker { display: flex; align-items: center; gap: 10px; color: var(--mute); font-size: 13px; }
 .wl-maker img { height: 34px; width: auto; }
-.wl-giant { margin-top: 30px; font-family: var(--display); font-size: clamp(90px, 21vw, 340px); font-weight: 800; letter-spacing: -.06em; line-height: .78; color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, .22); user-select: none; }
+.wl-giant { margin-top: 30px; font-family: var(--display); font-size: clamp(90px, 21vw, 340px); font-weight: 800; letter-spacing: -.06em; line-height: .78; color: #17171A; user-select: none; }
 
 @media (max-width: 1000px) {
   .wl-nav nav { display: none; }
@@ -254,7 +254,7 @@
 .wl-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
 .wl-facts li { display: grid; gap: 6px; padding: 34px 28px; border-left: 1px solid var(--line); }
 .wl-facts li:first-child { border-left: 0; padding-left: 0; }
-.wl-facts b { font-family: var(--display); font-size: clamp(30px, 3vw, 44px); font-weight: 800; line-height: 1; letter-spacing: -.03em; text-transform: uppercase; color: var(--c); }
+.wl-facts b { font-family: var(--display); font-size: clamp(30px, 3vw, 44px); font-weight: 800; line-height: 1; letter-spacing: -.03em; color: var(--c); }
 .wl-facts span { color: var(--mute); font-size: 15px; line-height: 1.4; }
 @media (max-width: 900px) {
   .wl-facts { grid-template-columns: 1fr 1fr; width: calc(100% - 32px); }

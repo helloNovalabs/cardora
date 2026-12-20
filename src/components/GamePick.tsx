@@ -44,7 +44,7 @@ export function GamePick() {
   return (
     <div className="gp-back" role="dialog" aria-modal="true" aria-labelledby="gp-t">
       <div className="gp">
-        <h2 id="gp-t">{acc.profile.first ? tr('Bienvenue {p} ! Tu collectionnes quels jeux ?', { p: acc.profile.first }) : tr('Tu collectionnes quels jeux ?')}</h2>
+        <h2 id="gp-t" style={{ textWrap: 'balance' }}>{acc.profile.first ? tr('Bienvenue {p} ! Tu collectionnes quels jeux ?', { p: acc.profile.first }) : tr('Tu collectionnes quels jeux ?')}</h2>
         <p className="small muted">{tr('Choisis-en autant que tu veux. Ils passent en premier dans le Catalogue, le Marché et quand tu ajoutes une carte. Tu pourras changer dans « Mon compte ».')}</p>
         <GameGrid value={pick} onChange={setPick} />
         {err && <p className="small" role="alert" style={{ color: 'var(--down)' }}>{tr(err)}</p>}
@@ -69,7 +69,7 @@ export function MyGames() {
   const changed = pick.length !== saved.length || pick.some(g => !saved.includes(g))
   const save = async () => { setBusy(true); const e = await saveGames(pick); setBusy(false); setMsg(e ?? 'Enregistré ✓') }
   return (
-    <section className="stack" style={{ gap: 10 }}>
+    <section className="stack acc-half" style={{ gap: 10 }}>
       <h2>{tr('Mes jeux')}</h2>
       <div className="box stack" style={{ gap: 12 }}>
         <p className="small muted">{tr('Les jeux que tu collectionnes passent en premier dans le Catalogue, le Marché et quand tu ajoutes une carte.')}</p>

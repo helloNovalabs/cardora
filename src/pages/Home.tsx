@@ -6,24 +6,28 @@ import { wasSeen } from '../lib/seen'
 import { fmt, unitValue, useCollection } from '../lib/store'
 import { BinderTiles } from '../components/Binders'
 import { CardFace } from '../components/CardFace'
-import { MarketRail, MarketTicker, pctText, url as mUrl, useMarket } from '../components/Market'
+import { MarketTop, MarketTicker, pctText, url as mUrl, useMarket } from '../components/Market'
 import { GAMES, PICK_GAMES } from '../lib/games'
 import { CardWall } from '../components/CardWall'
 import { IPlus } from '../components/Icons'
 import { CountUp } from '../components/Brand'
 import { WishAlert } from '../components/InvestTools'
-import { GradeTag } from '../components/Marks'
 import { Deck, type DeckCard } from '../components/Deck'
-import { TrustStrip } from '../components/Logos'
+import { GameMark, TrustStrip } from '../components/Logos'
 import { GameFace } from '../components/GameFace'
 import { LogoRow } from '../components/Logos'
 import { Showcase } from '../components/Showcase'
 import { Upcoming } from '../components/Upcoming'
 import { ValueChart } from '../components/Visuals'
 import { TradeRow } from '../components/Trade'
-import { positions } from '../lib/portfolio'
+import { positions, type Position } from '../lib/portfolio'
+import { TopPage } from '../components/MiniPage'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
+
+/** Ce que la variation sur 30 jours a ajouté ou retiré, en euros. */
+const effect = (p: Position) => (p.ch30 == null || p.ch30 <= -100 ? 0 : p.value - p.value / (1 + p.ch30 / 100))
+const sumUp = (l: Position[]) => l.reduce((n, p) => n + effect(p), 0)
 
 export default function Home() {
   const s = useCollection()
@@ -32,10 +36,9 @@ export default function Home() {
 
   const count = owned.reduce((n, o) => n + o.qty, 0)
   const value = owned.reduce((n, o) => n + (unitValue(o) ?? 0) * o.qty, 0)
-  const top = [...owned].filter(o => unitValue(o) != null).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 10)
-  const best = top[0]
+  const top = [...owned].filter(o => unitValue(o) != null).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 9)
   const byGame = GAMES.filter(g => g.ready).map(g => ({
-    label: g.name, color: g.color,
+    id: g.id, label: g.name,
     value: owned.filter(o => o.card.game === g.id).reduce((n, o) => n + (unitValue(o) ?? 0) * o.qty, 0),
     n: owned.filter(o => o.card.game === g.id).reduce((n, o) => n + o.qty, 0),
   })).filter(p => p.n > 0).sort((a, b) => b.value - a.value)
@@ -43,9 +46,10 @@ export default function Home() {
   const hist = s.history ?? []
   const prev = hist.length > 1 ? hist[hist.length - 2].v : null
   const curve = hist.slice(-90).map(h => ({ d: h.d, v: h.v }))
-  const moves = positions(s).filter(p => p.kind !== 'sealed' && p.ch30 != null && Math.abs(p.ch30) >= 1)
-  const ups = moves.filter(p => p.ch30! > 0).sort((a, b) => b.ch30! - a.ch30!).slice(0, 5)
-  const downs = moves.filter(p => p.ch30! < 0).sort((a, b) => a.ch30! - b.ch30!).slice(0, 5)
+  // Ce qui compte : l'effet en euros sur la collection, pas une carte à 3 centimes qui double
+  const moves = positions(s).filter(p => p.kind !== 'sealed' && Math.abs(effect(p)) >= 0.1)
+  const ups = moves.filter(p => effect(p) > 0).sort((a, b) => effect(b) - effect(a))
+  const downs = moves.filter(p => effect(p) < 0).sort((a, b) => effect(a) - effect(b))
   const recent = [...owned].sort((a, b) => b.addedAt - a.addedAt).slice(0, 10)
   const diff = prev != null ? value + (s.sealed?.reduce((n, x) => n + (x.value ?? x.buy ?? 0) * x.qty, 0) ?? 0) - prev : 0
 
@@ -53,31 +57,31 @@ export default function Home() {
     <div className="stack fade-in hm" style={{ gap: 34 }}>
       <WishAlert />
       <NewsBar />
-      <section className={'hm-hero' + (top.length ? '' : ' solo')}>
-        <div className="hm-val">
-          <span>{s.sealed?.length ? tr('Tes cartes valent') : tr('Ta collection vaut')}</span>
+      <section className="hh">
+        <div className="hh-v">
+          <span className="hh-l">{s.sealed?.length ? tr('Tes cartes valent') : tr('Ta collection vaut')}</span>
           <CountUp value={value} className="value-big" />
           {Math.abs(diff) >= 0.01 && <em className={diff > 0 ? 'up' : 'down'}>{diff > 0 ? '+' : '−'}{fmt(Math.abs(diff))} {tr('depuis ta dernière visite')}</em>}
-          <p>
+          <p className="pg-facts">
             <span><b>{count}</b> {tr(count > 1 ? 'cartes' : 'carte')}</span>
             <span><b>{s.followed.length}</b> {tr(s.followed.length > 1 ? 'classeurs' : 'classeur')}</span>
-            {best && <span>{tr('la plus chère')} <b>{fmt(unitValue(best))}</b></span>}
           </p>
-          {count > 0 && <Link to="/collection" className="link hm-all">{tr('Voir toutes mes cartes')}</Link>}
-          {curve.length > 1 && <div className="hm-curve"><ValueChart points={curve} label="Valeur de la collection" /></div>}
+          {curve.length > 1 && <div className="hh-c"><ValueChart points={curve} label="Valeur de la collection" /></div>}
           {byGame.length > 1 && value > 0 && (
-            <div className="hm-mix" aria-label={byGame.map(p => `${p.label} ${fmt(p.value)}`).join(', ')}>
-              {byGame.map(p => <span key={p.label} title={`${p.label} : ${fmt(p.value)}`} style={{ flexGrow: Math.max(p.value, value * .02), background: p.color }} />)}
-            </div>
+            <ul className="hh-g">
+              {byGame.slice(0, 4).map(p => (
+                <li key={p.id}><Link to={`/jeux/${p.id}`}>
+                  <GameMark game={p.id} name={p.label} /><b className="num">{fmt(p.value)}</b>
+                  <span className="bar"><span style={{ width: Math.max(1.5, (p.value / value) * 100) + '%' }} /></span>
+                </Link></li>
+              ))}
+            </ul>
           )}
         </div>
-        {top.length > 0 && (
-          <Deck className="hm-deck" cards={top.slice(0, 8).map((o, i): DeckCard => ({
-            key: o.card.key, to: cardUrl(o.card), label: o.card.name,
-            sub: `${i + 1}${i ? 'e' : 're'} ${tr('plus chère')}, ${fmt(unitValue(o))}`,
-            face: <CardFace card={o.card} big />,
-          }))} />
-        )}
+        <div className="hh-p">
+          <TopPage top={top} />
+          <Link to="/collection" className="btn">{tr('Voir toutes mes cartes')}</Link>
+        </div>
       </section>
 
       <section className="stack">
@@ -89,27 +93,8 @@ export default function Home() {
         <section className="stack" style={{ gap: 6 }}>
           <div className="sec-h"><h2>{tr('Ce qui bouge dans tes cartes')}</h2><span className="muted small">{tr('sur 30 jours')}</span></div>
           <div className="hm-moves">
-            <div className="panel"><h3>{tr('En hausse')}</h3>{ups.length ? ups.map(p => <TradeRow key={p.id} p={p} />) : <p className="muted small">{tr('Rien en hausse pour l’instant.')}</p>}</div>
-            <div className="panel"><h3>{tr('En baisse')}</h3>{downs.length ? downs.map(p => <TradeRow key={p.id} p={p} />) : <p className="muted small">{tr('Rien en baisse pour l’instant.')}</p>}</div>
-          </div>
-        </section>
-      )}
-
-      {top.length > 3 && (
-        <section className="stack" style={{ gap: 6 }}>
-          <div className="sec-h"><h2>{tr('Mes cartes les plus chères')}</h2><Link to="/collection">{tr('Toutes mes cartes')}</Link></div>
-          <div className="rail">
-            {top.map((o, i) => (
-              <Link key={o.card.key} to={cardUrl(o.card)} className="mini">
-                <div className="pic">
-                  <CardFace card={o.card} />
-                  {o.grade && <GradeTag by={o.grade.by} g={o.grade.g} size="xs" className="on-card" />}
-                  <span className={'rank' + (i === 0 ? ' r1' : '')}>{i + 1}</span>
-                </div>
-                <span className="nm ellipsis">{o.card.name}{o.qty > 1 ? ` ×${o.qty}` : ''}</span>
-                <span className="price-pill">{fmt(unitValue(o))}</span>
-              </Link>
-            ))}
+            <div className="panel"><h3>{tr('En hausse')}{ups.length > 0 && <b className="num up">+{fmt(sumUp(ups))}</b>}</h3>{ups.length ? ups.slice(0, 4).map(p => <TradeRow key={p.id} p={p} />) : <p className="muted small">{tr('Rien en hausse pour l’instant.')}</p>}</div>
+            <div className="panel"><h3>{tr('En baisse')}{downs.length > 0 && <b className="num down">−{fmt(-sumUp(downs))}</b>}</h3>{downs.length ? downs.slice(0, 4).map(p => <TradeRow key={p.id} p={p} />) : <p className="muted small">{tr('Rien en baisse pour l’instant.')}</p>}</div>
           </div>
         </section>
       )}
@@ -129,7 +114,7 @@ export default function Home() {
         </section>
       )}
 
-      <MarketRail />
+      <MarketTop />
       <Upcoming />
       <TrustStrip />
     </div>
@@ -161,8 +146,6 @@ function Welcome() {
         </div>
         <Deck className="vt-deck" cards={deck} />
       </section>
-      <Showcase />
-      <Upcoming />
       <section className="stack">
         <div className="sec-h"><h2>{tr('Choisis ton jeu')}</h2><Link to="/jeux">{tr('Les {n} jeux', { n: PICK_GAMES.length })}</Link></div>
         <div className="gt-grid five">
@@ -174,7 +157,9 @@ function Welcome() {
           <Link to="/jeux" className="gt all"><b>{tr('Les {n} jeux', { n: PICK_GAMES.length })}</b></Link>
         </div>
       </section>
-      <MarketRail />
+      <MarketTop />
+      <Showcase />
+      <Upcoming />
       <TrustStrip />
     </div>
   )

@@ -175,12 +175,12 @@ export default function CardPage() {
             {card.rarity && <span>{rarityLabel(card.rarity)}</span>}
           </p>
 
-          {price?.value != null ? (
+          {price?.value != null && (
             <div className="cp-price">
               <strong>{fmt(price.value, price.currency)}</strong>
+              <StockHead pts={hist} price={price} />
             </div>
-          ) : null}
-          {price?.value != null && <StockHead pts={hist} price={price} />}
+          )}
           {price?.value != null && col.owned[card.key]?.grade?.value != null ? (
             <p className="cp-mine">
               <span>{tr('Prix sans gradation. La tienne vaut')}</span><GradeTag by={col.owned[card.key]!.grade!.by} g={col.owned[card.key]!.grade!.g} />

@@ -110,12 +110,12 @@ export default function Invest() {
 
       <SellNow pos={sum.pos} />
 
-      <div className="pf-two">
+      <div className="pf-two even">
         <section className="stack">
           <div className="sec-h"><h2>{tr('Répartition')}</h2></div>
           <div className="box">
             <Donut title="par jeu" total={total} rows={[
-              ...sum.byGame.map(x => ({ label: x.g.name, game: x.g.id, v: x.v, color: x.g.color, to: `/investir/positions?jeu=${x.g.id}` })),
+              ...sum.byGame.map((x, i) => ({ label: x.g.name, game: x.g.id, v: x.v, color: `rgba(var(--ink), ${[1, .58, .34, .2, .12][Math.min(i, 4)]})`, to: `/investir/positions?jeu=${x.g.id}` })),
             ]} />
           </div>
         </section>

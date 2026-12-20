@@ -8,6 +8,8 @@ export const UPDATES: Update[] = [
       {
         title: 'Tes classeurs comme en vrai',
         items: [
+          'L’accueil montre ta plus belle page : tes 9 cartes les plus chères, rangées dans leurs pochettes.',
+          '« Ce qui bouge » compte en euros : tu vois ce que ta collection a vraiment gagné ou perdu en 30 jours.',
           'Chaque classeur s’ouvre sur une page de 9 pochettes, avec le logo de l’extension et ce qu’il te manque.',
           'La page d’un jeu montre tes classeurs en cours et va droit à la série que tu cherches.',
           'Tes envies sont en grandes cartes, avec une barre qui se remplit quand le prix approche de ta cible.',

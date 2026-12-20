@@ -1540,5 +1540,8 @@ const d: Record<string, string> = {
   "Chaque classeur s’ouvre sur une page de 9 pochettes, avec le logo de l’extension et ce qu’il te manque.": "Cada álbum se abre en una página de 9 fundas, con el logo de la expansión y lo que te falta.",
   "La page d’un jeu montre tes classeurs en cours et va droit à la série que tu cherches.": "La página de un juego muestra tus álbumes en curso y va directa a la serie que buscas.",
   "Tes envies sont en grandes cartes, avec une barre qui se remplit quand le prix approche de ta cible.": "Tus deseos se ven en cartas grandes, con una barra que se llena cuando el precio se acerca a tu objetivo.",
+  "Ma plus belle page": "Mi mejor página",
+  "L’accueil montre ta plus belle page : tes 9 cartes les plus chères, rangées dans leurs pochettes.": "El inicio muestra tu mejor página: tus 9 cartas más caras en sus fundas.",
+  "« Ce qui bouge » compte en euros : tu vois ce que ta collection a vraiment gagné ou perdu en 30 jours.": "«Lo que se mueve» cuenta en euros: ves lo que tu colección ha ganado o perdido de verdad en 30 días.",
 }
 export default d

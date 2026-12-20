@@ -114,8 +114,10 @@ function SetShelf({ game }: { game: GameId }) {
 
 /** Le classeur d'essai : de vraies cartes, leur vrai prix du jour. */
 function TryBinder({ list }: { list: MarketCard[] }) {
-  const [on, setOn] = useState<Record<string, boolean>>({})
+  const [picked, setOn] = useState<Record<string, boolean>>({})
   const cards = useMemo(() => [...list].filter(m => m.price.value! <= 400).sort((a, b) => b.price.value! - a.price.value!).slice(0, 9), [list])
+  // Trois cartes déjà cochées au départ : on voit tout de suite à quoi sert la page
+  const on = Object.fromEntries(cards.map((m, i) => [m.card.key, picked[m.card.key] ?? (i === 1 || i === 3 || i === 8)]))
   const total = cards.reduce((n, m) => n + (on[m.card.key] ? m.price.value! : 0), 0)
   const count = cards.filter(m => on[m.card.key]).length
   return (
@@ -130,7 +132,7 @@ function TryBinder({ list }: { list: MarketCard[] }) {
       <div className="wl-page">
         {cards.length === 0 ? Array.from({ length: 9 }, (_, i) => <div key={i} className="wl-pocket skel" />) : cards.map(m => (
           <button key={m.card.key} className={'wl-pocket' + (on[m.card.key] ? ' on' : '')} aria-pressed={!!on[m.card.key]} aria-label={`${m.card.name}, ${fmt(m.price.value)}`}
-            onClick={() => setOn(x => ({ ...x, [m.card.key]: !x[m.card.key] }))}>
+            onClick={() => setOn(x => ({ ...x, [m.card.key]: !on[m.card.key] }))}>
             <CardFace card={m.card} />
             <b>{fmt(m.price.value)}</b>
           </button>

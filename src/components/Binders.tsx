@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
-import { fmt, ownedInSet, unitValue, type State } from '../lib/store'
+import { fmt, ownedInSet, type State } from '../lib/store'
 import { binderMoney } from '../lib/binderInvest'
-import { CardFace } from './CardFace'
 import { GameMark } from './Logos'
+import { MiniPage } from './MiniPage'
 
-/** Les classeurs suivis, en petites tuiles pour l'accueil : 3 cartes, valeur, progression. */
+/** Les classeurs suivis, en petites pages pour l'accueil : 9 pochettes, valeur, progression. */
 export function BinderTiles({ s, max }: { s: State; max: number }) {
   if (s.followed.length === 0) {
     return <Link to="/jeux" className="hm-none">{tr('Ouvre une extension et touche « Suivre ce classeur » : tu verras ici ta progression.')}</Link>
@@ -19,20 +19,16 @@ export function BinderTiles({ s, max }: { s: State; max: number }) {
         const mine = ownedInSet(s, f.game, f.setId)
         const { value: worth, gain } = binderMoney(mine, 0)
         const pct = f.total ? Math.min(100, (mine.length / f.total) * 100) : 0
-        const peek = [...mine].sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 3)
         return (
-          <Link key={f.game + f.setId} to={`/jeux/${f.game}/${encodeURIComponent(f.setId)}`} className="hm-binder">
-            <span className="peek">
-              {peek.map(o => <span key={o.card.key}><CardFace card={o.card} /></span>)}
-              {peek.length === 0 && f.logo && <img className={'lg' + (f.game === 'magic' ? ' inv-dark' : '')} src={f.logo} alt="" loading="lazy" />}
+          <Link key={f.game + f.setId} to={`/jeux/${f.game}/${encodeURIComponent(f.setId)}`} className={'hb' + (pct >= 100 ? ' done' : '')}>
+            <MiniPage mine={mine} total={f.total || 9} />
+            <span className="hb-t">
+              {mixed && <GameMark game={f.game} size="xs" />}
+              <b>{f.name}</b>
+              {worth > 0 && <small><span>{fmt(worth)}</span>{gain != null && Math.abs(gain) >= 0.01 && <span className={gain > 0 ? 'up' : 'down'} title={tr('Gain sur ce que tu as payé')}>{gain > 0 ? '+' : '−'}{fmt(Math.abs(gain))}</span>}</small>}
+              <span className="hb-n"><strong>{Math.round(pct)} %</strong><small>{mine.length} / {f.total || '?'}</small></span>
+              <span className="bar"><span style={{ width: pct + '%' }} /></span>
             </span>
-            <span className="txt">
-              <b className="ellipsis">{f.name}</b>
-              <small>{mixed && <GameMark game={f.game} size="xs" />}{worth > 0 && <span>{fmt(worth)}</span>}{gain != null && Math.abs(gain) >= 0.01 && <span className={gain > 0 ? 'up' : 'down'} title={tr('Gain sur ce que tu as payé')}>{gain > 0 ? '+' : '−'}{fmt(Math.abs(gain))}</span>}</small>
-            </span>
-            <strong>{Math.round(pct)} %</strong>
-            <span className="bar"><span style={{ width: pct + '%' }} /></span>
-            <small className="cnt">{mine.length} / {f.total || '?'}</small>
           </Link>
         )
       })}
@@ -75,24 +71,24 @@ function Suggested({ s, room, only }: { s: State; room: number; only?: boolean }
   const sets = startedSets(s).slice(0, only || room < 2 ? room : room - 1)
   return (
     <>
-      {sets.map(g => {
-        const peek = [...g.cards].sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 3)
-        return (
-          <Link key={g.game + g.setId} to={`/jeux/${g.game}/${encodeURIComponent(g.setId)}`} className="hm-binder hm-suggest">
-            <span className="peek">{peek.map(o => <span key={o.card.key}><CardFace card={o.card} /></span>)}</span>
-            <span className="txt">
-              <b className="ellipsis">{g.name}</b>
-              <small>{tr(g.cards.length > 1 ? 'Tu as déjà {n} cartes de cette extension' : 'Tu as déjà {n} carte de cette extension', { n: g.cards.length })}</small>
-            </span>
+      {sets.map(g => (
+        <Link key={g.game + g.setId} to={`/jeux/${g.game}/${encodeURIComponent(g.setId)}`} className="hb new">
+          <MiniPage mine={g.cards} />
+          <span className="hb-t">
+            <b>{g.name}</b>
+            <small>{tr(g.cards.length > 1 ? 'Tu as déjà {n} cartes de cette extension' : 'Tu as déjà {n} carte de cette extension', { n: g.cards.length })}</small>
             <span className="hm-follow">{tr('Suivre')}</span>
-          </Link>
-        )
-      })}
+          </span>
+        </Link>
+      ))}
       {!only && sets.length < room && (
-        <Link to="/jeux" className="hm-binder hm-new">
-          <span className="plus" aria-hidden>+</span>
-          <b>{tr('Nouveau classeur')}</b>
-          <small>{tr('Choisis une extension dans le Catalogue et suis ta progression carte par carte.')}</small>
+        <Link to="/jeux" className="hb new">
+          <MiniPage mine={[]} />
+          <span className="hb-t">
+            <b>{tr('Nouveau classeur')}</b>
+            <small>{tr('Choisis une extension dans le Catalogue et suis ta progression carte par carte.')}</small>
+            <span className="hm-follow" aria-hidden>+</span>
+          </span>
         </Link>
       )}
     </>

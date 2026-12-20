@@ -76,23 +76,15 @@ export function MarketTrends() {
   )
 }
 
-/** Sur l'accueil : les cartes qui montent le plus. */
-export function MarketRail() {
+/** Sur l'accueil : la carte qui monte le plus en grand, les suivantes à côté. */
+export function MarketTop() {
   const list = useMarket()
-  const top = (list ?? []).filter(m => (m.trend ?? 0) > 0).sort((a, b) => b.trend! - a.trend!).slice(0, 10)
-  if (!top.length) return null
+  const top = (list ?? []).filter(m => (m.trend ?? 0) > 0).sort((a, b) => b.trend! - a.trend!).slice(0, 7)
+  if (top.length < 5) return null
   return (
-    <section className="stack" style={{ gap: 6 }}>
+    <section className="stack mk" style={{ gap: 12 }}>
       <div className="sec-h"><h2>{tr('Ça monte en ce moment')}</h2><Link to="/boutique">{tr('Voir le marché')}</Link></div>
-      <div className="rail">
-        {top.map(m => (
-          <Link key={m.card.key} to={url(m.card)} className="mini">
-            <div className="pic"><CardFace card={m.card} /></div>
-            <span className="nm ellipsis">{m.card.name}</span>
-            <span className="delta up">{pctText(m.trend!)}</span>
-          </Link>
-        ))}
-      </div>
+      <div className="mk-grid">{top.map((m, i) => <Item key={m.card.key} m={m} rank={i + 1} />)}</div>
     </section>
   )
 }

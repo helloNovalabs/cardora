@@ -7,6 +7,7 @@ import { AuthScreen } from '../components/AuthScreen'
 import { fmt, replaceState, totals, useCollection } from '../lib/store'
 import { COUNTRIES, countryName } from '../lib/countries'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { MiniPage } from '../components/MiniPage'
 import { MyGames } from '../components/GamePick'
 import { EmailAlerts, exportCsv } from '../components/InvestTools'
 
@@ -29,25 +30,25 @@ export default function Account() {
     const value = totals(col).total
     const since = acc.since ? new Date(acc.since).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : null
     return (
-      <div className="stack fade-in acc" style={{ gap: 18, maxWidth: 760 }}>
-        <div className="row between" style={{ gap: 12 }}><h1>{tr('Mon compte')}</h1><AppLangPicker /></div>
+      <div className="fade-in acc">
+        <h1>{tr('Mon compte')}</h1>
 
-        <section className="panel acc-head">
-          <span className="avatar on acc-av">{(p.first || acc.email)[0].toUpperCase()}</span>
-          <div className="grow" style={{ minWidth: 0 }}>
+        <section className="acc-card">
+          <div className="acc-id">
+            <span className="avatar acc-av">{(p.first || acc.email)[0].toUpperCase()}</span>
             <p className="acc-name">{name || acc.email}</p>
-            <p className="small muted acc-sub">
+            <p className="small acc-sub">
               {[p.pseudo ? '@' + p.pseudo : '', countryName(p.country) ? tr(countryName(p.country)!) : '', since ? tr('membre depuis {d}', { d: since }) : ''].filter(Boolean).join(', ')}
             </p>
-            {name && <p className="small" style={{ wordBreak: 'break-all' }}>{acc.email}</p>}
-            <p className={'tiny ' + (acc.status === 'error' ? '' : 'muted')} style={acc.status === 'error' ? { color: 'var(--down)' } : undefined}>{tr(STATUS[acc.status])}</p>
+            {name && <p className="small acc-sub">{acc.email}</p>}
+            <p className="acc-v"><span>{tr('Ma collection')}</span><b className="num">{fmt(value)}</b></p>
+            <p className="tiny acc-sub" role="status">{tr(STATUS[acc.status])}</p>
           </div>
+          <MiniPage mine={Object.values(col.owned)} />
         </section>
 
         <section className="stack" style={{ gap: 10 }}>
-          <h2>{tr('Ma collection')}</h2>
-          <div className="ps-sum">
-            <Link to="/collection"><span>{tr('Elle vaut')}</span><b className="num">{fmt(value)}</b></Link>
+          <div className="ps-sum acc-sum">
             <Link to="/collection"><span>{tr('Cartes')}</span><b className="num">{nb}</b></Link>
             <Link to="/classeurs"><span>{tr('Classeurs suivis')}</span><b className="num">{col.followed.length}</b></Link>
             <Link to="/envies"><span>{tr('Envies')}</span><b className="num">{Object.keys(col.wish ?? {}).length}</b></Link>
@@ -63,7 +64,7 @@ export default function Account() {
 
         <MyGames />
 
-        <section className="stack" style={{ gap: 10 }}>
+        <section className="stack acc-half" style={{ gap: 10 }}>
           <h2>{tr('Réglages')}</h2>
           <div className="box stack" style={{ gap: 14 }}>
             <div className="row between wrap" style={{ gap: 10 }}><span className="small"><b>{tr('Langue de l’appli')}</b></span><AppLangPicker /></div>
@@ -72,7 +73,7 @@ export default function Account() {
           </div>
         </section>
 
-        <section className="stack" style={{ gap: 10 }}>
+        <section className="stack acc-half" style={{ gap: 10 }}>
           <h2>{tr('Mes données')}</h2>
           <div className="box stack" style={{ gap: 10 }}>
             <p className="small muted">{tr('Ta collection t’appartient : télécharge-la dans un fichier pour Excel ou Numbers, ou ajoute des cartes depuis un fichier d’une autre appli.')}</p>
@@ -110,7 +111,7 @@ function MyInfo() {
     setMsg(e ?? 'Enregistré ✓')
   }
   return (
-    <section className="stack" style={{ gap: 10 }}>
+    <section className="stack acc-half" style={{ gap: 10 }}>
       <h2>{tr('Mes infos')}</h2>
       <form className="box acc-form" onSubmit={e => { e.preventDefault(); save() }}>
         <label><span>{tr('Prénom')}</span><input className="field" autoComplete="given-name" maxLength={40} value={f.first ?? ''} onChange={put('first')} /></label>

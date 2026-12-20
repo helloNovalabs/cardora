@@ -1540,5 +1540,8 @@ const d: Record<string, string> = {
   "Chaque classeur s’ouvre sur une page de 9 pochettes, avec le logo de l’extension et ce qu’il te manque.": "Each binder opens on a 9-pocket page, with the set logo and what you are missing.",
   "La page d’un jeu montre tes classeurs en cours et va droit à la série que tu cherches.": "A game's page shows the binders you are working on and jumps straight to the series you want.",
   "Tes envies sont en grandes cartes, avec une barre qui se remplit quand le prix approche de ta cible.": "Your wishlist shows large cards, with a bar that fills as the price nears your target.",
+  "Ma plus belle page": "My best page",
+  "L’accueil montre ta plus belle page : tes 9 cartes les plus chères, rangées dans leurs pochettes.": "The home page shows your best page: your 9 most valuable cards in their pockets.",
+  "« Ce qui bouge » compte en euros : tu vois ce que ta collection a vraiment gagné ou perdu en 30 jours.": "“What’s moving” now counts in euros: you see what your collection really gained or lost in 30 days.",
 }
 export default d
