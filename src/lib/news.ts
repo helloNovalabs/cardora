@@ -8,6 +8,7 @@ export const UPDATES: Update[] = [
       {
         title: 'Tes classeurs comme en vrai',
         items: [
+          'Catalogue : 81 extensions en plus, celles qui manquaient en Lorcana (Illumineer’s Quest, promos, le prochain chapitre) et en Yu-Gi-Oh! (Speed Duel récents, éditions spéciales, promos), avec leurs cartes et leurs prix.',
           'Ajouter : la recherche à la main est dans un bloc noir comme sur le Marché, et le + pour ajouter une carte trouvée se voit mieux.',
           'Marché : la recherche, la langue et le choix du jeu sont réunis dans un bloc noir en haut de la page.',
           'Catalogue : un bloc noir en haut avec la valeur de ta collection et un raccourci vers chacun de tes jeux (cartes, classeurs, valeur).',

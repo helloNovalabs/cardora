@@ -1652,6 +1652,7 @@ const d: Record<string, string> = {
   "Aucun classeur": "No binder",
   "Catalogue : un bloc noir en haut avec la valeur de ta collection et un raccourci vers chacun de tes jeux (cartes, classeurs, valeur).": "Catalog: a black block at the top with the value of your collection and a shortcut to each of your games (cards, binders, value).",
   "Marché : la recherche, la langue et le choix du jeu sont réunis dans un bloc noir en haut de la page.": "Market: search, language and game choice are now together in a black block at the top of the page.",
+  "Catalogue : 81 extensions en plus, celles qui manquaient en Lorcana (Illumineer’s Quest, promos, le prochain chapitre) et en Yu-Gi-Oh! (Speed Duel récents, éditions spéciales, promos), avec leurs cartes et leurs prix.": "Catalogue: 81 more sets, the ones missing in Lorcana (Illumineer’s Quest, promos, the next chapter) and in Yu-Gi-Oh! (recent Speed Duel sets, special editions, promos), with their cards and prices.",
   "Ajouter : la recherche à la main est dans un bloc noir comme sur le Marché, et le + pour ajouter une carte trouvée se voit mieux.": "Add: searching by hand now sits in a black block like the Market, and the + to add a card you found is easier to see.",
 }
 export default d

@@ -274,6 +274,28 @@ const EN_ONLY = () => t('Cartes en anglais')
 const SHELF_NAME: Record<string, string> = { promo: 'Promos et événements', ligue: 'Ligue Pokémon', mondiaux: 'Championnats du monde' }
 /** Une extension Pokémon venue de TCGplayer : son id commence par « tcg- ». Ses cartes ont un id en chiffres. */
 export const isPokeTcgSet = (id: string) => id.startsWith('tcg-')
+
+/** Lorcana et Yu-Gi-Oh! : une extension prise chez TCGplayer (id « tcg-<groupe> »). Clés « jeu:tcg-<produit> » :
+ *  jamais confondues avec les fiches de la source habituelle (ni avec les anciennes clés Yu-Gi-Oh! « yugioh:<nombre> »). */
+async function extraTcgSet(game: 'lorcana' | 'yugioh', setId: string): Promise<SetData> {
+  const r = await tcgSet(game, game === 'lorcana' ? 71 : 2, setId.slice(4))
+  const prices: Record<string, Price> = {}
+  const cards = r.cards.map(c => {
+    const key = `${game}:tcg-${c.id}`
+    if (r.prices[c.key]) prices[key] = r.prices[c.key]
+    return { ...c, key, setId, setName: r.set.name }
+  })
+  return { ...r, set: { ...r.set, id: setId }, cards, prices }
+}
+
+/** Lorcana et Yu-Gi-Oh! : les extensions TCGplayer absentes de la source habituelle (même code à moins de 60 jours près = déjà là). */
+export function missingFromTcg(have: SetInfo[], tcg: SetInfo[]): SetInfo[] {
+  const norm = (n: string) => n.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const names = new Set(have.map(h => norm(h.name)))
+  const day = (d?: string) => (d ? Date.parse(d) / 86400_000 : NaN)
+  const known = (t: SetInfo) => have.some(h => (h.code ?? h.id).toLowerCase() === (t.code ?? '').toLowerCase() && !(Math.abs(day(h.date) - day(t.date)) > 60))
+  return tcg.filter(t => t.code && !known(t) && !names.has(norm(t.name))).map(t => ({ id: 'tcg-' + t.id, name: t.name, total: 0, date: t.date, code: t.code, soon: t.soon }))
+}
 /** Ce groupe TCGplayer Pokémon a-t-il sa page dans Cardora ? (« tcg-<numéro> ») */
 export const pokeTcgGroups = () => new Set(POKE_TCG.map(x => String(x[0])))
 const isPokeTcgCard = (id: string) => /^\d+$/.test(id)
@@ -369,16 +391,22 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
   }
   if (game === 'yugioh') {
     type S = { set_name: string; set_code: string; num_of_cards: number; tcg_date?: string; set_image?: string }
-    const d = await cachedJson<S[]>(`${YGO}/cardsets.php`, 72)
+    const [d, tcg] = await Promise.all([cachedJson<S[]>(`${YGO}/cardsets.php`, 72), tcgSets(2).catch(() => [] as SetInfo[])])
     const seen = new Set<string>()
-    return sortByShelf('yugioh', d
+    const list: SetInfo[] = d
       .filter(s => s.num_of_cards > 0 && !seen.has(s.set_name) && seen.add(s.set_name))
-      .map(s => ({ id: s.set_name, name: s.set_name, total: s.num_of_cards, date: s.tcg_date, code: s.set_code, logo: s.set_image, soon: !!s.tcg_date && s.tcg_date > new Date().toISOString().slice(0, 10) })))
+      .map(s => ({ id: s.set_name, name: s.set_name, total: s.num_of_cards, date: s.tcg_date, code: s.set_code, logo: s.set_image, soon: !!s.tcg_date && s.tcg_date > new Date().toISOString().slice(0, 10) }))
+    // Les extensions récentes que la source Yu-Gi-Oh! n'a pas encore (Speed Duel, promos…) : prises chez TCGplayer
+    list.push(...missingFromTcg(list, tcg.filter(t => t.code !== 'SEALED')))
+    return sortByShelf('yugioh', list)
   }
   if (game === 'lorcana') {
     type S = { code: string; name: string; released_at: string }
-    const d = await cachedJson<{ results: S[] }>(`${LOR}/sets`, 72)
-    return sortByShelf('lorcana', d.results.map(s => ({ id: s.code, name: s.name, total: 0, date: s.released_at, code: s.code })))
+    const [d, tcg] = await Promise.all([cachedJson<{ results: S[] }>(`${LOR}/sets`, 72), tcgSets(71).catch(() => [] as SetInfo[])])
+    const list: SetInfo[] = d.results.map(s => ({ id: s.code, name: s.name, total: 0, date: s.released_at, code: s.code }))
+    // Les extensions que la source Lorcana n'a pas encore (Illumineer's Quest, promos, prochain chapitre) : prises chez TCGplayer
+    list.push(...missingFromTcg(list, tcg))
+    return sortByShelf('lorcana', list)
   }
   return []
 }
@@ -404,6 +432,7 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
     const name = POKE_TCG.find(x => String(x[0]) === g)?.[1] ?? (await listSets('pokemon').catch(() => [] as SetInfo[])).find(x => x.id === setId)?.name ?? r.set.name
     return { ...r, set: { ...r.set, id: setId, name }, cards: r.cards.map(c => ({ ...c, setId, setName: name })) }
   }
+  if ((game === 'lorcana' || game === 'yugioh') && isPokeTcgSet(setId)) return extraTcgSet(game, setId)
   if (game === 'pokemonzh') {
     type C = { id: string; localId: string; name: string; image?: string }
     type S = { id: string; name: string; logo?: string; symbol?: string; releaseDate?: string; cardCount: { official: number; total: number }; cards: C[] }

@@ -44,6 +44,7 @@ const PLANS: Partial<Record<GameId, Plan>> = {
   yugioh: {
     rules: [
       ['Speed Duel', has(/speed duel/i)],
+      ['Coffrets et éditions spéciales', has(/\bSE$|special edition|advanced edition|advent calendar|adventskalender|value box/i)],
       ['Boîtes métal', has(/\btins?\b/i)],
       ['Decks de structure', has(/structure deck/i)],
       ['Decks de démarrage', has(/starter deck|starter set/i)],
