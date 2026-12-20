@@ -32,13 +32,26 @@ Pièces communes (src/theme.css) : `.cs-sum` (le bloc noir), `.cs-total` (grosse
   (6 noms, 44 résultats), ajout de « Mewtwo » (120 cartes avant, 121 après).
 - Une ligne par page ajoutée dans les Nouveautés (src/lib/news.ts), traduite en anglais et en espagnol.
 
+## Extensions manquantes : ajoutées et EN LIGNE (b672a45)
+- Contrôle jeu par jeu de ce que Cardora affiche face à la liste complète de TCGplayer.
+  Pokémon était déjà complet (jusqu'à Règne Delta). Les autres jeux aussi, sauf Lorcana et Yu-Gi-Oh!.
+- Ajoutées depuis TCGplayer (fonction `missingFromTcg` dans src/lib/games.ts, ids « tcg-<groupe> ») :
+  - Lorcana (6) : Illumineer's Quest Vol au Palais et Deep Trouble, promos Disney100 / D23 / Promo Cards,
+    le prochain chapitre Into the Inkdark (rayon « À venir »).
+  - Yu-Gi-Oh! (75) : Speed Duel récents (Battle City Finals, 250 cartes), éditions spéciales (SE),
+    calendriers de l'Avent, promos. Les SE vont dans « Coffrets et éditions spéciales ».
+- Chaque extension s'ouvre avec cartes, photos et prix. Clés à part « jeu:tcg-<produit> » :
+  jamais mélangées avec les cartes déjà en collection.
+- Test src/lib/missingTcg.test.ts (163 tests en tout). Ligne ajoutée dans les Nouveautés.
+- F1 : seulement 6 albums, aucune autre source trouvée.
+
 ## Pas vérifié
 - Vrai iPhone (affichage, scan avec la caméra, scan d'une page).
 - Ces pages avec mon vrai compte connecté (vues avec la collection d'essai de Claude : 120 cartes, 5 classeurs).
 - Chiffre « Hier » du Portefeuille : gonflé quand on ajoute beaucoup de cartes d'un coup (pas changé).
 
 ## Prochaine étape
-- Rien de commencé. Idées plus anciennes : extensions manquantes, logos des autres jeux.
+- Rien de commencé. Idée plus ancienne : logos des autres jeux.
 
 ## Règles
 - Style : boutique sobre, noir et blanc. Pas d'anglais mélangé au français. Pas de titres tout en capitales,
