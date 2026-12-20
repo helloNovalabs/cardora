@@ -2,7 +2,30 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <script>addEventListener('error',function(e){var t=e.target,u=t&&(t.src||t.href);if(!u||u.indexOf('/assets/')<0)return;try{if(sessionStorage.getItem('cardora-retry')===u)return;sessionStorage.setItem('cardora-retry',u)}catch(x){return}fetch(u,{cache:'reload'}).then(function(r){if(r.ok)location.reload()})},true)</script>
+    <script>
+      /* Pendant une publication, un fichier peut manquer quelques secondes : on recharge la page, 6 fois au plus en une minute, au lieu de rester blanc. */
+      (function () {
+        var K = 'cardora-retry2', busy = false, missing = []
+        function again(u) {
+          if (u && missing.indexOf(u) < 0) missing.push(u)
+          if (busy || navigator.onLine === false) return
+          var s
+          try {
+            s = JSON.parse(sessionStorage.getItem(K) || 'null')
+            if (!s || Date.now() - s.t > 60000) s = { n: 0, t: Date.now() }
+            if (s.n >= 6) return
+            s.n++
+            sessionStorage.setItem(K, JSON.stringify(s))
+          } catch (x) { return }
+          busy = true
+          var go = function () { location.reload() }
+          /* L'erreur reste dans la mémoire du navigateur : on redemande chaque fichier manquant avant de recharger. */
+          setTimeout(function () { Promise.all(missing.map(function (x) { return fetch(x, { cache: 'reload' }) })).then(go, go) }, s.n === 1 ? 200 : 2500)
+        }
+        addEventListener('error', function (e) { var t = e.target, u = t && (t.src || t.href); if (typeof u === 'string' && u.indexOf('/assets/') >= 0) again(u) }, true)
+        addEventListener('vite:preloadError', function (e) { var m = /https?:\/\/\S+\/assets\/[^\s'"]+/.exec(String(e.payload && e.payload.message)); again(m && m[0]) })
+      })()
+    </script>
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
