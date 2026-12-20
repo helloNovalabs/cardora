@@ -1668,7 +1668,7 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
 .po-vs { display: grid; gap: 10px; min-width: 0; }
 .po-vs p { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 17px; font-weight: 700; }
 .po-vs p b { font-size: 28px; }
-.po-sum .up { color: #3DD176 !important; } .po-sum .down { color: #FF7482 !important; }
+.inv .po-sum .up { color: #3DD176 !important; } .inv .po-sum .down { color: #FF7482 !important; }
 .po-vs .po-tip { display: block; max-width: 46ch; font-weight: 500; line-height: 1.45; }
 .po-bar { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 .po-bar i { height: 12px; border-radius: 4px; background: linear-gradient(rgba(255, 255, 255, .34) 0 0) 0 / var(--w) 100% no-repeat; }
