@@ -609,7 +609,7 @@ select.field { border-radius: 12px; }
 .pf-bars b, .st-bars b { font-size: 16px; text-align: right; }
 .pf-bars small, .st-bars small { font-size: 12px; text-align: right; }
 .pf-list { display: grid; gap: 2px; padding: 8px; }
-.pf-row, .jr-row { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 10px; min-width: 0; }
+.pf-row { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 10px; min-width: 0; }
 a.pf-row:hover { background: rgba(var(--ink), .04); }
 .pf-pic { width: 40px; flex-shrink: 0; display: grid; place-items: center; }
 .pf-pic .card-face, .pf-pic img { width: 40px; border-radius: 4px; }
@@ -660,13 +660,6 @@ a.pf-row:hover { background: rgba(var(--ink), .04); }
 }
 
 /* Journal */
-.jr-month { display: flex; justify-content: space-between; align-items: baseline; }
-.jr-month h3 { text-transform: capitalize; margin: 0; }
-.jr-tag { flex-shrink: 0; width: 58px; text-align: center; font-size: 11.5px; font-weight: 800; padding: 4px 0; border-radius: 999px; border: 1px solid rgba(var(--ink), .2); color: var(--muted); }
-.jr-tag.sell { background: rgb(var(--ink)); color: rgb(var(--paper)); border-color: rgb(var(--ink)); }
-.jr-undo { margin-top: 2px; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; justify-self: end; }
-.jr-undo:hover { color: rgb(var(--ink)); }
-@media (max-width: 560px) { .jr-tag { display: none; } }
 
 /* Envies */
 .wl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
@@ -747,9 +740,9 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 ::-webkit-scrollbar-track { background: transparent; }
 
 /* Survol des lignes de tableau et de liste */
-.ps-row:not(.head), .pf-row, .jr-row { transition: background .15s; }
+.ps-row:not(.head), .pf-row { transition: background .15s; }
 @media (hover: hover) {
-  .ps-row:not(.head):hover, a.pf-row:hover, .jr-row:hover { background: rgba(var(--ink), .03); }
+  .ps-row:not(.head):hover, a.pf-row:hover { background: rgba(var(--ink), .03); }
 }
 .num { font-variant-numeric: tabular-nums; }
 
@@ -1740,3 +1733,52 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
   .po-edit label:nth-child(2) { flex: 1; min-width: 0; } .po-edit input[type='date'] { width: 100%; }
   .po-more { width: 100%; }
 }
+
+/* ---- Achats et ventes : l'année en 12 mois, puis les mouvements ---- */
+.jl-top { flex-wrap: wrap; gap: 12px; }
+.jl-acts { display: flex; gap: 8px; }
+.jl-sum { position: relative; grid-template-columns: minmax(240px, .8fr) minmax(0, 1.3fr); grid-template-areas: 'y c' 't c' 'f f'; gap: 16px 56px; }
+.jl-year { grid-area: y; display: flex; align-items: center; gap: 4px; margin-left: -10px; }
+.jl-year b { min-width: 52px; text-align: center; font-size: 19px; }
+.jl-year button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: #fff; font: 500 28px/1 var(--font); cursor: pointer; }
+.jl-year button:hover:not(:disabled) { background: rgba(255, 255, 255, .12); } .jl-year button:disabled { opacity: .25; cursor: default; }
+.jl-sum .po-total { grid-area: t; align-self: end; }
+.jl-sum :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.jl-chart { grid-area: c; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-self: stretch; }
+.jl-chart button { display: grid; grid-template-rows: minmax(118px, 1fr) auto; gap: 8px; padding: 6px 0; border: 0; border-radius: 10px; background: none; color: #fff; cursor: pointer; transition: background .15s, opacity .15s; }
+.jl-chart button:disabled { cursor: default; color: rgba(255, 255, 255, .4); }
+.jl-chart button:hover:not(:disabled), .jl-chart button[aria-pressed='true'] { background: rgba(255, 255, 255, .1); }
+.jl-chart .dim { opacity: .45; }
+.jl-chart span { display: flex; align-items: flex-end; justify-content: center; gap: 2px; border-bottom: 1px solid rgba(255, 255, 255, .22); }
+.jl-chart i { width: 34%; max-width: 13px; height: calc(var(--h) * 100%); min-height: min(3px, calc(var(--h) * 99999px)); border-radius: 3px 3px 0 0; background: #77777E; transition: height .3s ease; }
+.jl-chart i.s { background: #fff; }
+.jl-chart em { font-style: normal; font-size: 13px; font-weight: 600; text-transform: uppercase; }
+.jl-facts { grid-area: f; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px 24px; margin: 4px 0 0; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .14); }
+.jl-facts div { display: grid; gap: 2px; } .jl-facts dd { margin: 0; font-size: 22px; font-weight: 750; }
+.jl-facts dt { color: rgba(255, 255, 255, .7); font-size: 14px; }
+.jl-facts dt.b::before, .jl-facts dt.s::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 3px; background: #77777E; } .jl-facts dt.s::before { background: #fff; }
+.jl-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.jl-month { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.jl-month h2 { font-size: 21px; } .jl-month h2::first-letter { text-transform: uppercase; }
+.jl-month span { color: var(--muted); font-size: 14.5px; text-align: right; }
+.jl-row { grid-template-columns: minmax(0, 1fr) 230px 130px 104px; }
+.jl-when { display: grid; gap: 1px; justify-items: start; }
+.jl-when b { font-size: 14.5px; font-weight: 600; } .jl-when small { color: var(--muted); font-size: 13px; }
+.jl-row:not(.sell) .jl-when b { font-weight: 500; color: var(--muted); }
+.jl-row:not(.sell) .po-val b { font-size: 17px; font-weight: 600; }
+.jl-when button { min-height: 28px; padding: 0; border: 0; background: none; color: var(--muted); font: 550 13px var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .jl-when button:hover { color: rgb(var(--ink)); }
+.jl-pick .search { min-width: 0; }
+.jl-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 14px 10px; max-height: 52dvh; overflow-y: auto; padding: 3px; }
+.jl-cards button { display: grid; gap: 2px; align-content: start; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.jl-cards .card-face, .jl-cards img { display: block; width: 100%; height: auto; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 6px; margin-bottom: 4px; }
+.jl-cards b { font-size: 13.5px; } .jl-cards small { color: var(--muted); font-size: 13px; }
+@media (max-width: 1080px) { .jl-row { grid-template-columns: minmax(0, 1fr) 200px 120px 96px; } }
+@media (max-width: 760px) {
+  .jl-acts { width: 100%; } .jl-acts > * { flex: 1; }
+  .jl-sum { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'y' 't' 'c' 'f'; gap: 14px; padding-top: 14px; }
+  .jl-chart { gap: 0; } .jl-chart button { grid-template-rows: 96px auto; }
+  .jl-facts { gap: 12px 14px; } .jl-facts dd { font-size: 18px; } .jl-facts dt { font-size: 13px; }
+  .po-row.jl-row { grid-template-columns: 54px minmax(0, 1fr) auto; }
+  .jl-when { grid-column: 2; grid-row: 2; }
+}
+.jl-acts .btn { border-bottom-width: 1.5px; text-decoration: none !important; }
