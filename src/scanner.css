@@ -46,7 +46,7 @@
 .scn-card { display: grid; grid-template-columns: minmax(120px, 42%) 1fr; gap: 18px; align-items: start; }
 .scn-face { border-radius: 10px; }
 .scn-info { display: grid; gap: 6px; min-width: 0; }
-.scn-info h2 { margin: 0; font-family: var(--display); font-size: clamp(24px, 6vw, 34px); line-height: 1; text-transform: uppercase; }
+.scn-info h2 { margin: 0; font-family: var(--display); font-size: clamp(24px, 6vw, 34px); line-height: 1; }
 .scn-info p { margin: 0; }
 .scn-price { font-family: var(--display); font-size: 30px; margin: 4px 0 6px !important; }
 .scn-note { padding: 8px 10px; border-radius: 10px; background: var(--card-2); font-size: 13px; color: var(--text-2); }
@@ -55,7 +55,7 @@
 .scn-rail { display: grid; grid-auto-flow: column; grid-auto-columns: 84px; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; }
 .scn-mini { padding: 0; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; }
 .scn-mini.on { border-color: rgb(var(--ink)); }
-.scn-sealed-title { margin: 0; font-family: var(--display); font-size: 28px; text-transform: uppercase; }
+.scn-sealed-title { margin: 0; font-family: var(--display); font-size: 28px; }
 .scn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
 .scn-prod { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--card); color: var(--text); text-align: left; cursor: pointer; }
 .scn-prod:hover:not(:disabled) { border-color: rgb(var(--ink)); }
@@ -71,7 +71,7 @@
 .add-scan:active { transform: scale(.98); }
 .add-scan-ico { display: grid; place-items: center; width: 54px; height: 54px; flex-shrink: 0; border-radius: 16px; background: rgba(var(--paper), .14); }
 .add-scan-txt { display: grid; gap: 3px; }
-.add-scan-txt b { font-family: var(--display); font-size: 24px; font-weight: 400; letter-spacing: .01em; text-transform: uppercase; line-height: 1; }
+.add-scan-txt b { font-family: var(--display); font-size: 21px; font-weight: 750; letter-spacing: -.02em; line-height: 1; }
 .add-scan-txt span { font-size: 14px; opacity: .75; }
 
 /* Fenêtre du scellé : extension, puis vrai produit */

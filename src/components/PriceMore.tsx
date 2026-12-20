@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { t as tr, loc } from '../lib/i18n'
 import type { Variant } from '../lib/games'
-import { fmt, USD_TO_EUR } from '../lib/store'
+import { fmt, money, USD_TO_EUR } from '../lib/store'
 import type { Card } from '../lib/types'
 import { GradeTag } from './Marks'
 
@@ -18,7 +18,7 @@ export function Variants({ list }: { list: Variant[] }) {
           <div key={v.label} className="pm-row" role="row">
             <span>{tr(v.label)}</span>
             <b className="num">{v.cm != null ? fmt(v.cm) : '—'}</b>
-            <b className="num">{v.tp != null ? <>{fmt(v.tp * USD_TO_EUR)}<small>{fmt(v.tp, 'USD')}</small></> : '—'}</b>
+            <b className="num">{v.tp != null ? <>{fmt(v.tp * USD_TO_EUR)}<small>{money(v.tp, 'USD')}</small></> : '—'}</b>
           </div>
         ))}
       </div>

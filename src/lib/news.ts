@@ -2,6 +2,31 @@
 type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-20',
+    date: '20 décembre 2026',
+    parts: [
+      {
+        title: 'Le Marché devient une boutique',
+        items: [
+          'Cherche une carte, un booster, un display ou un coffret : « Où l’acheter » ouvre jusqu’à 11 sites avec la recherche déjà faite.',
+          'Les articles ont leur nom français.',
+        ],
+      },
+      {
+        title: 'Chaque extension a son logo',
+        items: ['Les vrais logos des dernières extensions Pokémon. Dans les autres jeux, le code de l’extension est écrit en grand.'],
+      },
+      {
+        title: 'Faut-il faire grader ta carte ?',
+        items: ['Note son état dans l’onglet Gradation : Cardora estime sa note et ce qu’il te reste, société par société.'],
+      },
+      {
+        title: 'Magic et Lorcana en français',
+        items: ['Dans le Catalogue, les cartes ont leur nom et leur photo en français quand ils existent.'],
+      },
+    ],
+  },
+  {
     id: '2026-12-14',
     date: '14 décembre 2026',
     parts: [

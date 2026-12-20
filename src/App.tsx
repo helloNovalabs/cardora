@@ -55,8 +55,14 @@ const INV_TABS: Tab[] = [
 
 /** Les onglets d'une partie (Ma collection, Investissement), en haut de ses pages. */
 function SubTabs({ path, tabs, label }: { path: string; tabs: Tab[]; label: string }) {
+  // Au téléphone, l'onglet ouvert se place tout seul dans la partie visible
+  const nav = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const n = nav.current, on = n?.querySelector<HTMLElement>('.on')
+    if (n && on) n.scrollTo({ left: on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2 })
+  }, [path])
   return (
-    <nav className="inv-tabs" aria-label={tr(label)}>
+    <nav ref={nav} className="inv-tabs" aria-label={tr(label)}>
       {tabs.map(x => <Link key={x.to} to={x.to} className={x.match(path) ? 'on' : ''} aria-current={x.match(path) ? 'page' : undefined}>{x.icon}{tr(x.label)}</Link>)}
     </nav>
   )

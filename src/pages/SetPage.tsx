@@ -20,7 +20,9 @@ import { Confetti, Ring, Seg } from '../components/Visuals'
 import { CountUp } from '../components/Brand'
 import { GradeTag } from '../components/Marks'
 import { GameMark } from '../components/Logos'
-import { logoError } from '../lib/logo'
+import { SetLogo, useSetNames } from '../components/SetLogo'
+import { isFr, rarityLabel, setCardsToFr, usOnly } from '../lib/frNames'
+import { namer, type Namer } from '../lib/sealedSearch'
 import { BinderMoney } from '../components/BinderMoney'
 import { SubSets } from '../components/SubSets'
 import { change30 } from '../lib/binderInvest'
@@ -58,6 +60,9 @@ export default function SetPage() {
   const [infos, setInfos] = useState<Record<string, MasterInfo>>({})
   const [patterns, setPatterns] = useState<Record<string, Price>>({})
 
+  const fr = useSetNames(game)
+  const [named, setNamed] = useState<Namer | null>(null)
+  useEffect(() => { let live = true; setNamed(null); namer(game, isFr()).then(n => { if (live) setNamed(n) }).catch(() => {}); return () => { live = false } }, [game])
   useEffect(() => {
     let alive = true
     setData(null); setErr(false); setInfos({}); setPatterns({}); setPage(0); setRar(''); setOrder('num')
@@ -65,6 +70,8 @@ export default function SetPage() {
       if (!alive) return
       setData(d); setPrices(d.prices); updatePrices(d.prices)
       refreshFollowed({ game, setId: d.set.id, name: d.set.name, total: d.cards.length, logo: d.set.logo })
+      // Magic et Lorcana : les noms et les photos en français arrivent juste après (mêmes cartes, mêmes prix)
+      if (isFr() && (game === 'magic' || game === 'lorcana')) setCardsToFr(game, setId, d.cards).then(cards => { if (alive) setData(x => (x ? { ...x, cards } : x)) }).catch(() => { /* on garde l'anglais */ })
       if (game === 'pokemon') {
         setLoadingPrices(true)
         const acc: Record<string, Price> = { ...d.prices }
@@ -194,10 +201,10 @@ export default function SetPage() {
       <div className="set-head">
         <Ring pct={pct} size={72} stroke={7}><span style={{ fontSize: 15 }}>{pct}%</span></Ring>
         <div className="grow">
-          <h1 style={{ fontSize: 'clamp(24px, 6vw, 32px)' }}>{data.set.name}</h1>
+          <h1 style={{ fontSize: 'clamp(24px, 6vw, 32px)' }}>{fr(data.set.name)}</h1>
           <p className="muted small" style={{ marginTop: 4 }}>{ms ? <><b style={{ color: 'var(--text)' }}>{ms.all.have} / {ms.all.total}</b> {tr('versions')}</> : <><b style={{ color: 'var(--text)' }}>{stats.haveCount}</b> {tr('sur {n} cartes', { n: data.cards.length })}</>}</p>
         </div>
-        {data.set.logo && <img className="setlogo desk-only" src={data.set.logo} alt="" onError={e => logoError(e)} style={game === 'magic' ? { filter: 'invert(1)' } : undefined} />}
+        {data.set.logo && !sport && <span className="setlogo desk-only"><SetLogo game={game} set={data.set} /></span>}
       </div>
       {followedInfo && (
         <button className={'btn sm' + (isFollowed ? '' : ' primary')} style={{ alignSelf: 'flex-start' }} onClick={() => (isFollowed ? unfollow(game, data.set.id) : follow(followedInfo))}>
@@ -291,21 +298,21 @@ export default function SetPage() {
           <div className="sec-h"><h2>{tr('Produits scellés de cette extension')}</h2><span className="muted small">{sealedList.length}</span></div>
           <p className="muted tiny" style={{ marginTop: -4 }}>{tr('Prix TCGplayer convertis depuis le dollar, mis à jour chaque jour. Ajoute-en un à ton scellé : son prix suivra tout seul.')}</p>
           <div className="rail">
-            {sealedList.slice(0, 30).map(x => (
+            {sealedList.filter(x => !(isFr() && usOnly(x.name))).slice(0, 30).map(x => { const nm = named?.item(x, data.set).name ?? x.name; return (
               <div key={x.id} className="sealed-mini">
                 <div className="pic">{x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="muted tiny">{tr('Pas de photo')}</span>}</div>
-                <span className="nm" title={x.name}>{x.name}</span>
+                <span className="nm" title={nm}>{nm}</span>
                 <span className="price-pill">{x.price ? fmt(x.price.value! * USD_TO_EUR) : tr('Pas de prix')}</span>
                 <button className={'btn sm' + (added[x.id] ? '' : ' primary')} disabled={added[x.id]} onClick={() => {
                   saveSealed({
-                    id: `tcg-${x.id}`, game, kind: guessKind(x.name), name: x.name, setName: data.set.name, logo: data.set.logo,
+                    id: `tcg-${x.id}`, game, kind: guessKind(x.name), name: nm, setName: fr(data.set.name), logo: data.set.logo,
                     qty: 1, buy: null, value: x.price?.value != null ? Math.round(x.price.value * USD_TO_EUR * 100) / 100 : null,
                     valueAt: x.price ? Date.now() : null, addedAt: Date.now(), image: x.image || undefined, src: x.src,
                   })
                   setAdded(a => ({ ...a, [x.id]: true }))
                 }}>{added[x.id] ? tr('✓ Ajouté') : tr('Ajouter')}</button>
               </div>
-            ))}
+            ) })}
           </div>
         </section>
       )}
@@ -321,7 +328,7 @@ export default function SetPage() {
         {rarities.length > 1 && rarities.length <= 30 && (
           <select className="field chip-select" value={rar} onChange={e => { setRar(e.target.value); setPage(0) }} aria-label={tr('Filtrer par rareté')}>
             <option value="">{sport ? tr('Tous les types') : tr('Toutes les raretés')}</option>
-            {rarities.map(r => <option key={r} value={r}>{r}</option>)}
+            {rarities.map(r => <option key={r} value={r}>{rarityLabel(r)}</option>)}
           </select>
         )}
       </div>

@@ -1,4 +1,4 @@
-import { logoError } from '../lib/logo'
+import { SetLogo, setLabel, useSetNames } from '../components/SetLogo'
 import { Showcase } from '../components/Showcase'
 import { t } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
@@ -84,6 +84,7 @@ const FIRST = 16
 function SetShelf({ game }: { game: GameId }) {
   const [sets, setSets] = useState<{ game: GameId; list: SetInfo[] } | null>(null)
   const [all, setAll] = useState(false)
+  const fr = useSetNames(game)
   useEffect(() => {
     let live = true
     setAll(false)
@@ -99,12 +100,10 @@ function SetShelf({ game }: { game: GameId }) {
         {(list ? (all ? list : list.slice(0, FIRST)) : Array.from({ length: 12 }, () => null)).map((s, i) => s ? (
           <figure key={s.id} className={'wl-set g-' + game} style={{ '--i': Math.min(i, FIRST) } as CSSProperties}>
             <span className="wl-set-pic">
-              {/* Le logo de l'extension, sinon celui de sa série, sinon celui du jeu : jamais de booster */}
-              {s.logo || s.seriesLogo
-                ? <img src={s.logo || s.seriesLogo} alt="" loading="lazy" draggable={false} onError={e => logoError(e)} />
-                : <span className="wl-set-game"><GameLogo game={game} name={s.name} /></span>}
+              {/* Le logo de l'extension, sinon son code ou son nom en grand : jamais de booster */}
+              <SetLogo game={game} set={s} name={fr(s.name)} />
             </span>
-            <figcaption><b>{s.name}</b>{(s.soon || s.date || s.total > 0) && <small>{[s.soon ? t('À venir') : '', s.date?.slice(0, 4), s.total > 0 ? t('{n} cartes', { n: s.total }) : ''].filter(Boolean).join(', ')}</small>}</figcaption>
+            <figcaption><b>{setLabel(s, fr)}</b>{(s.soon || s.date || s.total > 0) && <small>{[s.soon ? t('À venir') : '', s.date?.slice(0, 4), s.total > 0 ? t('{n} cartes', { n: s.total }) : ''].filter(Boolean).join(', ')}</small>}</figcaption>
           </figure>
         ) : <span key={i} className="wl-set skel" />)}
       </div>

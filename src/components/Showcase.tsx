@@ -37,7 +37,7 @@ export function Showcase() {
           <div className="shw-demo shw-grade">
             <span className="kicker">{tr('Gradation')}</span>
             <div className="shw-psa"><b>PSA 10</b><span className="shw-val">386 €</span></div>
-            <span className="muted small">{tr('D’après 12 ventes eBay')} · {tr('exemple')}</span>
+            <span className="muted small">{tr('D’après 12 ventes eBay')} ({tr('exemple')})</span>
           </div>
           <h3>{tr('La note donne la valeur')}</h3>
           <p>{tr('Choisis PSA 10, BGS 9,5 ou CGC 9 : la valeur gradée s’affiche toute seule, d’après les vraies ventes.')}</p>

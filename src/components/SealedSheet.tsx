@@ -313,7 +313,7 @@ function FreeSet({ game, value, onChange }: { game: GameId; value: string; onCha
         <div className="sugg">
           {sugg.map(x => (
             <button key={x.id} type="button" onMouseDown={e => e.preventDefault()} onClick={() => { onChange(x.name, x.logo); setFocus(false) }}>
-              {x.logo ? <img src={x.logo} alt="" style={game === 'magic' ? { filter: 'invert(1)' } : undefined} /> : <span className="ph" />}
+              {x.logo ? <img src={x.logo} alt="" className={game === 'magic' ? 'inv-dark' : undefined} /> : <span className="ph" />}
               <span className="ellipsis">{x.name}</span>
               {x.date && <span className="muted tiny">{x.date.slice(0, 4)}</span>}
             </button>

@@ -206,7 +206,7 @@ export function PosTicker({ list }: { list: Position[] }) {
         <div className="ticker-in" style={{ animationDuration: items.length * 4 + 's' }}>
           {row.map((p, i) => (
             <Link key={i} to={posUrl(p)} className="tk" tabIndex={i < items.length ? 0 : -1} aria-hidden={i >= items.length || undefined}>
-              <img src={p.card!.image} alt="" loading="lazy" />
+              <img src={p.card!.image} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = 'none' }} />
               <b>{p.name}</b>
               <span>{fmt(p.unit)}</span>
               <em className={p.ch30! >= 0 ? 'up' : 'down'}>{pctTxt(p.ch30)}</em>

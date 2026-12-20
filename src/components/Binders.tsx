@@ -11,6 +11,8 @@ export function BinderTiles({ s, max }: { s: State; max?: number }) {
     return <Link to="/jeux" className="hm-none">{tr('Ouvre une extension et touche « Suivre ce classeur » : tu verras ici ta progression.')}</Link>
   }
   const list = max ? s.followed.slice(0, max) : s.followed
+  // Le logo du jeu ne sert que si on suit plusieurs jeux (sinon c'est le même partout)
+  const mixed = new Set(s.followed.map(f => f.game)).size > 1
   return (
     <div className="hm-binders">
       {list.map(f => {
@@ -22,11 +24,11 @@ export function BinderTiles({ s, max }: { s: State; max?: number }) {
           <Link key={f.game + f.setId} to={`/jeux/${f.game}/${encodeURIComponent(f.setId)}`} className="hm-binder">
             <span className="peek">
               {peek.map(o => <span key={o.card.key}><CardFace card={o.card} /></span>)}
-              {peek.length === 0 && f.logo && <img className="lg" src={f.logo} alt="" loading="lazy" style={f.game === 'magic' ? { filter: 'invert(1)' } : undefined} />}
+              {peek.length === 0 && f.logo && <img className={'lg' + (f.game === 'magic' ? ' inv-dark' : '')} src={f.logo} alt="" loading="lazy" />}
             </span>
             <span className="txt">
               <b className="ellipsis">{f.name}</b>
-              <small><GameMark game={f.game} size="xs" />{worth > 0 && <span>{fmt(worth)}</span>}{gain != null && Math.abs(gain) >= 0.01 && <span className={gain > 0 ? 'up' : 'down'} title={tr('Gain sur ce que tu as payé')}>{gain > 0 ? '+' : '−'}{fmt(Math.abs(gain))}</span>}</small>
+              <small>{mixed && <GameMark game={f.game} size="xs" />}{worth > 0 && <span>{fmt(worth)}</span>}{gain != null && Math.abs(gain) >= 0.01 && <span className={gain > 0 ? 'up' : 'down'} title={tr('Gain sur ce que tu as payé')}>{gain > 0 ? '+' : '−'}{fmt(Math.abs(gain))}</span>}</small>
             </span>
             <strong>{Math.round(pct)} %</strong>
             <span className="bar"><span style={{ width: pct + '%' }} /></span>
@@ -34,7 +36,8 @@ export function BinderTiles({ s, max }: { s: State; max?: number }) {
           </Link>
         )
       })}
-      {max && <Suggested s={s} room={fill(list.length)} />}
+      {/* Sur « Mes classeurs », toutes les extensions déjà commencées sont proposées */}
+      <Suggested s={s} room={max ? fill(list.length) : 7} />
     </div>
   )
 }

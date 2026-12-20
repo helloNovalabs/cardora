@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { nestPokeSets } from './games'
+import { pokeBadge, pokeLogo } from './pokeLogos'
+import { splitCode } from './setMark'
 import type { SetInfo } from './types'
 
 const S = (id: string, group: string, logo?: string, from?: string): SetInfo & { from?: string } => ({ id, name: id, total: 10, group, logo, from })
@@ -13,9 +15,31 @@ describe('sous-séries Pokémon', () => {
     expect(out.find(x => x.id === 'mee')!.parent).toBe('me01')
     expect(out.some(x => 'from' in x)).toBe(false)
   })
-  it('logo de série pour une extension sans logo, pas pour le rayon « anglais seulement »', () => {
-    const out = nestPokeSets([S('mep', 'ME'), S('me02', 'ME', 'L2'), S('me01', 'ME', 'L1'), S('x', 'EN', undefined), S('y', 'EN', 'LY')], ['EN'])
-    expect(out.find(x => x.id === 'mep')!.seriesLogo).toBe('L1')
-    expect(out.find(x => x.id === 'x')!.seriesLogo).toBeUndefined()
+  it('sans logo : jamais celui d’une autre extension, sauf une sous-série (avec son nom dessous)', () => {
+    const out = nestPokeSets([S('x', 'ME'), S('me02', 'ME', 'L2'), S('me01', 'ME', 'L1'), S('mee', 'ME')])
+    expect(out.find(x => x.id === 'x')!.badge).toBeUndefined()
+    expect(out.find(x => x.id === 'mee')!.badge?.img).toBe('L1')
+  })
+})
+describe('logos Pokémon', () => {
+  it('le vrai logo dans la bonne langue', () => {
+    expect(pokeLogo('me06', 'Règne Delta', 'fr')).toBe('/logos/ext/me06-fr.webp')
+    expect(pokeLogo('me05', 'Nuit Noire', 'fr', 'https://tcgdex/anglais.webp')).toBe('/logos/ext/me05-fr.webp')
+    expect(pokeLogo('30th', '30ᵉ Anniversaire', 'fr')).toBe('/logos/ext/30th-fr.webp')
+    expect(pokeLogo('', 'ME07 : Flowing Fists', 'fr')).toContain('me07/logo/fr-fr/me07-logo.png')
+    expect(pokeLogo('me03', 'Équilibre Parfait', 'fr', 'X')).toBe('X')
+  })
+  it('promos, McDonald’s et POP', () => {
+    expect(pokeBadge('Promo SM')).toEqual({ img: '/logos/ext/promo.webp', text: 'SM' })
+    expect(pokeBadge('Collection McDonald\'s 2019')?.text).toBe('2019')
+    expect(pokeBadge('POP Série 5')?.text).toBe('5')
+    expect(pokeBadge('Set de Base')).toBeUndefined()
+  })
+  it('le code écrit en grand', () => {
+    expect(splitCode('OP18: The Dominance of God')).toEqual({ code: 'OP18', name: 'The Dominance of God' })
+    expect(splitCode('OP15-EB04: Adventure on Kami\'s Island').code).toBe('OP15-EB04')
+    expect(splitCode('Stardust Trails', 'GD05').code).toBe('GD05')
+    expect(splitCode('Hackers\' Slumber Release Event Cards', 'BT-23_PR').code).toBe('BT-23')
+    expect(splitCode('Fate: Stay', undefined)).toEqual({ code: undefined, name: 'Fate: Stay' })
   })
 })

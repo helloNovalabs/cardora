@@ -4,7 +4,9 @@ import { sportColors, sportPhoto } from '../lib/sport'
 
 /** L'image d'une carte, ou son dessin quand il n'y a pas de photo (foot, F1). */
 export function CardFace({ card, big = false }: { card: Card; big?: boolean }) {
-  if (card.image) return <img src={card.image} alt="" loading="lazy" draggable={false} />
+  const [bad, setBad] = useState('')
+  // Photo introuvable : le nom et le numéro, jamais l'icône « image cassée »
+  if (card.image && bad !== card.image) return <img src={card.image} alt="" loading="lazy" draggable={false} onError={() => setBad(card.image)} />
   if (card.game === 'foot' || card.game === 'f1') return <SportFace card={card} big={big} />
   return <div className="noimg">{card.name}<br />n° {card.number}</div>
 }

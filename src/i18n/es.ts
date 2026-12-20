@@ -1171,7 +1171,7 @@ const d: Record<string, string> = {
   "Gratuit. Aucune carte bancaire demandée. Tu peux supprimer ton compte quand tu veux.": "Gratis. Sin tarjeta bancaria. Puedes eliminar tu cuenta cuando quieras.",
   "Le prix de chaque carte, mis à jour tous les jours": "El precio de cada carta, actualizado cada día",
   "On a envoyé un code à 6 chiffres à": "Hemos enviado un código de 6 cifras a",
-  "Plus de 50 jeux, chaque extension avec son logo": "Más de 50 juegos, cada expansión con su logo",
+  "Plus de 50 jeux, toutes leurs extensions": "Más de 50 juegos, con todas sus expansiones",
   "Regarde tes e-mails": "Revisa tu correo",
   "Renvoyer le code": "Reenviar el código",
   "Renvoyer le code dans {s} s": "Reenviar el código en {s} s",
@@ -1489,6 +1489,16 @@ const d: Record<string, string> = {
   "Enregistré ✓": "Guardado ✓",
   "Quantité": "Cantidad",
   "Prix payé (€)": "Precio pagado (€)",
-  "depuis le début": "desde el principio"
+  "depuis le début": "desde el principio",
+  "20 décembre 2026": "20 de diciembre de 2026",
+  "Le Marché devient une boutique": "El Mercado se convierte en tienda",
+  "Cherche une carte, un booster, un display ou un coffret : « Où l’acheter » ouvre jusqu’à 11 sites avec la recherche déjà faite.": "Busca una carta, un sobre, un display o una caja: «Dónde comprar» abre varios sitios con la búsqueda ya hecha.",
+  "Les articles ont leur nom français.": "Los artículos tienen su nombre francés en la aplicación en francés.",
+  "Chaque extension a son logo": "Cada expansión tiene su logo",
+  "Les vrais logos des dernières extensions Pokémon. Dans les autres jeux, le code de l’extension est écrit en grand.": "Los logos reales de las últimas expansiones Pokémon. En los demás juegos, el código de la expansión aparece en grande.",
+  "Faut-il faire grader ta carte ?": "¿Vale la pena gradear tu carta?",
+  "Note son état dans l’onglet Gradation : Cardora estime sa note et ce qu’il te reste, société par société.": "Indica su estado en la pestaña Gradeo: Cardora estima su nota y lo que te queda, empresa por empresa.",
+  "Magic et Lorcana en français": "Magic y Lorcana en francés",
+  "Dans le Catalogue, les cartes ont leur nom et leur photo en français quand ils existent.": "En la aplicación en francés, las cartas del Catálogo muestran su nombre y foto en francés cuando existen."
 }
 export default d

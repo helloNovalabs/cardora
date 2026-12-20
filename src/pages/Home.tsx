@@ -59,8 +59,9 @@ export default function Home() {
           <CountUp value={value} className="value-big" />
           {Math.abs(diff) >= 0.01 && <em className={diff > 0 ? 'up' : 'down'}>{diff > 0 ? '+' : '−'}{fmt(Math.abs(diff))} {tr('depuis ta dernière visite')}</em>}
           <p>
-            <b>{count}</b> {tr(count > 1 ? 'cartes' : 'carte')}<i /><b>{s.followed.length}</b> {tr(s.followed.length > 1 ? 'classeurs' : 'classeur')}
-            {best && <><i />{tr('la plus chère')} <b>{fmt(unitValue(best))}</b></>}
+            <span><b>{count}</b> {tr(count > 1 ? 'cartes' : 'carte')}</span>
+            <span><b>{s.followed.length}</b> {tr(s.followed.length > 1 ? 'classeurs' : 'classeur')}</span>
+            {best && <span>{tr('la plus chère')} <b>{fmt(unitValue(best))}</b></span>}
           </p>
           {count > 0 && <Link to="/collection" className="link hm-all">{tr('Voir toutes mes cartes')}</Link>}
           {curve.length > 1 && <div className="hm-curve"><ValueChart points={curve} label="Valeur de la collection" /></div>}

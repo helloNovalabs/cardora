@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import en from '../i18n/en'
 import es from '../i18n/es'
+import { UPDATES } from './news'
 
 const files = import.meta.glob('../{components,pages,lib}/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 /** Les textes donnés à tr('…') ou t('…'), y compris dans tr(a ? 'x' : 'y'). */
@@ -16,6 +17,8 @@ function used() {
       }
     }
   }
+  // La page Nouveautés
+  for (const u of UPDATES) for (const s of [u.date, ...u.parts.flatMap(p => [p.title, ...p.items])]) out.set(s, 'news.ts')
   return out
 }
 it.each([['anglais', en], ['espagnol', es]])('tous les textes de l’appli sont traduits en %s', (_, d) => {

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Card, GameId, Price } from './types'
+import { getAppLang } from './i18n'
 import { getPokeLang } from './pokeLang'
 import { migrateYgo } from './ygo'
 import { addCopy, copiesOf, removeCopy, takeCopies, withCopies, type Copy, type Cond } from './copies'
@@ -267,8 +268,13 @@ export const USD_TO_EUR = 0.92
 /** Valeur en euros (les dollars sont convertis, et on le dit dans l'interface). */
 export const toEur = (p: Price | null | undefined) => (p?.value == null ? null : p.currency === 'USD' ? p.value * USD_TO_EUR : p.value)
 
+/** Un prix. En français et en espagnol, toujours en euros (un prix en dollars est converti) ; en anglais, dans sa monnaie. */
 export function fmt(v: number | null | undefined, cur: 'EUR' | 'USD' = 'EUR') {
   if (v == null) return '—'
+  return cur === 'USD' && getAppLang() !== 'en' ? money(v * USD_TO_EUR, 'EUR') : money(v, cur)
+}
+/** Un montant dans sa monnaie d'origine, sans conversion. */
+export function money(v: number, cur: 'EUR' | 'USD') {
   return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: cur, maximumFractionDigits: v < 10 ? 2 : 0 }).format(v).replace(/\u202f/g, '\u00a0')
 }
 /** Un nombre à la française (« 1 646 »), lisible aussi dans la police des chiffres. */

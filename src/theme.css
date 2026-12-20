@@ -1257,3 +1257,50 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
 .vend-pic img { object-fit: contain; background: #fff; }
 @media (max-width: 720px) { .gk-grid { grid-template-columns: 1fr 1fr; } .shop .prod-act { gap: 8px 4px; } .shop .prod-act .btn:not(.primary) { font-size: 12.5px; } }
 @media (max-width: 720px) { .dock-bar .tab { font-size: 10px; letter-spacing: -.01em; } }
+
+/* ---------- Tuiles d'extensions : vrai logo, marque, ou code en grand ---------- */
+:root[data-theme='dark'] img.inv-dark { filter: invert(1) !important; }
+.sl-code, .sl-name { display: grid; place-items: center; width: 100%; height: 100%; text-align: center; color: rgb(var(--ink)); font-weight: 850; letter-spacing: -.04em; line-height: 1.02; text-wrap: balance; }
+.sl-code { font-size: 40px; white-space: nowrap; }
+.sl-name { font-size: 22px; overflow: hidden; }
+.sl-name.long { font-size: 16px; letter-spacing: -.025em; }
+.sl-badge { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 100%; min-width: 0; }
+.sl-badge img { max-height: 58px; max-width: 58%; object-fit: contain; }
+.sl-badge b { font-size: 24px; font-weight: 850; letter-spacing: -.03em; line-height: 1.05; min-width: 0; }
+.ext .lg .sl-sym { max-height: 52px; }
+.ext:not(.set-fan):not(.cover) .lg .sl-badge img { filter: none; width: auto; }
+.set-head .setlogo { width: 190px; height: 76px; place-items: center; filter: none; }
+.set-head .setlogo img { max-width: 190px; max-height: 76px; width: auto; height: auto; object-fit: contain; }
+.up-code { font-style: normal; display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 5px; background: rgb(var(--ink)); color: rgb(var(--paper)); font-size: .82em; }
+@media (max-width: 720px) { .sl-code { font-size: 32px; } .sl-name { font-size: 18px; } .sl-name.long { font-size: 14px; } .sl-badge { gap: 8px; } .sl-badge b { font-size: 18px; } .sl-badge img { max-height: 48px; } }
+.ext h3 { min-height: 0; }
+.ext .meta { min-height: 1.4em; }
+
+/* ---------- Titres sans capitales partout, et pages sans grand vide ---------- */
+.au-quote, .au-form h1, .gate-bottom h1, .add-scan-txt b, .scn-info h2, .scn-sealed-title, .gt.all b { text-transform: none; }
+.add-scan-txt b { font-weight: 750; font-size: 21px; letter-spacing: -.02em; }
+.hm-binder small:not(.cnt) { display: flex; align-items: center; gap: 8px; }
+@media (min-width: 900px) {
+  .finish { grid-template-columns: minmax(0, 1fr); }
+  .finish > .stack { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; grid-auto-flow: column; gap: 4px 28px !important; }
+  .finish > .stack > * { min-width: 0; }
+}
+
+.ext { min-width: 0; }
+.ext h3 { overflow-wrap: anywhere; }
+.sl-code.long { font-size: 30px; }
+.inv-tabs { position: relative; }
+.hm-val p > span { display: inline-block; margin-right: 20px; }
+@media (max-width: 720px) {
+  .sl-code.long { font-size: 23px; }
+  .dock-bar .tab { font-size: 9.5px; letter-spacing: -.03em; }
+}
+
+@media (max-width: 560px) {
+  .shop .prod-act { grid-template-columns: 1fr; gap: 6px; }
+  .shop .sec-h { flex-wrap: wrap; gap: 4px 12px; }
+  .shop .sec-h h2, .shop .sec-h .small, .shop .sec-h .link { white-space: nowrap; }
+}
+/* La page publique est toujours noire : codes et symboles en blanc, quel que soit le mode */
+.wl .sl-code, .wl .sl-name, .wl .sl-badge b { color: #fff; }
+.wl img.inv-dark { filter: invert(1) !important; }

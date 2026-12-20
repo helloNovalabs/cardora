@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { t as tr } from '../lib/i18n'
+import { getAppLang, t as tr } from '../lib/i18n'
 import { gameTop, marketCached, marketCards, setIndex, type MarketCard, type SetCost, type TopCard } from '../lib/market'
 import { cardsToFr, frSets, isFr, rarityLabel, setToFr, variantFr } from '../lib/frNames'
-import { fmt, USD_TO_EUR } from '../lib/store'
+import { fmt, money, USD_TO_EUR } from '../lib/store'
 import type { GameId } from '../lib/types'
 import { CardFace } from './CardFace'
 import { SetMark } from './Marks'
@@ -156,7 +156,7 @@ export function GameTop({ game, onPick }: { game: GameId; onPick?: (name: string
             <span className="mk-info">
               <b className="ellipsis">{x.card.name}</b>
               <small className="ellipsis set-line"><SetMark game={x.card.game} setId={x.card.setId} name={x.setName} />{x.setName}{x.card.rarity ? `, ${rarityLabel(x.card.rarity)}` : ''}</small>
-              <span className="mk-num"><strong>{eur(x.usd)}</strong><small>{fmt(x.usd, 'USD')}</small></span>
+              <span className="mk-num"><strong>{eur(x.usd)}</strong>{getAppLang() === 'en' && <small>{money(x.usd, 'USD')}</small>}</span>
             </span>
           </>
           return own

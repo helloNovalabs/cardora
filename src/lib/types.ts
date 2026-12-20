@@ -26,9 +26,9 @@ export interface SetInfo {
   parent?: string
   /** Extension principale : ses sous-séries (galerie, collection classique, énergies…) */
   subs?: { id: string; name: string; total: number }[]
-  /** Pas de logo : celui de sa série (ex. promos Méga-Évolution) */
-  seriesLogo?: string
-  /** Sa vraie série (Pokémon), même rangée ailleurs (ex. « Cartes en anglais ») : sert à lui donner le logo de sa série */
+  /** Pas de logo à elle : une marque (étoile promo, logo de son extension principale…) et ce qui la distingue */
+  badge?: { img: string; text: string }
+  /** Sa vraie série (Pokémon), même rangée ailleurs (ex. « Cartes en anglais ») */
   serie?: string
 }
 

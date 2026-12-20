@@ -280,3 +280,25 @@ export async function cardsToFr(cards: Card[]): Promise<Card[]> {
   }
   return cards
 }
+
+/** Toutes les cartes d'une extension en français (nom et photo) quand elles existent. Les identifiants et les prix ne changent pas. */
+export async function setCardsToFr(game: GameId, setId: string, cards: Card[]): Promise<Card[]> {
+  if (!cards.length) return cards
+  if (game !== 'magic') return game === 'lorcana' ? cardsToFr(cards) : cards
+  type P = { data: SC[]; has_more: boolean; next_page?: string }
+  const by = new Map<string, SC>()
+  let url: string | undefined = `${SCRY}/cards/search?q=${encodeURIComponent(`e:${setId} lang:fr`)}&unique=prints&order=set`
+  while (url) {
+    const p: P = await cachedJson<P>(url, 72)
+    for (const c of p.data) by.set(c.collector_number, c)
+    url = p.has_more ? p.next_page : undefined
+  }
+  // Une version spéciale sans impression française garde sa photo, mais prend le nom français de la même carte
+  const names = new Map([...by.values()].map(f => [f.name, scName(f)]))
+  return cards.map(c => {
+    const f = by.get(c.number)
+    if (f) return { ...c, en: c.en ?? c.name, name: scName(f), image: scPic(f) || c.image }
+    const n = names.get(c.name)
+    return n ? { ...c, en: c.en ?? c.name, name: n } : c
+  })
+}

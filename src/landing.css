@@ -97,7 +97,7 @@
 .wl-set-pic { display: grid; place-items: center; height: 130px; overflow: hidden; border-radius: 12px; background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .1), transparent 70%); }
 .wl-set-pic img, .wl-set-pic .set-cover img { max-width: 92%; max-height: 116px; object-fit: contain; }
 .wl-set-pic .set-cover { display: grid; place-items: center; width: 100%; height: 100%; }
-.wl-set.g-magic .wl-set-pic img { max-height: 70px; filter: invert(1); }
+.wl-set.g-magic .wl-set-pic img { max-height: 70px; }
 .wl-set-txt { font-family: var(--display); font-size: 24px; letter-spacing: -.02em; color: var(--mute); text-align: center; padding: 0 8px; }
 .wl-set-game { display: grid; place-items: center; width: 60%; height: 64px; opacity: .55; }
 .wl-set-pic .wl-set-game img { max-height: 64px; max-width: 100%; }

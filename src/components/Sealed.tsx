@@ -42,7 +42,7 @@ function Face({ logo, label, invert }: { logo?: string; label?: string; invert: 
   return (
     <span className="sx-face">
       {logo && !bad
-        ? <img src={logo} alt="" loading="lazy" onError={() => setBad(true)} style={invert ? { filter: 'invert(1)' } : undefined} />
+        ? <img src={logo} alt="" loading="lazy" onError={() => setBad(true)} className={invert ? 'inv-dark' : undefined} />
         : <b>{label}</b>}
     </span>
   )

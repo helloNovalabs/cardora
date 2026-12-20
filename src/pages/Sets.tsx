@@ -8,8 +8,8 @@ import { ownedInSet, useCollection } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
 import { IBack, ISearch } from '../components/Icons'
 import { isSport } from '../lib/sport'
-import { GameLogo, GameMark } from '../components/Logos'
-import { logoError } from '../lib/logo'
+import { GameMark } from '../components/Logos'
+import { SetLogo, setLabel, useSetNames } from '../components/SetLogo'
 import { POKE_REGIONS, isPokemonGame, secretCount } from '../lib/pokeRegions'
 
 type Sort = 'serie' | 'name' | 'mine'
@@ -26,6 +26,7 @@ export default function Sets() {
   const [sets, setSets] = useState<SetInfo[] | null>(null)
   const [err, setErr] = useState(false)
   const [q, setQ] = useState('')
+  const fr = useSetNames(game)
   const [sort, setSort] = useState<Sort>('serie')
   const [shut, setShut] = useState<Record<string, boolean>>({})
 
@@ -55,7 +56,7 @@ export default function Sets() {
   const groups = useMemo(() => {
     const t = q.trim().toLowerCase()
     // Les sous-séries (Collection Classique, Galerie…) sont dans la tuile de leur extension, sauf quand on les cherche
-    const list = (sets ?? []).filter(s => t ? s.name.toLowerCase().includes(t) || s.id.toLowerCase().includes(t) || (s.code ?? '').toLowerCase().includes(t) : !s.parent)
+    const list = (sets ?? []).filter(s => t ? s.name.toLowerCase().includes(t) || fr(s.name).toLowerCase().includes(t) || s.id.toLowerCase().includes(t) || (s.code ?? '').toLowerCase().includes(t) : !s.parent)
     if (sort === 'name') return [{ name: '', items: [...list].sort((a, b) => a.name.localeCompare(b.name, 'fr')) }]
     const out: { name: string; items: SetInfo[] }[] = []
     if (sort === 'mine') {
@@ -85,10 +86,10 @@ export default function Sets() {
         {s.soon && <span className="soon-tag">{tr('À venir')}</span>}
         {!s.soon && game === 'pokemon' && s.lang && s.lang !== pl && <span className="soon-tag lang-tag" title={tr('Cartes en anglais')}>EN</span>}
         <div className="lg">
-          <ExtLogo game={game} set={s} invert={game === 'magic'} />
+          <SetLogo game={game} set={s} name={fr(s.name)} />
         </div>
-        <h3>{s.name}</h3>
-        {game === 'pokemonzh' && <p className="ext-sub">{[s.code, s.alt].filter(Boolean).join(' · ')}</p>}
+        <h3>{setLabel(s, fr)}</h3>
+        {game === 'pokemonzh' && <p className="ext-sub">{[s.code, s.alt].filter(Boolean).join(', ')}</p>}
         {s.subs && <p className="ext-sub">{s.subs.map(x => '+ ' + x.name.replace(s.name, '').trim()).join(', ')}</p>}
         {followed ? (
           <>
@@ -96,7 +97,7 @@ export default function Sets() {
             <div className="meta"><span className="lav">{have} / {s.total}</span><span>{tr('Suivi')}</span></div>
           </>
         ) : (
-          <div className="meta"><span>{s.total ? (secretCount(s) ? tr('{n} + {s} secrètes', { n: s.total, s: secretCount(s) }) : tr('{n} cartes', { n: s.total })) : s.code ?? ''}</span><span>{fmtDate(s.date)}</span></div>
+          <div className="meta"><span>{s.total ? (secretCount(s) ? tr('{n} + {s} secrètes', { n: s.total, s: secretCount(s) }) : tr('{n} cartes', { n: s.total })) : s.logo ? s.code ?? '' : ''}</span><span>{fmtDate(s.date)}</span></div>
         )}
       </Link>
     )
@@ -148,15 +149,4 @@ function fmtDate(d?: string) {
   if (!d) return ''
   const m = Number(d.slice(5, 7))
   return m ? `${monthName(m)} ${d.slice(0, 4)}` : d.slice(0, 4)
-}
-
-function ExtLogo({ game, set, invert }: { game: GameId; set: SetInfo; invert: boolean }) {
-  const [bad, setBad] = useState(false)
-  const src = set.logo
-  // Juste le logo (choix de l'utilisateur : ni cartes, ni booster) ; sans logo : celui de sa série, sinon celui du jeu
-  const plain = set.seriesLogo
-    ? <img src={set.seriesLogo} alt="" loading="lazy" referrerPolicy="no-referrer" />
-    : <span className="ext-ph poke"><GameLogo game={game} name={gameName(game)} /></span>
-  if (!src || bad) return plain
-  return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" style={invert ? { filter: 'invert(1)', maxHeight: 34 } : undefined} onError={e => logoError(e, () => setBad(true))} />
 }

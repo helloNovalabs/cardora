@@ -1171,7 +1171,7 @@ const d: Record<string, string> = {
   "Gratuit. Aucune carte bancaire demandée. Tu peux supprimer ton compte quand tu veux.": "Free. No credit card needed. You can delete your account whenever you want.",
   "Le prix de chaque carte, mis à jour tous les jours": "The price of every card, updated every day",
   "On a envoyé un code à 6 chiffres à": "We sent a 6-digit code to",
-  "Plus de 50 jeux, chaque extension avec son logo": "Over 50 games, every set with its logo",
+  "Plus de 50 jeux, toutes leurs extensions": "Over 50 games, with all their sets",
   "Regarde tes e-mails": "Check your email",
   "Renvoyer le code": "Resend the code",
   "Renvoyer le code dans {s} s": "Resend the code in {s} s",
@@ -1489,6 +1489,16 @@ const d: Record<string, string> = {
   "Enregistré ✓": "Saved ✓",
   "Quantité": "Quantity",
   "Prix payé (€)": "Price paid (€)",
-  "depuis le début": "since the start"
+  "depuis le début": "since the start",
+  "20 décembre 2026": "20 December 2026",
+  "Le Marché devient une boutique": "The Market becomes a shop",
+  "Cherche une carte, un booster, un display ou un coffret : « Où l’acheter » ouvre jusqu’à 11 sites avec la recherche déjà faite.": "Search for a card, a booster, a booster box or a box set: “Where to buy” opens several sites with the search already done.",
+  "Les articles ont leur nom français.": "Items have their French name in the French app.",
+  "Chaque extension a son logo": "Every set has its logo",
+  "Les vrais logos des dernières extensions Pokémon. Dans les autres jeux, le code de l’extension est écrit en grand.": "The real logos of the latest Pokémon sets. In other games, the set code is shown in large type.",
+  "Faut-il faire grader ta carte ?": "Should you get your card graded?",
+  "Note son état dans l’onglet Gradation : Cardora estime sa note et ce qu’il te reste, société par société.": "Rate its condition in the Grading tab: Cardora estimates its grade and what you keep, company by company.",
+  "Magic et Lorcana en français": "Magic and Lorcana in French",
+  "Dans le Catalogue, les cartes ont leur nom et leur photo en français quand ils existent.": "In the French app, Catalogue cards show their French name and photo when they exist."
 }
 export default d

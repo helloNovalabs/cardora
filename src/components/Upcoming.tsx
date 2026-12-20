@@ -6,6 +6,7 @@ import { frSets, isFr, setToFr } from '../lib/frNames'
 import { tcgSets } from '../lib/tcg'
 import { NEW_GAMES, pickUpcoming, type Upcoming as U } from '../lib/upcoming'
 import { GameLogo } from './Logos'
+import { splitCode } from '../lib/setMark'
 
 /** Les jeux dont on suit les sorties (TCGplayer annonce les extensions quelques mois avant). */
 const FOLLOW = ['pokemon', 'onepiece', 'magic', 'yugioh', 'lorcana', 'riftbound', 'dbfw', 'swu', 'gundam', 'digimon', 'fab', 'unionarena', 'naruto']
@@ -44,7 +45,7 @@ export function Upcoming() {
           <Link key={u.game + u.name} to={href(u)} className={'up-card' + (u.newGame ? ' new' : '')}>
             <span className="up-logo"><GameLogo game={u.game} /></span>
             {u.newGame && <span className="up-new">{tr('Nouveau jeu')}</span>}
-            <b className="up-name">{u.name.replace(/^([A-Z]{2,4}-?\d+[a-z]?):\s*/, '$1 · ')}</b>
+            <b className="up-name">{splitCode(u.name).code && <i className="up-code">{splitCode(u.name).code}</i>}{splitCode(u.name).name}</b>
             {u.note && <span className="muted tiny">{tr(u.note)}</span>}
             <span className="up-when"><span>{when(u.date)}</span>{u.date.length > 7 && <em>{tr(days(u.date) > 1 ? 'dans {n} jours' : 'demain', { n: days(u.date) })}</em>}</span>
           </Link>
