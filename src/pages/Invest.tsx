@@ -1,13 +1,14 @@
 import { t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Seg } from '../components/Visuals'
 import { tcgSealedPrice } from '../lib/tcg'
 import { fmt, getState, saveSealed, toEur, useCollection } from '../lib/store'
 import { pctTxt, perf, signed, since, summary, type Position } from '../lib/portfolio'
 import { CardFace } from '../components/CardFace'
 import { gameName } from '../lib/games'
 import { BestWorstSets, PortfolioVsMarket, Returns, SellAll, SellNow } from '../components/InvestPlus'
-import { Chg, Donut, Heatmap, PosTicker, TradeHero, TradeRow } from '../components/Trade'
+import { Chg, Donut, Heatmap, TradeHero, TradeRow } from '../components/Trade'
 import { SealedPic } from '../components/Marks'
 
 const money = (n: number) => signed(n, fmt)
@@ -24,6 +25,9 @@ export default function Invest() {
   const s = useCollection()
   const sum = useMemo(() => summary(s), [s])
   const [range, setRange] = useState<string>('90')
+  const [params, setParams] = useSearchParams()
+  const view = (['placements', 'bouge', 'repartition', 'vendre'] as const).find(v => v === params.get('vue')) ?? 'placements'
+  const setView = (v: string) => { const p = new URLSearchParams(params); if (v === 'placements') p.delete('vue'); else p.set('vue', v); setParams(p, { replace: true }) }
 
   // Les produits scellés liés à TCGplayer suivent leur prix tout seuls (une fois par jour).
   useEffect(() => {
@@ -58,9 +62,9 @@ export default function Invest() {
   const ups = [...moving].filter(p => p.ch30! > 0).sort((a, b) => b.ch30! - a.ch30!).slice(0, 5)
   const downs = [...moving].filter(p => p.ch30! < 0).sort((a, b) => a.ch30! - b.ch30!).slice(0, 5)
 
+  const notDated = sum.pos.length - sum.dated
   return (
-    <div className="stack fade-in inv" style={{ gap: 30 }}>
-      <PosTicker list={sum.pos} />
+    <div className="stack fade-in inv pf" style={{ gap: 26 }}>
       <TradeHero
         label={tr('Valeur du portefeuille')}
         points={shown}
@@ -83,65 +87,30 @@ export default function Invest() {
           </div>
         }
       />
-      {shown.length < 2 && <p className="muted tiny" style={{ marginTop: -18 }}>{tr('Cardora note la valeur chaque jour où tu ouvres l’appli : la courbe se remplit avec le temps.')}</p>}
+      {shown.length < 2 && <p className="muted tiny" style={{ marginTop: -14 }}>{tr('Cardora note la valeur chaque jour où tu ouvres l’appli : la courbe se remplit avec le temps.')}</p>}
 
-      <section className="pf-kpis">
-        <div><span>{tr('Investi')}</span><b className="num">{sum.cost > 0 ? fmt(sum.cost) : '—'}</b><small>{tr('ce que tu as payé pour ce que tu as encore')}</small></div>
-        <div><span>{tr('Plus-value latente')}</span><b className={'num ' + (sum.latent >= 0 ? 'up' : 'down')}>{sum.cost > 0 ? money(sum.latent) : '—'}</b><small>{tr('si tu vendais tout au prix du jour')}</small></div>
-        <div><span>{tr('Bénéfice réalisé')}</span><b className={'num ' + (sum.realized >= 0 ? 'up' : 'down')}>{(s.sales ?? []).length ? money(sum.realized) : '—'}</b><small>{tr('avec tes ventes, frais déduits')}</small></div>
-        <div><span>{tr('Rendement total')}</span><b className={'num ' + ((sum.totalPct ?? 0) >= 0 ? 'up' : 'down')}>{pctTxt(sum.totalPct)}</b><small>{tr('latent + réalisé, sur ce que tu as investi')}</small></div>
+      <section className="pf-bilan" aria-label={tr('Bilan')}>
+        <dl>
+          <div><dt>{tr('Investi')}</dt><dd className="num">{sum.cost > 0 ? fmt(sum.cost) : '—'}</dd><small>{tr('ce que tu as payé pour ce que tu as encore')}</small></div>
+          <div><dt>{tr('Plus-value latente')}</dt><dd className={'num ' + (sum.latent >= 0 ? 'up' : 'down')}>{sum.cost > 0 ? money(sum.latent) : '—'}</dd><small>{tr('si tu vendais tout au prix du jour')}</small></div>
+          <div><dt>{tr('Bénéfice réalisé')}</dt><dd className={'num ' + (sum.realized >= 0 ? 'up' : 'down')}>{(s.sales ?? []).length ? money(sum.realized) : '—'}</dd><small>{tr('avec tes ventes, frais déduits')}</small></div>
+          <div><dt>{tr('Rendement total')}</dt><dd className={'num ' + ((sum.totalPct ?? 0) >= 0 ? 'up' : 'down')}>{pctTxt(sum.totalPct)}</dd><small>{sum.held != null && sum.annual != null ? tr('placé depuis {d}, {p} par an', { d: since(sum.held, tr), p: pctTxt(sum.annual) }) : tr('latent + réalisé, sur ce que tu as investi')}</small></div>
+        </dl>
+        {(sum.missing > 0 || notDated > 0) && (
+          <p className="pf-todo">
+            <span>{[sum.missing > 0 && tr(sum.missing > 1 ? '{n} objets sans prix d’achat' : '{n} objet sans prix d’achat', { n: sum.missing }), notDated > 0 && tr(notDated > 1 ? '{n} dates d’achat à noter' : '{n} date d’achat à noter', { n: notDated })].filter(Boolean).join(', ')}. {tr('Tes gains seront plus justes une fois notés.')}</span>
+            <Link to={`/investir/positions?voir=${sum.missing > 0 ? 'sans' : 'nondate'}`} className="btn sm">{tr('Compléter')}</Link>
+          </p>
+        )}
       </section>
 
-      {sum.held != null && (
-        <p className="pf-held small">
-          {tr('Ton argent est placé depuis {d} en moyenne.', { d: since(sum.held, tr) })}
-          {sum.annual != null && <> {tr('Ça fait')} <b className={sum.annual >= 0 ? 'up' : 'down'}>{tr('{p} par an', { p: pctTxt(sum.annual) })}</b>.</>}
-          {sum.dated < sum.pos.length && <> <Link to="/investir/positions?voir=nondate" className="link">{tr(sum.pos.length - sum.dated > 1 ? '{n} dates d’achat à noter' : '{n} date d’achat à noter', { n: sum.pos.length - sum.dated })}</Link></>}
-        </p>
-      )}
+      <SellNow pos={sum.pos} quiet />
 
-      {sum.missing > 0 && (
-        <Link to="/investir/positions?voir=sans" className="pf-missing">
-          <b>{tr(sum.missing > 1 ? '{n} objets sans prix d’achat' : '{n} objet sans prix d’achat', { n: sum.missing })}</b>
-          <span className="muted small">{tr('Note ce que tu as payé pour que tes gains soient justes.')}</span>
-          <span className="link small">{tr('Compléter')}</span>
-        </Link>
-      )}
-
-      <SellNow pos={sum.pos} />
-
-      <div className="pf-two even">
-        <section className="stack">
-          <div className="sec-h"><h2>{tr('Répartition')}</h2></div>
-          <div className="box">
-            <Donut title="par jeu" total={total} rows={[
-              ...sum.byGame.map((x, i) => ({ label: x.g.name, game: x.g.id, v: x.v, color: `rgba(var(--ink), ${[1, .58, .34, .2, .12][Math.min(i, 4)]})`, to: `/investir/positions?jeu=${x.g.id}` })),
-            ]} />
-          </div>
-        </section>
-        <section className="stack">
-          <div className="sec-h"><h2>{tr('Plus grosses positions')}</h2><Link to="/investir/positions">{tr('Tout voir')}</Link></div>
-          <div className="box tr-list">
-            {top.map(p => <TradeRow key={p.id} p={p} right={<><b className="num">{fmt(p.value)}</b><small className="muted">{(total ? (p.value / total) * 100 : 0).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</small></>} />)}
-            {topShare >= 60 && sum.pos.length > 5 && <p className="tiny muted">{tr('Tes 5 plus grosses positions font {p} % de ton portefeuille : s’il y en a une qui baisse, tout baisse.', { p: Math.round(topShare) })}</p>}
-          </div>
-        </section>
+      <div className="pf-tabs">
+        <Seg value={view} onChange={setView} options={[['placements', tr('Mes placements')], ['bouge', tr('Ce qui bouge')], ['repartition', tr('Répartition')], ['vendre', tr('Si je vends tout')]]} />
       </div>
 
-      <Returns pos={sum.pos} />
-
-      <Heatmap list={sum.pos} total={total} />
-
-      <PortfolioVsMarket pos={sum.pos} />
-
-      {(ups.length > 0 || downs.length > 0) && (
-        <div className="pf-two">
-          <Movers title="Ça monte (30 jours)" list={ups} />
-          <Movers title="Ça baisse (30 jours)" list={downs} />
-        </div>
-      )}
-
-      {(winners.length > 0 || losers.length > 0) && (
+      {view === 'placements' && <>
         <div className="pf-two">
           <section className="stack">
             <div className="sec-h"><h2>{tr('Mes meilleurs placements')}</h2></div>
@@ -152,15 +121,44 @@ export default function Invest() {
             <div className="box tr-list">{losers.length ? losers.map(p => <TradeRow key={p.id} p={p} right={<><b className="num down">{money(p.gain!)}</b><Chg v={p.pct} /></>} />) : <p className="muted small">{tr('Aucun placement en perte.')}</p>}</div>
           </section>
         </div>
+        <Returns pos={sum.pos} />
+        <BestWorstSets pos={sum.pos} />
+      </>}
+
+      {view === 'bouge' && <>
+        <div className="pf-two">
+          <Movers title="Ça monte (30 jours)" list={ups} />
+          <Movers title="Ça baisse (30 jours)" list={downs} />
+        </div>
+        <Heatmap list={sum.pos} total={total} />
+        <PortfolioVsMarket pos={sum.pos} />
+        <SellNow pos={sum.pos} />
+      </>}
+
+      {view === 'repartition' && (
+        <div className="pf-two even">
+          <section className="stack">
+            <div className="sec-h"><h2>{tr('Par jeu')}</h2></div>
+            <div className="box">
+              <Donut title="par jeu" total={total} rows={[
+                ...sum.byGame.map((x, i) => ({ label: x.g.name, game: x.g.id, v: x.v, color: `rgba(var(--ink), ${[1, .58, .34, .2, .12][Math.min(i, 4)]})`, to: `/investir/positions?jeu=${x.g.id}` })),
+              ]} />
+            </div>
+          </section>
+          <section className="stack">
+            <div className="sec-h"><h2>{tr('Plus grosses positions')}</h2><Link to="/investir/positions">{tr('Tout voir')}</Link></div>
+            <div className="box tr-list">
+              {top.map(p => <TradeRow key={p.id} p={p} right={<><b className="num">{fmt(p.value)}</b><small className="muted">{(total ? (p.value / total) * 100 : 0).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</small></>} />)}
+              {topShare >= 60 && sum.pos.length > 5 && <p className="tiny muted">{tr('Tes 5 plus grosses positions font {p} % de ton portefeuille : s’il y en a une qui baisse, tout baisse.', { p: Math.round(topShare) })}</p>}
+            </div>
+          </section>
+        </div>
       )}
 
-      <BestWorstSets pos={sum.pos} />
-
-      <SellAll pos={sum.pos} />
+      {view === 'vendre' && <SellAll pos={sum.pos} />}
     </div>
   )
 }
-
 
 
 function Movers({ title, list }: { title: string; list: Position[] }) {

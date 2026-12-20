@@ -151,8 +151,9 @@ export function SellAll({ pos }: { pos: Position[] }) {
 }
 
 /** « Bon moment pour vendre ? » : prix visé atteint, ou carte qui flambe sur 30 jours. */
-export function SellNow({ pos }: { pos: Position[] }) {
+export function SellNow({ pos, quiet = false }: { pos: Position[]; quiet?: boolean }) {
   const list = useMemo(() => sellSignals(pos), [pos])
+  if (quiet && !list.length) return null
   const hasTarget = pos.some(p => p.owned?.sell != null)
   return (
     <section className="stack">

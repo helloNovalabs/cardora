@@ -1610,5 +1610,11 @@ const d: Record<string, string> = {
   "Les produits choisis dans le Marché suivent leur prix TCGplayer tout seuls, chaque jour. Les autres gardent le prix que tu as noté : mets-le à jour de temps en temps.": "Los productos elegidos en el Mercado siguen su precio de TCGplayer solos, cada día. Los demás mantienen el precio que anotaste: actualízalo de vez en cuando.",
   "Scellé : chaque produit a sa photo et son prix du jour, et les prix notés à la main depuis plus d’un mois sont signalés.": "Sellado: cada producto tiene su foto y su precio del día, y se señalan los precios anotados a mano hace más de un mes.",
   "Pas de prix du jour : on compte le prix payé.": "Sin precio del día: se usa el precio pagado.",
+  "Bilan": "Balance",
+  "Tes gains seront plus justes une fois notés.": "Tus ganancias serán más exactas cuando estén anotadas.",
+  "Mes placements": "Mis inversiones",
+  "Si je vends tout": "Si lo vendo todo",
+  "placé depuis {d}, {p} par an": "invertido desde hace {d}, {p} al año",
+  "Portefeuille : une courbe en noir et blanc, le bilan en un coup d’œil, puis tes placements, ce qui bouge, la répartition et « Si je vends tout » rangés en onglets.": "Cartera: una curva en blanco y negro, el balance de un vistazo, y luego tus inversiones, lo que se mueve, el reparto y «Si lo vendo todo» en pestañas.",
 }
 export default d
