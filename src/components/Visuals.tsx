@@ -3,9 +3,10 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { fmt } from '../lib/store'
 
 /** Carte qui bascule en 3D et brille comme une holo quand on la touche ou la survole. */
-export function HoloCard({ src, alt, rare = true, className = '', style, face }: { src: string; alt: string; rare?: boolean; className?: string; style?: CSSProperties; face?: ReactNode }) {
+export function HoloCard({ src, alt, rare = true, className = '', style, face, backup }: { src: string; alt: string; /** Cherche une autre photo si celle-ci ne marche pas */ backup?: () => Promise<string>; rare?: boolean; className?: string; style?: CSSProperties; face?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(false)
+  const [alt2, setAlt2] = useState({ of: '', src: '' })
   const move = (e: PointerEvent) => {
     const el = ref.current
     if (!el) return
@@ -34,7 +35,7 @@ export function HoloCard({ src, alt, rare = true, className = '', style, face }:
         onPointerLeave={reset}
         onPointerUp={e => { if (e.pointerType !== 'mouse') reset() }}
       >
-        {face ?? <img src={src} alt={alt} draggable={false} />}
+        {face ?? <img src={alt2.of === src ? alt2.src : src} alt={alt} draggable={false} onError={() => { if (alt2.of !== src) backup?.().then(x => { if (x) setAlt2({ of: src, src: x }) }) }} />}
         <span className="holo-shine" />
         <span className="holo-glare" />
       </div>

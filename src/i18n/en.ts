@@ -1499,6 +1499,26 @@ const d: Record<string, string> = {
   "Faut-il faire grader ta carte ?": "Should you get your card graded?",
   "Note son état dans l’onglet Gradation : Cardora estime sa note et ce qu’il te reste, société par société.": "Rate its condition in the Grading tab: Cardora estimates its grade and what you keep, company by company.",
   "Magic et Lorcana en français": "Magic and Lorcana in French",
-  "Dans le Catalogue, les cartes ont leur nom et leur photo en français quand ils existent.": "In the French app, Catalogue cards show their French name and photo when they exist."
+  "Dans le Catalogue, les cartes ont leur nom et leur photo en français quand ils existent.": "In the French app, Catalogue cards show their French name and photo when they exist.",
+  "Nom ou numéro": "Name or number",
+  "Chercher dans l’extension": "Search this set",
+  "Par numéro": "By number",
+  "Par nom": "By name",
+  "En cartes": "As cards",
+  "En liste": "As a list",
+  "Tout afficher": "Show all",
+  "Dans cette extension, chaque carte n’existe qu’en une seule version : il n’y a pas de Reverse. Prix Cardmarket, sinon TCGplayer converti depuis le dollar.": "In this set, each card exists in only one version: there are no Reverse cards. Cardmarket prices, otherwise TCGplayer converted from dollars.",
+  "Sans rareté": "No rarity",
+  "sur {n} versions": "of {n} versions",
+  "Dans mes classeurs": "In my binders",
+  "Pour finir": "To finish",
+  "Ce que tu as": "What you have",
+  "{n} sans prix connu, non comptée.": "{n} with no known price, not counted.",
+  "Prix TCGplayer convertis depuis le dollar.": "TCGplayer prices converted from dollars.",
+  "Prix Cardmarket du moment.": "Current Cardmarket prices.",
+  "Version unique": "Single version",
+  "Le master set en grandes cartes": "The master set in large cards",
+  "Les cartes s’affichent en grand, avec leur rareté et une ligne par version. Le + ajoute un double.": "Cards are shown large, with their rarity and one line per version. The + adds a duplicate.",
+  "Cherche une carte, trie par prix, garde une seule rareté ou passe en liste.": "Search a card, sort by price, keep a single rarity or switch to the list."
 }
 export default d

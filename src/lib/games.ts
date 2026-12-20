@@ -1,7 +1,7 @@
 import { getPokeLang } from './pokeLang'
 import { passcodeOf, tpFor, ygoId, ygoKey, ygoPrintPrice } from './ygo'
 import { versionsOf, type TcgdexVariants } from './versions'
-import { byVersion, masterVersions, tpVersion, type MasterInfo } from './master'
+import { allStamped, byVersion, masterVersions, tpVersion, type MasterInfo } from './master'
 import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
 import { tcgImage, tcgSet, tcgSets, type TcgSealed, tcgRowsByName } from './tcg'
@@ -598,7 +598,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
     tpLabel: tpMain ? (TP_NAMES.find(n => n[0] === tpMain[0])?.[1] ?? tpMain[0]) : undefined,
   }
   // Master set : les versions des boosters et leur prix (la première au prix de la carte, les Reverse chez Cardmarket sinon TCGplayer)
-  const master: MasterInfo = { versions: masterVersions(raw, tps.map(([k]) => k)), prices: {} }
+  const master: MasterInfo = { versions: masterVersions(raw, tps.map(([k]) => k)), prices: {}, rarity: raw.rarity ?? d.rarity ?? undefined }
   const usd = (v?: number | null): Price | null => (v == null ? null : { value: v, currency: 'USD', source: 'TCGplayer (via TCGdex)' })
   for (const v of master.versions) {
     const tp = usd(tpOf(tps.find(([k, x]) => tpVersion(k) === v && tpOf(x) != null)?.[1]))
@@ -607,7 +607,8 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
     if (p) master.prices[v] = p
   }
   // « Ma carte » propose tout : les versions des boosters et les tirages à part
-  const versions = [...new Set([...master.versions, ...versionsOf(raw)])].sort(byVersion)
+  // (extension entière tamponnée, comme le 30e Anniversaire : le tampon n'est pas un tirage à part, la carte n'a que ses versions de booster)
+  const versions = allStamped(raw) ? master.versions : [...new Set([...master.versions, ...versionsOf(raw)])].sort(byVersion)
   return { versions, master, rarity: d.rarity ?? undefined, price, variants, market, tp: tps.map(([, v]) => v.productId).find(x => x != null), ...info }
 }
 
@@ -701,6 +702,26 @@ export async function priceFor(c: Card): Promise<Price | null> {
 }
 
 // ---------- Une carte seule ----------
+
+const picMem = new Map<string, Promise<string>>()
+/** Une photo Pokémon dont l'adresse ne marche pas (TCGdex l'annonce mais ne l'a pas) : la même carte en anglais, sinon celle de TCGplayer. '' si rien. */
+export function picFallback(c: Card): Promise<string> {
+  if (c.game !== 'pokemon' || !c.image.includes('assets.tcgdex.net')) return Promise.resolve('')
+  let p = picMem.get(c.image)
+  if (!p) {
+    p = (async () => {
+      type V = { productId?: number }
+      type D = { pricing?: { tcgplayer?: Record<string, V | string> }; variants_detailed?: { thirdParty?: { tcgplayer?: number } }[] }
+      const en = c.image.replace(/(assets\.tcgdex\.net)\/[a-z-]+\//, '$1/en/')
+      if (en !== c.image && await new Promise<boolean>(ok => { const i = new Image(); i.onload = () => ok(true); i.onerror = () => ok(false); i.src = en })) return en
+      const d = await cachedJson<D>(`${tcgdexAt('en')}/cards/${encodeURIComponent(c.id)}`, 168).catch(() => pokeJson<D>(`/cards/${encodeURIComponent(c.id)}`, 168)).catch(() => null)
+      const pid = Object.values(d?.pricing?.tcgplayer ?? {}).find((v): v is V => typeof v === 'object' && !!v?.productId)?.productId ?? d?.variants_detailed?.find(v => v.thirdParty?.tcgplayer)?.thirdParty?.tcgplayer
+      return pid ? tcgImage(pid, c.image.includes('/high.') ? 'in_1000x1000' : '400w') : ''
+    })()
+    picMem.set(c.image, p)
+  }
+  return p
+}
 
 export async function loadCard(game: GameId, setId: string, id: string): Promise<{ card: Card; price: Price | null }> {
   if (game === 'pokemon' && !isPokeTcgCard(id)) {

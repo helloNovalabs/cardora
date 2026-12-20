@@ -3,6 +3,7 @@ import { copiesOf, type Cond, type Copy } from '../lib/copies'
 import { t as tr } from '../lib/i18n'
 import { addCard, defaultLang, langFor, removeCard, type Owned } from '../lib/store'
 import type { Card, Price } from '../lib/types'
+import { slotOf } from '../lib/master'
 import { versionLabel } from '../lib/versions'
 import { LangPicker, LangTag, langOf } from './Lang'
 import { IScan } from './Icons'
@@ -30,7 +31,7 @@ export function CopiesBox({ card, o, price, versions }: { card: Card; o: Owned; 
         {list.map(c => (
           <li key={`${c.v}|${c.lang}|${c.cond ?? ''}`}>
             <span className="copies-what">
-              <b>{tr(versionLabel(c.v))}</b>
+              <b>{tr(versionLabel(versions.length === 1 && slotOf(c.v, versions) ? 'solo' : c.v))}</b>
               <LangTag code={c.lang} small />
               {c.cond && <span className="muted small">{tr(condName(c.cond) ?? c.cond)}</span>}
               {(c.scanned ?? 0) > 0 && <span className="scan-badge" title={tr('Ajoutée en scannant la carte')}><IScan /><span>{c.scanned! < c.qty ? tr('{n} scannée(s)', { n: c.scanned! }) : tr('Scannée')}</span></span>}
@@ -48,10 +49,10 @@ export function CopiesBox({ card, o, price, versions }: { card: Card; o: Owned; 
         <button className="btn" onClick={() => setOpen(true)}>{tr('Ajouter un exemplaire')}</button>
       ) : (
         <div className="stack" style={{ gap: 10 }}>
-          <span className="kicker">{tr('Version')}</span>
+          {versions.length > 1 && <><span className="kicker">{tr('Version')}</span>
           <div className="chips wrap" role="group" aria-label={tr('Version')}>
             {versions.map(x => <button key={x} className="chip-btn" aria-pressed={v === x} onClick={() => setV(x)}>{tr(versionLabel(x))}</button>)}
-          </div>
+          </div></>}
           <span className="kicker">{tr('Langue')}</span>
           <div className="chips wrap" role="group" aria-label={tr('Langue')}>
             {(only ?? MAIN_LANGS).map(l => <button key={l} className="chip-btn" aria-pressed={lang === l} onClick={() => setLang(l)}><LangTag code={l} /></button>)}
@@ -75,7 +76,7 @@ export function CopiesBox({ card, o, price, versions }: { card: Card; o: Owned; 
 /** Petites étiquettes des versions autres que Normale (liste de cartes) ; `slot` = une seule marque « R » pour le classeur. */
 export function VersionTags({ o, slot }: { o?: Owned | null; slot?: boolean }) {
   if (!o?.copies) return null
-  const vs = [...new Set(o.copies.filter(c => c.v !== 'normal').map(c => c.v))]
+  const vs = [...new Set(o.copies.filter(c => c.v !== 'normal' && !(slot && c.v === 'holo')).map(c => c.v))]
   if (vs.length === 0) return null
   if (slot) return <span className="ver-tag slot-ver" title={vs.map(v => tr(versionLabel(v))).join(', ')}>{vs.some(v => v.startsWith('reverse')) ? 'R' : '+'}</span>
   return <>{vs.map(v => <span key={v} className="ver-tag">{tr(versionLabel(v))}</span>)}</>

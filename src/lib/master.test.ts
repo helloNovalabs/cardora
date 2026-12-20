@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { copyToRemove, heldBySlot, masterStats, masterVersions, patternPrices, slotOf, withPatternPrices, type MasterInfo } from './master'
+import { allStamped, copyToRemove, heldBySlot, masterStats, masterVersions, patternPrices, slotOf, withPatternPrices, type MasterInfo } from './master'
 import { canonVersion, versionsOf } from './versions'
 import type { Card, Price } from './types'
 
@@ -29,6 +29,13 @@ describe('versions du master set', () => {
   it('une Holo aussi sortie en Normale dans un deck compte une fois', () => {
     expect(masterVersions({ variants_detailed: [{ type: 'Holo' }, { type: 'Reverse' }, { type: 'Normal' }] }, ['holofoil', 'reverse-holofoil'])).toEqual(['holo', 'reverse'])
   })
+  it('30e Anniversaire : le tampon est sur toutes les cartes, il ne cache pas la version', () => {
+    const d = (type: string) => ({ variants_detailed: [{ type, size: S, stamp: ['30th-anniversary'] }] })
+    expect(masterVersions(d('Normal'), ['holofoil'])).toEqual(['holo'])
+    expect(masterVersions(d('Holo'), [])).toEqual(['holo'])
+    expect(allStamped(d('Holo'))).toBe(true)
+    expect(allStamped({ variants_detailed: [{ type: 'Holo', stamp: ['1re Édition'] }] })).toBe(false)
+  })
   it('même identifiant dans toutes les langues', () => {
     for (const x of ['Reverse-Pokéball', 'reverse-pokeball', 'reversa-Pokéball', 'Reverse-Poké Ball', 'Reverse-Poké Bola']) expect(canonVersion(x)).toBe('reverse-pokeball')
     for (const x of ['Reverse-Énergie', 'reverse-energy', 'reversa-Energía']) expect(canonVersion(x)).toBe('reverse-energie')
@@ -40,6 +47,7 @@ describe('versions du master set', () => {
 describe('cases du master set', () => {
   it('une « Normale » par défaut remplit la case d’une carte Holo', () => {
     expect(slotOf('normal', ['holo', 'reverse'])).toBe('holo')
+    expect(slotOf('holo', ['normal'])).toBe('normal')
     expect(slotOf('holo-cosmos', ['normal', 'reverse'])).toBeNull()
   })
   it('retire un exemplaire non scanné d’abord', () => {
@@ -55,7 +63,7 @@ describe('cases du master set', () => {
     const owned = { [cards[0].key]: { card: cards[0], qty: 2, price: null, addedAt: 1, copies: [{ v: 'reverse', lang: 'fr', qty: 2 }] }, [cards[1].key]: { card: cards[1], qty: 1, price: null, addedAt: 1 } }
     const s = masterStats(cards, infos, owned, 'fr', eur)
     expect(s.all).toEqual({ have: 2, total: 4, cost: 1, unknown: 1, value: 14 })
-    expect(s.per.map(([v, t]) => [v, t.have, t.total])).toEqual([['normal', 0, 2], ['holo', 1, 1], ['reverse', 1, 1]])
+    expect(s.per.map(([v, t]) => [v, t.have, t.total])).toEqual([['normal', 0, 1], ['reverse', 1, 1], ['solo', 1, 2]])
     expect([...s.full]).toEqual([cards[1].key])
   })
   it('retrouve le prix des Reverse à motif par numéro', () => {

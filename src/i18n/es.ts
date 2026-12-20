@@ -1499,6 +1499,26 @@ const d: Record<string, string> = {
   "Faut-il faire grader ta carte ?": "¿Vale la pena gradear tu carta?",
   "Note son état dans l’onglet Gradation : Cardora estime sa note et ce qu’il te reste, société par société.": "Indica su estado en la pestaña Gradeo: Cardora estima su nota y lo que te queda, empresa por empresa.",
   "Magic et Lorcana en français": "Magic y Lorcana en francés",
-  "Dans le Catalogue, les cartes ont leur nom et leur photo en français quand ils existent.": "En la aplicación en francés, las cartas del Catálogo muestran su nombre y foto en francés cuando existen."
+  "Dans le Catalogue, les cartes ont leur nom et leur photo en français quand ils existent.": "En la aplicación en francés, las cartas del Catálogo muestran su nombre y foto en francés cuando existen.",
+  "Nom ou numéro": "Nombre o número",
+  "Chercher dans l’extension": "Buscar en la expansión",
+  "Par numéro": "Por número",
+  "Par nom": "Por nombre",
+  "En cartes": "En cartas",
+  "En liste": "En lista",
+  "Tout afficher": "Mostrar todo",
+  "Dans cette extension, chaque carte n’existe qu’en une seule version : il n’y a pas de Reverse. Prix Cardmarket, sinon TCGplayer converti depuis le dollar.": "En esta expansión, cada carta existe en una sola versión: no hay Reverse. Precios de Cardmarket o, si no, de TCGplayer convertidos desde el dólar.",
+  "Sans rareté": "Sin rareza",
+  "sur {n} versions": "de {n} versiones",
+  "Dans mes classeurs": "En mis carpetas",
+  "Pour finir": "Para terminar",
+  "Ce que tu as": "Lo que tienes",
+  "{n} sans prix connu, non comptée.": "{n} sin precio conocido, no contada.",
+  "Prix TCGplayer convertis depuis le dollar.": "Precios de TCGplayer convertidos desde el dólar.",
+  "Prix Cardmarket du moment.": "Precios actuales de Cardmarket.",
+  "Version unique": "Versión única",
+  "Le master set en grandes cartes": "El master set en cartas grandes",
+  "Les cartes s’affichent en grand, avec leur rareté et une ligne par version. Le + ajoute un double.": "Las cartas se ven en grande, con su rareza y una línea por versión. El + añade una repetida.",
+  "Cherche une carte, trie par prix, garde une seule rareté ou passe en liste.": "Busca una carta, ordena por precio, filtra por rareza o cambia a la lista."
 }
 export default d

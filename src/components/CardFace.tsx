@@ -1,14 +1,21 @@
 import { useState, type CSSProperties } from 'react'
+import { picFallback } from '../lib/games'
 import type { Card } from '../lib/types'
 import { sportColors, sportPhoto } from '../lib/sport'
 
 /** L'image d'une carte, ou son dessin quand il n'y a pas de photo (foot, F1). */
 export function CardFace({ card, big = false }: { card: Card; big?: boolean }) {
   const [bad, setBad] = useState('')
-  // Photo introuvable : le nom et le numéro, jamais l'icône « image cassée »
-  if (card.image && bad !== card.image) return <img src={card.image} alt="" loading="lazy" draggable={false} onError={() => setBad(card.image)} />
+  const [alt, setAlt] = useState({ of: '', src: '' })
+  if (card.image && bad !== card.image) return <img src={card.image} alt="" loading="lazy" draggable={false} onError={() => {
+    const of = card.image
+    setBad(of)
+    picFallback(card).then(src => { if (src) setAlt({ of, src }) })
+  }} />
+  // Photo introuvable : la même ailleurs (TCGplayer) ; sinon le nom et le numéro, jamais l'icône « image cassée »
+  if (card.image && alt.of === card.image && alt.src) return <img src={alt.src} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setAlt({ of: '', src: '' })} />
   if (card.game === 'foot' || card.game === 'f1') return <SportFace card={card} big={big} />
-  return <div className="noimg">{card.name}<br />n° {card.number}</div>
+  return <div className="noimg"><b>{card.name}</b><span>n° {card.number}</span></div>
 }
 
 const broken = new Set<string>()

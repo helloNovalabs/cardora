@@ -16,7 +16,7 @@ import { isSport } from '../lib/sport'
 import type { TcgSealed } from '../lib/tcg'
 import type { Card, GameId, Price } from '../lib/types'
 import { IBack, ICheck, ILeft, IRight } from '../components/Icons'
-import { Confetti, Ring, Seg } from '../components/Visuals'
+import { Confetti, Seg } from '../components/Visuals'
 import { CountUp } from '../components/Brand'
 import { GradeTag } from '../components/Marks'
 import { GameMark } from '../components/Logos'
@@ -100,7 +100,9 @@ export default function SetPage() {
     return () => { alive = false }
   }, [hasPatterns, data])
   const full = useMemo(() => (data ? withPatternPrices(data.cards, infos, patterns) : infos), [data, infos, patterns])
-  const ms = useMemo(() => (inMaster ? masterStats(data!.cards, full, col.owned, defaultLang(game), toEur) : null), [inMaster, data, full, col.owned, game])
+  // TCGdex ne donne la rareté que dans la fiche de chaque carte : elle arrive avec les prix
+  const cards = useMemo(() => (data?.cards ?? []).map(c => (c.rarity || !infos[c.key]?.rarity ? c : { ...c, rarity: infos[c.key].rarity })), [data, infos])
+  const ms = useMemo(() => (inMaster ? masterStats(cards, full, col.owned, defaultLang(game), toEur) : null), [inMaster, cards, full, col.owned, game])
   const pickMaster = (on: boolean) => { setMaster(on); try { localStorage.setItem(MASTER, on ? '1' : '0') } catch { /* rien */ } }
 
   const followedInfo = data && { game, setId: data.set.id, name: data.set.name, total: data.cards.length, logo: data.set.logo }
@@ -129,9 +131,9 @@ export default function SetPage() {
     </div>
   )
 
-  const rarities = [...new Set(data.cards.map(c => c.rarity).filter(Boolean) as string[])]
+  const rarities = [...new Set(cards.map(c => c.rarity).filter(Boolean) as string[])]
   const pv = (c: Card) => toEur(prices[c.key])
-  const list = data.cards
+  const list = cards
     .filter(c => (filter === 'have' ? has(c) : filter === 'miss' ? !has(c) : true))
     .filter(c => !rar || c.rarity === rar)
   if (order === 'name') list.sort((a, b) => a.name.localeCompare(b.name, 'fr'))
@@ -145,6 +147,11 @@ export default function SetPage() {
   const usd = Object.values(prices).some(x => x.currency === 'USD')
   const sport = isSport(game)
   const sealedList = (data.sealed ?? []) as TcgSealed[]
+  // Les chiffres du haut : versions en master set (cartes quand chacune n'en a qu'une), cartes sinon
+  const asVersions = !!ms && ms.all.total > cards.length
+  const have = ms ? ms.all.have : stats.haveCount, goal = ms ? ms.all.total : cards.length
+  const cost = ms ? ms.all.cost : stats.cost, value = ms ? ms.all.value : stats.value, unknown = ms ? ms.all.unknown : stats.unknown
+  const priced = !sport && game !== 'pokemonzh' && cards.length > 0
   const pricedCount = data.cards.filter(c => prices[c.key]).length
   const cardUrl = (c: Card) => `/carte/${game}/${encodeURIComponent(data.set.id)}/${encodeURIComponent(c.id)}`
 
@@ -198,19 +205,38 @@ export default function SetPage() {
     <div className="stack" style={{ gap: 20, '--gc': gameColor(game) } as CSSProperties}>
       <button className="back" onClick={() => nav(`/jeux/${game}`)}><IBack /><GameMark game={game} size="xs" /></button>
 
-      <div className="set-head">
-        <Ring pct={pct} size={72} stroke={7}><span style={{ fontSize: 15 }}>{pct}%</span></Ring>
-        <div className="grow">
-          <h1 style={{ fontSize: 'clamp(24px, 6vw, 32px)' }}>{fr(data.set.name)}</h1>
-          <p className="muted small" style={{ marginTop: 4 }}>{ms ? <><b style={{ color: 'var(--text)' }}>{ms.all.have} / {ms.all.total}</b> {tr('versions')}</> : <><b style={{ color: 'var(--text)' }}>{stats.haveCount}</b> {tr('sur {n} cartes', { n: data.cards.length })}</>}</p>
+      <section className="panel set-hero">
+        {!sport && <span className="sh-logo"><SetLogo game={game} set={data.set} /></span>}
+        <div className="sh-main">
+          <h1>{fr(data.set.name)}</h1>
+          <p className="sh-count"><b className="num">{have}</b> {tr(asVersions ? 'sur {n} versions' : 'sur {n} cartes', { n: goal })}<span className="num">{pct} %</span></p>
+          <span className="bar"><span style={{ width: `${pct}%` }} /></span>
+          <div className="sh-act">
+            {followedInfo && (
+              <button className={'btn sm' + (isFollowed ? '' : ' primary')} aria-pressed={isFollowed} onClick={() => (isFollowed ? unfollow(game, data.set.id) : follow(followedInfo))}>
+                {isFollowed ? <><ICheck />{tr('Dans mes classeurs')}</> : tr('Suivre ce classeur')}
+              </button>
+            )}
+            {canMaster && <Seg value={master ? 'master' : 'one'} onChange={v => pickMaster(v === 'master')} options={[['one', tr('Une de chaque')], ['master', tr('Master set')]]} />}
+          </div>
         </div>
-        {data.set.logo && !sport && <span className="setlogo desk-only"><SetLogo game={game} set={data.set} /></span>}
-      </div>
-      {followedInfo && (
-        <button className={'btn sm' + (isFollowed ? '' : ' primary')} style={{ alignSelf: 'flex-start' }} onClick={() => (isFollowed ? unfollow(game, data.set.id) : follow(followedInfo))}>
-          {isFollowed ? tr('✓ Dans mes classeurs') : tr('Suivre ce classeur')}
-        </button>
-      )}
+        {priced && (
+          <dl className="sh-money">
+            <div>
+              <dt>{tr('Pour finir')}{!ms && <button className="help" onClick={() => setTip(t => !t)} aria-label={tr("Comment c'est calculé ?")} aria-expanded={tip}>?</button>}</dt>
+              <dd className="num">{have === goal ? tr('Complet') : <CountUp value={cost} className="num" />}</dd>
+            </div>
+            <div><dt>{tr('Ce que tu as')}</dt><dd className="num sub">{value > 0 ? fmt(value) : '0 €'}</dd></div>
+          </dl>
+        )}
+        {priced && (tip || loadingPrices || unknown > 0) && (
+          <div className="sh-foot">
+            {tip && !ms && <p className="tip">{tr("On additionne le prix du marché de chaque carte qui te manque (une seule de chaque). C'est une estimation : en achetant malin (lots, échanges), tu peux payer moins.")}</p>}
+            {loadingPrices ? <p className="tiny muted">{tr('Je récupère les prix, {a} sur {b}', { a: pricedCount, b: data.cards.length })}</p>
+              : unknown > 0 && <p className="tiny muted">{tr(unknown > 1 ? '{n} sans prix connu, non comptées.' : '{n} sans prix connu, non comptée.', { n: unknown })}</p>}
+          </div>
+        )}
+      </section>
 
       {game === 'pokemon' && getPokeLang() !== 'en' && (data.set.lang === 'en' || data.set.id.startsWith('tcg-')) && (
         <p className="lang-note small"><span className="lang-tag">EN</span>{tr('Les cartes de cette extension sont en anglais : c’est la seule version que Cardora a avec photos et prix.')}</p>
@@ -222,12 +248,8 @@ export default function SetPage() {
       )}
       <SubSets game={game} setId={data.set.id} />
 
-      {canMaster && <Seg value={master ? 'master' : 'one'} onChange={v => pickMaster(v === 'master')} options={[['one', tr('Une de chaque')], ['master', tr('Master set')]]} />}
-
-      <BinderMoney mine={ownedInSet(col, game, data.set.id)} url={cardUrl} />
-
       {party && <Confetti />}
-      {ms && <MasterSet key={data.set.id} cards={data.cards} infos={full} stats={ms} loading={loadingPrices} set={followedInfo ?? undefined} url={cardUrl} />}
+      {ms && <MasterSet key={data.set.id} cards={cards} infos={full} stats={ms} loading={loadingPrices} set={followedInfo ?? undefined} url={cardUrl} />}
       {!ms && <>
       {data.cards.length === 0 ? (
         <section className="panel"><p className="small">{tr('La liste des cartes de cette extension n’est pas encore publiée. Elle apparaîtra ici dès qu’elle le sera.')}</p></section>
@@ -243,80 +265,10 @@ export default function SetPage() {
           </div>
           <p className="credit" style={{ marginTop: 10 }}>{tr('Photos des vignettes :')} <a href="https://www.laststicker.com/" target="_blank" rel="noreferrer">laststicker.com</a>. {tr('Quand une photo manque, la vignette est dessinée.')}</p>
         </section>
-      ) : game === 'pokemonzh' ? null /* pas de prix pour les cartes chinoises : rien à additionner */ : (
-      <section className="panel finish">
-        <div>
-          <span className="kicker">{tr('Combien pour finir ?')}<button className="help" onClick={() => setTip(t => !t)} aria-label={tr("Comment c'est calculé ?")}>?</button></span>
-          {tip && (
-            <p className="tip" style={{ marginTop: 8 }}>
-              {tr("On additionne le prix du marché de chaque carte qui te manque (une seule de chaque). C'est une estimation : en achetant malin (lots, échanges), tu peux payer moins.")}
-            </p>
-          )}
-          {stats.missing.length === 0 ? (
-            <h2 style={{ fontSize: 28, marginTop: 8 }}>{tr('Classeur complet.')}</h2>
-          ) : (
-            <>
-              <CountUp value={stats.cost} className="num foil-text big" />
-              <p className="muted small">
-                {tr('Il te manque')} <b style={{ color: 'var(--text)' }}>{stats.missing.length} {tr(stats.missing.length > 1 ? 'cartes' : 'carte')}</b>
-                {stats.unknown > 0 && !loadingPrices ? tr(stats.unknown > 1 ? ', dont {n} sans prix connu (non comptées)' : ', dont {n} sans prix connu (non comptée)', { n: stats.unknown }) : ''}.
-                {tr(usd ? ' Prix TCGplayer convertis depuis le dollar.' : ' Prix Cardmarket du moment.')}
-              </p>
-              {loadingPrices && (
-                <div style={{ marginTop: 10 }}>
-                  <div className="bar" style={{ height: 4 }}><span style={{ width: `${(pricedCount / data.cards.length) * 100}%` }} /></div>
-                  <p className="lav tiny" style={{ marginTop: 5 }}>{tr('Je récupère les prix, {a} sur {b}', { a: pricedCount, b: data.cards.length })}</p>
-                </div>
-              )}
-            </>
-          )}
-          {stats.value > 0 && stats.cost > 0 && (
-            <div style={{ marginTop: 18 }}>
-              <div className="split">
-                <span style={{ width: `${(stats.value / (stats.value + stats.cost)) * 100}%`, background: 'var(--up)' }} />
-                <span style={{ width: `${(stats.cost / (stats.value + stats.cost)) * 100}%`, background: 'var(--foil)' }} />
-              </div>
-              <div className="keys">
-                <span><i style={{ background: 'var(--up)' }} />{tr('Tu as {v}', { v: fmt(stats.value) })}</span>
-                <span><i style={{ background: 'var(--rose)' }} />{tr('Il reste {v}', { v: fmt(stats.cost) })}</span>
-              </div>
-            </div>
-          )}
-          {stats.value > 0 && stats.cost === 0 && <p className="small" style={{ marginTop: 8 }}>{tr('Tes cartes de ce classeur valent')} <b className="up">{fmt(stats.value)}</b>.</p>}
-        </div>
-        {stats.missing.length > 0 && (stats.cheapest.length > 0 || stats.dearest.length > 0) && (
-          <div className="stack" style={{ gap: 4, minWidth: 0 }}>
-            {stats.cheapest.length > 0 && <><h3>{tr('Pour avancer pas cher')}</h3>{rail(stats.cheapest, 'cheap')}</>}
-            {stats.dearest.length > 0 && <><h3>{tr('Les plus chères qui te manquent')}</h3>{rail(stats.dearest, 'hot')}</>}
-          </div>
-        )}
-      </section>
-      )}
+      ) : null}
 
-      {sealedList.length > 0 && (
-        <section className="stack" style={{ gap: 8 }}>
-          <div className="sec-h"><h2>{tr('Produits scellés de cette extension')}</h2><span className="muted small">{sealedList.length}</span></div>
-          <p className="muted tiny" style={{ marginTop: -4 }}>{tr('Prix TCGplayer convertis depuis le dollar, mis à jour chaque jour. Ajoute-en un à ton scellé : son prix suivra tout seul.')}</p>
-          <div className="rail">
-            {sealedList.filter(x => !(isFr() && usOnly(x.name))).slice(0, 30).map(x => { const nm = named?.item(x, data.set).name ?? x.name; return (
-              <div key={x.id} className="sealed-mini">
-                <div className="pic">{x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="muted tiny">{tr('Pas de photo')}</span>}</div>
-                <span className="nm" title={nm}>{nm}</span>
-                <span className="price-pill">{x.price ? fmt(x.price.value! * USD_TO_EUR) : tr('Pas de prix')}</span>
-                <button className={'btn sm' + (added[x.id] ? '' : ' primary')} disabled={added[x.id]} onClick={() => {
-                  saveSealed({
-                    id: `tcg-${x.id}`, game, kind: guessKind(x.name), name: nm, setName: fr(data.set.name), logo: data.set.logo,
-                    qty: 1, buy: null, value: x.price?.value != null ? Math.round(x.price.value * USD_TO_EUR * 100) / 100 : null,
-                    valueAt: x.price ? Date.now() : null, addedAt: Date.now(), image: x.image || undefined, src: x.src,
-                  })
-                  setAdded(a => ({ ...a, [x.id]: true }))
-                }}>{added[x.id] ? tr('✓ Ajouté') : tr('Ajouter')}</button>
-              </div>
-            ) })}
-          </div>
-        </section>
-      )}
-
+      {/* La barre reste collée en haut seulement le temps des cartes */}
+      <div className="stack" style={{ gap: 14, minWidth: 0 }}>
       <div className="toolbar">
         <Seg value={filter} onChange={v => { setFilter(v); setPage(0) }} options={[['all', tr('Toutes')], ['have', tr("J'ai {n}", { n: stats.haveCount })], ['miss', tr('Manquantes {n}', { n: stats.missing.length })]]} />
         <button className={'btn sm check-btn' + (check ? ' on' : '')} onClick={() => setCheck(v => !v)}>
@@ -364,7 +316,44 @@ export default function SetPage() {
           <div className={'binder other' + (check ? ' checking' : '')}>{data.otherLang.cards.map(slot)}</div>
         </section>
       )}
+
+      </div>
+
+      {priced && stats.cheapest.length > 0 && (
+        <section className="panel finish">
+          <div className="stack" style={{ gap: 4, minWidth: 0 }}>
+            <h3>{tr('Pour avancer pas cher')}</h3>{rail(stats.cheapest, 'cheap')}
+            <h3>{tr('Les plus chères qui te manquent')}</h3>{rail(stats.dearest, 'hot')}
+          </div>
+          <p className="muted tiny">{tr(usd ? 'Prix TCGplayer convertis depuis le dollar.' : 'Prix Cardmarket du moment.')}</p>
+        </section>)}
+
+      {sealedList.length > 0 && (
+        <section className="stack" style={{ gap: 8 }}>
+          <div className="sec-h"><h2>{tr('Produits scellés de cette extension')}</h2><span className="muted small">{sealedList.length}</span></div>
+          <p className="muted tiny" style={{ marginTop: -4 }}>{tr('Prix TCGplayer convertis depuis le dollar, mis à jour chaque jour. Ajoute-en un à ton scellé : son prix suivra tout seul.')}</p>
+          <div className="rail">
+            {sealedList.filter(x => !(isFr() && usOnly(x.name))).slice(0, 30).map(x => { const nm = named?.item(x, data.set).name ?? x.name; return (
+              <div key={x.id} className="sealed-mini">
+                <div className="pic">{x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="muted tiny">{tr('Pas de photo')}</span>}</div>
+                <span className="nm" title={nm}>{nm}</span>
+                <span className="price-pill">{x.price ? fmt(x.price.value! * USD_TO_EUR) : tr('Pas de prix')}</span>
+                <button className={'btn sm' + (added[x.id] ? '' : ' primary')} disabled={added[x.id]} onClick={() => {
+                  saveSealed({
+                    id: `tcg-${x.id}`, game, kind: guessKind(x.name), name: nm, setName: fr(data.set.name), logo: data.set.logo,
+                    qty: 1, buy: null, value: x.price?.value != null ? Math.round(x.price.value * USD_TO_EUR * 100) / 100 : null,
+                    valueAt: x.price ? Date.now() : null, addedAt: Date.now(), image: x.image || undefined, src: x.src,
+                  })
+                  setAdded(a => ({ ...a, [x.id]: true }))
+                }}>{added[x.id] ? tr('✓ Ajouté') : tr('Ajouter')}</button>
+              </div>
+            ) })}
+          </div>
+        </section>
+      )}
       </>}
+
+      <BinderMoney mine={ownedInSet(col, game, data.set.id)} url={cardUrl} />
     </div>
   )
 }

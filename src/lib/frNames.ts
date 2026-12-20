@@ -208,7 +208,11 @@ const RARITY: Record<string, string> = {
   common: 'Commune', uncommon: 'Peu commune', rare: 'Rare', mythic: 'Rare mythique', special: 'Spéciale', bonus: 'Bonus', super_rare: 'Super rare', 'super rare': 'Super rare',
   legendary: 'Légendaire', enchanted: 'Enchantée', epic: 'Épique', iconic: 'Iconique', promo: 'Promo', 'secret rare': 'Secrète rare', 'ultra rare': 'Ultra rare', 'short print': 'Tirage court',
   'quarter century secret rare': 'Secrète rare du quart de siècle', 'starlight rare': 'Rare Starlight', 'collector\'s rare': 'Rare collector', 'ultimate rare': 'Rare ultime', 'ghost rare': 'Rare fantôme',
-  'prismatic secret rare': 'Secrète rare prismatique', 'platinum secret rare': 'Secrète rare platine', 'gold rare': 'Rare or', leader: 'Leader', showcase: 'Vitrine', overnumbered: 'Surnumérotée',
+  'prismatic secret rare': 'Secrète rare prismatique', 'platinum secret rare': 'Secrète rare platine', 'gold rare': 'Rare or', leader: 'Leader', showcase: 'Vitrine',
+  // Pokémon : TCGdex laisse des noms anglais dans ses fiches françaises
+  'pikachu rare': 'Rare Pikachu', 'rgb rare': 'Rare RVB', 'futuristic rare': 'Rare futuriste', 'mega attack rare': 'Rare Méga-Attaque', 'méga hyper rare': 'Méga hyper rare', 'shiny rare': 'Rare chromatique',
+  'shiny rare v': 'Rare chromatique V', 'shiny rare vmax': 'Rare chromatique VMAX', 'holo rare': 'Rare holo', 'rare holo': 'Rare holo', 'holo rare v': 'Rare V', 'holo rare vmax': 'Rare VMAX', 'holo rare vstar': 'Rare VSTAR',
+  'radieux rare': 'Rare radieuse', 'high-tech rare': 'Rare HIGH-TECH', 'illustration spéciale rare': 'Illustration spéciale rare', 'peu commune': 'Peu commune', 'sans rareté': 'Sans rareté', 'rare noir blanc': 'Rare Noir et Blanc', overnumbered: 'Surnumérotée',
 }
 export const rarityLabel = (r: string) => (isFr() ? RARITY[low(r)] ?? r : r)
 

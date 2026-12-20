@@ -7,7 +7,7 @@ import { ScanBadge } from '../components/ScanBadge'
 import { t as tr, loc } from '../lib/i18n'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { gameColor, imgLarge, isTcgOnly, loadCard, loadSet, pokemonDetail, type PokeDetail } from '../lib/games'
+import { gameColor, imgLarge, isTcgOnly, loadCard, loadSet, picFallback, pokemonDetail, type PokeDetail } from '../lib/games'
 import { FEES, SellSheet } from '../components/SellSheet'
 import { GradeTag, SetMark } from '../components/Marks'
 import { currentMode } from '../lib/mode'
@@ -101,7 +101,7 @@ export default function CardPage() {
   const grade = col.owned[card.key]?.grade ?? null
   const add = () => { addCard(card, price); setBump(b => b + 1); if (navigator.vibrate) navigator.vibrate(12); toast(q > 0 ? tr('Un exemplaire de plus') : tr('Ajoutée à ta collection'), { img: card.image }) }
 
-  const face = <HoloCard src={card.image ? imgLarge(card) : ''} face={card.image ? undefined : <CardFace card={card} big />} alt={card.name} rare={!/^(common|commune|c)$/i.test(card.rarity ?? '')} className={grade ? undefined : 'card-big'} />
+  const face = <HoloCard src={card.image ? imgLarge(card) : ''} backup={() => picFallback({ ...card, image: imgLarge(card) })} face={card.image ? undefined : <CardFace card={card} big />} alt={card.name} rare={!/^(common|commune|c)$/i.test(card.rarity ?? '')} className={grade ? undefined : 'card-big'} />
   const invFirst = currentMode() === 'inv' && q > 0
   const pane = (tab === 'mine' || tab === 'inv') && q === 0 ? 'price' : tab
   const invTab: [Tab, string][] = q > 0 ? [['inv', tr('Investissement')]] : []
@@ -172,7 +172,7 @@ export default function CardPage() {
           <p className="cp-meta">
             <Link to={`/jeux/${game}/${encodeURIComponent(card.setId)}`} className="cp-set"><SetMark game={game} setId={card.setId} name={card.setName} big /><span>{card.setName ?? card.setId}</span></Link>
             <span>n° {card.number}</span>
-            {card.rarity && <span>{card.rarity}</span>}
+            {card.rarity && <span>{rarityLabel(card.rarity)}</span>}
           </p>
 
           {price?.value != null ? (

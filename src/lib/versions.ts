@@ -2,7 +2,7 @@ import type { GameId } from './types'
 
 /** Les versions d'impression d'une carte (identifiants stables) et leur nom en français. */
 export const VERSION_LABEL: Record<string, string> = {
-  normal: 'Normale', reverse: 'Reverse', holo: 'Holo', first: '1re édition', foil: 'Brillante',
+  normal: 'Normale', reverse: 'Reverse', holo: 'Holo', first: '1re édition', foil: 'Brillante', solo: 'Version unique',
   'reverse-pokeball': 'Reverse Pokéball', 'reverse-masterball': 'Reverse Masterball', 'reverse-energie': 'Reverse Énergie',
 }
 

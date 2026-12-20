@@ -4,7 +4,7 @@ import type { Card, Price } from './types'
 import { canonVersion, type TcgdexVariants } from './versions'
 
 /** Ce qu'il faut savoir d'une carte pour le master set : ses versions à avoir, et le prix de chacune quand on le connaît. */
-export interface MasterInfo { versions: string[]; prices: Record<string, Price> }
+export interface MasterInfo { versions: string[]; prices: Record<string, Price>; rarity?: string }
 
 const ORDER = ['normal', 'holo', 'first', 'reverse', 'reverse-pokeball', 'reverse-masterball', 'reverse-energie']
 const rank = (v: string) => { const i = ORDER.indexOf(v); return i < 0 ? ORDER.length : i }
@@ -20,6 +20,11 @@ export const tpVersion = (key: string): string | undefined => TP_VERSION[key.toL
 /** Reverse distribués en récompense ou en coffret, pas dans les boosters : hors master set */
 const PROMO_FOIL = /league|player|reward|cosmos|cracked|tinsel/
 
+const stampsOf = (x: { stamp?: string | string[] }) => (Array.isArray(x.stamp) ? x.stamp : x.stamp ? [x.stamp] : [])
+const isFirst = (s: string[]) => s.length === 1 && /^1/.test(s[0])
+/** Toutes les impressions portent un tampon (30e Anniversaire) : il fait partie de la carte, ce n'est pas un tirage à part. */
+export const allStamped = (d: TcgdexVariants) => !!d.variants_detailed?.length && d.variants_detailed.every(x => stampsOf(x).length > 0 && !isFirst(stampsOf(x)))
+
 /**
  * Les versions d'une carte à avoir pour le master set : celles des boosters (Normale, Holo, Reverse, Reverse Pokéball…, 1re édition).
  * Les tirages à part (tampon de magasin, Cosmos, cartes géantes) ne comptent pas.
@@ -27,10 +32,11 @@ const PROMO_FOIL = /league|player|reward|cosmos|cracked|tinsel/
 export function masterVersions(d: TcgdexVariants, tpKeys: string[]): string[] {
   const tp = new Set(tpKeys.map(tpVersion).filter((v): v is string => !!v))
   const out = new Set<string>()
+  const printed = allStamped(d)
   for (const x of d.variants_detailed ?? []) {
     if (x.size && !/^(standard|est[aá]ndar|padr[aã]o)$/i.test(x.size)) continue
-    const stamps = Array.isArray(x.stamp) ? x.stamp : x.stamp ? [x.stamp] : []
-    if (stamps.length) { if (stamps.length === 1 && /^1/.test(stamps[0])) out.add('first'); continue }
+    const stamps = printed ? [] : stampsOf(x)
+    if (stamps.length) { if (isFirst(stamps)) out.add('first'); continue }
     const v = canonVersion(x.foil ? `${x.type ?? ''}-${x.foil}` : x.type ?? '')
     if (x.foil && (!v.startsWith('reverse-') || PROMO_FOIL.test(v))) continue
     if (v) out.add(v)
@@ -52,7 +58,8 @@ export function masterVersions(d: TcgdexVariants, tpKeys: string[]): string[] {
 /** La case d'un exemplaire. Une carte ajoutée sans préciser est « Normale » : si elle n'existe qu'en Holo, elle remplit la case Holo. */
 export function slotOf(v: string, versions: string[]): string | null {
   const c = canonVersion(v)
-  return versions.includes(c) ? c : c === 'normal' ? versions[0] ?? null : null
+  // Carte à version unique : « Normale » ou « Holo », c'est la même carte
+  return versions.includes(c) ? c : c === 'normal' || (c === 'holo' && versions.length === 1) ? versions[0] ?? null : null
 }
 
 /** Les exemplaires rangés par case. */
@@ -68,13 +75,17 @@ export const copyToRemove = (list: Copy[]): Copy | undefined => list.find(c => c
 const UNKNOWN: MasterInfo = { versions: ['normal'], prices: {} }
 export const infoOf = (infos: Record<string, MasterInfo>, key: string) => infos[key] ?? UNKNOWN
 
+/** La famille d'une case dans le compte : une carte qui n'existe qu'en une version n'est ni « Normale » ni « Holo » pour le collectionneur. */
+export const SOLO = 'solo'
+export const familyOf = (info: MasterInfo, v: string) => (info.versions.length === 1 ? SOLO : v)
+
 export interface Tally { have: number; total: number; cost: number; unknown: number; value: number }
 const zero = (): Tally => ({ have: 0, total: 0, cost: 0, unknown: 0, value: 0 })
 
 /** Le compte du master set : en tout, et version par version (combien on en a, ce que ça vaut, ce qu'il reste à payer). */
 export function masterStats(cards: Card[], infos: Record<string, MasterInfo>, owned: Record<string, Owned>, lang: string, eur: (p?: Price | null) => number | null) {
   const all = zero()
-  const per: Record<string, Tally> = {}
+  const per: Record<string, Tally> = {}, rar: Record<string, Tally> = {}
   const full = new Set<string>()
   for (const c of cards) {
     const info = infoOf(infos, c.key)
@@ -82,7 +93,7 @@ export function masterStats(cards: Card[], infos: Record<string, MasterInfo>, ow
     for (const v of info.versions) {
       const n = (held[v] ?? []).reduce((k, x) => k + x.qty, 0)
       const p = eur(info.prices[v])
-      for (const t of [all, (per[v] ??= zero())]) {
+      for (const t of [all, (per[familyOf(info, v)] ??= zero()), (rar[c.rarity ?? info.rarity ?? ''] ??= zero())]) {
         t.total++
         if (n) { t.have++; t.value += (p ?? 0) * n } else if (p == null) t.unknown++
         else t.cost += p
@@ -90,7 +101,7 @@ export function masterStats(cards: Card[], infos: Record<string, MasterInfo>, ow
     }
     if (info.versions.every(v => held[v])) full.add(c.key)
   }
-  return { all, per: Object.entries(per).sort((a, b) => byVersion(a[0], b[0])), full }
+  return { all, per: Object.entries(per).sort((a, b) => byVersion(a[0], b[0])), rar, full }
 }
 
 const PATTERNS: [RegExp, string][] = [

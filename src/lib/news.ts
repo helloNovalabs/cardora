@@ -6,6 +6,13 @@ export const UPDATES: Update[] = [
     date: '20 décembre 2026',
     parts: [
       {
+        title: 'Le master set en grandes cartes',
+        items: [
+          'Les cartes s’affichent en grand, avec leur rareté et une ligne par version. Le + ajoute un double.',
+          'Cherche une carte, trie par prix, garde une seule rareté ou passe en liste.',
+        ],
+      },
+      {
         title: 'Le Marché devient une boutique',
         items: [
           'Cherche une carte, un booster, un display ou un coffret : « Où l’acheter » ouvre jusqu’à 11 sites avec la recherche déjà faite.',

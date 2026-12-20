@@ -1,115 +1,138 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { plain } from '../lib/cardSearch'
 import { copiesOf } from '../lib/copies'
 import { t as tr } from '../lib/i18n'
-import { copyToRemove, heldBySlot, infoOf, type MasterInfo, type masterStats } from '../lib/master'
+import { copyToRemove, familyOf, heldBySlot, infoOf, SOLO, type MasterInfo, type masterStats } from '../lib/master'
 import { addCard, defaultLang, fmt, removeCard, restoreCard, toEur, useCollection, type Followed } from '../lib/store'
 import { toast } from '../lib/toast'
 import type { Card } from '../lib/types'
 import { versionLabel } from '../lib/versions'
-import { CountUp } from './Brand'
 import { CardFace } from './CardFace'
-import { ICheck } from './Icons'
+import { ICards, ICheck, IList, IPlus, ISearch } from './Icons'
+import { RarityMark, rarityName, rarityRank, VersionMark } from './Rarity'
 import { Seg } from './Visuals'
 
 type Show = 'all' | 'todo' | 'done'
+type Order = 'num' | 'down' | 'up' | 'name'
+const VIEW = 'cardora-master-view'
+const wantsList = () => { try { return localStorage.getItem(VIEW) === 'list' } catch { return false } }
 
-/** Le master set d'une extension Pokémon : chaque carte avec une case par version, le compte et le prix pour finir. */
+/** Le master set d'une extension Pokémon : chaque carte en grand, avec une ligne par version à avoir. */
 export function MasterSet({ cards, infos, stats, loading, set, url }: {
   cards: Card[]; infos: Record<string, MasterInfo>; stats: ReturnType<typeof masterStats>; loading: boolean; set?: Followed; url: (c: Card) => string
 }) {
   const col = useCollection()
   const [show, setShow] = useState<Show>('all')
   const [only, setOnly] = useState('')
-  const { all, per, full } = stats
-  const left = all.total - all.have
-  const known = cards.filter(c => infos[c.key]).length
+  const [rar, setRar] = useState('')
+  const [q, setQ] = useState('')
+  const [order, setOrder] = useState<Order>('num')
+  const [list, setList] = useState(wantsList)
+  const { per, rar: byRar, full } = stats
+  // Une extension sans Reverse ni 1re édition (30e Anniversaire) : pas de versions à distinguer, seulement des raretés
+  const families = per.length > 1 ? per : []
+  const rarities = useMemo(() => Object.keys(byRar).filter(Boolean).sort((a, b) => rarityRank(a) - rarityRank(b) || a.localeCompare(b)), [byRar])
 
   const heldOf = (c: Card) => (col.owned[c.key] ? heldBySlot(copiesOf(col.owned[c.key], defaultLang(c.game)), infoOf(infos, c.key).versions) : {})
+  const nameOf = (c: Card, v: string) => (infoOf(infos, c.key).versions.length > 1 ? `${c.name}, ${tr(versionLabel(v))}` : c.name)
+  const add = (c: Card, v: string) => {
+    addCard(c, infos[c.key]?.prices[infos[c.key].versions[0]] ?? null, set, { v })
+    if (navigator.vibrate) navigator.vibrate(12)
+  }
   const tap = (c: Card, v: string) => {
     const o = col.owned[c.key]
     const copy = copyToRemove(heldOf(c)[v] ?? [])
-    const name = `${c.name}, ${tr(versionLabel(v))}`
-    if (!o || !copy) {
-      addCard(c, infos[c.key]?.prices[infos[c.key].versions[0]] ?? null, set, { v })
-      if (navigator.vibrate) navigator.vibrate(12)
-      return
-    }
+    if (!o || !copy) return add(c, v)
     removeCard(c.key, { v: copy.v, lang: copy.lang, cond: copy.cond })
-    toast(tr('{n} : un exemplaire de moins', { n: name }), { action: { label: tr('Annuler'), run: () => restoreCard(o) } })
+    toast(tr('{n} : un exemplaire de moins', { n: nameOf(c, v) }), { action: { label: tr('Annuler'), run: () => restoreCard(o) } })
   }
+  const pickView = (l: boolean) => { setList(l); try { localStorage.setItem(VIEW, l ? 'list' : 'wall') } catch { /* rien */ } }
 
+  const shown = (c: Card) => { const i = infoOf(infos, c.key); return i.versions.filter(v => !only || familyOf(i, v) === only) }
+  const words = plain(q)
   const rows = cards.filter(c => {
-    const info = infoOf(infos, c.key)
-    if (only && !info.versions.includes(only)) return false
+    const vs = shown(c)
+    if (!vs.length || (rar && c.rarity !== rar)) return false
+    if (words && !plain(`${c.name} ${c.number}`).includes(words)) return false
     if (show === 'all') return true
-    const done = only ? !!heldOf(c)[only] : full.has(c.key)
+    const held = heldOf(c)
+    const done = vs.every(v => held[v])
     return show === 'done' ? done : !done
   })
+  // Trier par prix : la version la plus chère de la carte parmi celles affichées
+  if (order === 'name') rows.sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+  else if (order !== 'num') {
+    const top = new Map(rows.map(c => [c.key, Math.max(-1, ...shown(c).map(v => toEur(infoOf(infos, c.key).prices[v]) ?? -1))]))
+    rows.sort((a, b) => { const x = top.get(a.key)!, y = top.get(b.key)!; return Number(x < 0) - Number(y < 0) || (order === 'down' ? y - x : x - y) })
+  }
+  const filtered = !!(only || rar || words || show !== 'all')
 
   return (
-    <>
-      <section className="panel finish">
-        <div>
-          <span className="kicker">{tr('Combien pour finir le master set ?')}</span>
-          {left === 0 ? <h2 style={{ fontSize: 28, marginTop: 8 }}>{tr('Master set complet.')}</h2> : (
-            <>
-              <CountUp value={all.cost} className="num foil-text big" />
-              <p className="muted small">
-                {tr('Il te manque {n} versions sur {t}.', { n: left, t: all.total })}
-                {all.unknown > 0 && !loading ? ' ' + tr('{n} sans prix connu, non comptées.', { n: all.unknown }) : ''}
-              </p>
-            </>
-          )}
-          {all.value > 0 && <p className="small" style={{ marginTop: 8 }}>{tr('Ce que tu as déjà vaut')} <b className="up">{fmt(all.value)}</b>.</p>}
-          {loading && (
-            <div style={{ marginTop: 10 }}>
-              <div className="bar" style={{ height: 4 }}><span style={{ width: `${(known / Math.max(1, cards.length)) * 100}%` }} /></div>
-              <p className="tiny muted" style={{ marginTop: 5 }}>{tr('Je cherche les versions et leurs prix, {a} cartes sur {b}', { a: known, b: cards.length })}</p>
-            </div>
-          )}
-          <p className="muted tiny" style={{ marginTop: 10 }}>{tr('Les versions qu’on trouve dans les boosters. Les promos (tampon de magasin, Cosmos, cartes géantes) ne comptent pas. Prix Cardmarket, sinon TCGplayer converti depuis le dollar.')}</p>
-        </div>
+    <div className="ms">
+      {families.length > 0 && (
         <div className="ms-vers" role="group" aria-label={tr('Voir une seule version')}>
-          {per.map(([v, t]) => (
+          {families.map(([v, t]) => (
             <button key={v} className="ms-ver" aria-pressed={only === v} onClick={() => setOnly(only === v ? '' : v)}>
+              <VersionMark v={v} />
               <span className="ms-ver-n"><b>{tr(versionLabel(v))}</b><span className="num">{t.have} / {t.total}</span></span>
               <span className="bar"><span style={{ width: `${(t.have / t.total) * 100}%` }} /></span>
               <small className="muted">
                 {t.have === t.total ? tr('Complet') : t.unknown === t.total - t.have ? (loading ? tr('Prix en cours') : tr('Pas de prix')) : tr('Reste {p}', { p: fmt(t.cost) })}
-                {t.value > 0 ? ', ' + tr('tu as {v}', { v: fmt(t.value) }) : ''}
               </small>
             </button>
           ))}
         </div>
-      </section>
+      )}
 
-      <div className="toolbar">
+      {rarities.length > 1 && (
+        <div className="ms-rars" role="group" aria-label={tr('Filtrer par rareté')}>
+          {rarities.map(r => (
+            <button key={r} className="ms-rar" aria-pressed={rar === r} onClick={() => setRar(rar === r ? '' : r)}>
+              <RarityMark r={r} /><span>{rarityName(r)}</span><small className="num">{byRar[r].have}/{byRar[r].total}</small>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="ms-bar">
         <Seg value={show} onChange={setShow} options={[['all', tr('Toutes')], ['todo', tr('À compléter')], ['done', tr('Complètes')]]} />
-        {only && <button className="btn sm" onClick={() => setOnly('')}>{tr('Voir toutes les versions')}</button>}
+        <label className="ms-find"><ISearch /><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Nom ou numéro')} aria-label={tr('Chercher dans l’extension')} /></label>
+        <select className="field ms-sort" value={order} onChange={e => setOrder(e.target.value as Order)} aria-label={tr('Trier les cartes')}>
+          <option value="num">{tr('Par numéro')}</option><option value="down">{tr('Les plus chères')}</option><option value="up">{tr('Les moins chères')}</option><option value="name">{tr('Par nom')}</option>
+        </select>
+        <span className="ms-view" role="group" aria-label={tr('Affichage')}>
+          <button aria-pressed={!list} onClick={() => pickView(false)} aria-label={tr('En cartes')} title={tr('En cartes')}><ICards /></button>
+          <button aria-pressed={list} onClick={() => pickView(true)} aria-label={tr('En liste')} title={tr('En liste')}><IList /></button>
+        </span>
       </div>
-      <p className="muted small" style={{ marginTop: -8 }}>{tr('Touche une version pour la cocher, retouche-la pour la retirer.')}</p>
 
-      {rows.length === 0 ? <p className="muted small empty">{tr("Aucune carte ici pour l'instant.")}</p> : (
-        <ul className="ms-list">
+      {rows.length === 0 ? (
+        <p className="muted small empty">{tr("Aucune carte ici pour l'instant.")} {filtered && <button className="link" onClick={() => { setOnly(''); setRar(''); setQ(''); setShow('all') }}>{tr('Tout afficher')}</button>}</p>
+      ) : (
+        <ul className={list ? 'ms-cards list' : 'ms-cards'}>
           {rows.map(c => {
             const info = infoOf(infos, c.key)
             const held = heldOf(c)
+            const solo = info.versions.length === 1
             return (
               <li key={c.key} className={full.has(c.key) ? 'full' : ''}>
                 <Link to={url(c)} className="ms-pic" tabIndex={-1} aria-hidden><CardFace card={c} /></Link>
                 <div className="ms-body">
-                  <Link to={url(c)} className="ms-name"><span className="muted num">{c.number}</span> <b>{c.name}</b></Link>
-                  <div className="ms-boxes">
-                    {!infos[c.key] && loading ? <span className="skel" style={{ height: 40, width: 150 }} /> : info.versions.filter(v => !only || v === only).map(v => {
+                  <Link to={url(c)} className="ms-name"><b>{c.name}</b></Link>
+                  <span className="ms-meta"><span className="num">{c.number}</span>{c.rarity && <><RarityMark r={c.rarity} /><span className="ms-rn">{rarityName(c.rarity)}</span></>}</span>
+                  <div className="ms-rows">
+                    {!infos[c.key] && loading ? <span className="skel" style={{ height: 42 }} /> : shown(c).map(v => {
                       const n = (held[v] ?? []).reduce((k, x) => k + x.qty, 0)
                       const p = toEur(info.prices[v])
                       return (
-                        <button key={v} className="ms-box" role="checkbox" aria-checked={n > 0} aria-label={`${c.name}, ${tr(versionLabel(v))}`} onClick={() => tap(c, v)}>
-                          <i aria-hidden>{n > 0 && <ICheck />}</i>
-                          <span>{tr(versionLabel(v))}{n > 1 ? ` ×${n}` : ''}</span>
-                          {p != null && <small className="num">{fmt(p)}</small>}
-                        </button>
+                        <div key={v} className={'ms-row' + (n ? ' on' : '')}>
+                          <button className="ms-tick" role="checkbox" aria-checked={n > 0} aria-label={nameOf(c, v)} onClick={() => tap(c, v)}>
+                            {n > 0 ? <i className="ms-ok">{n > 1 ? `×${n}` : <ICheck />}</i> : solo ? <i className="ms-ok off" /> : <VersionMark v={v} />}
+                            <span className="ms-vl">{!solo && <span>{tr(versionLabel(v))}</span>}<b className="num">{p != null ? fmt(p) : <em>{tr('Pas de prix')}</em>}</b></span>
+                          </button>
+                          <button className="ms-add" onClick={() => add(c, v)} aria-label={tr('Ajouter un exemplaire') + ' : ' + nameOf(c, v)}><IPlus /></button>
+                        </div>
                       )
                     })}
                   </div>
@@ -119,6 +142,7 @@ export function MasterSet({ cards, infos, stats, loading, set, url }: {
           })}
         </ul>
       )}
-    </>
+      <p className="muted tiny">{families.some(([v]) => v !== SOLO) ? tr('Les versions qu’on trouve dans les boosters. Les promos (tampon de magasin, Cosmos, cartes géantes) ne comptent pas. Prix Cardmarket, sinon TCGplayer converti depuis le dollar.') : tr('Dans cette extension, chaque carte n’existe qu’en une seule version : il n’y a pas de Reverse. Prix Cardmarket, sinon TCGplayer converti depuis le dollar.')}</p>
+    </div>
   )
 }
