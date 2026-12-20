@@ -1988,3 +1988,19 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
   .col .cs-facts { --cols: 2 !important; row-gap: 12px; }
   .col .cs-facts li:nth-child(3) { padding-left: 0; border-left: 0; }
 }
+
+/* Catalogue : le bloc noir avec un raccourci par jeu */
+.ct-games { display: grid; margin: 0; padding: 0; list-style: none; }
+.ct-games li + li { border-top: 1px solid rgba(255, 255, 255, .12); }
+.ct-games a { display: grid; grid-template-columns: 108px minmax(0, 1fr) auto; align-items: center; gap: 16px; min-height: 58px; padding: 6px 0; color: #fff; text-decoration: none; }
+.ct-logo { display: grid; place-items: center; height: 48px; border-radius: 12px; background: #fff; padding: 4px 8px; }
+.ct-logo .glogo { --gs: 40px; max-width: 100%; }
+.ct-logo img { max-width: 100%; max-height: 40px; object-fit: contain; }
+.ct-txt { display: grid; gap: 1px; min-width: 0; }
+.ct-txt b { font-size: 15.5px; }
+.ct-txt small { font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, .64); }
+.ct-games a > b { font-size: 18px; }
+.ct-games a:hover .ct-txt b { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 560px) { .ct-games a { grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; } .ct-logo { padding: 4px; } .ct-logo .glogo { --gs: 30px; } }
+:root[data-theme='dark'] .ct-logo { background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+.ct-logo { overflow: hidden; min-width: 0; }

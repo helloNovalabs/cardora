@@ -1646,5 +1646,10 @@ const d: Record<string, string> = {
   "avec une cible": "con objetivo",
   "{v} aux prix que tu vises, {e} d’économie": "{v} a tus precios objetivo, {e} de ahorro",
   "Ma collection : chaque onglet commence par un bloc noir avec la valeur, ce que tu as gagné et les chiffres utiles. Classeurs montre celui qui est le plus près d’être fini.": "Mi colección: cada pestaña empieza con un bloque negro con el valor, lo que ganaste y las cifras útiles. Carpetas muestra la que está más cerca de terminar.",
+  "Ta collection": "Tu colección",
+  "dans {n} jeux": "en {n} juegos",
+  "dans {n} jeu": "en {n} juego",
+  "Aucun classeur": "Ninguna carpeta",
+  "Catalogue : un bloc noir en haut avec la valeur de ta collection et un raccourci vers chacun de tes jeux (cartes, classeurs, valeur).": "Catálogo: un bloque negro arriba con el valor de tu colección y un acceso a cada uno de tus juegos (cartas, carpetas, valor).",
 }
 export default d

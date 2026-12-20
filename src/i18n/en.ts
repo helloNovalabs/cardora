@@ -1646,5 +1646,10 @@ const d: Record<string, string> = {
   "avec une cible": "with a target",
   "{v} aux prix que tu vises, {e} d’économie": "{v} at your target prices, {e} saved",
   "Ma collection : chaque onglet commence par un bloc noir avec la valeur, ce que tu as gagné et les chiffres utiles. Classeurs montre celui qui est le plus près d’être fini.": "My collection: each tab starts with a black block showing the value, what you gained and the useful numbers. Binders shows the one closest to complete.",
+  "Ta collection": "Your collection",
+  "dans {n} jeux": "in {n} games",
+  "dans {n} jeu": "in {n} game",
+  "Aucun classeur": "No binder",
+  "Catalogue : un bloc noir en haut avec la valeur de ta collection et un raccourci vers chacun de tes jeux (cartes, classeurs, valeur).": "Catalog: a black block at the top with the value of your collection and a shortcut to each of your games (cards, binders, value).",
 }
 export default d
