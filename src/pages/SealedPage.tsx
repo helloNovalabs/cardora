@@ -74,14 +74,26 @@ export default function SealedPage() {
             </button>
           )
         })}
-        <button className="sealed-tile add" onClick={() => setEdit('new')}>
+        {sealed.length > 0 && <button className="sealed-tile add" onClick={() => setEdit('new')}>
           <div className="stage ghosts">
             <SealedArt kind="booster" color="#8A8A90" label="?" size={70} />
             <SealedArt kind="etb" color="#5A5A60" label="?" size={84} />
           </div>
           <span className="nm"><IPlus />{tr('Ajouter un objet scellé')}</span>
-        </button>
+        </button>}
       </div>
+      {!sealed.length && (
+        <section className="sl-empty">
+          <span className="sl-shelf" aria-hidden>
+            <SealedArt kind="booster" color="#C8930E" label="" size={96} /><SealedArt kind="etb" color="#3B6FD4" label="" size={150} /><SealedArt kind="booster" color="#B23A48" label="" size={96} />
+          </span>
+          <div>
+            <h2>{tr('Range ici tes boosters, displays et coffrets')}</h2>
+            <p>{tr('Choisis le produit dans le Marché : son prix se met à jour tout seul chaque jour.')}</p>
+            <span className="row wrap" style={{ gap: 10 }}><Link to="/boutique" className="btn primary">{tr('Choisir dans le Marché')}</Link><button className="btn" onClick={() => setEdit('new')}>{tr('Ajouter à la main')}</button></span>
+          </div>
+        </section>
+      )}
       <p className="muted tiny">{tr('Les produits ajoutés depuis le')} <Link to="/boutique" className="link">{tr('Marché')}</Link> {tr('suivent leur prix TCGplayer tout seuls. Les autres : mets le prix à jour de temps en temps.')}</p>
 
       {edit && <SealedSheet item={edit === 'new' ? null : edit} onClose={close} />}

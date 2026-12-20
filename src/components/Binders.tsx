@@ -5,12 +5,12 @@ import { binderMoney } from '../lib/binderInvest'
 import { CardFace } from './CardFace'
 import { GameMark } from './Logos'
 
-/** Les classeurs suivis, en tuiles : 3 cartes, valeur, progression. Sert à l'accueil et à « Mes classeurs ». */
-export function BinderTiles({ s, max }: { s: State; max?: number }) {
+/** Les classeurs suivis, en petites tuiles pour l'accueil : 3 cartes, valeur, progression. */
+export function BinderTiles({ s, max }: { s: State; max: number }) {
   if (s.followed.length === 0) {
     return <Link to="/jeux" className="hm-none">{tr('Ouvre une extension et touche « Suivre ce classeur » : tu verras ici ta progression.')}</Link>
   }
-  const list = max ? s.followed.slice(0, max) : s.followed
+  const list = s.followed.slice(0, max)
   // Le logo du jeu ne sert que si on suit plusieurs jeux (sinon c'est le même partout)
   const mixed = new Set(s.followed.map(f => f.game)).size > 1
   return (
@@ -36,8 +36,7 @@ export function BinderTiles({ s, max }: { s: State; max?: number }) {
           </Link>
         )
       })}
-      {/* Sur « Mes classeurs », toutes les extensions déjà commencées sont proposées */}
-      <Suggested s={s} room={max ? fill(list.length) : 7} />
+      <Suggested s={s} room={fill(list.length)} />
     </div>
   )
 }
@@ -45,9 +44,8 @@ export function BinderTiles({ s, max }: { s: State; max?: number }) {
 /** Place libre dans la grille de l'accueil (3 par ligne) : jamais une ligne à moitié vide. */
 const fill = (n: number) => (n % 3 === 0 ? 0 : 3 - (n % 3))
 
-/** Les extensions dont on a déjà des cartes sans les suivre : proposées comme classeurs, puis « Nouveau classeur ». */
-function Suggested({ s, room }: { s: State; room: number }) {
-  if (room <= 0) return null
+/** Les extensions dont on a déjà des cartes sans les suivre, les plus remplies d'abord. */
+function startedSets(s: State) {
   const by = new Map<string, { game: string; setId: string; name: string; cards: State['owned'][string][] }>()
   for (const o of Object.values(s.owned)) {
     const c = o.card
@@ -57,7 +55,24 @@ function Suggested({ s, room }: { s: State; room: number }) {
     g.cards.push(o)
     by.set(k, g)
   }
-  const sets = [...by.values()].sort((a, b) => b.cards.length - a.cards.length).slice(0, room - 1 > 0 ? room - 1 : room)
+  return [...by.values()].sort((a, b) => b.cards.length - a.cards.length)
+}
+
+/** Sous « Mes classeurs » : les extensions déjà commencées, à suivre en un geste. */
+export function BinderSuggestions({ s }: { s: State }) {
+  if (!startedSets(s).length) return null
+  return (
+    <section className="stack">
+      <div className="sec-h"><h2>{tr('Déjà commencées')}</h2></div>
+      <div className="hm-binders"><Suggested s={s} room={6} only /></div>
+    </section>
+  )
+}
+
+/** Les extensions commencées, proposées comme classeurs, puis « Nouveau classeur » (sauf `only`). */
+function Suggested({ s, room, only }: { s: State; room: number; only?: boolean }) {
+  if (room <= 0) return null
+  const sets = startedSets(s).slice(0, only || room < 2 ? room : room - 1)
   return (
     <>
       {sets.map(g => {
@@ -73,7 +88,7 @@ function Suggested({ s, room }: { s: State; room: number }) {
           </Link>
         )
       })}
-      {sets.length < room && (
+      {!only && sets.length < room && (
         <Link to="/jeux" className="hm-binder hm-new">
           <span className="plus" aria-hidden>+</span>
           <b>{tr('Nouveau classeur')}</b>

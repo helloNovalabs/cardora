@@ -10,6 +10,7 @@ import { CardFace } from '../components/CardFace'
 import { SellSheet } from '../components/SellSheet'
 import { ISearch } from '../components/Icons'
 import { GradeTag, SetMark } from '../components/Marks'
+import { RarityMark } from '../components/Rarity'
 import { GameMark } from '../components/Logos'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
@@ -30,6 +31,8 @@ const SORTS: [string, (a: Owned, b: Owned) => number][] = [
   ['Nom', (a, b) => a.card.name.localeCompare(b.card.name)],
   ['Extension', (a, b) => (a.card.setName ?? a.card.setId).localeCompare(b.card.setName ?? b.card.setId) || a.card.number.localeCompare(b.card.number, 'en', { numeric: true })],
 ]
+
+const BY_SET = SORTS.findIndex(x => x[0] === 'Extension')
 
 const ago = (t: number) => {
   if (!t) return tr('jamais')
@@ -84,6 +87,34 @@ export default function Collection() {
         <p className="muted">{tr('Tu n’as pas encore de carte.')} <Link className="link" to="/ajouter">{tr('Ajouter une carte')}</Link></p>
       </div>
     )
+  }
+
+  const tile = (o: Owned) => {
+    const g = gainOf(o)
+    return (
+
+      <Link key={o.card.key} to={cardUrl(o.card)} className="mini col-card">
+        <div className="pic">
+          <CardFace card={o.card} />
+          {o.grade && <GradeTag by={o.grade.by} g={o.grade.g} size="xs" className="on-card" />}
+          {o.qty > 1 && <span className="col-qty">×{o.qty}</span>}
+          <ScanBadge o={o} small className="on-pic" />
+        </div>
+        <span className="nm">{o.card.rarity && <RarityMark r={o.card.rarity} />}<span className="ellipsis">{o.card.name}</span></span>
+        <span className="col-sub">
+          <b className="num">{fmt(unitValue(o))}</b>
+          {g != null && Math.round(g) !== 0 && <small className={g > 0 ? 'up' : 'down'}>{signed(g)}</small>}
+        </span>
+      </Link>
+    )
+  }
+
+  // Rangée par extension : chaque extension a son titre, son nombre de cartes et sa valeur
+  const groups: { key: string; cards: Owned[] }[] = []
+  if (sort === BY_SET) for (const o of shown) {
+    const key = o.card.game + ':' + o.card.setId
+    const g = groups.find(x => x.key === key)
+    if (g) g.cards.push(o); else groups.push({ key, cards: [o] })
   }
 
   return (
@@ -168,28 +199,18 @@ export default function Collection() {
               )
             })}
           </div>
-        ) : (
-          <div className="col-grid">
-            {shown.map(o => {
-              const g = gainOf(o)
-              return (
-                <Link key={o.card.key} to={cardUrl(o.card)} className="mini col-card">
-                  <div className="pic">
-                    <CardFace card={o.card} />
-                    {o.grade && <GradeTag by={o.grade.by} g={o.grade.g} size="xs" className="on-card" />}
-                    {o.qty > 1 && <span className="col-qty">×{o.qty}</span>}
-                    <ScanBadge o={o} small className="on-pic" />
-                  </div>
-                  <span className="nm ellipsis">{o.card.name}</span>
-                  <span className="col-sub">
-                    <b className="num">{fmt(unitValue(o))}</b>
-                    {g != null && Math.round(g) !== 0 && <small className={g > 0 ? 'up' : 'down'}>{signed(g)}</small>}
-                  </span>
-                </Link>
-              )
-            })}
-          </div>
-        )}
+        ) : sort === BY_SET ? (
+          groups.map(g => (
+            <section key={g.key} className="stack" style={{ gap: 12 }}>
+              <div className="col-set">
+                <Link to={`/jeux/${g.cards[0].card.game}/${encodeURIComponent(g.cards[0].card.setId)}`}><SetMark game={g.cards[0].card.game} setId={g.cards[0].card.setId} name={g.cards[0].card.setName} /><h2>{g.cards[0].card.setName ?? g.cards[0].card.setId}</h2></Link>
+                <span className="muted small">{g.cards.length} {tr(g.cards.length > 1 ? 'cartes' : 'carte')}</span>
+                <b className="num">{fmt(g.cards.reduce((x, o) => x + (unitValue(o) ?? 0) * o.qty, 0))}</b>
+              </div>
+              <div className="col-grid">{g.cards.map(tile)}</div>
+            </section>
+          ))
+        ) : <div className="col-grid">{shown.map(tile)}</div>}
       {sell && <SellSheet o={sell} onClose={() => setSell(null)} />}
     </div>
   )

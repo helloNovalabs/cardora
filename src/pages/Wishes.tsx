@@ -25,7 +25,7 @@ const gap = (w: Wish) => { const p = toEur(w.price); return w.target != null && 
 
 function Target({ w }: { w: Wish }) {
   const [v, setV] = useState(w.target != null ? String(w.target).replace('.', ',') : '')
-  return <input className="ps-buy" inputMode="decimal" placeholder={tr('Ma cible')} aria-label={tr('Prix cible pour {c}', { c: w.card.name })} value={v} onChange={e => { setV(e.target.value); setWishTarget(w.card.key, toNum(e.target.value)) }} />
+  return <input className="field" inputMode="decimal" placeholder="—" aria-label={tr('Prix cible pour {c}', { c: w.card.name })} value={v} onChange={e => { setV(e.target.value); setWishTarget(w.card.key, toNum(e.target.value)) }} />
 }
 
 /** Mon budget pour la liste « À acheter » : vide = pas de budget. */
@@ -58,22 +58,21 @@ export default function Wishes() {
   const atTarget = all.reduce((n, w) => n + (w.target ?? toEur(w.price) ?? 0), 0)
 
   const card = (w: Wish) => {
-                const p = toEur(w.price), g = gap(w), hit = g <= 0
-                return (
-                  <div key={w.card.key} className={'wl-card' + (hit ? ' hit' : '')}>
-                    <Link to={url(w)} className="wl-pic"><CardFace card={w.card} /></Link>
-                    <Link to={url(w)} className="wl-txt"><b className="ellipsis">{w.card.name}</b><small className="ellipsis muted set-line"><SetMark game={w.card.game} setId={w.card.setId} name={setName(w.card)} />{setName(w.card) ?? w.card.setId}</small></Link>
-                    <div className="wl-price">
-                      <b className="num">{fmt(p)}</b>
-                      {hit ? <small className="up">{tr('Prix atteint')}</small> : Number.isFinite(g) ? <small className="muted">{tr('encore {p} %', { p: Math.round(g) })}</small> : <small className="muted">{tr('prix du jour')}</small>}
-                    </div>
-                    <div className="wl-act">
-                      <Target w={w} />
-                      <BoughtButton card={w.card} price={w.price} />
-                      <button className="btn sm ghost" onClick={() => { toggleWish(w.card, w.price); toast(tr('Retirée de tes envies'), { action: { label: tr('Annuler'), run: () => toggleWish(w.card, w.price) } }) }}>{tr('Retirer')}</button>
-                    </div>
-                  </div>
-                )
+    const p = toEur(w.price), g = gap(w), hit = g <= 0
+    // La barre se remplit quand le prix se rapproche de la cible
+    const near = w.target != null && p ? Math.min(100, (w.target / p) * 100) : null
+    const name = setName(w.card) ?? w.card.setId
+    return (
+      <article key={w.card.key} className={'wi' + (hit ? ' hit' : '')}>
+        <Link to={url(w)} className="wi-pic" aria-label={w.card.name}><CardFace card={w.card} />{hit && <span className="wi-flag">{tr('À ton prix')}</span>}</Link>
+        <button className="wi-x" aria-label={tr('Retirer {c} de mes envies', { c: w.card.name })} onClick={() => { toggleWish(w.card, w.price); toast(tr('Retirée de tes envies'), { action: { label: tr('Annuler'), run: () => toggleWish(w.card, w.price) } }) }}>×</button>
+        <Link to={url(w)} className="wi-txt"><b className="ellipsis">{w.card.name}</b><small className="ellipsis muted set-line"><SetMark game={w.card.game} setId={w.card.setId} name={setName(w.card)} />{name}</small></Link>
+        <div className="wi-price"><b className="num">{fmt(p)}</b>{Number.isFinite(g) && !hit && <small className="muted">{tr('encore {p} %', { p: Math.round(g) })}</small>}</div>
+        <span className="bar"><span style={{ width: (near ?? 0) + '%' }} /></span>
+        <label className="wi-target"><span>{tr('Ma cible')}</span><Target w={w} /><span>€</span></label>
+        <BoughtButton card={w.card} price={w.price} />
+      </article>
+    )
   }
 
   return (
@@ -109,13 +108,13 @@ export default function Wishes() {
             )}
           </section>
           {budget ? <h3 className="small kicker">{tr('Dans mon budget')}</h3> : null}
-          <div className="wl-grid">
+          <div className="wi-grid">
             {(budget ? list.filter(w => inBudget.has(w.card.key)) : list).map(card)}
           </div>
           {budget && list.some(w => !inBudget.has(w.card.key)) ? (
             <>
               <h3 className="small kicker">{tr('Plus tard')}</h3>
-              <div className="wl-grid later">{list.filter(w => !inBudget.has(w.card.key)).map(card)}</div>
+              <div className="wi-grid later">{list.filter(w => !inBudget.has(w.card.key)).map(card)}</div>
             </>
           ) : null}
         </>

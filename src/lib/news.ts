@@ -6,6 +6,14 @@ export const UPDATES: Update[] = [
     date: '20 décembre 2026',
     parts: [
       {
+        title: 'Tes classeurs comme en vrai',
+        items: [
+          'Chaque classeur s’ouvre sur une page de 9 pochettes, avec le logo de l’extension et ce qu’il te manque.',
+          'La page d’un jeu montre tes classeurs en cours et va droit à la série que tu cherches.',
+          'Tes envies sont en grandes cartes, avec une barre qui se remplit quand le prix approche de ta cible.',
+        ],
+      },
+      {
         title: 'Le master set en grandes cartes',
         items: [
           'Les cartes s’affichent en grand, avec leur rareté et une ligne par version. Le + ajoute un double.',

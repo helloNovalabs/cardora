@@ -7,6 +7,7 @@ import { defaultLang, fmt, nb, ownedInSet, unitValue, useCollection, type Owned 
 import { copiesOf } from '../lib/copies'
 import { CardFace } from '../components/CardFace'
 import { GameMark } from '../components/Logos'
+import { rarityName as markName } from '../components/Rarity'
 
 const cardUrl = (o: Owned) => `/carte/${o.card.game}/${encodeURIComponent(o.card.setId)}/${encodeURIComponent(o.card.id)}`
 const langName = (code: string) => { try { const n = new Intl.DisplayNames([loc()], { type: 'language' }).of(code); return n ? n[0].toUpperCase() + n.slice(1) : code } catch { return code } }
@@ -17,8 +18,9 @@ function count<T>(list: T[], key: (x: T) => string | undefined | null, w: (x: T)
 }
 
 /** Les sites donnent les raretés en anglais et sans majuscule : on les écrit en français, les autres gardent leur nom. */
-const RARITY: Record<string, string> = { common: 'Commune', uncommon: 'Peu commune', rare: 'Rare', mythic: 'Mythique', special: 'Spéciale', enchanted: 'Enchantée', legendary: 'Légendaire', 'super rare': 'Super rare' }
-const rarityName = (r?: string) => r && (RARITY[r.toLowerCase()] ? tr(RARITY[r.toLowerCase()]) : r[0].toUpperCase() + r.slice(1))
+const RARITY: Record<string, string> = { common: 'Commune', uncommon: 'Peu commune', rare: 'Rare', mythic: 'Mythique', special: 'Spéciale', enchanted: 'Enchantée', legendary: 'Légendaire', 'super rare': 'Super rare',
+  c: 'Commune', uc: 'Peu commune', u: 'Peu commune', r: 'Rare', sr: 'Super rare', sec: 'Secrète', l: 'Leader', pr: 'Promo' }
+const rarityName = (r?: string) => r && (RARITY[r.toLowerCase()] ? tr(RARITY[r.toLowerCase()]) : markName(r))
 
 /** Les chiffres de la collection : combien, de quoi, d'où, et comment elle a grandi. */
 export default function Stats() {
@@ -182,12 +184,14 @@ export default function Stats() {
 }
 
 function Block({ title, rows, total, unit, note }: { title: string; rows: [string, number, string?, string?, boolean?][]; total: number; unit?: string; note?: string }) {
+  // La plus grande barre remplit la ligne : on compare les lignes entre elles, le pourcentage est écrit à côté
+  const top = Math.max(1, ...rows.map(r => r[1]))
   return (
     <section className="stack">
       <div className="sec-h"><h2>{tr(title)}</h2>{note && <span className="muted small">{note}</span>}</div>
       <div className="box st-bars">
         {rows.map(([k, n, to, game, withName]) => {
-          const inner = <><span className="ellipsis">{game && <GameMark game={game} name={withName ? undefined : k} size={withName ? 'xs' : 'sm'} />}{(withName || !game) && <> {k}</>}</span><i><u style={{ width: (total ? (n / total) * 100 : 0) + '%' }} /></i><b className="num">{n.toLocaleString('fr-FR')}</b><small className="muted">{unit ? tr(unit) : `${Math.round(total ? (n / total) * 100 : 0)} %`}</small></>
+          const inner = <><span className="ellipsis">{game && <GameMark game={game} name={withName ? undefined : k} size={withName ? 'xs' : 'sm'} />}{(withName || !game) && <> {k}</>}</span><i><u style={{ width: (n / top) * 100 + '%' }} /></i><b className="num">{n.toLocaleString('fr-FR')}</b><small className="muted">{unit ? tr(unit) : `${Math.round(total ? (n / total) * 100 : 0)} %`}</small></>
           return to ? <Link key={k} to={to}>{inner}</Link> : <div key={(game ?? '') + k}>{inner}</div>
         })}
       </div>

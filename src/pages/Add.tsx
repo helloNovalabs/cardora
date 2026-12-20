@@ -4,7 +4,8 @@ import { Scanner } from '../components/Scanner'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { canSearch, priceFor, searchCards } from '../lib/games'
-import { addCard, useCollection } from '../lib/store'
+import { addCard, fmt, unitValue, useCollection } from '../lib/store'
+import { MiniPage } from '../components/MiniPage'
 import type { Card, GameId } from '../lib/types'
 import { gameColor } from '../lib/games'
 import { IPlus, ISearch } from '../components/Icons'
@@ -24,9 +25,13 @@ const OPTIONS: { id: GameId; name: string }[] = [
   { id: 'autre', name: 'Autres jeux' },
 ]
 
+/** La carte montrée dans le viseur tant qu'on n'a encore rien ajouté. */
+const DEMO = 'https://assets.tcgdex.net/fr/sv/sv03.5/199/high.webp'
+
 export default function Add() {
   const col = useCollection()
   const favs = useFavGames()
+  const last = Object.values(col.owned).sort((a, b) => b.addedAt - a.addedAt)
   const [game, setGame] = useStartGame(g => OPTIONS.some(o => o.id === g))
   const [params] = useSearchParams()
   const [q, setQ] = useState(() => params.get('q') ?? '')
@@ -57,18 +62,16 @@ export default function Add() {
         <p className="muted small">{tr('Scanne ta carte, ou tape son nom et touche-la.')} <Link to="/investir/scelle?voir=nouveau" className="link">{tr('Un booster, un display, un coffret ? Ajoute-le au scellé.')}</Link></p>
       </div>
 
-      <button type="button" className="add-scan" onClick={() => setScanning('card')}>
-        <span className="add-scan-ico" aria-hidden>
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" /><rect x="8.5" y="7" width="7" height="10" rx="1.2" /></svg>
-        </span>
-        <span className="add-scan-txt"><b>{tr('Scanner une carte')}</b><span>{tr('Vise ta carte avec la caméra, Cardora la reconnaît.')}</span></span>
-      </button>
-      <button type="button" className="add-scan add-page" onClick={() => setScanning('page')}>
-        <span className="add-scan-ico" aria-hidden>
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M9.3 3v18M14.7 3v18M4 9h16M4 15h16" /></svg>
-        </span>
-        <span className="add-scan-txt"><b>{tr('Scanner une page')}</b><span>{tr('9 cartes d’un coup, en une photo de ton classeur.')}</span></span>
-      </button>
+      <div className="sc-two">
+        <button type="button" className="sc-big" onClick={() => setScanning('card')}>
+          <span className="sc-stage" aria-hidden><span className="sc-frame">{last[0] ? <CardFace card={last[0].card} /> : <img src={DEMO} alt="" />}</span></span>
+          <b>{tr('Scanner une carte')}</b><span>{tr('Vise ta carte avec la caméra, Cardora la reconnaît.')}</span>
+        </button>
+        <button type="button" className="sc-big page" onClick={() => setScanning('page')}>
+          <span className="sc-stage" aria-hidden><MiniPage mine={last.slice(0, 9)} /></span>
+          <b>{tr('Scanner une page')}</b><span>{tr('9 cartes d’un coup, en une photo de ton classeur.')}</span>
+        </button>
+      </div>
       <p className="small muted" style={{ marginTop: -6 }}>{tr('Les cartes scannées reçoivent le badge « Scannée ».')}</p>
 
       <h2 style={{ fontSize: 18, marginTop: 8 }}>{tr('Chercher à la main')}</h2>
@@ -92,6 +95,20 @@ export default function Add() {
         <div className="search"><ISearch /><input className="field" placeholder={({ pokemon: 'Dracaufeu', yugioh: 'Magicien Sombre', lorcana: 'Elsa', magic: 'Lightning Bolt' } as Record<GameId, string>)[game]} value={q} onChange={e => setQ(e.target.value)} /></div>
       )}
 
+      {!q.trim() && last.length > 0 && (
+        <section className="stack" style={{ gap: 6 }}>
+          <div className="sec-h"><h2>{tr('Derniers ajouts')}</h2><Link to="/collection" className="link small">{tr('Toutes mes cartes')}</Link></div>
+          <div className="rail">
+            {last.slice(0, 12).map(o => (
+              <Link key={o.card.key} to={`/carte/${o.card.game}/${encodeURIComponent(o.card.setId)}/${encodeURIComponent(o.card.id)}`} className="mini">
+                <div className="pic"><CardFace card={o.card} /></div>
+                <span className="nm ellipsis">{o.card.name}</span>
+                <span className="price-pill">{fmt(unitValue(o))}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       {!q.trim() && <ImportBox />}
 
       {busy && <div className="cards-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="skel" style={{ aspectRatio: '63/88' }} />)}</div>}

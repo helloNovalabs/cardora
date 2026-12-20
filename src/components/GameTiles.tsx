@@ -53,7 +53,7 @@ export default function GameTiles() {
           <section key={sh.id} className="stack" style={{ gap: 10 }}>
             <div className="sec-h"><h2>{tr(sh.title)}</h2><span className="muted small">{list.length}</span></div>
             {sh.hint && <p className="muted tiny" style={{ marginTop: -4 }}>{tr(sh.hint)}</p>}
-            <div className={'gt-grid' + (sh.id === 'more' ? ' small' : sh.id === 'sport' ? ' two' : '')}>{list.map(tile)}</div>
+            <div className={'gt-grid' + (sh.id === 'more' ? ' small' : sh.id === 'sport' ? ' two' : list.length % 4 === 1 && list.length > 4 ? ' lead' : '')}>{list.map(tile)}</div>
           </section>
         )
       })}

@@ -61,8 +61,8 @@ function WishShelf({ wishes, budget }: { wishes: Wish[]; budget: number | null }
         <span className={'small ' + (hits ? 'up' : 'muted')}>{hits ? tr('{n} à ton prix', { n: hits }) : `${list.length} ${tr(list.length > 1 ? 'cartes' : 'carte')}`}</span></div>
         <span className="row" style={{ gap: 14, alignItems: 'baseline' }}><span className="muted small">{budget ? tr('Total {x}, budget {y}', { x: fmt(total), y: fmt(budget) }) : tr('Total {x}', { x: fmt(total) })}</span><Link to="/envies" className="link">{tr('Toutes mes envies')}</Link></span>
       </div>
-      <div className="shop-grid">
-        {list.slice(0, 8).map(w => {
+      <div className="shop-grid hunt-wish">
+        {list.slice(0, 5).map(w => {
           const c = w.card, p = toEur(w.price), g = gap(w), hit = g <= 0
           return (
             <article key={c.key} className={'prod hunt-card' + (hit ? ' hit' : '')}>
@@ -257,8 +257,6 @@ export default function Shop() {
         </p>
       </div>
 
-      {q.trim().length < 2 && wishes.length > 0 && <WishShelf wishes={wishes} budget={col.budget ?? null} />}
-
       <div className="hunt">
         <div className="search hunt-q">
           <ISearch />
@@ -285,6 +283,7 @@ export default function Shop() {
           {OTHERS.map(g => <button key={g.id} className={game === g.id ? 'on' : ''} aria-label={g.name} onClick={() => { setGame(g.id); setMore(false) }}><GameLogo game={g.id} name={g.name} /></button>)}
         </div>
       )}
+      {q.trim().length < 2 && wishes.length > 0 && <WishShelf wishes={wishes} budget={col.budget ?? null} />}
       {q.trim().length < 2 && <h2 style={{ marginTop: 8 }}>{tr('Les dernières sorties')}</h2>}
       <div className="chips" role="group" aria-label={tr('Type de produit')}>
         {KINDS.filter(([k]) => asking || k !== 'card').map(([k, l]) => <button key={k} className="chip-btn" aria-pressed={kind === k || (!asking && kind === 'card' && k === 'all')} onClick={() => setKind(k)}>{tr(l)}</button>)}
@@ -366,8 +365,8 @@ export default function Shop() {
               <h2>{items[0].setName}</h2>
               <span className={'badge' + (soon ? ' soon' : '')}>{tr(soon ? 'Sort le {d}' : 'Sorti le {d}', { d: when(set.date) })}</span>
             </div>
-            <div className="shop-grid">
-              {list.slice(0, opened.has(set.id) ? 60 : 4).map(product)}
+            <div className={'shop-grid' + (opened.has(set.id) ? '' : ' hunt-wish')}>
+              {list.slice(0, opened.has(set.id) ? 60 : 5).map(product)}
             </div>
             {list.length > 4 && !opened.has(set.id) && <button className="btn sm" style={{ alignSelf: 'start' }} onClick={() => setOpened(o => new Set(o).add(set.id))}>{tr('Voir les {n} produits', { n: Math.min(60, list.length) })}</button>}
           </section>

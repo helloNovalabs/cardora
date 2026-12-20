@@ -3,12 +3,13 @@ import { POKE_LANGS, getPokeLang, setPokeLang } from '../lib/pokeLang'
 import { monthName, t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { gameColor, gameName, listSets } from '../lib/games'
-import { ownedInSet, useCollection } from '../lib/store'
+import { gameColor, gameMeta, gameName, listSets } from '../lib/games'
+import { useCollection, type Owned } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
 import { IBack, ISearch } from '../components/Icons'
 import { isSport } from '../lib/sport'
-import { GameMark } from '../components/Logos'
+import { GameFace } from '../components/GameFace'
+import { MiniPage } from '../components/MiniPage'
 import { SetLogo, setLabel, useSetNames } from '../components/SetLogo'
 import { POKE_REGIONS, isPokemonGame, secretCount } from '../lib/pokeRegions'
 
@@ -74,13 +75,32 @@ export default function Sets() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sets, q, sort, col.followed])
 
+  /** Mes cartes de ce jeu, par extension (même sans suivre le classeur). */
+  const mineBySet = useMemo(() => {
+    const m: Record<string, Owned[]> = {}
+    for (const o of Object.values(col.owned)) if (o.card.game === game) (m[o.card.setId] ??= []).push(o)
+    return m
+  }, [col.owned, game])
+  const myCards = Object.values(mineBySet).flat().reduce((n, o) => n + o.qty, 0)
+  const started = col.followed.filter(f => f.game === game)
+  const meta = gameMeta(game)
+  const jump = (name: string) => {
+    setShut(x => ({ ...x, [name]: false }))
+    // Les séries hors écran n'ont qu'une hauteur estimée : on recale une fois qu'elles sont dessinées
+    let n = 0
+    const go = () => { document.getElementById(anchor(name))?.scrollIntoView({ block: 'start' }); if (++n < 5) window.setTimeout(go, 60) }
+    go()
+  }
+
   const count = groups.reduce((n, g) => n + g.items.length, 0)
   const gc = { '--gc': gameColor(game) } as CSSProperties
 
   const tile = (s: SetInfo) => {
     const followed = isFollowed(s.id)
-    const have = followed ? ownedInSet(col, game, s.id).length : 0
-    const pct = followed && s.total ? Math.min(100, (have / s.total) * 100) : 0
+    const have = mineBySet[s.id]?.length ?? 0
+    // Certains jeux ne donnent pas le nombre de cartes dans la liste : on prend celui du classeur suivi
+    const total = s.total || col.followed.find(f => f.game === game && f.setId === s.id)?.total || 0
+    const pct = have && total ? Math.min(100, (have / total) * 100) : 0
     return (
       <Link key={s.id} to={`/jeux/${game}/${encodeURIComponent(s.id)}`} className={'ext' + (isSport(game) && s.logo ? ' cover' : '') + (followed ? ' followed' : '') + (s.soon ? ' soon' : '')} style={gc}>
         {s.soon && <span className="soon-tag">{tr('À venir')}</span>}
@@ -91,10 +111,10 @@ export default function Sets() {
         <h3>{setLabel(s, fr)}</h3>
         {game === 'pokemonzh' && <p className="ext-sub">{[s.code, s.alt].filter(Boolean).join(', ')}</p>}
         {s.subs && <p className="ext-sub">{s.subs.map(x => '+ ' + x.name.replace(s.name, '').trim()).join(', ')}</p>}
-        {followed ? (
+        {followed || have > 0 ? (
           <>
-            <div className="bar"><span style={{ width: pct + '%' }} /></div>
-            <div className="meta"><span className="lav">{have} / {s.total}</span><span>{tr('Suivi')}</span></div>
+            <div className="meta"><span className="lav">{total ? `${have} / ${total}` : `${have} ${tr(have > 1 ? 'cartes' : 'carte')}`}</span>{total > 0 && <span>{Math.floor(pct)} %</span>}</div>
+            {total > 0 && <div className="bar"><span style={{ width: pct + '%' }} /></div>}
           </>
         ) : (
           <div className="meta"><span>{s.total ? (secretCount(s) ? tr('{n} + {s} secrètes', { n: s.total, s: secretCount(s) }) : tr('{n} cartes', { n: s.total })) : s.logo ? s.code ?? '' : ''}</span><span>{fmtDate(s.date)}</span></div>
@@ -106,17 +126,41 @@ export default function Sets() {
   return (
     <div className="stack" style={{ gap: 16, ...gc }}>
       <button className="back" onClick={() => nav('/jeux')}><IBack />{tr('Jeux')}</button>
-      <div className="row" style={{ gap: 12 }}>
-        <h1 className="sets-h1"><GameMark game={game} name={gameName(game)} size="lg" /></h1>
-        <span style={{ marginLeft: 'auto' }}>{game === 'pokemon' && <LangMenu value={pl} options={POKE_LANGS.filter(l => l.code !== 'ja')} label={tr('Langue des cartes')} onChange={pickLang} />}</span>
-      </div>
+      <header className="gt gm-hero">
+        <h1 className="gm-logo" aria-label={gameName(game)}>{meta && <GameFace g={meta} />}</h1>
+        {sets && (
+          <p className="gm-facts">
+            <span><b className="num">{sets.length.toLocaleString('fr-FR')}</b> {tr(sets.length > 1 ? 'extensions' : 'extension')}</span>
+            {started.length > 0 && <span><b className="num">{started.length}</b> {tr(started.length > 1 ? 'classeurs' : 'classeur')}</span>}
+            {myCards > 0 && <span><b className="num">{myCards.toLocaleString('fr-FR')}</b> {tr(myCards > 1 ? 'cartes' : 'carte')}</span>}
+          </p>
+        )}
+      </header>
       {isPokemon && (
-        <div className="poke-regions" role="tablist" aria-label={tr('Catalogue Pokémon')}>
-          {POKE_REGIONS.map(r => <button key={r.id} role="tab" aria-selected={game === r.id} className={game === r.id ? 'on' : ''} onClick={() => pickRegion(r.id)}>{tr(r.label)}</button>)}
+        <div className="row between wrap" style={{ gap: 10 }}>
+          <div className="poke-regions" role="tablist" aria-label={tr('Catalogue Pokémon')}>
+            {POKE_REGIONS.map(r => <button key={r.id} role="tab" aria-selected={game === r.id} className={game === r.id ? 'on' : ''} onClick={() => pickRegion(r.id)}>{tr(r.label)}</button>)}
+          </div>
+          {game === 'pokemon' && <LangMenu value={pl} options={POKE_LANGS.filter(l => l.code !== 'ja')} label={tr('Langue des cartes')} onChange={pickLang} />}
         </div>
       )}
       {game === 'pokemonzh' && <p className="muted tiny" style={{ marginTop: -6 }}>{tr('Cartes en chinois traditionnel (Taïwan, Hong Kong). Pas encore de prix pour ces cartes. Quand la photo chinoise manque, on montre la même carte japonaise.')}</p>}
-      {sets && <p className="muted small" style={{ marginTop: -8 }}>{tr(sets.length > 1 ? '{n} extensions' : '{n} extension', { n: sets.length.toLocaleString('fr-FR') })}</p>}
+      {started.length > 0 && !q.trim() && (
+        <section className="stack" style={{ gap: 10 }}>
+          <div className="sec-h"><h2>{tr('Continuer')}</h2><Link to="/classeurs" className="link small">{tr('Mes classeurs')}</Link></div>
+          <div className="rail gm-cont">
+            {started.slice(0, 12).map(f => {
+              const mine = mineBySet[f.setId] ?? [], pct = f.total ? Math.min(100, (mine.length / f.total) * 100) : 0
+              return (
+                <Link key={f.setId} to={`/jeux/${game}/${encodeURIComponent(f.setId)}`} className="gm-c">
+                  <MiniPage mine={mine} />
+                  <span className="gm-ct"><b>{fr(f.name)}</b><small>{mine.length} / {f.total || '?'}</small><strong className="num">{Math.floor(pct)} %</strong><span className="bar"><span style={{ width: pct + '%' }} /></span></span>
+                </Link>
+              )
+            })}
+          </div>
+        </section>
+      )}
       <div className="search">
         <ISearch />
         <input className="field" placeholder={tr('Chercher une extension, un code (ex. OP09, SV8)')} value={q} onChange={e => setQ(e.target.value)} />
@@ -124,12 +168,17 @@ export default function Sets() {
       <div className="chips" role="group" aria-label={tr('Ranger les extensions')}>
         {SORTS.map(s => <button key={s.id} className="chip-btn" aria-pressed={sort === s.id} onClick={() => setSort(s.id)}>{tr(s.label)}</button>)}
       </div>
+      {sort !== 'name' && !q.trim() && groups.length > 3 && (
+        <nav className="gm-jump" aria-label={tr('Aller à une série')}>
+          {groups.map(g => <button key={g.name} onClick={() => jump(g.name)}>{tr(g.name)} <small>{g.items.length}</small></button>)}
+        </nav>
+      )}
       {err && <p className="down small">{tr('Impossible de charger les extensions. Vérifie ta connexion et réessaie.')}</p>}
       {!sets && !err && (
         <div className="grid-ext">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skel" style={{ height: 150 }} />)}</div>
       )}
       {groups.map(g => g.items.length > 0 && (
-        <section key={g.name || 'all'} className="set-group">
+        <section key={g.name || 'all'} id={anchor(g.name)} className="set-group">
           {g.name && (
             <button className="set-group-h" aria-expanded={!shut[g.name]} onClick={() => setShut(x => ({ ...x, [g.name]: !x[g.name] }))}>
               <h2>{tr(g.name)}</h2>
@@ -144,6 +193,8 @@ export default function Sets() {
     </div>
   )
 }
+
+const anchor = (name: string) => 'serie-' + name.toLowerCase().replace(/[^\p{L}\d]+/gu, '-')
 
 function fmtDate(d?: string) {
   if (!d) return ''
