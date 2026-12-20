@@ -1213,3 +1213,47 @@ h2 { font-size: 19px; line-height: 1.2; letter-spacing: -.015em; }
 .wl-act { flex-wrap: wrap; }
 .wl-act .ps-buy { flex: 1 1 130px; min-width: 0; }
 .wl-act .btn { white-space: nowrap; padding: 0 10px; }
+
+/* ---------- Où acheter : tous les sites ---------- */
+.shop-h { font-size: 16px; margin: 6px 0 -2px; }
+.vendors { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); }
+.vendors li + li { border-top: 1px solid var(--line); }
+.vendors a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; min-height: 52px; color: inherit; text-decoration: none; transition: background .15s; }
+.vendors a:hover, .vendors a:focus-visible { background: rgba(var(--ink), .05); }
+.vendors span { display: grid; min-width: 0; }
+.vendors b { font-size: 15px; }
+.vendors small { font-size: 12.5px; color: var(--muted); }
+.vendors em { font-style: normal; font-weight: 700; font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; }
+.vend-pic img { object-fit: contain; }
+.sheet .vend-h { text-align: left; font-size: 18px; line-height: 1.25; }
+.vend-p { font-weight: 700; margin-top: 4px; }
+button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
+
+/* ---------- Gradation : l'état de la carte, puis le gain ---------- */
+.gk-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.gk-row > span:first-child { display: grid; }
+.gk-row small, .gk-note small, .gk-fields small { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.gk-opts { display: flex; gap: 6px; flex-wrap: wrap; }
+.gk-note { display: flex; align-items: center; gap: 14px; min-height: 52px; font-weight: 700; }
+.gk-note > b { font-size: 34px; line-height: 1; }
+.gc-net { display: grid; }
+.gc-net small { font-size: 11px; color: var(--muted); font-weight: 600; }
+.gk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+.gk-cell { display: grid; gap: 4px; justify-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 14px; }
+.gk-cell.on { border-color: rgb(var(--ink)); box-shadow: inset 0 0 0 1px rgb(var(--ink)); }
+.gk-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.gk-fields .field { margin: 6px 0 4px; }
+@media (max-width: 720px) { .gk-row { grid-template-columns: minmax(0, 1fr); } .gk-opts .chip-btn { flex: 1 1 auto; padding-inline: 8px; } }
+
+/* ---------- Boutique : photos sur fond blanc, tuiles alignées ---------- */
+.shop .prod-pic { position: relative; background: #fff; overflow: hidden; }
+.shop .prod-pic img { position: absolute; inset: 12px; filter: none; width: calc(100% - 24px); height: calc(100% - 24px); max-width: none; max-height: none; object-fit: contain; }
+.shop .prod-act { display: grid; grid-template-columns: 1fr 1fr; }
+.shop .prod-act .btn.primary { grid-column: 1 / -1; }
+.shop .prod-act .btn { min-width: 0; white-space: nowrap; }
+.shop .prod h3 { -webkit-line-clamp: 3; }
+.gc-row .gtag, .gc-row > :first-child, .gk-cell > :first-child { justify-self: start; width: auto; }
+.shop .prod-act .btn:not(.primary) { padding-inline: 6px; font-size: 13.5px; }
+.vend-pic img { object-fit: contain; background: #fff; }
+@media (max-width: 720px) { .gk-grid { grid-template-columns: 1fr 1fr; } .shop .prod-act { gap: 8px 4px; } .shop .prod-act .btn:not(.primary) { font-size: 12.5px; } }
+@media (max-width: 720px) { .dock-bar .tab { font-size: 10px; letter-spacing: -.01em; } }

@@ -19,23 +19,16 @@ import { PriceVerdict } from '../components/PriceVerdict'
 import { BoughtButton } from '../components/PurchaseSheet'
 import { annualize, pctTxt, since } from '../lib/portfolio'
 import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setSell, setGrade, toEur, totals, useCollection, USD_TO_EUR, type Grade, type Owned } from '../lib/store'
-import { LangPicker, buyLang, buyLinks, langOf } from '../components/Lang'
+import { LangPicker, buyLang, buyLinks } from '../components/Lang'
+import { VendorList } from '../components/Vendors'
+import { GradeCalc } from '../components/GradeCalc'
+import { cardsToFr, isFr, loadMons, numberIn, rarityLabel } from '../lib/frNames'
 import { CardFace } from '../components/CardFace'
 import type { Card, GameId, Price, SetInfo } from '../lib/types'
 import { IBack, IGrade, ILeft, IPlus, IRight, IShare } from '../components/Icons'
-import { HoloCard, PriceChart, Seg } from '../components/Visuals'
+import { HoloCard, PriceChart } from '../components/Visuals'
 import { toast } from '../lib/toast'
 import { GameMark } from '../components/Logos'
-
-// Coûts indicatifs tout compris (envoi + assurance), modifiables par l'utilisateur.
-const GRADERS = [
-  { id: 'pca', name: 'PCA', cost: 20, note: 'Français, envoi simple' },
-  { id: 'collectaura', name: 'CollectAura', cost: 20, note: 'Français' },
-  { id: 'psa', name: 'PSA', cost: 45, note: 'Américain, souvent via un intermédiaire' },
-  { id: 'cgc', name: 'CGC', cost: 35, note: 'Américain' },
-  { id: 'bgs', name: 'BGS', cost: 40, note: 'Américain (Beckett), notes détaillées par critère' },
-  { id: 'sgc', name: 'SGC', cost: 30, note: 'Américain' },
-]
 
 type Tab = 'price' | 'inv' | 'buy' | 'mine' | 'grade'
 const cardUrl = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
@@ -56,7 +49,13 @@ export default function CardPage() {
   useEffect(() => {
     setCard(null); setErr(false); setDetail(null)
     setTab(location.hash === '#ma-carte' && col.owned[`${game}:${id}`] ? 'mine' : currentMode() === 'inv' && col.owned[`${game}:${id}`] ? 'inv' : 'price')
-    loadCard(game, setId, id).then(r => { setCard(r.card); setPrice(r.price) }).catch(() => setErr(true))
+    let same = true
+    loadCard(game, setId, id).then(async r => {
+      // En français : le nom et l'image de la version française, quand elle existe
+      const c = isFr() && (game === 'magic' || game === 'lorcana') ? (await cardsToFr([r.card]).catch(() => [r.card]))[0] : r.card
+      if (same) { setCard(c); setPrice(r.price) }
+    }).catch(() => { if (same) setErr(true) })
+    if (game === 'pokemon') loadMons().catch(() => {})
     if (game === 'pokemon' && !/^\d+$/.test(id)) pokemonDetail(id).then(setDetail).catch(() => {})
     // La carte d'avant et celle d'après dans l'extension (l'extension est déjà en cache la plupart du temps)
     let live = true
@@ -65,7 +64,7 @@ export default function CardPage() {
       const i = d.cards.findIndex(c => c.id === id)
       if (live && i >= 0) setAround({ prev: d.cards[i - 1], next: d.cards[i + 1], idx: i + 1, count: d.cards.length, set: d.set })
     }).catch(() => {})
-    return () => { live = false }
+    return () => { live = false; same = false }
   }, [game, setId, id])
   // Flèches du clavier : carte d'avant / d'après
   useEffect(() => {
@@ -116,7 +115,7 @@ export default function CardPage() {
     [tr('Numéro'), total && /^\d+$/.test(card.number) ? `${card.number}/${String(total).padStart(card.number.length, '0')}` : card.number],
     [tr('Extension'), card.setName ?? around?.set.name],
     [tr('Jeu'), <GameMark game={game} />],
-    [tr('Rareté'), detail?.rarity ?? card.rarity],
+    [tr('Rareté'), rarityLabel(detail?.rarity ?? card.rarity ?? '') || undefined],
     [tr('Sortie'), released],
     [tr('Illustration'), detail?.illustrator],
     [tr('Points de vie'), detail?.hp ? String(detail.hp) : null],
@@ -286,9 +285,7 @@ function LangBox({ card, owned, lang, tcgId }: { card: Card; owned: boolean; lan
       <div className="sec-h"><h2 style={{ fontSize: 20 }}>{owned ? tr('Ma carte est en') : tr('Je la cherche en')}</h2></div>
       <LangPicker value={cur} onChange={pick} />
       <p className="muted tiny">{tr('Le prix au-dessus vaut pour toutes les langues. Une carte japonaise ou anglaise peut coûter bien plus ou bien moins : regarde les offres dans sa langue.')}</p>
-      <div className="row wrap" style={{ gap: 8 }}>
-        {buyLinks(card.game, card.name, cur, card.number, tcgId).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{i === 0 && cur ? tr('{v} en {l}', { v: l.name, l: langOf(cur)?.tag ?? '' }) : l.name}</a>)}
-      </div>
+      <VendorList links={buyLinks(card.game, card.name, cur, numberIn(card, cur), tcgId, { en: card.en })} />
     </section>
   )
 }
@@ -422,86 +419,6 @@ function SellTarget({ cardKey, sell, now }: { cardKey: string; sell: number | nu
       {reached
         ? <div className="verdict up"><b className="up">{tr('Prix atteint')}</b>{tr('Elle vaut {p} aujourd’hui : c’est le moment si tu veux vendre.', { p: fmt(now!) })}</div>
         : <p className="muted tiny">{sell != null && now != null ? tr('Elle vaut {p} aujourd’hui. Cardora te prévient dans Investissement quand elle atteint ton prix, et par e-mail si tu l’as demandé.', { p: fmt(now) }) : tr('Note un prix : Cardora te prévient dans Investissement quand la carte l’atteint, et par e-mail si tu l’as demandé.')}</p>}
-    </section>
-  )
-}
-
-function GradeCalc({ card, price, graded }: { card: Card; price: Price | null; graded: Graded | null }) {
-  const [gid, setGid] = useState(GRADERS[0].id)
-  const g = GRADERS.find(x => x.id === gid)!
-  const [cost, setCost] = useState(String(GRADERS[0].cost))
-  const [seen, setSeen] = useState('')
-  const raw = toEur(price)
-  const c = parseFloat(cost.replace(',', '.')) || 0
-  const sold = graded?.[`${g.name} 10`]
-  const e10 = estimateGraded(raw, { by: g.name, g: '10' }, graded, USD_TO_EUR)
-  const soldEur = e10 ? Math.round(e10.eur) : null
-  const typed = parseFloat(seen.replace(',', '.'))
-  const gv = Number.isFinite(typed) ? typed : soldEur ?? NaN
-  const breakEven = raw != null ? raw + c : null
-  const gain = raw != null && Number.isFinite(gv) ? gv - raw - c : null
-  const search = encodeURIComponent(`${card.name} ${card.number} ${g.name} 10`)
-
-  return (
-    <section className="box stack" style={{ gap: 14 }}>
-      <div className="row" style={{ gap: 10 }}><span className="lav"><IGrade /></span><h2>{tr('Ça vaut le coup de la grader ?')}</h2></div>
-
-      {raw != null && (
-        <div className="gc-compare">
-          <span className="kicker">{tr('Chaque société, si elle obtient 10')}</span>
-          {GRADERS.map(x => {
-            const e10 = estimateGraded(raw, { by: x.name, g: '10' }, graded, USD_TO_EUR), e9 = estimateGraded(raw, { by: x.name, g: '9' }, graded, USD_TO_EUR)
-            const v10 = e10?.eur ?? null, guess = e10 != null && e10.from !== 'sales'
-            const net = v10 != null ? v10 - raw - x.cost : null
-            return (
-              <button key={x.id} type="button" className={'gc-row' + (x.id === gid ? ' on' : '')} onClick={() => { setGid(x.id); setCost(String(x.cost)) }}>
-                <GradeTag by={x.name} g="10" />
-                <span className="gc-cost">{tr('environ {p}', { p: fmt(x.cost) })}</span>
-                <span className="gc-val num">{v10 != null ? <>{guess && '≈ '}{fmt(v10)}</> : <span className="muted">{tr('pas de ventes')}</span>}{e9 ? <small>{tr('en 9 : {p}', { p: (e9.from !== 'sales' ? '≈ ' : '') + fmt(e9.eur) })}</small> : null}</span>
-                <b className={'gc-net ' + (net == null ? 'muted' : net > 0 ? 'up' : 'down')}>{net == null ? '—' : `${net > 0 ? '+' : '−'}${fmt(Math.abs(net))}`}</b>
-              </button>
-            )
-          })}
-          <p className="muted tiny">{tr('Ventes eBay réelles (médiane) quand il y en a, sinon une estimation (≈) d’après le prix brut. Moins le prix brut et le coût de la gradation. Touche une société pour faire le calcul en détail.')}</p>
-        </div>
-      )}
-      {raw == null && <Seg full value={gid} onChange={v => { setGid(v); setCost(String(GRADERS.find(x => x.id === v)!.cost)) }} options={GRADERS.map(x => [x.id, x.name] as [string, string])} />}
-      <label className="small muted">
-        <span className="gc-pick"><GradeTag by={g.name} size="md" /> {tr('Coût de la gradation tout compris, en euros.')} {tr(g.note)}.</span>
-        <input className="field" inputMode="decimal" value={cost} onChange={e => setCost(e.target.value)} style={{ marginTop: 6 }} />
-      </label>
-
-      {breakEven != null ? (
-        <div className="stack" style={{ gap: 8 }}>
-          <p className="small muted">{tr("Pour gagner de l'argent, elle doit se vendre au moins :")}</p>
-          <div className="even">
-            <span className="p">{tr('{v} brut', { v: fmt(raw) })}</span><span className="muted">+</span>
-            <span className="p">{tr('{v} gradation', { v: fmt(c) })}</span><span className="muted">=</span>
-            <span className="p res">{fmt(breakEven)}</span>
-          </div>
-        </div>
-      ) : (
-        <p className="small muted">{tr('Sans prix brut fiable, on ne peut pas calculer le seuil.')}</p>
-      )}
-
-      <a className="btn sm" target="_blank" rel="noreferrer" href={`https://www.ebay.fr/sch/i.html?_nkw=${search}&LH_Sold=1&LH_Complete=1`}>
-        {tr('Voir les ventes en {g} 10 sur eBay ↗', { g: g.name })}
-      </a>
-      {sold && <p className="small">{tr('Ventes eBay en {g} 10 : {p} (médiane de {n} ventes)', { g: g.name, p: fmt(soldEur), n: sold.count })}</p>}
-      {!sold && e10 && <EstimateLine est={e10} graded={graded} label={`${g.name} 10`} />}
-      <label className="small muted">
-        {tr('Prix vu en {g} 10, en euros', { g: g.name })}
-        <input className="field" inputMode="decimal" placeholder={soldEur != null ? String(soldEur) : '150'} value={seen} onChange={e => setSeen(e.target.value)} style={{ marginTop: 6 }} />
-      </label>
-      {gain != null && (
-        <div className={'verdict ' + (gain > 0 ? 'up' : 'down')}>
-          <b className={gain > 0 ? 'up' : 'down'}>{gain > 0 ? `+${fmt(gain)}` : `−${fmt(-gain)}`}</b>
-          {gain > 0 ? tr('Oui, ça vaut le coup si elle obtient 10.') : tr('Non, tu perdrais de l’argent même avec un 10.')}
-        </div>
-      )}
-      <p className="muted tiny">
-        {tr("Une note 9 se vend souvent bien moins cher qu'un 10. Vérifie bien les bords, les coins et la surface avant d'envoyer.")}
-      </p>
     </section>
   )
 }

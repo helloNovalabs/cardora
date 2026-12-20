@@ -2,7 +2,11 @@ import { getAppLang, t as tr } from '../lib/i18n'
 import { LangMenu } from './LangMenu'
 import { gameMeta } from '../lib/games'
 import { defaultLang } from '../lib/store'
+import { monsToEn } from '../lib/frNames'
 import type { GameId } from '../lib/types'
+
+/** Un site où acheter : son nom, ce que c'est, et la recherche déjà faite. */
+export type Vendor = { name: string; about: string; url: string }
 
 /** Langues des cartes, avec leur numéro chez Cardmarket (filtre « langue » des offres). */
 export const CARD_LANGS = [
@@ -36,24 +40,39 @@ export function LangPicker({ value, onChange, label = 'Langue de la carte', any 
  * Où acheter une carte. TCGplayer ouvre la fiche exacte quand on a son numéro de produit ;
  * Cardmarket cherche le nom avec le numéro (« 122/086 » → 122) et la langue ; eBay, le nom, le numéro et la langue.
  */
-export function buyLinks(game: GameId, q: string, lang?: string, extra = '', tcgId?: string | number) {
+export function buyLinks(game: GameId, q: string, lang?: string, extra = '', tcgId?: string | number, opts: { en?: string; sealed?: boolean; shop?: string } = {}): Vendor[] {
   const cm = gameMeta(game)?.cm
   const l = langOf(lang)
   const fr = getAppLang() === 'fr'
+  const e = encodeURIComponent
+  // Le nom anglais : le seul que les sites américains connaissent (« Dracaufeu » n'y donne rien)
+  const en = opts.en ?? (game === 'pokemon' ? monsToEn(q) : q)
   const num = extra.split('/')[0].trim()
-  const cmQ = encodeURIComponent([q, num].filter(Boolean).join(' '))
-  const tcg = { name: 'TCGplayer', url: tcgId ? `https://www.tcgplayer.com/product/${encodeURIComponent(String(tcgId))}` : `https://www.tcgplayer.com/search/all/product?q=${encodeURIComponent(q)}` }
+  const cmQ = e([opts.en ?? q, num].filter(Boolean).join(' '))
+  // Petites annonces : le jeu avec le nom (« Foudre » tout seul ramène n'importe quoi)
+  const name = opts.shop ?? q
+  const ad = e([gameMeta(game)?.name, name].filter(Boolean).join(' '))
+  const tcg: Vendor = { name: 'TCGplayer', about: 'Site américain, presque tout en anglais', url: tcgId ? `https://www.tcgplayer.com/product/${e(String(tcgId))}` : `https://www.tcgplayer.com/search/all/product?q=${e(en)}` }
+  const shops: (Vendor | false)[] = [
+    { name: 'Playin', about: 'Boutique française de cartes', url: `https://www.play-in.com/fr/recherche?q=${e(name)}` },
+    { name: 'UltraJeux', about: 'Boutique française de cartes', url: `https://www.ultrajeux.com/search3.php?submit=1&text=${e(name)}` },
+    !!opts.sealed && { name: 'Philibert', about: 'Boutique française de jeux', url: `https://www.philibertnet.com/fr/recherche?search_query=${e(name)}` },
+    !!opts.sealed && { name: 'Fnac', about: 'Grande enseigne et ses vendeurs', url: `https://www.fnac.com/SearchResult/ResultList.aspx?Search=${ad}` },
+  ]
   return [
-    cm && { name: 'Cardmarket', url: `https://www.cardmarket.com/fr/${cm}/Products/Search?searchString=${cmQ}${l ? `&language=${l.cm}` : ''}` },
+    cm && { name: 'Cardmarket', about: 'Vendeurs de toute l’Europe', url: `https://www.cardmarket.com/fr/${cm}/Products/Search?searchString=${cmQ}${l ? `&language=${l.cm}` : ''}` },
     // TCGplayer (États-Unis) ne vend presque que des cartes en anglais : en dernier pour les Français
     !fr && tcg,
     // eBay : le nom avec le numéro et la langue, pour tomber sur la bonne carte
-    { name: 'eBay', url: `https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent([q, extra, l?.tag].filter(Boolean).join(' '))}` },
+    { name: 'eBay', about: 'Achat direct et enchères', url: `https://www.ebay.fr/sch/i.html?_nkw=${opts.sealed ? e([gameMeta(game)?.name, name, l?.tag].filter(Boolean).join(' ')) : e([q, extra, l?.tag].filter(Boolean).join(' '))}` },
+    ...(fr ? shops : []),
+    fr && { name: 'Vinted', about: 'Entre particuliers', url: `https://www.vinted.fr/catalog?search_text=${ad}` },
+    fr && { name: 'Leboncoin', about: 'Entre particuliers, en France', url: `https://www.leboncoin.fr/recherche?text=${ad}` },
     // Ventes en direct : le nom seul (les vendeurs n'écrivent presque jamais le numéro)
-    { name: 'Voggt', url: `https://voggt.com/${fr ? 'fr/' : ''}search?key=${encodeURIComponent(q)}` },
-    { name: 'Whatnot', url: `https://www.whatnot.com/${fr ? 'fr-FR/' : ''}search?query=${encodeURIComponent(q)}` },
+    { name: 'Voggt', about: 'Ventes en direct', url: `https://voggt.com/${fr ? 'fr/' : ''}search?key=${e(name)}` },
+    { name: 'Whatnot', about: 'Ventes en direct', url: `https://www.whatnot.com/${fr ? 'fr-FR/' : ''}search?query=${e(name)}` },
     fr && tcg,
-  ].filter(Boolean) as { name: string; url: string }[]
+  ].filter(Boolean) as Vendor[]
 }
 
 /** Les jeux dont les cartes sortent aussi en français. */

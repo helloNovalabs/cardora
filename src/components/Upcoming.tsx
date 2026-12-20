@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gameMeta, pokeTcgGroups } from '../lib/games'
-import { t as tr } from '../lib/i18n'
+import { dayMonth, getAppLang, monthName, t as tr } from '../lib/i18n'
+import { frSets, isFr, setToFr } from '../lib/frNames'
 import { tcgSets } from '../lib/tcg'
 import { NEW_GAMES, pickUpcoming, type Upcoming as U } from '../lib/upcoming'
 import { GameLogo } from './Logos'
 
 /** Les jeux dont on suit les sorties (TCGplayer annonce les extensions quelques mois avant). */
 const FOLLOW = ['pokemon', 'onepiece', 'magic', 'yugioh', 'lorcana', 'riftbound', 'dbfw', 'swu', 'gundam', 'digimon', 'fab', 'unionarena', 'naruto']
-const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
-
-const when = (d: string) => {
-  const m = MOIS[Number(d.slice(5, 7)) - 1]
-  return d.length === 7 ? `${tr(m)} ${d.slice(0, 4)}` : `${Number(d.slice(8, 10))} ${tr(m)} ${d.slice(0, 4)}`
-}
+const when = (d: string) => (d.length === 7 ? `${monthName(Number(d.slice(5, 7)))} ${d.slice(0, 4)}` : `${dayMonth(d)}${getAppLang() === 'en' ? ',' : ''} ${d.slice(0, 4)}`)
 const days = (d: string) => Math.ceil((new Date((d.length === 7 ? d + '-01' : d) + 'T12:00:00').getTime() - Date.now()) / 864e5)
 function href(u: U) {
   if (u.newGame) return `/jeux/${u.game}`
@@ -29,7 +25,14 @@ export function Upcoming() {
     let live = true
     const today = new Date().toISOString().slice(0, 10)
     Promise.all(FOLLOW.map(g => tcgSets(gameMeta(g)!.tcg!).then(sets => ({ game: g, sets })).catch(() => ({ game: g, sets: [] }))))
-      .then(byGame => { if (live) setList(pickUpcoming(byGame, NEW_GAMES, today).slice(0, 14)) })
+      .then(async byGame => {
+        const l = pickUpcoming(byGame, NEW_GAMES, today).slice(0, 14)
+        if (!isFr()) { if (live) setList(l); return }
+        // Le nom français de l'extension quand il est déjà annoncé
+        const none = new Map<string, string>()
+        const [pk, lo] = await Promise.all([frSets('pokemon').catch(() => none), frSets('lorcana').catch(() => none)])
+        if (live) setList(l.map(u => { const m = u.game === 'pokemon' ? pk : u.game === 'lorcana' ? lo : null; if (!m || u.newGame) return u; const n = setToFr(u.name, m); const code = u.name.match(/^[A-Z]{2,4}\d+: /)?.[0] ?? ''; return { ...u, name: code + n } }))
+      })
     return () => { live = false }
   }, [])
   if (list && list.length === 0) return null

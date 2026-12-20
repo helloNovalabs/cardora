@@ -1,6 +1,6 @@
 import { LangMenu } from '../components/LangMenu'
 import { POKE_LANGS, getPokeLang, setPokeLang } from '../lib/pokeLang'
-import { t as tr } from '../lib/i18n'
+import { monthName, t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { gameColor, gameName, listSets } from '../lib/games'
@@ -144,11 +144,10 @@ export default function Sets() {
   )
 }
 
-const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 function fmtDate(d?: string) {
   if (!d) return ''
   const m = Number(d.slice(5, 7))
-  return m ? `${MOIS[m - 1]} ${d.slice(0, 4)}` : d.slice(0, 4)
+  return m ? `${monthName(m)} ${d.slice(0, 4)}` : d.slice(0, 4)
 }
 
 function ExtLogo({ game, set, invert }: { game: GameId; set: SetInfo; invert: boolean }) {

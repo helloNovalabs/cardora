@@ -18,11 +18,11 @@ const AT_ONCE = 4
  * Jeux TCGplayer : extensions de la plus récente à la plus ancienne, 4 à la fois, jusqu'à 60 cartes.
  * Si `signal` est annulé (nouvelle lettre tapée), plus aucun lot n'est envoyé.
  */
-export async function findCards(game: GameId, q: string, onBatch: (cards: Card[], prices: Record<string, Price>) => void, signal: AbortSignal): Promise<void> {
+export async function findCards(game: GameId, q: string, onBatch: (cards: Card[], prices: Record<string, Price>) => void, signal: AbortSignal, fr = false): Promise<void> {
   const want = plain(q)
   if (want.length < 2) return
   if (canSearch(game)) {
-    const cards = await searchCards(game, q).catch(() => [] as Card[])
+    const cards = await searchCards(game, q, undefined, fr).catch(() => [] as Card[])
     if (!signal.aborted) onBatch(cards, {})
     return
   }

@@ -41,6 +41,8 @@ export interface Card {
   number: string
   name: string
   image: string
+  /** Nom anglais, quand `name` est en français (pour les sites et les recherches en anglais) */
+  en?: string
   rarity?: string
   /** Seulement ces langues : la carte n'est pas sortie dans les autres (ex. Pikachu Van Gogh, en anglais) */
   langs?: string[]

@@ -34,6 +34,10 @@ export function setAppLang(l: AppLang) {
 export const getAppLang = () => lang
 /** Format des dates selon la langue de l'appli (« 13 déc. », « Dec 13 », « 13 dic »). */
 export const loc = () => (lang === 'en' ? 'en-US' : lang === 'es' ? 'es-ES' : 'fr-FR')
+/** Le mois en court dans la langue de l'appli, de 1 à 12 (« févr. », « Feb », « feb »). */
+export const monthName = (m: number) => new Date(2026, m - 1, 15).toLocaleDateString(loc(), { month: 'short' })
+/** Le jour et le mois, dans l'ordre de la langue (« 6 nov. », « Nov 6 », « 6 nov »). */
+export const dayMonth = (d: string) => (lang === 'en' ? `${monthName(Number(d.slice(5, 7)))} ${Number(d.slice(8, 10))}` : `${Number(d.slice(8, 10))} ${monthName(Number(d.slice(5, 7)))}`)
 export function useAppLang() {
   return useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f) } }, () => lang)
 }

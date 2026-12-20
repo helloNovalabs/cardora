@@ -1,0 +1,282 @@
+import { cachedJson } from './cache'
+import { getAppLang } from './i18n'
+import { tcgSets } from './tcg'
+import type { Card, GameId } from './types'
+
+/** Noms français officiels des articles du Marché (cartes, extensions, produits scellés). */
+
+export const isFr = () => getAppLang() === 'fr'
+const low = (s: string) => s.toLowerCase().replace(/[’]/g, "'").trim()
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+// ---------- Fichiers (chargés une fois, seulement si on en a besoin) ----------
+
+type LorFile = { sets: Record<string, string>; cards: Record<string, [name: string, image: string, en: string]> }
+const files = new Map<string, Promise<unknown>>()
+/** Gardé en mémoire seulement : trop gros pour le stockage de l'appareil. */
+function file<T>(path: string): Promise<T> {
+  if (!files.has(path)) files.set(path, fetch(path).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json() }).catch(e => { files.delete(path); throw e }))
+  return files.get(path) as Promise<T>
+}
+/** Lorcana : les personnages, anglais → français (« Beast » → « La Bête »). */
+let chars: Map<string, string> | null = null
+const lorcana = () => file<LorFile>('/data/lorcana-fr.json').then(f => {
+  if (!chars) { chars = new Map(); for (const [fr, , en] of Object.values(f.cards)) { const e = en.split(' - ')[0]; if (e && !chars.has(low(e))) chars.set(low(e), fr.split(' - ')[0]) } }
+  return f
+})
+const charToFr = (s: string) => chars?.get(low(s)) ?? s
+
+// ---------- Pokémon : le nom de chaque Pokémon ----------
+
+let monsEn: Map<string, string> | null = null // anglais → français
+let monsFr: Map<string, string> | null = null // français → anglais
+let reEn: RegExp | null = null, reFr: RegExp | null = null
+export function setMons(mons: Record<string, string>) {
+  monsEn = new Map(Object.entries(mons).map(([e, f]) => [low(e), f]))
+  monsFr = new Map(Object.entries(mons).map(([e, f]) => [low(f), e]))
+  // Le plus long d'abord (« Mewtwo » avant « Mew »), entouré de ce qui n'est pas une lettre
+  const re = (l: string[]) => new RegExp(`(?<![\\p{L}])(${l.sort((a, b) => b.length - a.length).map(esc).join('|')})(?![\\p{L}])`, 'giu')
+  reEn = re(Object.keys(mons)); reFr = re(Object.values(mons))
+}
+export const loadMons = () => (monsEn ? Promise.resolve() : file<Record<string, string>>('/data/pokemon-noms-fr.json').then(setMons))
+
+/** « Alolan Exeggutor » → « Noadkoko d’Alola », « Mega Charizard X ex » → « Méga-Dracaufeu X-ex ». */
+export function monsToFr(s: string): string {
+  if (!reEn) return s
+  return s.replace(reEn, m => monsEn!.get(low(m)) ?? m)
+    .replace(/\b(Alolan|Galarian|Hisuian|Paldean) ([\p{L}'’.-]+)/gu, (_, r: string, n: string) => `${n} ${({ Alolan: 'd’Alola', Galarian: 'de Galar', Hisuian: 'de Hisui', Paldean: 'de Paldea' } as Record<string, string>)[r]}`)
+    .replace(/\bMega (?=\p{L})/gu, 'Méga-')
+    .replace(/ ex\b/g, '-ex')
+}
+/** Le nom anglais d'une carte Pokémon française, pour les sites américains. */
+export function monsToEn(s: string): string {
+  if (!reFr) return s
+  return s.replace(/Méga-/gi, 'Mega ').replace(reFr, m => monsFr!.get(low(m)) ?? m)
+    .replace(/(\S+) (d['’]Alola|de Galar|de Hisui|de Paldea)/gi, (_, n: string, r: string) => `${/alola/i.test(r) ? 'Alolan' : /galar/i.test(r) ? 'Galarian' : /hisui/i.test(r) ? 'Hisuian' : 'Paldean'} ${n}`)
+    .replace(/-(ex|gx)\b/gi, ' $1')
+}
+
+// ---------- Extensions ----------
+
+const clean = (s: string) => low(s).replace(/^[a-z0-9&.-]{1,9}:\s*/i, '').replace(/ base set$/, '').replace(/^scarlet & violet 151$/, '151').replace(/^the /, '').trim()
+/** Le nom sans le code de TCGplayer devant (« ME05: Pitch Black » → « Pitch Black »). */
+export const bareSet = (s: string) => s.replace(/^(?:[A-Z]{2,4}[0-9.]*|[A-Z]+-?\d+):\s*/, '')
+
+/** Les extensions d'un jeu, anglais → français (vide si on ne connaît pas de nom français). */
+export async function frSets(game: GameId): Promise<Map<string, string>> {
+  const out = new Map<string, string>()
+  if (game === 'pokemon') {
+    type S = { id: string; name: string }
+    const [en, fr] = await Promise.all(['en', 'fr'].map(l => cachedJson<S[]>(`https://api.tcgdex.net/v2/${l}/sets`, 72)))
+    const by = new Map(fr.map(s => [s.id, s.name]))
+    // Les codes avec une majuscule (A1, B2…) : Pokémon Pocket, pas de vraies cartes
+    for (const s of en) if (by.has(s.id) && !/^[A-Z]/.test(s.id)) out.set(clean(s.name), by.get(s.id)!)
+  } else if (game === 'lorcana') for (const [e, f] of Object.entries((await lorcana()).sets)) out.set(clean(e), f)
+  return out
+}
+const SET_WORDS: [RegExp, string][] = [
+  [/^Starter Deck:? (\d+):? (.+)$/i, 'Deck de démarrage $1 : $2'], [/^Starter Deck:? /i, 'Deck de démarrage '], [/^Structure Deck:? /i, 'Deck de structure '],
+  [/^Promo Pack: /i, 'Boosters promo '], [/^Art Series: /i, 'Cartes illustration '], [/^Commander: /i, 'Commander '],
+  [/ Release Event Cards$/i, ' (cartes d’avant-première)'], [/ Pre-?Release Cards$/i, ' (cartes d’avant-première)'], [/ \((1st|First) Edition\)$/i, ' (1re édition)'], [/ \(2nd Edition\)$/i, ' (2e édition)'],
+  [/\bPromotion Cards$/i, 'Cartes promo'], [/\bPromos$/i, 'Promos'], [/ \(All Foil Edition\)$/i, ' (tout en brillant)'],
+]
+export const setToFr = (name: string, sets: Map<string, string>) => sets.get(clean(name)) ?? SET_WORDS.reduce((s, [re, to]) => s.replace(re, to), bareSet(name))
+
+/** Les variantes écrites en anglais derrière le nom d'une carte (« (Alternate Art) »). */
+const VARIANTS: [RegExp, string][] = [
+  [/alternate art/gi, 'illustration alternative'], [/full art/gi, 'pleine illustration'], [/extended art/gi, 'illustration étendue'], [/borderless/gi, 'sans bordure'], [/reverse holo(foil)?/gi, 'reverse'],
+  [/\bgold\b/gi, 'dorée'], [/\bsilver\b/gi, 'argentée'], [/\bfoil\b/gi, 'brillante'], [/\bparallel\b/gi, 'parallèle'], [/\bpromo\b/gi, 'promo'], [/box topper/gi, 'dessus de boîte'], [/signature/gi, 'signée'], [/overnumbered/gi, 'surnumérotée'],
+]
+export const variantFr = (n: string) => n.replace(/[([][^)\]]*[)\]]/g, p => VARIANTS.reduce((s, [re, to]) => s.replace(re, to), p))
+
+/** Yu-Gi-Oh! : le code imprimé change avec la langue (« MP25-EN444 » → « MP25-FR444 »). */
+export const numberIn = (c: Card, lang?: string) => {
+  const code = ({ fr: 'FR', de: 'DE', it: 'IT', es: 'SP', pt: 'PT' } as Record<string, string>)[lang ?? '']
+  return c.game === 'yugioh' && code ? c.number.replace(/-EN(?=\d)/, `-${code}`) : c.number
+}
+
+// ---------- Produits scellés ----------
+
+/** Type de produit : anglais, français, et le mot court à chercher dans une boutique. Le plus précis d'abord. */
+const TYPES: [RegExp, string, string][] = [
+  [/pok[eé]mon center elite trainer box/i, 'Coffret Dresseur d’élite Pokémon Center', 'coffret dresseur d\'elite pokemon center'],
+  [/elite trainer box/i, 'Coffret Dresseur d’élite', 'coffret dresseur d\'elite'],
+  [/ultra[- ]premium collection/i, 'Coffret Collection ultra-premium', 'ultra premium'],
+  [/super[- ]premium collection/i, 'Coffret Collection super-premium', 'super premium'],
+  [/half booster box/i, 'Demi-display de boosters', 'demi display'],
+  [/(collector booster) (box|display)/i, 'Display de boosters collector', 'display collector'],
+  [/(play booster) (box|display)/i, 'Display de boosters de jeu', 'display'],
+  [/(set booster) (box|display)/i, 'Display de boosters d’extension', 'display extension'],
+  [/(draft booster) (box|display)/i, 'Display de boosters de draft', 'display draft'],
+  [/booster (box|display)/i, 'Display de boosters', 'display'],
+  [/booster bundle/i, 'Bundle de boosters', 'bundle'],
+  [/sleeved booster( pack)?/i, 'Booster sous étui carton', 'booster'],
+  [/premium checklane blister/i, 'Blister premium', 'blister'],
+  [/checklane blister/i, 'Blister', 'blister'],
+  [/single pack blister|1[- ]pack blister/i, 'Blister 1 booster', 'blister'],
+  [/extra booster:(?=.*\bbox\b)/i, 'Display Extra Booster', 'display extra booster'],
+  [/extra booster:/i, 'Booster Extra Booster', 'booster extra booster'],
+  [/(\d+)[- ]pack blister/i, 'Blister $1 boosters', 'tripack'],
+  [/blister( pack)?/i, 'Blister', 'blister'],
+  [/collector booster( pack)?/i, 'Booster collector', 'booster collector'],
+  [/(omega|play|set|draft)? ?booster pack/i, 'Booster', 'booster'],
+  [/build (&|and) battle (stadium|box)/i, 'Kit d’avant-première', 'kit avant premiere'],
+  [/prerelease (pack|box|kit)/i, 'Kit d’avant-première', 'avant premiere'],
+  [/illumineer's trove( pack)?/i, 'Trésor des Illumineurs', 'tresor des illumineurs'],
+  [/commander deck/i, 'Deck Commander', 'commander'],
+  [/(2[- ]player|two[- ]player) starter (set|deck)/i, 'Coffret de démarrage 2 joueurs', 'demarrage 2 joueurs'],
+  [/collection starter set/i, 'Coffret de démarrage Collection', 'demarrage'],
+  [/set sail deck set|\bdeck set\b/i, 'Coffret de decks', 'coffret deck'],
+  [/starter (deck|set|kit)s?/i, 'Deck de démarrage', 'deck'],
+  [/structure deck/i, 'Deck de structure', 'deck de structure'],
+  [/(theme|battle|league battle|challenger|planeswalker|preconstructed) deck/i, 'Deck', 'deck'],
+  [/double pack set/i, 'Double pack', 'double pack'],
+  [/poster collection/i, 'Coffret Poster', 'coffret poster'],
+  [/tech sticker collection/i, 'Coffret Autocollant', 'coffret'],
+  [/(special|premium|figure|pin|binder|box) collection|premium figure collection/i, 'Coffret Collection', 'coffret'],
+  [/knock out collection/i, 'Pack Knock Out', 'knock out'],
+  [/mini tin/i, 'Mini Tin', 'mini tin'],
+  [/stacking tin/i, 'Boîte métal empilable', 'tin'],
+  [/\btin\b/i, 'Pokébox', 'pokebox'],
+  [/gift (box|set|bundle)/i, 'Coffret cadeau', 'coffret cadeau'],
+  [/scene box/i, 'Coffret Scène', 'scene box'],
+  [/draft night/i, 'Coffret Draft Night', 'draft night'],
+  [/promo pack/i, 'Booster promo', 'booster promo'],
+  [/tuck box/i, 'Petite boîte', 'boite'],
+  [/\bbundle\b/i, 'Bundle', 'bundle'],
+  [/\bcollection( box)?\b/i, 'Coffret', 'coffret'],
+  [/\b(gift )?box\b/i, 'Coffret', 'coffret'],
+  [/\bdecks?\b/i, 'Deck', 'deck'],
+  [/\bdisplay\b/i, 'Display de boosters', 'display'],
+  [/\bpack\b/i, 'Booster', 'booster'],
+]
+
+/** Pas un article français : édition dans une autre langue, ou vendu seulement dans une chaîne de magasins américaine. */
+export const usOnly = (name: string) => /\((japanese|korean|chinese|german|italian|spanish|portuguese)[^)]*\)/i.test(name) || /\b(costco|walmart|target|gamestop|sam's club|best buy|barnes (and|&) noble|five below)\b/i.test(name)
+
+/** Le nom français d'un produit scellé, et les mots à taper dans une boutique française. */
+export function sealedToFr(name: string, setName: string, sets: Map<string, string>, game: GameId): { name: string; q: string } {
+  let rest = name.replace(/^disney lorcana:\s*/i, '').replace(/[“”]/g, '"')
+  const bare = bareSet(setName).replace(/^(Commander|Structure Deck|Extra Booster): /, '').replace(/\s*\([^)]*\)$/, '')
+  const fr = sets.get(clean(setName))
+  let hit = false
+  if (bare.length > 2) rest = rest.replace(new RegExp(esc(bare), 'i'), () => { hit = true; return '\u0001' })
+  // Le type est cherché hors du nom de l'extension (« Deck », « Box » peuvent en faire partie)
+  const t = TYPES.find(([re]) => re.test(rest))
+  if (!t) return { name: (game === 'pokemon' ? monsToFr(rest) : rest).replace('\u0001', fr ?? bare), q: rest.replace('\u0001', fr ?? bare) }
+  const lead = t[1].replace('$1', rest.match(t[0])?.[1] ?? '')
+  const tin = lead === 'Pokébox' && game !== 'pokemon' ? 'Boîte métal' : lead
+  rest = rest.replace(t[0], ' ')
+  const notes: string[] = []
+  const take = (re: RegExp, note: string) => { const m = rest.match(re); if (m) { rest = rest.replace(re, ' '); if (note) notes.push(note.replace('$1', m[1] ?? '')) } }
+  take(/\bart bundle\b/i, 'une de chaque illustration')
+  take(/\[set of (\d+)\]|\(set of (\d+)\)/i, 'lot de $1')
+  take(/\b(master )?case\b/i, 'carton entier')
+  take(/\bdisplay\b/i, 'présentoir entier')
+  take(/[[(]\s*1st edition\s*[\])]/i, '1re édition')
+  take(/[[(]\s*unlimited( edition)?\s*[\])]/i, 'édition illimitée')
+  take(/\((pok[eé]mon center )?exclusive\)/i, '')
+  take(/\(international version\)/i, 'version internationale')
+  take(/[[(](retail|target|walmart|gamestop|costco|sam's club|best buy|amazon)[^\])]*exclusive[\])]/i, '')
+  take(/\(premium edition\)/i, 'édition premium')
+  take(/\(collector's edition\)/i, 'édition collector')
+  take(/\(all foil edition\)/i, 'tout en brillant')
+  take(/\bsleeved\b/i, 'sous étui')
+  // Ce que le type a déjà dit (« Structure Deck … Deck », « Extra Booster: … Box »)
+  if (/^Deck/.test(lead)) rest = rest.replace(/\bdecks?\b/gi, ' ')
+  if (/Extra Booster/.test(lead)) { rest = rest.replace(/\b(box|booster pack|booster box|sleeved booster pack|pack)\b/gi, ' ') }
+  rest = rest.replace(/ Line\]/g, ']').replace(/[[(]([^\])]+)[\])]/g, '($1)')
+  if (game === 'pokemon') rest = monsToFr(rest)
+  if (game === 'lorcana') rest = rest.replace(/ - (.+?)( Edition)?$/i, (_, n: string) => ` - ${charToFr(n)}`)
+  if (game === 'onepiece') rest = rest.replace(/\b(RED|GREEN|BLUE|PURPLE|BLACK|YELLOW)\b/g, c => ({ RED: 'rouge', GREEN: 'vert', BLUE: 'bleu', PURPLE: 'violet', BLACK: 'noir', YELLOW: 'jaune' } as Record<string, string>)[c])
+  rest = rest.replace(/- (\d+)(st|nd|rd|th) Anniversary Tournament/i, '(tournoi du $1e anniversaire)').replace(/- Foil$/i, '(brillant)').replace(/^\s*(\d+): /, '$1 : ')
+  // « 30th Celebration ex Tin » : le « ex » va avec le type, pas avec l'extension
+  let type = tin
+  rest = rest.replace(/\u0001[\s-]+ex\b/, () => { type += ' ex'; return '\u0001' })
+  rest = rest.replace(/\(retail version\)/i, ' ').replace(/\(Day & Night\)/i, '(Jour et Nuit)').replace(/\(Day\)/i, '(Jour)').replace(/\(Night\)/i, '(Nuit)').replace(/\b[Ss]et\b(?=\s*(\(|$))/, ' ')
+  rest = rest.replace(/\bEdition\b/g, 'édition').replace(/\s+/g, ' ').replace(/\s*[-–:]\s*(?=$|\()/g, ' ').replace(/^[\s\-–:]+|[\s\-–:]+$/g, '').replace(/\u0001\s*[-–:]\s*/, '\u0001, ').trim()
+  const set = fr ?? bare
+  const full = [type, rest].filter(Boolean).join(' ').replace('\u0001', set)
+  // En boutique : le type, l'extension et ce qui distingue le produit, sans les parenthèses
+  const words = `${t[2]} ${rest.replace(/[(),]/g, ' ').replace('\u0001', set)}`.replace(/\s+/g, ' ').trim()
+  return { name: full + (notes.length ? ` (${notes.join(', ')})` : ''), q: hit || rest ? words : `${t[2]} ${set}` }
+}
+
+// ---------- Raretés ----------
+
+const RARITY: Record<string, string> = {
+  common: 'Commune', uncommon: 'Peu commune', rare: 'Rare', mythic: 'Rare mythique', special: 'Spéciale', bonus: 'Bonus', super_rare: 'Super rare', 'super rare': 'Super rare',
+  legendary: 'Légendaire', enchanted: 'Enchantée', epic: 'Épique', iconic: 'Iconique', promo: 'Promo', 'secret rare': 'Secrète rare', 'ultra rare': 'Ultra rare', 'short print': 'Tirage court',
+  'quarter century secret rare': 'Secrète rare du quart de siècle', 'starlight rare': 'Rare Starlight', 'collector\'s rare': 'Rare collector', 'ultimate rare': 'Rare ultime', 'ghost rare': 'Rare fantôme',
+  'prismatic secret rare': 'Secrète rare prismatique', 'platinum secret rare': 'Secrète rare platine', 'gold rare': 'Rare or', leader: 'Leader', showcase: 'Vitrine', overnumbered: 'Surnumérotée',
+}
+export const rarityLabel = (r: string) => (isFr() ? RARITY[low(r)] ?? r : r)
+
+// ---------- Cartes ----------
+
+const SCRY = 'https://api.scryfall.com'
+type SC = { id: string; name: string; printed_name?: string; collector_number: string; set: string; set_name: string; image_uris?: { normal: string }; card_faces?: { name: string; printed_name?: string; image_uris?: { normal: string } }[] }
+const scPic = (c: SC) => c.image_uris?.normal ?? c.card_faces?.[0]?.image_uris?.normal ?? ''
+const scName = (c: SC) => c.printed_name ?? (c.card_faces?.some(f => f.printed_name) ? c.card_faces.map(f => f.printed_name ?? f.name).join(' // ') : c.name)
+const at = (set: string, n: string) => `${set.toLowerCase()}|${n}`
+
+/** Magic en français : les impressions françaises, avec l'identité (et donc le prix) de la carte anglaise. */
+export async function magicFrSearch(q: string): Promise<Card[]> {
+  const d = await cachedJson<{ data: SC[] }>(`${SCRY}/cards/search?q=${encodeURIComponent(`${q} lang:fr`)}&unique=prints&order=released&dir=desc`, 6)
+  const fr = d.data.slice(0, 40)
+  const r = await fetch(`${SCRY}/cards/collection`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifiers: fr.map(c => ({ set: c.set, collector_number: c.collector_number })) }) })
+  if (!r.ok) throw new Error('HTTP ' + r.status)
+  const en = new Map(((await r.json()) as { data: SC[] }).data.map(c => [at(c.set, c.collector_number), c]))
+  return fr.flatMap(f => {
+    const e = en.get(at(f.set, f.collector_number))
+    return e ? [{ key: `magic:${e.id}`, game: 'magic', id: e.id, setId: e.set, setName: e.set_name, number: e.collector_number, name: scName(f), en: e.name, image: scPic(f) || scPic(e) }] : []
+  })
+}
+
+/** Les noms anglais à demander à Lorcast pour une recherche tapée en français (« Reine des Neiges » → « Elsa »). */
+export async function lorcanaEnNames(q: string): Promise<string[]> {
+  const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const words = norm(q).split(/\s+/).filter(Boolean)
+  const names = new Set<string>()
+  for (const [fr, , en] of Object.values((await lorcana()).cards)) if (en && words.every(w => norm(fr).includes(w))) names.add(en.split(' - ')[0])
+  return [...names].slice(0, 4)
+}
+
+const tcgBase = (n: string) => n.replace(/(\s*[([][^)\]]*[)\]])+\s*$/, '').trim()
+const tcgTail = (n: string) => n.slice(tcgBase(n).length)
+
+/** Nom et image en français pour des cartes Magic, Lorcana ou Yu-Gi-Oh! trouvées en anglais. Une carte sans version française reste telle quelle. */
+export async function cardsToFr(cards: Card[]): Promise<Card[]> {
+  const game = cards[0]?.game
+  if (game === 'lorcana') {
+    const f = await lorcana()
+    const byEn = new Map(Object.values(f.cards).map(c => [low(c[2]), c]))
+    return cards.map(c => {
+      const direct = f.cards[`${c.setId}-${c.number}`]
+      const en = low(tcgBase(c.name).replace(' – ', ' - '))
+      const hit = direct ?? byEn.get(en)
+      const set = c.setName ? f.sets[c.setName] ?? [...Object.entries(f.sets)].find(([k]) => clean(k) === clean(c.setName!))?.[1] : undefined
+      if (!hit) return set ? { ...c, setName: set } : c
+      return { ...c, en: c.en ?? c.name, name: hit[0].replace(' - ', ' – '), ...(set ? { setName: set } : {}), ...(direct?.[1] ? { image: `https://api.lorcana.ravensburger.com/images/fr/${direct[1]}` } : {}) }
+    })
+  }
+  if (game === 'magic') {
+    // Cartes TCGplayer (identifiant en chiffres) : le code de l'extension est dans la liste des extensions
+    const codes = cards.some(c => /^\d+$/.test(c.id)) ? new Map((await tcgSets(1)).map(s => [s.id, s.code ?? ''])) : null
+    const where = cards.map(c => { const set = /^\d+$/.test(c.id) ? codes?.get(c.setId) ?? '' : c.setId; const n = c.number.split('/')[0].replace(/^0+(?=\d)/, ''); return set && n ? { set, n } : null })
+    const list = where.filter(w => !!w).slice(0, 12)
+    if (!list.length) return cards
+    const d = await cachedJson<{ data: SC[] }>(`${SCRY}/cards/search?q=${encodeURIComponent(`lang:fr (${list.map(w => `(e:${w.set} cn:"${w.n}")`).join(' or ')})`)}&unique=prints`, 24).catch(() => ({ data: [] as SC[] }))
+    const by = new Map(d.data.map(c => [at(c.set, c.collector_number), c]))
+    return cards.map((c, i) => { const w = where[i], f = w && by.get(at(w.set, w.n)); return f ? { ...c, en: c.en ?? c.name, name: scName(f) + (/^\d+$/.test(c.id) ? tcgTail(c.name) : ''), image: scPic(f) || c.image } : c })
+  }
+  if (game === 'yugioh' && cards.some(c => /^\d+$/.test(c.id) && c.image.includes('tcgplayer'))) {
+    type Y = { data: { id: number; name: string }[] }
+    const API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php'
+    const en = await cachedJson<Y>(`${API}?name=${encodeURIComponent([...new Set(cards.map(c => tcgBase(c.name)))].join('|'))}`, 24)
+    const fr = await cachedJson<Y>(`${API}?id=${en.data.map(x => x.id).join(',')}&language=fr`, 24)
+    const frBy = new Map(fr.data.map(x => [x.id, x.name])), by = new Map(en.data.map(x => [low(x.name), frBy.get(x.id)]))
+    return cards.map(c => { const n = by.get(low(tcgBase(c.name))); return n ? { ...c, en: c.name, name: n + tcgTail(c.name) } : c })
+  }
+  return cards
+}

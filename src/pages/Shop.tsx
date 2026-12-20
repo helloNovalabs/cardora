@@ -1,9 +1,12 @@
-import { t as tr } from '../lib/i18n'
+import { dayMonth, getAppLang, t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { TradeCheck } from '../components/InvestTools'
 import { PICK_GAMES, gameColor, gameMeta } from '../lib/games'
-import { tcgSealed, tcgSets, type TcgSealed } from '../lib/tcg'
+import { tcgSealed, tcgSets } from '../lib/tcg'
+import { findSealed, namer, type Item, type KindId, type Namer } from '../lib/sealedSearch'
+import { isFr, loadMons, numberIn, rarityLabel, usOnly, variantFr } from '../lib/frNames'
+import { VendorButtons } from '../components/Vendors'
 import { canSearch, isTcgOnly, priceFor } from '../lib/games'
 import { applyFilters, canFind, findCards, nameSuggestions, setRanks, type Filters } from '../lib/cardSearch'
 import { LangMenu } from '../components/LangMenu'
@@ -27,16 +30,16 @@ import { GameLogo, GameMark } from '../components/Logos'
 
 const MAIN: GameId[] = ['pokemon', 'onepiece', 'lorcana', 'magic', 'yugioh', 'riftbound']
 const OTHERS = PICK_GAMES.filter(g => g.tcg && !MAIN.includes(g.id))
-const KINDS: [RegExp, string][] = [[/./, 'Tout'], [/pack|booster(?! box)/i, 'Boosters'], [/booster box|display/i, 'Displays'], [/elite trainer|collection|premium|gift|bundle|coffret/i, 'Coffrets'], [/deck|starter/i, 'Decks']]
+/** Les rayons de la boutique (les cartes à l'unité n'apparaissent que dans une recherche). */
+const KINDS: [KindId | 'all' | 'card', string][] = [['all', 'Tout'], ['card', 'Cartes'], ['booster', 'Boosters'], ['display', 'Displays'], ['coffret', 'Coffrets'], ['deck', 'Decks']]
+const RANK: Record<KindId, number> = { display: 0, coffret: 1, booster: 2, deck: 3 }
+const isCase = (n: string) => /\bcase\b/i.test(n) || (/\bdisplay\b/i.test(n) && !/booster display/i.test(n))
+/** L'ordre d'une boutique : displays, coffrets, boosters, decks ; les cartons entiers (pour les revendeurs) à la fin. */
+const byShelf = (a: Item, b: Item) => Number(isCase(a.x.name)) - Number(isCase(b.x.name)) || RANK[a.kind] - RANK[b.kind] || (b.x.price?.value ?? 0) - (a.x.price?.value ?? 0)
 
-const cmSearch = (game: GameId, q: string) => {
-  const cm = gameMeta(game)?.cm
-  return cm ? `https://www.cardmarket.com/fr/${cm}/Products/Search?searchString=${encodeURIComponent(q)}` : null
-}
-const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
-const when = (d?: string) => (d ? `${Number(d.slice(8, 10))} ${MOIS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}` : '')
+const when = (d?: string) => (d ? `${dayMonth(d)}${getAppLang() === 'en' ? ',' : ''} ${d.slice(0, 4)}` : '')
 
-type Shelf = { set: SetInfo; items: TcgSealed[] }
+type Shelf = { set: SetInfo; items: Item[] }
 
 /** Écart entre le prix du moment et la cible, en % (négatif ou nul = à ton prix). */
 const gap = (w: Wish) => { const p = toEur(w.price); return w.target != null && p != null ? ((p - w.target) / w.target) * 100 : Infinity }
@@ -72,7 +75,11 @@ function WishShelf({ wishes, budget }: { wishes: Wish[]; budget: number | null }
                   ? <span className={'tiny ' + (hit ? 'up' : 'muted')}>{hit ? tr('À ton prix (cible {v})', { v: fmt(w.target) }) : Number.isFinite(g) ? tr('Ta cible : {v}, encore {p} %', { v: fmt(w.target), p: Math.round(g) }) : tr('Ta cible : {v}', { v: fmt(w.target) })}</span>
                   : <Link to="/envies" className="tiny muted">{tr('Fixer ma cible')}</Link>}
               </div>
-              <div className="prod-act">{buyLinks(c.game, c.name, buyLang(c.game), c.number, isTcgOnly(c.game) ? c.id : undefined).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}<BoughtButton card={c} price={w.price} /></div>
+              <div className="prod-act">
+                <VendorButtons title={c.name} sub={`${setName(c) ?? c.setId.toUpperCase()}, n° ${c.number}`} pic={<CardFace card={c} />} price={p != null && tr('{v}, prix du marché', { v: fmt(p) })}
+                  links={buyLinks(c.game, c.name, buyLang(c.game), c.number, isTcgOnly(c.game) ? c.id : undefined, { en: c.en })} />
+                <BoughtButton card={c} price={w.price} />
+              </div>
             </article>
           )
         })}
@@ -89,12 +96,17 @@ export default function Shop() {
   // Mes jeux d'abord dans les puces (ceux qui ont une boutique), puis les grands jeux
   const chips = favFirst([...new Set([...favs.filter(g => gameMeta(g)?.tcg), ...MAIN])], g => g, favs).slice(0, Math.max(MAIN.length, favs.length))
   const [more, setMore] = useState(false)
-  const [kind, setKind] = useState(0)
+  const [q, setQ] = useState('')
+  const [kind, setKind] = useState<KindId | 'all' | 'card'>('all')
+  const [sealed, setSealed] = useState<Item[]>([])
+  const [allSealed, setAllSealed] = useState(false)
+  const [busySealed, setBusySealed] = useState(false)
+  const [opened, setOpened] = useState<Set<string>>(new Set())
+  const asking = q.trim().length >= 2
   const [shelves, setShelves] = useState<Shelf[] | null>(null)
   const [err, setErr] = useState(false)
   const mine = new Set((col.sealed ?? []).map(x => x.id))
   const wishes = Object.values(col.wish ?? {})
-  const [q, setQ] = useState('')
   // Langue de la carte cherchée : le français pour les Français (si le jeu existe en français), sinon toutes
   const [lang, setLang] = useState<string | undefined>(() => frFirst(game))
   useEffect(() => { setLang(frFirst(game)) }, [game])
@@ -123,14 +135,45 @@ export default function Shop() {
         // Pokémon, Magic, Yu-Gi-Oh!, Lorcana : le prix de chaque carte, une par une ; jeux TCGplayer : il arrive avec le lot
         if (canSearch(game)) for (const c of cards.slice(0, 40)) priceFor(c).then(v => { if (!ac.signal.aborted) setPrices(x => ({ ...x, [c.key]: v })) })
         else setPrices(x => ({ ...x, ...p }))
-      }, ac.signal).catch(() => {}).finally(() => {
+      }, ac.signal, lang === 'fr').catch(() => {}).finally(() => {
         if (ac.signal.aborted) return
         setBusy(false)
         if (first) setFound([])
       })
     }, 350)
     return () => { window.clearTimeout(id); ac.abort() }
-  }, [q, game])
+  }, [q, game, lang])
+
+  // Les noms des produits, en français si l'appli l'est
+  const [names, setNames] = useState<{ game: GameId; n: Namer } | null>(null)
+  useEffect(() => {
+    let live = true
+    namer(game, isFr()).then(n => { if (live) setNames({ game, n }) })
+    if (game === 'pokemon') loadMons().catch(() => {}) // pour donner le nom anglais aux sites américains
+    return () => { live = false }
+  }, [game])
+  const named = names?.game === game ? names.n : null
+
+  // La même recherche dans les produits scellés (boosters, displays, coffrets, decks)
+  useEffect(() => {
+    const t = q.trim()
+    setSealed([]); setAllSealed(false)
+    if (t.length < 2 || !named) { setBusySealed(false); return }
+    const ac = new AbortController()
+    setBusySealed(true)
+    const id = window.setTimeout(() => {
+      findSealed(game, t, named, l => setSealed(x => [...x, ...l.filter(i => !x.some(y => y.x.id === i.x.id))]), ac.signal)
+        .catch(() => {}).finally(() => { if (!ac.signal.aborted) setBusySealed(false) })
+    }, 400)
+    return () => { window.clearTimeout(id); ac.abort() }
+  }, [q, game, named])
+  const sealedShown = useMemo(() => {
+    const l = sealed.filter(i => (kind === 'all' || i.kind === kind) && (filt.max == null || (i.x.price?.value != null && i.x.price.value * USD_TO_EUR <= filt.max)))
+    const v = (i: Item) => i.x.price?.value ?? null
+    if (filt.sort === 'new') return [...l].sort((a, b) => (b.set.date ?? '').localeCompare(a.set.date ?? '') || byShelf(a, b))
+    const d = filt.sort === 'cheap' ? 1 : -1
+    return [...l].sort((a, b) => Number(v(a) == null) - Number(v(b) == null) || ((v(a) ?? 0) - (v(b) ?? 0)) * d)
+  }, [sealed, kind, filt.max, filt.sort])
 
   const sugg = useMemo(() => (found ? nameSuggestions(found, q).filter(n => n.toLowerCase() !== q.trim().toLowerCase()) : []), [found, q])
   // Rang des extensions par date de sortie, pour le tri « Plus récentes » (chargé une fois par jeu)
@@ -145,51 +188,72 @@ export default function Shop() {
   const shown = useMemo(() => (found ? applyFilters(found, prices, filt, rank) : []), [found, prices, filt, rank])
   const setOpts = useMemo(() => {
     const m = new Map<string, string>()
-    for (const c of found ?? []) if (!m.has(c.setId)) m.set(c.setId, c.setName ?? c.setId.toUpperCase())
+    for (const c of found ?? []) if (!m.has(c.setId)) m.set(c.setId, c.setName ? named?.set(c.setName) ?? c.setName : c.setId.toUpperCase())
     // Les extensions de la plus récente à la plus ancienne dans le filtre aussi
     const r = (code: string) => rank?.get(code) ?? Infinity
     return [...m].map(([code, label]) => ({ code, label })).sort((a, b) => (r(a.code) === r(b.code) ? 0 : r(a.code) < r(b.code) ? -1 : 1))
-  }, [found, rank])
-  const rarOpts = useMemo(() => [...new Set((found ?? []).map(c => c.rarity).filter((r): r is string => !!r))].sort().map(r => ({ code: r, label: r })), [found])
+  }, [found, rank, named])
+  const rarOpts = useMemo(() => [...new Set((found ?? []).map(c => c.rarity).filter((r): r is string => !!r))].sort().map(r => ({ code: r, label: rarityLabel(r) })), [found])
   const setMax = (v: string) => { setMaxTxt(v); const n = Number(v.replace(',', '.')); setFilt(f => ({ ...f, max: v.trim() && n > 0 ? n : undefined })) }
   const filtered = !!(filt.set || filt.rarity || filt.max != null)
 
   useEffect(() => {
     const cat = gameMeta(game)?.tcg
-    if (!cat) return
+    if (!cat || !named) return
     let live = true
     setShelves(null); setErr(false)
     ;(async () => {
       const soon = new Date(Date.now() + 120 * 86400_000).toISOString().slice(0, 10)
       // Les dernières extensions et les précommandes (jusqu'à 4 mois). Rangées par ordre d'ajout chez TCGplayer :
       // leurs dates sont parfois changées pour de vieilles extensions.
-      const sets = (await tcgSets(cat)).filter(s => (s.date ?? '') <= soon).sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 6)
+      const sets = (await tcgSets(cat)).filter(s => (s.date ?? '') <= soon).sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 7)
+        // Ce qu'on peut acheter aujourd'hui d'abord, les précommandes ensuite
+        .sort((a, b) => Number(!!a.soon) - Number(!!b.soon))
       const out: Shelf[] = []
       for (const s of sets) {
-        const items = await tcgSealed(cat, s.id).catch(() => [] as TcgSealed[])
-        if (items.some(x => x.image)) out.push({ set: s, items: items.filter(x => x.image) })
+        const items = (await tcgSealed(cat, s.id).catch(() => [])).filter(x => x.image && !(isFr() && usOnly(x.name))).map(x => named.item(x, s)).sort(byShelf)
+        if (items.length) out.push({ set: s, items })
         if (live) setShelves([...out])
       }
       if (live && !out.length) setShelves([])
     })().catch(() => live && setErr(true))
     return () => { live = false }
-  }, [game])
+  }, [game, named])
 
-  const addMine = (x: TcgSealed, set: SetInfo) => {
+  const addMine = ({ x, set, name, setName }: Item) => {
     saveSealed({
-      id: `tcg-${x.id}`, game, kind: guessKind(x.name), name: x.name, setName: set.name, logo: set.logo,
+      id: `tcg-${x.id}`, game, kind: guessKind(x.name), name, setName, logo: set.logo,
       qty: 1, buy: null, value: x.price?.value != null ? Math.round(x.price.value * USD_TO_EUR * 100) / 100 : null,
       valueAt: x.price ? Date.now() : null, addedAt: Date.now(), image: x.image || undefined, src: x.src,
     })
     toast(tr('Ajouté à ton scellé'), { img: x.image || undefined })
   }
 
+  const product = (i: Item) => {
+    const { x, set, name } = i
+    const have = mine.has(`tcg-${x.id}`)
+    const price = x.price?.value != null ? fmt(x.price.value * USD_TO_EUR) : null
+    return (
+      <article key={x.id} className="prod">
+        <div className="prod-pic"><img src={x.image.replace('_400w', '_in_1000x1000')} alt="" loading="lazy" onError={e => { if (e.currentTarget.src !== x.image) e.currentTarget.src = x.image }} /></div>
+        <h3 title={name}>{name}</h3>
+        <div className="prod-price">{price ? <><b>{price}</b><span className="tiny muted">{tr('prix du marché')}</span></> : <span className="tiny muted">{set.soon ? tr('Pas encore de prix') : tr('Pas de prix')}</span>}</div>
+        <div className="prod-act">
+          <VendorButtons title={name} sub={i.setName} price={price && tr('{v}, prix du marché', { v: price })} pic={<img src={x.image} alt="" />}
+            links={buyLinks(game, i.q, lang ?? frFirst(game), '', x.id, { sealed: true, en: x.name.replace(/\s*\[.*?\]\s*/g, ' ').trim() })} />
+          <button className="btn sm ghost" disabled={have} onClick={() => addMine(i)} title={tr("L'ajouter à ton scellé")}>{have ? tr('✓ Dans mon scellé') : tr("Je l'ai")}</button>
+        </div>
+      </article>
+    )
+  }
+  const noFrench = isFr() && lang === 'fr' && (game === 'magic' || game === 'lorcana') && !!found?.length && !found.some(c => c.en)
+
   return (
     <div className="stack fade-in shop" style={{ gap: 18, '--gc': gameColor(game) } as CSSProperties}>
       <div className="stack" style={{ gap: 6 }}>
         <h1>{tr('Marché')}</h1>
         <p className="muted small" style={{ maxWidth: 620 }}>
-          {tr('Ce qui monte, ce qui baisse, et où acheter.')}
+          {tr('Cherche une carte, un booster ou un coffret : Cardora te donne le prix et tous les sites où l’acheter.')}
         </p>
       </div>
 
@@ -198,7 +262,7 @@ export default function Shop() {
       <div className="hunt">
         <div className="search hunt-q">
           <ISearch />
-          <input className="field" placeholder={tr('Quelle carte tu cherches ?')} value={q} onChange={e => setQ(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+          <input className="field" placeholder={tr('Une carte, un booster, un coffret…')} value={q} onChange={e => setQ(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
             role="combobox" aria-expanded={focus && sugg.length > 0} aria-controls="hunt-sugg" aria-autocomplete="list" />
           {focus && sugg.length > 0 && (
             <ul className="sugg" id="hunt-sugg" role="listbox" aria-label={tr('Noms proposés')}>
@@ -221,24 +285,21 @@ export default function Shop() {
           {OTHERS.map(g => <button key={g.id} className={game === g.id ? 'on' : ''} aria-label={g.name} onClick={() => { setGame(g.id); setMore(false) }}><GameLogo game={g.id} name={g.name} /></button>)}
         </div>
       )}
-      {q.trim().length < 2 && game === 'pokemon' && <><MarketIndex /><MarketTrends /><SetTrends /></>}
-      {q.trim().length < 2 && game !== 'pokemon' && <GameTop game={game} />}
-      {q.trim().length < 2 && <Upcoming />}
       {q.trim().length < 2 && <h2 style={{ marginTop: 8 }}>{tr('Les dernières sorties')}</h2>}
-      {q.trim().length < 2 && <div className="chips" role="group" aria-label={tr('Type de produit')}>
-        {KINDS.map(([, l], i) => <button key={l} className="chip-btn" aria-pressed={kind === i} onClick={() => setKind(i)}>{tr(l)}</button>)}
-      </div>}
+      <div className="chips" role="group" aria-label={tr('Type de produit')}>
+        {KINDS.filter(([k]) => asking || k !== 'card').map(([k, l]) => <button key={k} className="chip-btn" aria-pressed={kind === k || (!asking && kind === 'card' && k === 'all')} onClick={() => setKind(k)}>{tr(l)}</button>)}
+      </div>
 
       {q.trim().length >= 2 && (
         <section className="stack" style={{ gap: 10 }}>
-          <div className="sec-h"><h2>{tr('Où trouver « {q} »', { q: q.trim() })}</h2>{found && found.length > 0 && <span className="muted small">{filtered ? tr('{n} sur {t}', { n: shown.length, t: found.length }) : `${found.length} ${tr(found.length > 1 ? 'cartes' : 'carte')}`}</span>}</div>
+          <div className="sec-h"><h2>{tr('Où trouver « {q} »', { q: q.trim() })}</h2>{kind === 'all' || kind === 'card' ? found && found.length > 0 && <span className="muted small">{filtered ? tr('{n} sur {t}', { n: shown.length, t: found.length }) : `${found.length} ${tr(found.length > 1 ? 'cartes' : 'carte')}`}</span> : null}</div>
           {!canFind(game) && (
             <div className="box stack">
               <p className="small">{tr("Pour ce jeu, je t'emmène directement chez les vendeurs :")}</p>
               <div className="row wrap" style={{ gap: 8 }}>{buyLinks(game, q.trim(), lang).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}</div>
             </div>
           )}
-          {found && found.length > 0 && (
+          {((found && found.length > 0) || sealed.length > 0) && (
             <div className="hunt-bar" role="group" aria-label={tr('Filtres')}>
               {setOpts.length > 1 && <LangMenu value={filt.set ?? ''} label={tr('Extension')} options={[{ code: '', label: tr('Toutes les extensions') }, ...setOpts]} onChange={v => setFilt(f => ({ ...f, set: v || undefined }))} />}
               {rarOpts.length > 1 && <LangMenu value={filt.rarity ?? ''} label={tr('Rareté')} options={[{ code: '', label: tr('Toutes les raretés') }, ...rarOpts]} onChange={v => setFilt(f => ({ ...f, rarity: v || undefined }))} />}
@@ -249,20 +310,37 @@ export default function Shop() {
               {filtered && <button className="link small" onClick={() => { setFilt(f => ({ sort: f.sort })); setMaxTxt('') }}>{tr('Effacer les filtres')}</button>}
             </div>
           )}
+          {kind !== 'card' && sealedShown.length > 0 && (
+            <>
+              <h3 className="shop-h">{tr('Boosters, displays et coffrets')}</h3>
+              <div className="shop-grid">{sealedShown.slice(0, allSealed || kind !== 'all' ? 48 : 4).map(product)}</div>
+              {kind === 'all' && !allSealed && sealedShown.length > 4 && <button className="btn sm" style={{ justifySelf: 'start', alignSelf: 'start' }} onClick={() => setAllSealed(true)}>{tr('Voir les {n} produits', { n: Math.min(48, sealedShown.length) })}</button>}
+            </>
+          )}
+          {kind !== 'card' && busySealed && !sealedShown.length && kind !== 'all' && <div className="shop-grid">{Array.from({ length: 4 }, (_, i) => <div key={i} className="skel" style={{ height: 300 }} />)}</div>}
+          {kind !== 'all' && kind !== 'card' && !busySealed && !sealedShown.length && <p className="muted small">{tr('Aucun produit de ce type trouvé. Essaie avec le nom de l’extension.')}</p>}
+          {(kind === 'all' || kind === 'card') && <>
+          {sealedShown.length > 0 && kind === 'all' && shown.length > 0 && <h3 className="shop-h">{tr('Cartes à l’unité')}</h3>}
+          {noFrench && <p className="muted small">{tr('Pas de version française trouvée pour ce nom : voici les cartes en anglais.')}</p>}
           {busy && !found?.length && <div className="shop-grid">{Array.from({ length: 4 }, (_, i) => <div key={i} className="skel" style={{ height: 300 }} />)}</div>}
-          {found && !busy && found.length === 0 && <p className="muted small">{tr("Aucune carte trouvée. Vérifie l'orthographe ou essaie le nom en anglais.")}</p>}
+          {found && !busy && !busySealed && found.length === 0 && sealedShown.length === 0 && <p className="muted small">{tr("Rien trouvé. Vérifie l'orthographe ou essaie le nom en anglais.")}</p>}
           {found && found.length > 0 && shown.length === 0 && <p className="muted small">{tr('Aucune carte avec ces filtres.')}</p>}
           {shown.length > 0 && (
             <div className="shop-grid">
               {shown.map(c => {
                 const p = prices[c.key]
+                const name = isFr() ? variantFr(c.name) : c.name, ext = c.setName ? named?.set(c.setName) ?? c.setName : c.setId.toUpperCase(), no = numberIn(c, lang)
                 return (
                   <article key={c.key} className="prod hunt-card">
                     <Link to={cardUrl(c)} className="hunt-pic"><CardFace card={c} /></Link>
-                    <h3 title={c.name}>{c.name}</h3>
-                    <span className="tiny muted set-line"><SetMark game={c.game} setId={c.setId} name={c.setName} />{c.setName ?? c.setId.toUpperCase()}, n° {c.number}</span>
+                    <h3 title={name}>{name}</h3>
+                    <span className="tiny muted set-line"><SetMark game={c.game} setId={c.setId} name={c.setName} />{ext}, n° {no}</span>
                     <div className="prod-price">{p === undefined ? <span className="tiny muted">{tr('Prix…')}</span> : toEur(p) != null ? <><b>{fmt(toEur(p))}</b><VerdictPill price={p} /></> : <span className="tiny muted">{tr('Pas de prix connu')}</span>}</div>
-                    <div className="prod-act">{buyLinks(c.game, c.name, lang, c.number, isTcgOnly(c.game) ? c.id : undefined).map((l, i) => <a key={l.name} className={'btn sm' + (i ? '' : ' primary')} href={l.url} target="_blank" rel="noreferrer">{l.name}</a>)}<BoughtButton card={c} price={p} /></div>
+                    <div className="prod-act">
+                      <VendorButtons title={name} sub={`${ext}, n° ${no}`} pic={<CardFace card={c} />} price={toEur(p) != null && tr('{v}, prix du marché', { v: fmt(toEur(p)) })}
+                        links={buyLinks(c.game, c.name, lang, no, isTcgOnly(c.game) ? c.id : undefined, { en: c.en })} />
+                      <BoughtButton card={c} price={p} />
+                    </div>
                   </article>
                 )
               })}
@@ -270,49 +348,37 @@ export default function Shop() {
           )}
           {busy && !!found?.length && isTcgOnly(game) && <p className="muted small">{tr('Je cherche encore dans les autres extensions…')}</p>}
           {shown.length > 0 && <p className="muted tiny">{tr("Prix du marché, toutes langues. Cardora ne voit pas le stock des vendeurs : chaque bouton ouvre la carte, ou sa recherche, sur le site.")}</p>}
+          </>}
         </section>
       )}
 
       {err && <p className="down small">{tr('Impossible de charger la boutique. Vérifie ta connexion et réessaie.')}</p>}
-      {!shelves && !err && <div className="shop-grid">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skel" style={{ height: 260 }} />)}</div>}
-      {shelves && shelves.length === 0 && <p className="muted small empty">{tr('Pas encore de produits avec photo pour ce jeu.')}</p>}
+      {!asking && !shelves && !err && <div className="shop-grid">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skel" style={{ height: 260 }} />)}</div>}
+      {!asking && shelves && shelves.length === 0 && <p className="muted small empty">{tr('Pas encore de produits avec photo pour ce jeu.')}</p>}
 
-      {shelves?.map(({ set, items }) => {
-        const list = items.filter(x => KINDS[kind][0].test(x.name))
+      {!asking && shelves?.map(({ set, items }) => {
+        const list = items.filter(i => kind === 'all' || kind === 'card' || i.kind === kind)
         if (!list.length) return null
         const soon = set.soon
         return (
           <section key={set.id} className="stack" style={{ gap: 10 }}>
             <div className="sec-h">
-              <h2>{set.name}</h2>
-              <span className={'badge' + (soon ? ' soon' : '')}>{soon ? `Sortie le ${when(set.date)}` : `Sorti le ${when(set.date)}`}</span>
+              <h2>{items[0].setName}</h2>
+              <span className={'badge' + (soon ? ' soon' : '')}>{tr(soon ? 'Sort le {d}' : 'Sorti le {d}', { d: when(set.date) })}</span>
             </div>
             <div className="shop-grid">
-              {list.slice(0, 12).map(x => {
-                const cm = cmSearch(game, x.name.replace(/\s*\[.*?\]\s*/g, ' '))
-                const have = mine.has(`tcg-${x.id}`)
-                return (
-                  <article key={x.id} className="prod">
-                    <div className="prod-pic"><img src={x.image.replace('_400w', '_in_1000x1000')} alt="" loading="lazy" onError={e => { e.currentTarget.src = x.image }} /></div>
-                    <h3 title={x.name}>{x.name}</h3>
-                    <div className="prod-price">
-                      {x.price?.value != null ? <><b>{fmt(x.price.value * USD_TO_EUR)}</b><span className="tiny muted">{tr('prix du marché ({v})', { v: fmt(x.price.value, 'USD') })}</span></> : <span className="tiny muted">{soon ? tr('Pas encore de prix') : tr('Pas de prix')}</span>}
-                    </div>
-                    <div className="prod-act">
-                      {cm && <a className="btn sm primary" href={cm} target="_blank" rel="noreferrer">Cardmarket</a>}
-                      <a className={'btn sm' + (cm ? '' : ' primary')} href={`https://www.tcgplayer.com/product/${x.id}`} target="_blank" rel="noreferrer">TCGplayer</a>
-                      <button className="btn sm ghost" disabled={have} onClick={() => addMine(x, set)} title={tr("L'ajouter à ton scellé")}>{have ? tr('✓ Dans mon scellé') : tr("Je l'ai")}</button>
-                    </div>
-                  </article>
-                )
-              })}
+              {list.slice(0, opened.has(set.id) ? 60 : 4).map(product)}
             </div>
+            {list.length > 4 && !opened.has(set.id) && <button className="btn sm" style={{ alignSelf: 'start' }} onClick={() => setOpened(o => new Set(o).add(set.id))}>{tr('Voir les {n} produits', { n: Math.min(60, list.length) })}</button>}
           </section>
         )
       })}
-      {shelves && shelves.length > 0 && (
-        <p className="muted tiny">{tr("Prix TCGplayer (via TCGCSV) convertis en euros, mis à jour chaque jour. Sur Cardmarket le prix peut être différent. « Je l'ai » range le produit dans ton scellé, sur la page")} <Link to="/investir/scelle">{tr('Scellé')}</Link>.</p>
+      {((!asking && !!shelves?.length) || (asking && sealedShown.length > 0)) && (
+        <p className="muted tiny">{isFr() && <>{tr('Les photos montrent l’édition anglaise : l’emballage français est le même dessin, avec les textes en français.')} </>}{tr("Prix TCGplayer (via TCGCSV) convertis en euros, mis à jour chaque jour. Sur Cardmarket le prix peut être différent. « Je l'ai » range le produit dans ton scellé, sur la page")} <Link to="/investir/scelle">{tr('Scellé')}</Link>.</p>
       )}
+      {q.trim().length < 2 && game === 'pokemon' && <><MarketIndex /><MarketTrends /><SetTrends /></>}
+      {q.trim().length < 2 && game !== 'pokemon' && <GameTop game={game} onPick={setQ} />}
+      {q.trim().length < 2 && <Upcoming />}
       <TradeCheck />
     </div>
   )

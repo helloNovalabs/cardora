@@ -8,6 +8,7 @@ import { tcgImage, tcgSet, tcgSets, type TcgSealed, tcgRowsByName } from './tcg'
 import { sportSet, SPORT_SETS } from './sport'
 import { sortByShelf } from './shelves'
 import { t } from './i18n'
+import { cardsToFr, lorcanaEnNames, magicFrSearch } from './frNames'
 import { sortJp, sortZh } from './pokeRegions'
 
 export interface GameMeta {
@@ -626,9 +627,23 @@ export async function fillPrices(cards: Card[], prices: Record<string, Price>, o
 // ---------- Recherche ----------
 
 /** `number` (Pokémon) : seulement les cartes qui portent ce numéro. */
-export async function searchCards(game: GameId, q: string, number?: string): Promise<Card[]> {
+export async function searchCards(game: GameId, q: string, number?: string, fr = false): Promise<Card[]> {
   q = q.trim()
   if (q.length < 2) return []
+  // En français (Magic, Lorcana) : les cartes françaises d'abord ; rien trouvé, on cherche en anglais comme avant
+  if (fr && game === 'magic') {
+    const l = await magicFrSearch(q).catch(() => [] as Card[])
+    if (l.length) return l
+  }
+  if (fr && game === 'lorcana') {
+    const names = await lorcanaEnNames(q).catch(() => [] as string[])
+    const got = (await Promise.all((names.length ? names : [q]).map(n => searchCards(game, n)))).flat()
+    const all = await cardsToFr(got.filter((c, i) => got.findIndex(x => x.key === c.key) === i)).catch(() => got)
+    const bare = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    const want = bare(q).split(/\s+/)
+    const hit = all.filter(c => want.every(w => bare(`${c.name} ${c.en ?? ''}`).includes(w)))
+    return (hit.length ? hit : all).slice(0, 60)
+  }
   if (game === 'pokemon') {
     type C = { id: string; localId: string; name: string; image?: string }
     // On cherche dans la langue choisie, puis en français et en anglais (« Charizard » trouve Dracaufeu)

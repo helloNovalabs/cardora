@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import { gameTop, marketCached, marketCards, setIndex, type MarketCard, type SetCost, type TopCard } from '../lib/market'
+import { cardsToFr, frSets, isFr, rarityLabel, setToFr, variantFr } from '../lib/frNames'
 import { fmt, USD_TO_EUR } from '../lib/store'
 import type { GameId } from '../lib/types'
 import { CardFace } from './CardFace'
@@ -124,13 +125,20 @@ export function SetTrends() {
 }
 
 /** Les autres jeux : les cartes les plus chères des dernières sorties, et ce que coûte chaque extension complète. */
-export function GameTop({ game }: { game: GameId }) {
+export function GameTop({ game, onPick }: { game: GameId; onPick?: (name: string) => void }) {
   const [d, setD] = useState<{ cards: TopCard[]; sets: SetCost[] } | null>(null)
   const [err, setErr] = useState(false)
   useEffect(() => {
     let live = true
     setD(null); setErr(false)
-    gameTop(game).then(x => live && setD(x)).catch(() => live && setErr(true))
+    gameTop(game).then(async x => {
+      if (!live) return
+      setD(x)
+      if (!isFr() || !x.cards.length) return
+      // Noms (et images, quand elles existent) en français
+      const [cards, sets] = await Promise.all([cardsToFr(x.cards.map(c => c.card)).catch(() => x.cards.map(c => c.card)), frSets(game).catch(() => new Map<string, string>())])
+      if (live) setD({ cards: x.cards.map((c, i) => ({ ...c, card: { ...cards[i], name: variantFr(cards[i].name) }, setName: setToFr(c.setName, sets) })), sets: x.sets.map(y => ({ ...y, set: { ...y.set, name: setToFr(y.set.name, sets) } })) })
+    }).catch(() => live && setErr(true))
     return () => { live = false }
   }, [game])
   if (err) return null
@@ -147,12 +155,13 @@ export function GameTop({ game }: { game: GameId }) {
             <span className="mk-rank">{i + 1}</span>
             <span className="mk-info">
               <b className="ellipsis">{x.card.name}</b>
-              <small className="ellipsis set-line"><SetMark game={x.card.game} setId={x.card.setId} name={x.setName} />{x.setName}{x.card.rarity ? `, ${x.card.rarity}` : ''}</small>
+              <small className="ellipsis set-line"><SetMark game={x.card.game} setId={x.card.setId} name={x.setName} />{x.setName}{x.card.rarity ? `, ${rarityLabel(x.card.rarity)}` : ''}</small>
               <span className="mk-num"><strong>{eur(x.usd)}</strong><small>{fmt(x.usd, 'USD')}</small></span>
             </span>
           </>
           return own
             ? <Link key={x.card.key} to={url(x.card)} className={'mk-item' + (i === 0 ? ' first' : '')}>{body}</Link>
+            : onPick ? <button key={x.card.key} type="button" onClick={() => { onPick(x.card.name.replace(/(\s*[([][^)\]]*[)\]])+\s*$/, '').replace(/ [–-] .*/, '')); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className={'mk-item' + (i === 0 ? ' first' : '')}>{body}</button>
             : <a key={x.card.key} href={`https://www.tcgplayer.com/product/${x.card.id}`} target="_blank" rel="noreferrer" className={'mk-item' + (i === 0 ? ' first' : '')}>{body}</a>
         })}</div>}
       {d && d.sets.length > 0 && (
