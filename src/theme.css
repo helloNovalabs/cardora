@@ -2024,3 +2024,12 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
 .mk-hero .sugg, .mk-hero .sugg button { color: var(--text); }
 .cs-sum.mk-hero { position: relative; z-index: 20; }
 .mk-hero .logo-grid button, .mk-games .chip { color: #111; } :root[data-theme='dark'] .mk-hero .logo-grid button, :root[data-theme='dark'] .mk-games .chip { color: #fff; }
+
+/* Ajouter (20/12/2026) : « Chercher à la main » dans le bloc noir, comme le Marché */
+.ad-hand > h2 { margin: 0; font-size: 20px; color: #fff; }
+.ad-hand .search .field { height: 56px; font-size: 17px; background: #fff; color: #111; border-color: transparent; }
+.ad-hand .search svg { color: #555; }
+.ad-hand .mk-games .chip-btn[aria-pressed='true'] { background: #fff; color: #111; border-color: #fff; }
+.ad-hand .cs-next { padding-top: 0; border-top: 0; }
+@media (max-width: 760px) { .ad-hand .cs-next { flex-wrap: wrap; } }
+.cards-grid .slot .add { background: #17171A; color: #fff; box-shadow: 0 0 0 2px #fff, 0 4px 12px rgba(0, 0, 0, .35); }

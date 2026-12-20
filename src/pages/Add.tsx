@@ -74,26 +74,30 @@ export default function Add() {
       </div>
       <p className="small muted" style={{ marginTop: -6 }}>{tr('Les cartes scannées reçoivent le badge « Scannée ».')}</p>
 
-      <h2 style={{ fontSize: 18, marginTop: 8 }}>{tr('Chercher à la main')}</h2>
-      <div className="chips">
-        {favFirst(OPTIONS.filter(o => o.id !== 'autre'), o => o.id, favs).concat(OPTIONS.filter(o => o.id === 'autre')).map(o => (
-          <button key={o.id} className={'chip' + (game === o.id ? ' on' : '')} style={{ '--gc': gameColor(o.id) } as CSSProperties} onClick={() => setGame(o.id)}>{o.id === 'autre' ? tr(o.name) : <GameMark game={o.id} name={o.name} />}</button>
-        ))}
-      </div>
+      <section className="cs-sum mk-hero ad-hand">
+        <h2>{tr('Chercher à la main')}</h2>
+        <div className="chips mk-games">
+          {favFirst(OPTIONS.filter(o => o.id !== 'autre'), o => o.id, favs).concat(OPTIONS.filter(o => o.id === 'autre')).map(o => (
+            o.id === 'autre'
+              ? <button key={o.id} className="chip-btn" aria-pressed={game === o.id} onClick={() => setGame(o.id)}>{tr(o.name)}</button>
+              : <button key={o.id} className={'chip' + (game === o.id ? ' on' : '')} style={{ '--gc': gameColor(o.id) } as CSSProperties} onClick={() => setGame(o.id)}><GameMark game={o.id} name={o.name} /></button>
+          ))}
+        </div>
 
-      {game === 'onepiece' ? (
-        <div className="box stack">
-          <p className="small">{tr("Pour ce jeu, le plus rapide est d'ouvrir l'extension et de cocher tes cartes dans le classeur.")}</p>
-          <Link to="/jeux/onepiece" className="btn primary">{tr('Ouvrir les extensions')}</Link>
-        </div>
-      ) : game === 'autre' ? (
-        <div className="box stack">
-          <p className="small">{tr("Choisis le jeu, ouvre l'extension et coche tes cartes dans le classeur.")}</p>
-          <Link to="/jeux" className="btn primary">{tr('Voir tous les jeux')}</Link>
-        </div>
-      ) : (
-        <div className="search"><ISearch /><input className="field" placeholder={({ pokemon: 'Dracaufeu', yugioh: 'Magicien Sombre', lorcana: 'Elsa', magic: 'Lightning Bolt' } as Record<GameId, string>)[game]} value={q} onChange={e => setQ(e.target.value)} /></div>
-      )}
+        {game === 'onepiece' ? (
+          <div className="cs-next">
+            <p>{tr("Pour ce jeu, le plus rapide est d'ouvrir l'extension et de cocher tes cartes dans le classeur.")}</p>
+            <Link to="/jeux/onepiece" className="btn sm">{tr('Ouvrir les extensions')}</Link>
+          </div>
+        ) : game === 'autre' ? (
+          <div className="cs-next">
+            <p>{tr("Choisis le jeu, ouvre l'extension et coche tes cartes dans le classeur.")}</p>
+            <Link to="/jeux" className="btn sm">{tr('Voir tous les jeux')}</Link>
+          </div>
+        ) : (
+          <div className="search"><ISearch /><input className="field" aria-label={tr('Chercher une carte')} placeholder={({ pokemon: 'Dracaufeu', yugioh: 'Magicien Sombre', lorcana: 'Elsa', magic: 'Lightning Bolt' } as Record<GameId, string>)[game]} value={q} onChange={e => setQ(e.target.value)} /></div>
+        )}
+      </section>
 
       {!q.trim() && last.length > 0 && (
         <section className="stack" style={{ gap: 6 }}>
