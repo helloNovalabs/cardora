@@ -1,4 +1,4 @@
-import { t as tr } from '../lib/i18n'
+import { t as tr, loc } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { PICK_GAMES, gameColor, gameMeta, gameName, listSets } from '../lib/games'
 import { dayInput, deleteSealed, fmt, fromDayInput, saveSealed, toEur, type Sealed, type SealedKind } from '../lib/store'
@@ -77,7 +77,8 @@ export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: (
   }
 
   const color = gameColor(game)
-  const title = item ? tr('Modifier') : tr('Ajouter un objet scellé')
+  const title = item ? (item.setName || gameName(item.game)) : tr('Ajouter un objet scellé')
+  const [retype, setRetype] = useState(false)
   const back = step === 'product' ? () => setStep('set') : step === 'details' && !item ? () => setStep(set ? 'product' : 'set') : step === 'free' && !item && cat ? () => setStep('set') : null
 
   return (
@@ -118,18 +119,20 @@ export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: (
           <ProductGrid cat={cat} set={set} onPick={x => choose({ item: x, setName: set.name, kind: guessKind(x.name) })} onFree={() => { setSetName(set.name); setStep('free') }} />
         )}
 
-        {step === 'details' && (
+        {item && !picked && (step === 'details' || !retype) && <SealedSummary x={item} />}
+        {step === 'details' && picked && (
           <div className="sl-picked">
-            {picked?.item.image || item?.image ? <img src={picked?.item.image || item?.image} alt="" /> : <SealedArt kind={picked?.kind ?? item?.kind ?? 'booster'} color={color} size={110} />}
+            {picked.item.image ? <img src={picked.item.image} alt="" /> : <SealedArt kind={picked.kind} color={color} size={110} />}
             <div className="stack" style={{ gap: 4, minWidth: 0 }}>
-              <b>{picked?.item.name ?? item?.name}</b>
-              <span className="muted small">{picked?.setName ?? item?.setName ?? gameName(game)}</span>
-              {picked && <span className="small">{toEur(picked.item.price) != null ? tr('Prix du marché : {p}', { p: fmt(toEur(picked.item.price)) }) : tr('Prix du marché inconnu')}</span>}
+              <b>{picked.item.name}</b>
+              <span className="muted small">{picked.setName || gameName(game)}</span>
+              <span className="small">{toEur(picked.item.price) != null ? tr('Prix du marché : {p}', { p: fmt(toEur(picked.item.price)) }) : tr('Prix du marché inconnu')}</span>
             </div>
           </div>
         )}
 
-        {step === 'free' && (
+        {step === 'free' && item && !retype && <button type="button" className="link sl-free" onClick={() => setRetype(true)}>{tr('Changer le type ou l’extension')}</button>}
+        {step === 'free' && (!item || retype) && (
           <>
             <div className="sheet-preview">
               {item?.image
@@ -177,7 +180,7 @@ export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: (
                 <input className="field" inputMode="decimal" placeholder={tr('Par ex. 80')} value={value} onChange={e => setValue(e.target.value)} />
               </label>
             </div>
-            {step === 'free' && (
+            {step === 'free' && (!item || retype) && (
               <a className="btn sm" target="_blank" rel="noreferrer" href={cardmarketSearch(game, setName.trim() || gameName(game))}>{tr('Voir les prix sur Cardmarket')}</a>
             )}
             <p className="muted tiny">{step === 'free'
@@ -321,5 +324,26 @@ function FreeSet({ game, value, onChange }: { game: GameId; value: string; onCha
         </div>
       )}
     </label>
+  )
+}
+
+/** Le haut de la fiche d'un objet déjà rangé : sa photo, ce qu'il vaut, ce qu'il a rapporté. */
+function SealedSummary({ x }: { x: Sealed }) {
+  const unit = x.value ?? x.buy ?? 0
+  const gain = x.buy != null ? (unit - x.buy) * x.qty : null
+  const ch = x.src && x.value != null && x.avg30 ? ((x.value - x.avg30) / x.avg30) * 100 : null
+  return (
+    <div className="sl-sum">
+      <span className="sl-sum-pic"><SealedPic x={x} size={130} label={x.setName ?? gameName(x.game)} /></span>
+      <div className="sl-sum-txt">
+        <span className="muted small">{x.name}</span>
+        <b className="num">{fmt(unit * x.qty)}</b>
+        <span className="small">{x.qty > 1 ? tr('{n} × {p}', { n: x.qty, p: fmt(unit) }) : tr('Valeur du jour')}</span>
+        {gain != null && <span className={'small ' + (gain >= 0 ? 'up' : 'down')}><b>{(gain >= 0 ? '+' : '−') + fmt(Math.abs(gain))}</b> {tr('depuis l’achat')}</span>}
+        {ch != null && <span className={'small ' + (ch >= 0 ? 'up' : 'down')}>{tr('{p} sur 30 jours', { p: `${ch >= 0 ? '+' : '−'}${Math.abs(ch).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %` })}</span>}
+        {!x.src && <span className={'small' + (x.valueAt == null || Date.now() - x.valueAt > 30 * 864e5 ? ' sl-old' : ' muted')}>{x.valueAt == null ? tr('Pas de prix du jour : on compte le prix payé.') : tr('Prix noté le {d}', { d: new Date(x.valueAt).toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' }) })}</span>}
+        <a className="link small" target="_blank" rel="noreferrer" href={cardmarketSearch(x.game, x.setName || x.name)}>{tr('Voir les prix sur Cardmarket')}</a>
+      </div>
+    </div>
   )
 }

@@ -11,6 +11,7 @@ export const UPDATES: Update[] = [
           'L’accueil montre ta plus belle page : tes 9 cartes les plus chères, rangées dans leurs pochettes.',
           '« Ce qui bouge » compte en euros : tu vois ce que ta collection a vraiment gagné ou perdu en 30 jours.',
           'Positions compare ce que tu as payé et ce que ça vaut aujourd’hui. Touche une ligne pour noter ton prix d’achat.',
+          'Scellé : chaque produit a sa photo et son prix du jour, et les prix notés à la main depuis plus d’un mois sont signalés.',
           'Achats et ventes montre ton année mois par mois : touche un mois pour voir ses mouvements, et note une vente sans quitter la page.',
           'L’écran de connexion s’ouvre sur une page de classeur, et un bouton ouvre ta boîte mail pour prendre le code.',
           'Chaque classeur s’ouvre sur une page de 9 pochettes, avec le logo de l’extension et ce qu’il te manque.',
