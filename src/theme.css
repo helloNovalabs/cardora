@@ -2004,3 +2004,23 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
 @media (max-width: 560px) { .ct-games a { grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; } .ct-logo { padding: 4px; } .ct-logo .glogo { --gs: 30px; } }
 :root[data-theme='dark'] .ct-logo { background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
 .ct-logo { overflow: hidden; min-width: 0; }
+
+/* Marché (20/12/2026) : la recherche et le choix du jeu dans le bloc noir */
+.cs-sum.mk-hero { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.mk-lead { margin: 0; font-size: 15px; line-height: 1.45; color: rgba(255, 255, 255, .78); max-width: 62ch; }
+.mk-hero .hunt .field { background: #fff; color: #111; border-color: transparent; }
+.mk-hero .hunt .search svg { color: #555; }
+.mk-hero .hunt .lang-pick > button, .mk-hero .hunt button.field, .mk-hero .hunt > :last-child > button { background: rgba(255, 255, 255, .1); color: #fff; border-color: rgba(255, 255, 255, .25); }
+.mk-games .chip { background: #fff; border-color: transparent; box-shadow: none; }
+.mk-games .chip.on { background: #fff; box-shadow: 0 0 0 2px #17171A, 0 0 0 4px #fff; }
+.mk-games .chip-btn { color: #fff; border-color: rgba(255, 255, 255, .3); }
+.mk-games .chip-btn:hover { border-color: #fff; }
+.mk-hero .logo-grid button { background: #fff; }
+:root[data-theme='dark'] .mk-games .chip, :root[data-theme='dark'] .mk-hero .logo-grid button { background: rgba(255, 255, 255, .08); }
+@media (max-width: 560px) { .mk-games { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding: 6px 20px; } .mk-games > * { flex-shrink: 0; } }
+.mk-hero .hunt { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.mk-hero .hunt > :last-child { justify-self: end; }
+@media (max-width: 560px) { .mk-hero .hunt { grid-template-columns: minmax(0, 1fr); } .mk-hero .hunt > :last-child { justify-self: start; } }
+.mk-hero .sugg, .mk-hero .sugg button { color: var(--text); }
+.cs-sum.mk-hero { position: relative; z-index: 20; }
+.mk-hero .logo-grid button, .mk-games .chip { color: #111; } :root[data-theme='dark'] .mk-hero .logo-grid button, :root[data-theme='dark'] .mk-games .chip { color: #fff; }

@@ -1651,5 +1651,6 @@ const d: Record<string, string> = {
   "dans {n} jeu": "in {n} game",
   "Aucun classeur": "No binder",
   "Catalogue : un bloc noir en haut avec la valeur de ta collection et un raccourci vers chacun de tes jeux (cartes, classeurs, valeur).": "Catalog: a black block at the top with the value of your collection and a shortcut to each of your games (cards, binders, value).",
+  "Marché : la recherche, la langue et le choix du jeu sont réunis dans un bloc noir en haut de la page.": "Market: search, language and game choice are now together in a black block at the top of the page.",
 }
 export default d

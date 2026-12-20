@@ -250,13 +250,10 @@ export default function Shop() {
 
   return (
     <div className="stack fade-in shop" style={{ gap: 18, '--gc': gameColor(game) } as CSSProperties}>
-      <div className="stack" style={{ gap: 6 }}>
-        <h1>{tr('Marché')}</h1>
-        <p className="muted small" style={{ maxWidth: 620 }}>
-          {tr('Cherche une carte, un booster ou un coffret : Cardora te donne le prix et tous les sites où l’acheter.')}
-        </p>
-      </div>
+      <h1>{tr('Marché')}</h1>
 
+      <section className="cs-sum mk-hero">
+      <p className="mk-lead">{tr('Cherche une carte, un booster ou un coffret : Cardora te donne le prix et tous les sites où l’acheter.')}</p>
       <div className="hunt">
         <div className="search hunt-q">
           <ISearch />
@@ -271,7 +268,7 @@ export default function Shop() {
         <LangPicker value={lang} onChange={setLang} any label="Langue de la carte cherchée" />
       </div>
 
-      <div className="chips">
+      <div className="chips mk-games">
         {chips.map(id => (
           <button key={id} className={'chip' + (game === id ? ' on' : '')} style={{ '--gc': gameColor(id) } as CSSProperties} onClick={() => setGame(id)}><GameMark game={id} /></button>
         ))}
@@ -283,6 +280,7 @@ export default function Shop() {
           {OTHERS.map(g => <button key={g.id} className={game === g.id ? 'on' : ''} aria-label={g.name} onClick={() => { setGame(g.id); setMore(false) }}><GameLogo game={g.id} name={g.name} /></button>)}
         </div>
       )}
+      </section>
       {q.trim().length < 2 && wishes.length > 0 && <WishShelf wishes={wishes} budget={col.budget ?? null} />}
       {q.trim().length < 2 && <h2 style={{ marginTop: 8 }}>{tr('Les dernières sorties')}</h2>}
       <div className="chips" role="group" aria-label={tr('Type de produit')}>
