@@ -9,8 +9,20 @@ import { AppLangPicker } from './AppLang'
 import { isMobileApp } from './Gate'
 import '../auth.css'
 
-/** Trois cartes connues, posées côte à côte : on voit tout de suite de quoi parle l'appli. */
-const CARDS = ['sv/sv08.5/156', 'sv/sv03.5/199', 'sv/sv08.5/166'].map(p => `https://assets.tcgdex.net/fr/${p}/high.webp`)
+/** Les 9 cartes de la page de classeur, prises dans plusieurs jeux. */
+const T = (p: string) => `https://assets.tcgdex.net/fr/${p}/high.webp`
+const CARDS = [T('sv/sv08.5/156'), T('sv/sv03.5/199'), 'https://cards.lorcast.io/card/digital/normal/crd_5b53a4c5b3854ab0ba71dd388aaa0d9f.avif?1761766937',
+  T('sv/sv08.5/166'), 'https://images.ygoprodeck.com/images/cards/89631139.jpg', T('swsh/swsh7/215'), T('sv/sv08/238'), T('sv/sv03.5/205'), T('sv/sv10/231')]
+/** La boîte mail de la personne, d'après son adresse : un bouton l'ouvre pour aller chercher le code. */
+const MAILS: [RegExp, string, string][] = [
+  [/@(gmail|googlemail)\./, 'Gmail', 'https://mail.google.com/'],
+  [/@(outlook|hotmail|live|msn)\./, 'Outlook', 'https://outlook.live.com/mail/'],
+  [/@(yahoo|ymail)\./, 'Yahoo Mail', 'https://mail.yahoo.com/'],
+  [/@(icloud|me|mac)\.com$/, 'iCloud Mail', 'https://www.icloud.com/mail/'],
+  [/@(orange|wanadoo)\.fr$/, 'Orange', 'https://messagerie.orange.fr/'],
+  [/@(sfr|neuf)\.fr$/, 'SFR Mail', 'https://messagerie.sfr.fr/'],
+  [/@laposte\.net$/, 'La Poste', 'https://www.laposte.net/accueil'],
+]
 const WAIT = 60
 
 /** Le code reçu par e-mail : un seul vrai champ (le collage et le remplissage automatique du téléphone marchent), dessiné en cases.
@@ -60,7 +72,8 @@ const savePending = (email: string | null, profile?: Profile) => {
 
 /**
  * L'écran de connexion et de création de compte, en plein écran, dans le style de la page d'entrée :
- * un visuel de vraies cartes à gauche (en haut sur téléphone), le formulaire à droite.
+ * une page de classeur à gauche (une rangée de pochettes sur téléphone), le formulaire à droite.
+ * Après l'envoi du code, 6 pochettes se vident : chaque chiffre tapé remet une carte.
  * Pas de mot de passe : un code envoyé par e-mail.
  */
 export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) {
@@ -102,22 +115,17 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
     if (e) setErr(e); else savePending(null) // on garde les chiffres tapés : on peut corriger ou compléter
   }
   const mode = (c: boolean) => { setErr(null); setParams(c ? { creer: '1' } : {}, { replace: true }) }
+  const mail = MAILS.find(m => m[0].test(email.trim().toLowerCase()))
+  const inPage = step === 'email' ? 9 : Math.min(9, 3 + code.length)
   const back = () => nav(isMobileApp() ? '/' : '/decouvrir')
 
   return createPortal(
     <div className="au" role="main">
       <section className="au-art" aria-hidden>
-        <div className="au-cards">
-          {CARDS.map((src, i) => <img key={src} src={src} alt="" draggable={false} style={{ '--i': i - 1 } as CSSProperties} />)}
+        <div className="au-page">
+          {CARDS.map((src, i) => <span key={src}><img src={src} alt="" draggable={false} className={i < inPage ? 'in' : ''} /></span>)}
         </div>
-        <div className="au-art-copy">
-          <p className="au-quote">{tr('Toutes tes cartes, et leur prix du jour.')}</p>
-          <ul>
-            <li>{tr('Plus de 50 jeux, toutes leurs extensions')}</li>
-            <li>{tr('Le prix de chaque carte, mis à jour tous les jours')}</li>
-            <li>{tr('Ta collection gardée sur tous tes appareils')}</li>
-          </ul>
-        </div>
+        <p className="au-quote">{tr('Toutes tes cartes, et leur prix du jour.')}</p>
       </section>
 
       <section className="au-side">
@@ -145,6 +153,12 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
                   <div><label className="au-label" htmlFor="au-last">{tr('Nom')}</label>
                     <input id="au-last" className="au-field" autoComplete="family-name" value={me.last ?? ''} onChange={put('last')} maxLength={40} required /></div>
                 </div>
+              </>}
+              <div className="au-one">
+              <label className="au-label" htmlFor="au-mail">{tr('Ton adresse e-mail')}</label>
+              <input id="au-mail" className="au-field" type="email" autoComplete="email" inputMode="email" placeholder="toi@exemple.fr" autoFocus={!creating} value={email} onChange={e => { setEmail(e.target.value); setErr(null) }} />
+              </div>
+              {creating && (
                 <div className="au-two">
                   <div><label className="au-label" htmlFor="au-pseudo">{tr('Pseudo')} <span className="au-opt">{tr('(si tu veux)')}</span></label>
                     <input id="au-pseudo" className="au-field" autoComplete="nickname" placeholder="dresseur75" value={me.pseudo ?? ''} onChange={put('pseudo')} maxLength={30} /></div>
@@ -153,9 +167,7 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
                       {COUNTRIES.map(([c, n]) => <option key={c} value={c}>{tr(n)}</option>)}
                     </select></div>
                 </div>
-              </>}
-              <label className="au-label" htmlFor="au-mail">{tr('Ton adresse e-mail')}</label>
-              <input id="au-mail" className="au-field" type="email" autoComplete="email" inputMode="email" placeholder="toi@exemple.fr" autoFocus={!creating} value={email} onChange={e => { setEmail(e.target.value); setErr(null) }} />
+              )}
               {err && <p className="au-err" role="alert">{tr(err)}</p>}
               <button className="au-go" disabled={busy || !ok}>{busy ? tr('Envoi…') : tr('Recevoir mon code')}</button>
               {nb > 0 && <p className="au-note">{tr(nb > 1 ? 'Les {n} cartes déjà sur cet appareil seront ajoutées à ton compte.' : 'La carte déjà sur cet appareil sera ajoutée à ton compte.', { n: nb })}</p>}
@@ -168,6 +180,7 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
               <CodeBoxes value={code} onChange={v => { setCode(v); setErr(null) }} onDone={v => check(v)} />
               {err && <p className="au-err" role="alert">{tr(err)}</p>}
               <button className="au-go" disabled={busy || code.length < 6}>{busy ? tr('Vérification…') : tr('Valider le code')}</button>
+              {mail && code.length < 6 && <a className="au-mailbox" href={mail[2]} target="_blank" rel="noreferrer">{tr('Ouvrir {n}', { n: mail[1] })}</a>}
               <div className="au-links">
                 <button type="button" disabled={left > 0 || busy} onClick={askCode}>{left > 0 ? tr('Renvoyer le code dans {s} s', { s: left }) : tr('Renvoyer le code')}</button>
                 <button type="button" onClick={() => { setStep('email'); setCode(''); setErr(null); savePending(null) }}>{tr('Changer d’adresse')}</button>
@@ -179,7 +192,8 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
 
         <footer className="au-foot">
           <span>{tr('Un projet de')}</span>
-          <img src="/brand/brilva-labs-blanc.png" alt="BRILVA Labs" width={132} height={79} loading="lazy" />
+          <img className="l" src="/brand/brilva-labs-noir.png" alt="BRILVA Labs" width={132} height={79} loading="lazy" />
+          <img className="d" src="/brand/brilva-labs-blanc.png" alt="" aria-hidden width={132} height={79} loading="lazy" />
         </footer>
       </section>
     </div>,
