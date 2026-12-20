@@ -1620,5 +1620,9 @@ const d: Record<string, string> = {
   "Un e-mail quand une carte atteint ton prix": "Un correo cuando una carta alcanza tu precio",
   "Tout est sauvegardé, même si tu changes d’appareil": "Todo queda guardado, aunque cambies de dispositivo",
   "Connexion : les cartes en éventail sur téléphone, les logos des jeux et ce que ton compte garde pour toi.": "Inicio de sesión: cartas en abanico en el móvil, los logos de los juegos y lo que tu cuenta guarda para ti.",
+  "Ta collection est à jour sur tous tes appareils": "Tu colección está al día en todos tus dispositivos",
+  "Raccourcis": "Accesos directos",
+  "Mon scellé": "Mi sellado",
+  "Mon compte : ta fiche reste à gauche (valeur, cartes, classeurs, envies, raccourcis), tes infos et tes réglages à droite.": "Mi cuenta: tu ficha queda a la izquierda (valor, cartas, carpetas, deseos, accesos), tus datos y ajustes a la derecha.",
 }
 export default d

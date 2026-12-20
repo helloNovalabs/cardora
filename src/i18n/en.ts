@@ -1620,5 +1620,9 @@ const d: Record<string, string> = {
   "Un e-mail quand une carte atteint ton prix": "An email when a card reaches your price",
   "Tout est sauvegardé, même si tu changes d’appareil": "Everything is saved, even if you change devices",
   "Connexion : les cartes en éventail sur téléphone, les logos des jeux et ce que ton compte garde pour toi.": "Sign-in: cards fanned out on phone, the game logos and what your account keeps for you.",
+  "Ta collection est à jour sur tous tes appareils": "Your collection is up to date on all your devices",
+  "Raccourcis": "Shortcuts",
+  "Mon scellé": "My sealed products",
+  "Mon compte : ta fiche reste à gauche (valeur, cartes, classeurs, envies, raccourcis), tes infos et tes réglages à droite.": "My account: your profile stays on the left (value, cards, binders, wishes, shortcuts), your details and settings on the right.",
 }
 export default d
