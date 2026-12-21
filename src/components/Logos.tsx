@@ -18,7 +18,7 @@ const LOGOS: Record<string, [ratio: number, light: 0 | 1]> = {
   elestrals: [3.75, 0], universus: [2.77, 0], swdestiny: [1.53, 1], dbz: [3.89, 0], buddyfight: [2.01, 0], transformers: [3.87, 1],
   alphaclash: [2.08, 0], akora: [2.94, 0], wow: [2.07, 0], warhammer: [3.39, 0], bakugan: [1.37, 0], munchkin: [1.02, 0],
   metax: [0.98, 0], chronoclash: [2.03, 0], gateruler: [1.92, 1], argentsaga: [2.82, 0], kryptik: [4.37, 0], ikorr: [1.65, 0],
-  dragoborne: [4.8, 1], caster: [3.85, 0], exodus: [2.53, 0], zombie: [2.7, 0],
+  dragoborne: [4.8, 1], caster: [3.85, 0], exodus: [2.53, 0], zombie: [2.7, 0], naruto: [3.36, 1],
 }
 
 /**

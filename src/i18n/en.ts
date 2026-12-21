@@ -1654,5 +1654,7 @@ const d: Record<string, string> = {
   "Marché : la recherche, la langue et le choix du jeu sont réunis dans un bloc noir en haut de la page.": "Market: search, language and game choice are now together in a black block at the top of the page.",
   "Catalogue : 81 extensions en plus, celles qui manquaient en Lorcana (Illumineer’s Quest, promos, le prochain chapitre) et en Yu-Gi-Oh! (Speed Duel récents, éditions spéciales, promos), avec leurs cartes et leurs prix.": "Catalogue: 81 more sets, the ones missing in Lorcana (Illumineer’s Quest, promos, the next chapter) and in Yu-Gi-Oh! (recent Speed Duel sets, special editions, promos), with their cards and prices.",
   "Ajouter : la recherche à la main est dans un bloc noir comme sur le Marché, et le + pour ajouter une carte trouvée se voit mieux.": "Add: searching by hand now sits in a black block like the Market, and the + to add a card you found is easier to see.",
+  "21 décembre 2026": "21 December 2026",
+  "Catalogue : les extensions One Piece et Lorcana ont leur vrai logo quand il existe (27 en One Piece, 9 en Lorcana, en français pour Lorcana), et Naruto Card Game a le sien.": "Catalogue: One Piece and Lorcana sets now show their real logo when one exists (27 for One Piece, 9 for Lorcana, in French for Lorcana), and Naruto Card Game has its own.",
 }
 export default d

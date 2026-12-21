@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest'
+import { extLogo, withExtLogo } from './extLogos'
+import type { SetInfo } from './types'
+
+const present = new Set(Object.keys(import.meta.glob('../../public/logos/ext/*.webp')).map(f => f.replace('../../public', '')))
+const file = (url?: string) => !!url && present.has(url)
+const set = (x: Partial<SetInfo>): SetInfo => ({ id: '24303', name: 'OP13', total: 0, code: 'OP13', ...x })
+
+describe('logos des extensions One Piece et Lorcana', () => {
+  it('One Piece : le logo officiel du booster, pas pour ses cartes d’événement', () => {
+    expect(extLogo('onepiece', 'OP13')).toBe('/logos/ext/op-op13.webp')
+    expect(extLogo('onepiece', 'ST-23')).toBe('/logos/ext/op-st-23.webp')
+    expect(extLogo('onepiece', 'OP13 ANN')).toBeUndefined()
+    expect(extLogo('onepiece', 'OP01')).toBeUndefined()
+  })
+
+  it('Lorcana : en français quand le logo existe dans cette langue', () => {
+    expect(extLogo('lorcana', '6', true)).toBe('/logos/ext/lor-6-fr.webp')
+    expect(extLogo('lorcana', '6', false)).toBe('/logos/ext/lor-6.webp')
+    expect(extLogo('lorcana', '7', true)).toBe('/logos/ext/lor-7.webp')
+    expect(extLogo('lorcana', 'Q2', true)).toBe('/logos/ext/lor-q2-fr.webp')
+    expect(extLogo('lorcana', '1', true)).toBeUndefined()
+  })
+
+  it('chaque logo annoncé existe vraiment, et aucun ne sert deux fois', () => {
+    const op = ['OP05', 'OP09', 'OP13', 'OP14-EB04', 'OP15-EB04', 'OP16', 'OP18', 'EB03', 'EB05', 'EB06', 'PRB02',
+      ...Array.from({ length: 16 }, (_, i) => `ST-${23 + i}`)].map(c => extLogo('onepiece', c))
+    const lor = ['5', '6', '7', '10', '11', '12', '13', '14', 'Q2'].flatMap(c => [extLogo('lorcana', c, true), extLogo('lorcana', c, false)])
+    for (const u of [...op, ...lor]) expect(file(u), u).toBe(true)
+    expect(new Set(op).size).toBe(op.length)
+  })
+
+  it('ne remplace jamais un logo déjà là, et ne touche pas aux autres jeux', () => {
+    expect(withExtLogo('onepiece', set({ logo: '/x.webp' })).logo).toBe('/x.webp')
+    expect(withExtLogo('onepiece', set({})).logo).toBe('/logos/ext/op-op13.webp')
+    expect(withExtLogo('riftbound', set({ name: 'Origins', code: 'OGN' })).logo).toBeUndefined()
+  })
+})

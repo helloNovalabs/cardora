@@ -2,6 +2,11 @@
 type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-21',
+    date: '21 décembre 2026',
+    parts: [{ title: 'Tes classeurs comme en vrai', items: ['Catalogue : les extensions One Piece et Lorcana ont leur vrai logo quand il existe (27 en One Piece, 9 en Lorcana, en français pour Lorcana), et Naruto Card Game a le sien.'] }],
+  },
+  {
     id: '2026-12-20',
     date: '20 décembre 2026',
     parts: [

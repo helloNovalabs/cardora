@@ -10,6 +10,7 @@ import { sortByShelf } from './shelves'
 import { t } from './i18n'
 import { cardsToFr, lorcanaEnNames, magicFrSearch } from './frNames'
 import { pokeBadge, pokeLogo } from './pokeLogos'
+import { withExtLogo } from './extLogos'
 import { sortJp, sortZh } from './pokeRegions'
 
 export interface GameMeta {
@@ -300,7 +301,12 @@ export function missingFromTcg(have: SetInfo[], tcg: SetInfo[]): SetInfo[] {
 export const pokeTcgGroups = () => new Set(POKE_TCG.map(x => String(x[0])))
 const isPokeTcgCard = (id: string) => /^\d+$/.test(id)
 
+/** Les extensions d'un jeu, avec leur vrai logo quand on l'a (One Piece et Lorcana : pris sur les sites officiels). */
 export async function listSets(game: GameId): Promise<SetInfo[]> {
+  return (await listSetsRaw(game)).map(s => withExtLogo(game, s))
+}
+
+async function listSetsRaw(game: GameId): Promise<SetInfo[]> {
   if (SPORT_SETS[game]) return SPORT_SETS[game]
   if (game === 'onepiece') {
     // Photos et prix TCGplayer (sans le mot « SAMPLE »), rangés par type de produit
@@ -424,6 +430,11 @@ export interface SetData {
 }
 
 export async function loadSet(game: GameId, setId: string): Promise<SetData> {
+  const d = await loadSetRaw(game, setId)
+  return { ...d, set: withExtLogo(game, d.set) }
+}
+
+async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
   if (SPORT_SETS[game]) return { ...(await sportSet(game, setId)), prices: {} }
   if (isTcgOnly(game) && !oldOnePiece(game, setId)) return tcgSet(game, gameMeta(game)!.tcg!, setId)
   if (game === 'pokemon' && isPokeTcgSet(setId)) {
