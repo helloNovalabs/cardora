@@ -19,6 +19,8 @@ let timer: number | undefined
 const subs = new Set<() => void>()
 const set = (a: Partial<Account>) => { account = { ...account, ...a }; subs.forEach(f => f()) }
 
+export const getAccount = () => account
+export const onAccount = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 export const useAccount = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => account)
 
 async function push() {

@@ -39,8 +39,8 @@ export function useGate(pathname: string) {
   const acc = useAccount()
   const [open] = useState(() => isMobileApp() && !hasSession() && !read(GUEST))
   const [passed, setPassed] = useState(false)
-  // Un lien reçu (vitrine, échange) s'ouvre tout de suite, sans écran d'entrée
-  const received = (pathname === '/vitrine' || pathname === '/echange') && location.hash.length > 3
+  // Un lien reçu (vitrine, échange, invitation) s'ouvre tout de suite, sans écran d'entrée
+  const received = ((pathname === '/vitrine' || pathname === '/echange') && location.hash.length > 3) || (pathname === '/amis' && location.search.startsWith('?i='))
   const show = open && !received && !passed && !acc.email && !pathname.startsWith('/compte') && pathname !== '/decouvrir'
   return { show, pass: () => setPassed(true) }
 }

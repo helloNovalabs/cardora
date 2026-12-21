@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Gate, useGate, useWelcome } from './components/Gate'
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { IBag, IBinder, IBox, ICards, IChart, IHeart, IHome, IList, IPie, IPlus, IReceipt, ISearch, IUser } from './components/Icons'
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { IBag, IBinder, IBox, ICards, IChart, IHeart, IHome, IList, IPie, IPlus, IReceipt, ISearch, IUser, IUsers } from './components/Icons'
 import { ThemeToggle } from './components/ThemeToggle'
 import { Brand } from './components/Brand'
 import { snapshot, totals, useCollection } from './lib/store'
 import { CardFace } from './components/CardFace'
 import { useAccount } from './lib/sync'
-import { t as tr, useAppLang } from './lib/i18n'
+import { pendingInvite, useFriendNews, useFriends } from './lib/friends'
+import { t as tr, tn, useAppLang } from './lib/i18n'
 import { useMode } from './lib/mode'
 import Home from './pages/Home'
 import { Toaster } from './components/Toaster'
@@ -32,12 +33,14 @@ const News = lazy(() => import('./pages/News'))
 const Boutique = lazy(() => import('./pages/Boutique'))
 const Exchange = lazy(() => import('./pages/Exchange'))
 const Vitrine = lazy(() => import('./pages/Vitrine'))
+const Friends = lazy(() => import('./pages/Friends'))
+const FriendPage = lazy(() => import('./pages/FriendPage'))
 
 type Tab = { to: string; label: string; short: string; icon: ReactNode; match: (p: string) => boolean }
 /** Le menu de l'appli (comme avant les deux espaces). L'investissement a une seule entrée, et ses onglets à lui. */
 const MENU: Tab[] = [
   { to: '/', label: 'Accueil', short: 'Accueil', icon: <IHome />, match: p => p === '/' },
-  { to: '/classeurs', label: 'Ma collection', short: 'Collection', icon: <IBinder />, match: p => ['/classeurs', '/collection', '/envies', '/stats', '/carte', '/echange', '/vitrine'].some(x => p.startsWith(x)) },
+  { to: '/classeurs', label: 'Ma collection', short: 'Collection', icon: <IBinder />, match: p => ['/classeurs', '/collection', '/envies', '/stats', '/carte', '/echange', '/vitrine', '/amis'].some(x => p.startsWith(x)) },
   { to: '/jeux', label: 'Catalogue', short: 'Catalogue', icon: <ICards />, match: p => p.startsWith('/jeux') },
   { to: '/boutique', label: 'Marché', short: 'Marché', icon: <IBag />, match: p => p.startsWith('/boutique') },
   { to: '/investir', label: 'Investissement', short: 'Investir', icon: <IChart />, match: p => p.startsWith('/investir') },
@@ -48,8 +51,9 @@ const COL_TABS: Tab[] = [
   { to: '/collection', label: 'Toutes mes cartes', short: 'Cartes', icon: <ICards />, match: p => p.startsWith('/collection') },
   { to: '/envies', label: 'Envies', short: 'Envies', icon: <IHeart />, match: p => p.startsWith('/envies') },
   { to: '/stats', label: 'Statistiques', short: 'Stats', icon: <IPie />, match: p => p.startsWith('/stats') },
+  { to: '/amis', label: 'Amis', short: 'Amis', icon: <IUsers />, match: p => p.startsWith('/amis') },
 ]
-const COL_PATHS = ['/classeurs', '/collection', '/envies', '/stats']
+const COL_PATHS = ['/classeurs', '/collection', '/envies', '/stats', '/amis']
 const INV_TABS: Tab[] = [
   { to: '/investir', label: 'Portefeuille', short: 'Portefeuille', icon: <IChart />, match: p => p === '/investir' },
   { to: '/investir/positions', label: 'Positions', short: 'Positions', icon: <IList />, match: p => p.startsWith('/investir/positions') },
@@ -57,24 +61,31 @@ const INV_TABS: Tab[] = [
   { to: '/investir/journal', label: 'Achats et ventes', short: 'Journal', icon: <IReceipt />, match: p => p.startsWith('/investir/journal') },
 ]
 
+/** La pastille : combien de choses attendent chez mes amis (demandes, échanges, réponses). */
+function NewsDot({ at }: { at: string }) {
+  const n = useFriendNews()
+  return n > 0 && (at === '/amis' || at === '/classeurs-menu') ? <i className="new-n num" role="img" aria-label={tn(n, '{n} nouveauté chez tes amis', '{n} nouveautés chez tes amis')}>{n > 9 ? '9+' : n}</i> : null
+}
+
 /** Les onglets d'une partie (Ma collection, Investissement), en haut de ses pages. */
 function SubTabs({ path, tabs, label }: { path: string; tabs: Tab[]; label: string }) {
   // Au téléphone, l'onglet ouvert se place tout seul dans la partie visible
-  const nav = useRef<HTMLElement>(null)
+  const nav = useRef<HTMLElement>(null), news = useFriendNews()
   useEffect(() => {
     const n = nav.current, on = n?.querySelector<HTMLElement>('.on')
     if (n && on) n.scrollTo({ left: on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2 })
-  }, [path])
+  }, [path, news])
   return (
     <nav ref={nav} className="inv-tabs" aria-label={tr(label)}>
-      {tabs.map(x => <Link key={x.to} to={x.to} className={x.match(path) ? 'on' : ''} aria-current={x.match(path) ? 'page' : undefined}>{x.icon}{tr(x.label)}</Link>)}
+      {tabs.map(x => <Link key={x.to} to={x.to} className={x.match(path) ? 'on' : ''} aria-current={x.match(path) ? 'page' : undefined}>{x.icon}{tr(x.label)}<NewsDot at={x.to} /></Link>)}
     </nav>
   )
 }
 
 function Avatar() {
-  const acc = useAccount()
+  const acc = useAccount(), photo = useFriends().me?.photo
   const face = useCollection().owned[acc.profile.face ?? '']?.card
+  if (acc.email && photo) return <span className="avatar on real"><img src={photo} alt="" draggable={false} /></span>
   if (acc.email && face) return <span className="avatar on face"><CardFace card={face} /></span>
   return acc.email
     ? <span className="avatar on">{(acc.profile.first || acc.email)[0].toUpperCase()}</span>
@@ -116,7 +127,7 @@ function TopBar({ active }: { active: number }) {
           {pill && <span className="tb-pill" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} />}
           {MENU.map((x, i) => (
             <NavLink key={x.to} to={x.to} className={() => 'tb-link' + (i === at ? ' on' : '')} end={x.to === '/'} onMouseEnter={() => setHover(i)} title={tr(x.label)}>
-              {x.icon}<span>{tr(x.short)}</span>
+              {x.icon}<span>{tr(x.short)}</span><NewsDot at={x.to + '-menu'} />
             </NavLink>
           ))}
         </nav>
@@ -133,6 +144,9 @@ function TopBar({ active }: { active: number }) {
 
 export default function App() {
   const { pathname, search } = useLocation()
+  const nav = useNavigate(), email = useAccount().email
+  // Un lien d'invitation ouvert avant de se connecter : une fois dans l'appli, on y revient
+  useEffect(() => { if (email && pathname === '/compte' && pendingInvite()) nav('/amis', { replace: true }) }, [email])
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   const col = useCollection()
   const value = totals(col).total
@@ -192,6 +206,8 @@ export default function App() {
           <Route path="/boutique/rayons" element={<Boutique />} />
           <Route path="/echange" element={<Exchange />} />
           <Route path="/vitrine" element={<Vitrine />} />
+          <Route path="/amis" element={<Friends />} />
+          <Route path="/amis/:id" element={<FriendPage />} />
           <Route path="*" element={<Home />} />
         </Routes>
         </Suspense>
@@ -202,7 +218,7 @@ export default function App() {
         <div className="dock-bar">
           <span className="dock-pill" style={{ transform: `translateX(${Math.max(0, dockOn) * 100}%)`, opacity: dockOn < 0 ? 0 : 1 }} />
           {dock.map((x, i) => (
-            <Link key={x.to} to={x.to} onClick={() => buzz()} className={'tab' + (i === dockOn ? ' on' : '')} aria-current={i === dockOn ? 'page' : undefined}>{x.icon}{tr(x.short)}</Link>
+            <Link key={x.to} to={x.to} onClick={() => buzz()} className={'tab' + (i === dockOn ? ' on' : '')} aria-current={i === dockOn ? 'page' : undefined}>{x.icon}{tr(x.short)}<NewsDot at={x.to + '-menu'} /></Link>
           ))}
         </div>
         <NavLink to="/ajouter" className={({ isActive }) => 'fab' + (isActive ? ' on' : '')} aria-label={tr('Ajouter une carte')}><IPlus /></NavLink>

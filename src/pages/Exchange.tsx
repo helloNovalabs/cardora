@@ -8,6 +8,9 @@ import { fmt, getState, toEur, unitValue, useCollection, type Owned, type Sealed
 import { applyTrade, fairness, toBalance, toLink, total, unit, type Item } from '../lib/trade'
 import { isSealed, packTrade, readTrade, shareUrl, type LinkItem } from '../lib/share'
 import { openCard } from '../lib/openLink'
+import { answerTrade, friendCards, isDone, markDone, seeTrades, sendTrade, useFreshFriends, useFriends } from '../lib/friends'
+import { arrange, friendValue, tradeOf, type FriendCard, type FriendCards } from '../lib/friendData'
+import { Face } from '../components/Face'
 import type { Card, Price } from '../lib/types'
 import { toast } from '../lib/toast'
 import { CardFace } from '../components/CardFace'
@@ -21,9 +24,11 @@ type Side = 'give' | 'get'
 
 const fromOwned = (o: Owned): Item => ({ key: o.card.key, card: o.card, qty: 1, market: unitValue(o), price: o.price, tag: o.grade ? `${o.grade.by} ${o.grade.g}` : undefined })
 const fromSealed = (x: Sealed): Item => ({ key: x.id, qty: 1, market: x.value ?? x.buy, sealed: { name: x.name, kind: x.kind, game: x.game, setName: x.setName, image: x.image } })
+const fromFriend = (x: FriendCard): Item => ({ key: x.card.key, card: x.card, qty: 1, market: friendValue(x), price: x.price, tag: x.tag })
 const nameOf = (x: Item) => x.card?.name ?? x.sealed?.name ?? ''
 const toNum = (v: string) => { const n = parseFloat(v.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null }
-const draft = (): Sides => { try { const d = JSON.parse(localStorage.getItem(DRAFT) ?? '') as Sides; return Array.isArray(d.give) && Array.isArray(d.get) ? d : EMPTY } catch { return EMPTY } }
+/** Un brouillon par ami, plus celui des échanges par lien. */
+const draft = (key: string): Sides => { try { const d = JSON.parse(localStorage.getItem(key) ?? '') as Sides; return Array.isArray(d.give) && Array.isArray(d.get) ? d : EMPTY } catch { return EMPTY } }
 
 /** Les cartes écrites dans un lien reçu : on relit chacune (nom, photo, prix du jour). */
 async function open(l: LinkItem, i: number): Promise<Item | null> {
@@ -57,12 +62,13 @@ function Scale({ s, tilt }: { s: Sides; tilt: number }) {
 }
 
 /** Choisir une carte : dans ma collection, mon scellé, mes envies, ou toutes les cartes d'un jeu. */
-function Picker({ side, used, onPick, onClose }: { side: Side; used: Set<string>; onPick: (x: Item) => void; onClose: () => void }) {
+function Picker({ side, used, his, friend, onPick, onClose }: { side: Side; used: Set<string>; his: FriendCards | null; friend?: string; onPick: (x: Item) => void; onClose: () => void }) {
   const col = useCollection()
   const mine = useMemo(() => Object.values(col.owned).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)), [col.owned])
   const boxes = col.sealed ?? [], wishes = Object.values(col.wish ?? {})
-  const tabs = (side === 'give' ? [['mine', 'Ma collection', mine.length], ['sealed', 'Mon scellé', boxes.length], ['all', 'Toutes les cartes', 1]] : [['wish', 'Mes envies', wishes.length], ['all', 'Toutes les cartes', 1]]) as [string, string, number][]
-  const [tab, setTab] = useState(() => tabs.find(t => t[2] > 0)![0])
+  const wanted = useMemo(() => (his ? arrange(his, mine, new Set()).give : []), [his, mine])
+  const tabs = (side === 'give' ? [['wanted', 'Ce que {p} cherche', wanted.length], ['mine', 'Ma collection', mine.length], ['sealed', 'Mon scellé', boxes.length], ['all', 'Toutes les cartes', 1]] : [['his', 'Cartes de {p}', his?.cards.length ?? 0], ['wish', 'Mes envies', wishes.length], ['all', 'Toutes les cartes', 1]]) as [string, string, number][]
+  const [tab, setTab] = useState(() => tabs.find(t => t[2] > 0 && t[0] !== 'wanted')![0])
   const [q, setQ] = useState('')
   const [game, setGame] = useState(() => mine[0]?.card.game ?? 'pokemon')
   const [found, setFound] = useState<{ cards: Card[]; prices: Record<string, Price>; busy: boolean }>({ cards: [], prices: {}, busy: false })
@@ -80,14 +86,14 @@ function Picker({ side, used, onPick, onClose }: { side: Side; used: Set<string>
     return () => { stop.abort(); window.clearTimeout(t) }
   }, [q, game, tab])
   const has = (n: string) => n.toLowerCase().includes(q.trim().toLowerCase())
-  const list: Item[] = tab === 'mine' ? mine.filter(o => has(o.card.name)).slice(0, 40).map(fromOwned)
+  const list: Item[] = tab === 'wanted' ? wanted.filter(o => has(o.card.name)).map(fromOwned) : tab === 'his' ? (his?.cards ?? []).filter(x => has(x.card.name)).slice(0, 60).map(fromFriend) : tab === 'mine' ? mine.filter(o => has(o.card.name)).slice(0, 40).map(fromOwned)
     : tab === 'sealed' ? boxes.filter(x => has(x.name)).map(fromSealed)
       : tab === 'wish' ? wishes.filter(w => has(w.card.name)).map(w => ({ key: w.card.key, card: w.card, qty: 1, market: toEur(w.price), price: w.price }))
         : found.cards.slice(0, 40).map(c => ({ key: c.key, card: c, qty: 1, market: toEur(found.prices[c.key]), price: found.prices[c.key] ?? null }))
   return (
     <div className="ec-pick">
       <div className="ec-pick-h">
-        <div className="ec-tabs">{tabs.filter(t => t[2] > 0).map(([k, l]) => <button key={k} className="chip-btn" aria-pressed={tab === k} onClick={() => setTab(k)}>{tr(l)}</button>)}</div>
+        <div className="ec-tabs">{tabs.filter(t => t[2] > 0).map(([k, l]) => <button key={k} className="chip-btn" aria-pressed={tab === k} onClick={() => setTab(k)}>{tr(l, { p: friend ?? '' })}</button>)}</div>
         <button className="link" onClick={onClose}>{tr('Fermer')}</button>
       </div>
       <div className="ec-find">
@@ -132,20 +138,48 @@ function Row({ x, max, onChange, onDel }: { x: Item; max: number; onChange: (p: 
   )
 }
 
+const packed = (s: Sides) => packTrade({ give: s.give.map(toLink), get: s.get.map(toLink), cash: s.cash })
+
 /** Échange : deux tas sur une balance, des prix qu'on peut corriger, de quoi équilibrer, et un lien à envoyer. */
 export default function Exchange() {
   const col = useCollection()
   const { hash } = useLocation()
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
-  const [s, setS] = useState<Sides>(() => (readTrade(hash) ? EMPTY : draft()))
+  // Avec un ami : ?ami=<id>, et ?recu=<id de l'échange> pour ouvrir celui qu'on s'est envoyé
+  const circle = useFriends(), ami = params.get('ami'), recu = params.get('recu')
+  const friend = circle.friends.find(f => f.id === ami), trade = friend && circle.trades.find(t => t.id === recu && t.who === friend.id)
+  const key = ami ? `${DRAFT}-${ami}` : DRAFT, link = hash || trade?.link
+  const [his, setHis] = useState<FriendCards | null>(null)
+  const [orig, setOrig] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [, redraw] = useState(0)
+  useFreshFriends()
+  const [s, setS] = useState<Sides>(() => (readTrade(hash) || recu ? EMPTY : draft(key)))
   const [pick, setPick] = useState<Side | null>(null)
   const [got, setGot] = useState<'non' | 'charge' | 'lu' | 'mauvais'>('non')
 
+  useEffect(() => {
+    if (!friend) return
+    let live = true
+    friendCards(friend.id).then(r => {
+      if (!live || typeof r === 'string') return
+      setHis(r)
+      // « Poser ces cartes sur la balance » : ce que chacun veut chez l'autre
+      if (params.has('arranger')) {
+        const c = getState(), d = arrange(r, Object.values(c.owned), new Set(Object.keys(c.wish ?? {})))
+        setS({ give: d.give.slice(0, 30).map(fromOwned), get: d.get.slice(0, 30).map(fromFriend), cash: 0 })
+        setParams({ ami: friend.id }, { replace: true })
+      }
+    })
+    return () => { live = false }
+  }, [friend?.id])
+  useEffect(() => { if (trade?.mine) seeTrades() }, [trade?.id, trade?.status])
+
   // Un lien reçu : l'échange s'ouvre déjà retourné (ce que l'autre donne, je le reçois)
   useEffect(() => {
-    if (!hash) return
-    const t = readTrade(hash)
+    if (!link) return
+    const t = hash ? readTrade(hash) : tradeOf(trade!)
     if (!t) { setGot('mauvais'); return }
     let live = true
     setGot('charge')
@@ -153,18 +187,19 @@ export default function Exchange() {
     Promise.all([all(t.give), all(t.get)]).then(([give, get]) => {
       if (!live) return
       setS({ give, get, cash: t.cash })
+      setOrig(packed({ give, get, cash: t.cash }))
       setGot(give.length + get.length < t.give.length + t.get.length ? 'mauvais' : 'lu')
     })
     return () => { live = false }
-  }, [hash])
+  }, [link])
   // Le brouillon reste sur l'appareil, sauf quand on regarde l'échange de quelqu'un d'autre
-  useEffect(() => { if (!hash) try { localStorage.setItem(DRAFT, JSON.stringify(s)) } catch { /* rien */ } }, [s, hash])
+  useEffect(() => { if (!hash && !recu) try { localStorage.setItem(key, JSON.stringify(s)) } catch { /* rien */ } }, [s, hash, recu, key])
 
   const change = (side: Side, f: (l: Item[]) => Item[]) => setS(x => ({ ...x, [side]: f(x[side]) }))
-  const maxOf = (side: Side, x: Item) => (side === 'get' ? 99 : x.card ? col.owned[x.card.key]?.qty ?? 99 : col.sealed?.find(b => b.id === x.key)?.qty ?? 99)
+  const maxOf = (side: Side, x: Item) => (side === 'get' ? his?.cards.find(c => c.card.key === x.key)?.qty ?? 99 : x.card ? col.owned[x.card.key]?.qty ?? 99 : col.sealed?.find(b => b.id === x.key)?.qty ?? 99)
   const add = (side: Side, x: Item) => {
     change(side, l => (l.some(y => y.key === x.key) ? l.map(y => (y.key === x.key ? { ...y, qty: Math.min(maxOf(side, y), y.qty + 1) } : y)) : l.length >= 30 ? l : [...l, x]))
-    if (x.card && x.market == null) priceFor(x.card).then(p => { if (p) change(side, l => l.map(y => (y.key === x.key ? { ...y, price: p, market: toEur(p) } : y))) }).catch(() => {})
+    if (x.card && x.market == null && !x.tag) priceFor(x.card).then(p => { if (p) change(side, l => l.map(y => (y.key === x.key ? { ...y, price: p, market: toEur(p) } : y))) }).catch(() => {})
   }
   // Ouvert depuis la fiche d'une carte : elle est déjà posée
   useEffect(() => {
@@ -172,7 +207,7 @@ export default function Exchange() {
     if (!k) return
     const o = getState().owned[k]
     if (o) change('give', l => (l.some(y => y.key === k) ? l : [...l, fromOwned(o)]))
-    setParams({}, { replace: true })
+    setParams(ami ? { ami } : {}, { replace: true })
   }, [])
 
   const f = fairness(s.give, s.get, s.cash)
@@ -182,16 +217,30 @@ export default function Exchange() {
   const words = { vide: tr('Pose tes cartes des deux côtés'), inconnu: tr('Il manque un prix : écris-le pour avoir la réponse'), juste: tr('L’échange est juste'), presque: f.diff > 0 ? tr('Presque juste, {v} pour toi', { v: fmt(f.diff) }) : tr('Presque juste, {v} pour l’autre', { v: fmt(-f.diff) }), gagne: tr('Tu y gagnes {v}', { v: fmt(f.diff) }), perd: tr('Tu y perds {v}', { v: fmt(-f.diff) }) }[f.fair]
 
   const send = async () => {
-    const url = `${location.origin}/echange${packTrade({ give: s.give.map(toLink), get: s.get.map(toLink), cash: s.cash })}`
+    const url = `${location.origin}/echange${packed(s)}`
     try { if (await shareUrl('Cardora', tr('Regarde cet échange de cartes'), url)) toast(tr('Lien copié. Colle-le dans un message.')) } catch { toast(tr('Impossible de copier le lien.'), { tone: 'down' }) }
   }
+  const say = (e: string | null, ok: string) => toast(e ? tr(e) : ok, e ? { tone: 'down' } : {})
+  const sendTo = async () => {
+    setBusy(true)
+    const e = await sendTrade(friend!.id, packed(s))
+    setBusy(false)
+    say(e, tr('Échange envoyé à {p}', { p: friend!.pseudo }))
+    if (!e) { try { localStorage.removeItem(key) } catch { /* rien */ } nav('/amis') }
+  }
+  const answer = async (yes: boolean) => {
+    setBusy(true)
+    const e = await answerTrade(trade!.id, yes)
+    setBusy(false)
+    say(e, yes ? tr('C’est accepté. Quand vous aurez échangé vos cartes, touche « Échange fait ».') : trade!.mine ? tr('Proposition retirée') : tr('Échange refusé'))
+    if (!e && !yes) nav('/amis')
+  }
+  const back = () => { setGot('non'); setOrig(null); if (link) nav(ami ? `/echange?ami=${ami}` : '/echange', { replace: true }) }
   const done = () => {
     if (!confirm(tr('Faire l’échange dans ta collection ? Ce que tu donnes en sort, ce que tu reçois y entre.'))) return
     const undo = applyTrade(s.give, s.get), kept = s
-    setS(EMPTY)
-    if (hash) nav('/echange', { replace: true })
-    setGot('non')
-    toast(tr('Échange rangé dans ta collection'), { action: { label: tr('Annuler'), run: () => { undo(); setS(kept) } } })
+    if (trade) { markDone(trade.id, true); redraw(n => n + 1) } else { setS(EMPTY); back() }
+    toast(tr('Échange rangé dans ta collection'), { action: { label: tr('Annuler'), run: () => { undo(); if (trade) { markDone(trade.id, false); redraw(n => n + 1) } else setS(kept) } } })
   }
 
   const sideBox = (side: Side) => {
@@ -204,17 +253,29 @@ export default function Exchange() {
           {money > 0 && <li className="ec-row cash"><span className="ec-nm"><b>{tr('Argent')}</b></span><b className="num">{fmt(money)}</b><button className="link" onClick={() => setS(x => ({ ...x, cash: 0 }))}>{tr('Retirer')}</button></li>}
         </ul>
         {pick === side
-          ? <Picker side={side} used={used} onPick={x => add(side, x)} onClose={() => setPick(null)} />
+          ? <Picker key={his ? 'ami' : 'moi'} side={side} used={used} his={friend ? his : null} friend={friend?.pseudo} onPick={x => add(side, x)} onClose={() => setPick(null)} />
           : <button className="ec-add" onClick={() => setPick(side)}><IPlus />{side === 'give' ? tr('Ajouter ce que je donne') : tr('Ajouter ce que je reçois')}</button>}
       </section>
     )
   }
 
+  // Un échange modifié n'est plus celui que l'autre a proposé : on peut le renvoyer, plus l'accepter
+  const changed = orig != null && packed(s) !== orig
+  const p = friend?.pseudo ?? ''
+  const title = trade ? (trade.mine ? tr('Ton échange avec {p}', { p }) : tr('{p} te propose un échange', { p })) : friend ? tr('Échange avec {p}', { p }) : got === 'non' ? tr('Échange') : tr('On te propose un échange')
+  const note = changed ? tr('Tu as changé l’échange : envoie ta version à {p}.', { p })
+    : trade?.status === 'yes' ? tr('Vous êtes d’accord. Une fois les cartes échangées, touche « Échange fait » pour les ranger.')
+      : trade?.status === 'no' ? (trade.mine ? tr('{p} a refusé. Change les cartes pour proposer autre chose.', { p }) : tr('Tu as refusé. Change les cartes pour proposer autre chose.'))
+        : trade?.mine ? tr('{p} n’a pas encore répondu.', { p }) : tr('Il est montré de ton côté. Accepte, refuse, ou change les cartes pour répondre.')
+  if (ami && !friend) return <div className="stack fade-in ec"><h1>{tr('Échange')}</h1><p className="muted">{circle.status === 'load' ? tr('Chargement…') : tr('Vous n’êtes pas amis, ou plus.')}</p>{circle.status !== 'load' && <div><Link to="/amis" className="btn">{tr('Mes amis')}</Link></div>}</div>
+  if (recu && !trade && circle.status === 'ok') return <div className="stack fade-in ec"><h1>{tr('Échange')}</h1><p className="muted">{tr('Cet échange a été retiré ou remplacé par un autre.')}</p><div><Link to="/amis" className="btn">{tr('Mes amis')}</Link></div></div>
+
   return (
     <div className="stack fade-in ec" style={{ gap: 18 }}>
       <header>
-        <h1>{got === 'non' ? tr('Échange') : tr('On te propose un échange')}</h1>
-        <p className="muted">{got === 'charge' ? tr('Je lis les cartes et leurs prix du jour…') : got === 'mauvais' ? tr('Ce lien est incomplet : certaines cartes n’ont pas pu être lues.') : got === 'lu' ? tr('Il est montré de ton côté. Change ce que tu veux, puis renvoie-le.') : tr('Pose les cartes de chacun : Cardora les pèse au prix du jour, en bon état.')}</p>
+        {friend && <Link to={`/amis/${friend.id}`} className="ec-who"><Face photo={friend.photo} name={friend.pseudo} size={44} /><b>{friend.pseudo}</b></Link>}
+        <h1>{title}</h1>
+        <p className="muted">{trade && got === 'lu' ? note : got === 'charge' ? tr('Je lis les cartes et leurs prix du jour…') : got === 'mauvais' ? tr('Ce lien est incomplet : certaines cartes n’ont pas pu être lues.') : got === 'lu' ? tr('Il est montré de ton côté. Change ce que tu veux, puis renvoie-le.') : tr('Pose les cartes de chacun : Cardora les pèse au prix du jour, en bon état.')}</p>
       </header>
 
       <section className="ec-top">
@@ -228,17 +289,25 @@ export default function Exchange() {
             {ideas.length > 0 && <div className="ec-ideas"><span className="small">{tr('ou une de tes cartes :')}</span>{ideas.map(o => <button key={o.card.key} onClick={() => add('give', fromOwned(o))} aria-label={tr('Ajouter {c}', { c: o.card.name })}><span><CardFace card={o.card} /></span><b className="num">{fmt(unitValue(o))}</b></button>)}</div>}
           </div>
         )}
-        {(s.give.length > 0 || s.get.length > 0) && (
+        {(s.give.length > 0 || s.get.length > 0) && got !== 'charge' && (
           <div className="ec-act">
-            <button className="btn primary" onClick={send}><IShare />{got === 'lu' ? tr('Renvoyer ma réponse') : tr('Envoyer l’échange')}</button>
-            {ready && <button className="btn" onClick={done}>{tr('Échange fait')}</button>}
-            <button className="link" onClick={() => { setS(EMPTY); setGot('non'); if (hash) nav('/echange', { replace: true }) }}>{tr('Tout effacer')}</button>
+            {trade && !changed
+              ? trade.status === 'new'
+                ? trade.mine
+                  ? <button className="btn" disabled={busy} onClick={() => answer(false)}>{tr('Retirer ma proposition')}</button>
+                  : <>{got === 'lu' && <button className="btn primary" disabled={busy} onClick={() => answer(true)}>{tr('Accepter')}</button>}<button className="btn" disabled={busy} onClick={() => answer(false)}>{tr('Refuser')}</button></>
+                : trade.status === 'yes' && got === 'lu' && (isDone(trade.id) ? <span className="small muted">{tr('Déjà rangé dans ta collection')}</span> : <button className="btn primary" onClick={done}>{tr('Échange fait')}</button>)
+              : friend
+                ? <><button className="btn primary" disabled={busy} onClick={sendTo}>{trade && !trade.mine ? tr('Répondre avec cet échange') : tr('Envoyer à {p}', { p: friend.pseudo })}</button><button className="link" onClick={send}>{tr('Envoyer plutôt par lien')}</button></>
+                : <button className="btn primary" onClick={send}><IShare />{got === 'lu' ? tr('Renvoyer ma réponse') : tr('Envoyer l’échange')}</button>}
+            {ready && !friend && <button className="btn" onClick={done}>{tr('Échange fait')}</button>}
+            {!trade && <button className="link" onClick={() => { setS(EMPTY); back() }}>{tr('Tout effacer')}</button>}
           </div>
         )}
       </section>
 
       <div className="ec-cols">{sideBox('give')}{sideBox('get')}</div>
-      <p className="tiny muted">{tr('Une carte abîmée vaut moins : corrige son prix toi-même, touche simplement le chiffre. Le lien contient les cartes de l’échange, rien d’autre : ni ton nom, ni ta collection.')}</p>
+      <p className="tiny muted">{friend ? tr('Une carte abîmée vaut moins : corrige son prix toi-même, touche simplement le chiffre.') : tr('Une carte abîmée vaut moins : corrige son prix toi-même, touche simplement le chiffre. Le lien contient les cartes de l’échange, rien d’autre : ni ton nom, ni ta collection.')}</p>
     </div>
   )
 }

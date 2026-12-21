@@ -2,6 +2,32 @@
 type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-21-amis',
+    date: '21 décembre 2026, tard le soir',
+    parts: [
+      {
+        title: 'Tes amis sur Cardora',
+        items: [
+          'Ajoute un ami avec son pseudo ou en lui envoyant ton lien. Vous voyez alors les cartes et les envies l’un de l’autre.',
+          'Sur la page d’un ami : ses cartes que tu veux, et les tiennes qui l’intéressent.',
+          'Envoie-lui un échange : il peut l’accepter, le refuser ou te répondre avec d’autres cartes.',
+          'Ce que tu as payé, tes ventes et ton budget restent toujours privés. Tu peux aussi cacher tes cartes.',
+        ],
+      },
+      {
+        title: 'Une vraie photo de profil',
+        items: ['Dans Mon profil, touche le rond : choisis une photo, place-la et zoome. Tu peux aussi garder une de tes cartes.'],
+      },
+      {
+        title: 'Plus de cartes vides dans le sport',
+        items: [
+          'Quand la photo d’une carte n’existe pas encore, tu vois la boîte de sa collection, le logo du sport, son numéro et son nom.',
+          'Les vraies couleurs des équipes de NFL, de MLB, de NBA et de NHL.',
+        ],
+      },
+    ],
+  },
+  {
     id: '2026-12-21-nuit',
     date: '21 décembre 2026, la nuit',
     parts: [

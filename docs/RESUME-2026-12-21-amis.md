@@ -7,16 +7,22 @@ Projet : `~/Downloads/cardora` (React 19, TypeScript, Vite). En ligne : https://
 
 Ma demande en cours, mot pour mot : « mes le truc mtn ou on peut ajouter des amie creer un vrai truc ou on met une photo de profil ».
 
-**Fait, pas publié**
-- `supabase/007_amis.sql` : la base des amis (photo, pseudo, demandes, blocage, échanges). Essayée sur une base jetable : tous les tests passent. **Pas encore lancée dans Supabase.**
-- `scripts/amis/base.test.mjs` : ces tests. Pour les relancer : dossier vide, `npm i @electric-sql/pglite`, y copier le fichier, `node base.test.mjs`.
+**Fait et enregistré sur le Mac, PAS publié**
+- `supabase/007_amis.sql` : la base des amis. **Pas encore lancée dans Supabase** (c'est moi qui la lance). Tests : `scripts/amis/base.test.mjs`.
+- Photo de profil : `src/components/PhotoPanel.tsx`, `src/components/Face.tsx`, `src/lib/crop.ts`. Cadrage dans un rond, zoom, ou une de mes cartes, ou retirer. Visible aussi dans le menu.
+- Page Amis (`/amis`, `src/pages/Friends.tsx`), page d'un ami (`/amis/<id>`, `src/pages/FriendPage.tsx`), mémoire des amis (`src/lib/friends.ts`), vérification de tout ce qui vient d'un ami (`src/lib/friendData.ts`).
+- Échange avec un ami (`src/pages/Exchange.tsx`) : `?ami=<id>`, `&recu=<id échange>`, `&arranger=1`. L'envoi par lien reste.
+- Cartes de sport sans photo : la boîte de la collection, le numéro, le nom, l'équipe et le logo du sport, au lieu d'un dessin vide (`SportCard` dans `src/components/CardFace.tsx`, `src/lib/sport.ts`, `src/cards.css`). 38 911 cartes sur 153 913 sont dans ce cas. Le site Topps est une boutique : il ne montre pas chaque carte.
+- Traductions en et es, nouveauté du 21 décembre, 215 tests bons.
 
-**À faire : toute la partie visible (aucune ligne d'écran n'est écrite)**
-1. **Photo de profil** : dans Mon profil, toucher le rond ouvre un panneau avec « Mettre une photo » (téléphone ou ordinateur, cadrage dans un rond avec déplacement et zoom), « Prendre une de mes cartes » (existe déjà) et « Retirer ma photo ». Image réduite à 256 × 256 en JPEG, 60 000 caractères au plus, envoyée par `save_person`. La montrer aussi en haut de l'appli (`Avatar` dans `src/App.tsx`).
-2. **Page Amis** (`/amis`, onglet dans Ma collection) : choisir son pseudo la première fois, case « Mes amis voient mes cartes et mes envies », ajouter par pseudo exact ou par lien d'invitation (`/amis?i=<code>`), demandes reçues et envoyées, liste d'amis, pastille quand il y a du nouveau.
-3. **Page d'un ami** (`/amis/<id>`) : ses cartes, ses envies, et « Vous pouvez vous arranger » : ses cartes que je veux, mes cartes qu'il veut. Retirer, bloquer, signaler.
-4. **Échange avec un ami** : dans `src/pages/Exchange.tsx`, un onglet « Cartes de Léa » quand on arrive avec `?ami=<id>`, un bouton « Envoyer à Léa » (`send_trade`), puis Accepter ou Refuser de l'autre côté. Garder l'envoi par lien.
-5. Traductions (en, es), nouveautés, tests, vérification à l'écran, puis demander mon accord.
+**Essayé** : parcours complet à deux comptes sur une base jetable avec le vrai script (`docs/outils-essai/am.mjs` ; `VIDE=1` essaie sans le script), ordinateur clair et téléphone sombre.
+**Pas essayé** : vraie base Supabase, vrai iPhone, zoom à deux doigts, bouton Signaler, écrans en anglais et en espagnol.
+
+**Reste à faire, dans l'ordre**
+1. Lancer `supabase/007_amis.sql` dans Supabase (moi). Avant ça, la page dit « Les amis ouvrent bientôt ».
+2. Publier (avec mon accord).
+3. Essai réel avec deux comptes, dont un iPhone.
+4. Page de confidentialité : il n'y en a pas, et il en faut une avec des photos et des amis.
 
 ### Points à ne pas oublier
 - Fonctions de la base : `my_friends`, `save_person(p_pseudo, p_photo, p_show)`, `ask_friend(p_pseudo, p_code)`, `answer_friend(p_id, p_yes)`, `remove_friend(p_id, p_block, p_report)`, `friend_cards(p_id)`, `send_trade(p_id, p_link)`, `answer_trade(p_trade, p_yes)`.
@@ -46,7 +52,7 @@ Ma demande en cours, mot pour mot : « mes le truc mtn ou on peut ajouter des am
 - Style sobre façon boutique, vrais chiffres et vraies cartes. Pas de grands aplats noirs, d'icônes dans des carrés noirs, de titres géants, de slogans, de « → », de « · » ni de titres en capitales. Pas d'anglais mêlé au français.
 - Tout texte nouveau passe par `tr('…')` et se traduit dans `src/i18n/en.ts` et `es.ts`.
 - Styles récents : `src/share.css`, chargé en dernier.
-- Vérifications : `npx vitest run`, `npx tsc -p tsconfig.app.json --noEmit`, `npx vite build`, `node scripts/scan.test.ts`, `node scripts/identify.test.ts` (206 tests bons à 81cd889).
+- Vérifications : `npx vitest run`, `npx tsc -p tsconfig.app.json --noEmit`, `npx vite build`, `node scripts/scan.test.ts`, `node scripts/identify.test.ts` (215 tests bons).
 - Serveur d'aperçu : « cardora », port 5191. Essais à l'écran : `docs/outils-essai` (collection d'essai et parcours ; adapter le dossier `S` en haut de chaque fichier).
 - `docs/RESUME-2026-12-21-nuit.md` a des changements à moi, non enregistrés : ne pas l'enregistrer sans me demander.
 

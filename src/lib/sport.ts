@@ -66,6 +66,8 @@ export function sportPhoto(c: Card): string {
   const n = c.setId === 'wc2026' ? c.number.toLowerCase().replace(/\s+/g, '') : c.number
   return `${LS_IMG}cards/${id}/${encodeURIComponent(n)}.jpg`
 }
+/** La photo de la collection (sa boîte ou son album). */
+export const sportCover = (c: Card) => (LS[c.setId === 'wc2026-maj' ? 'wc2026' : c.setId] ? `${LS_IMG}album/${LS[c.setId === 'wc2026-maj' ? 'wc2026' : c.setId]}.jpg` : '')
 export const PHOTO_CREDIT = 'Photos des vignettes : laststicker.com'
 const ALBUMS = import.meta.glob<{ default: string[][] }>('../data/albums/*.json')
 
@@ -79,6 +81,8 @@ const kindOf = (name: string) => /^(logo|team badge|badge|club badge|emblem|scud
   : /^(team|team photo|squadra|equipo|mannschaft|équipe)( photo)?\b/i.test(name) ? 'team' : 'player'
 
 const POS: Record<string, string> = { GK: 'Gardien', DF: 'Défenseur', MF: 'Milieu', FW: 'Attaquant', crest: 'Écusson', team: "Photo d'équipe", history: 'Histoire', update: 'Mise à jour' }
+/** La liste officielle n'est pas connue : « Sticker 12 » se dit « Vignette 12 ». */
+const titled = (n: string) => (getAppLang() === 'en' ? n : n.replace(/^Sticker (?=\S+$)/, getAppLang() === 'es' ? 'Cromo ' : 'Vignette '))
 const slug = (n: string) => n.replace(/\s+/g, '-')
 
 type WC = { n: string; name: string; team: string; code: string; k: string; was?: string }
@@ -91,10 +95,10 @@ export async function sportSet(game: GameId, setId: string): Promise<{ set: SetI
   const file = ALBUMS[`../data/albums/${setId}.json`]
   if (file) {
     const rows = (await file()).default
-    cards = rows.map(([n, name, team, type, ph]) => {
-      const id = slug(n)
+    cards = rows.map(([n, raw, team, type, ph]) => {
+      const id = slug(n), name = titled(raw)
       return game === 'f1'
-        ? { key: `f1:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Base', image: '', extra: { team, sub: type || team, rc: false } }
+        ? { key: `f1:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Base', image: '', extra: { team, sub: type || team, rc: false, ph } }
         : info.region !== 'fr' && game !== 'foot'
         ? { key: `${game}:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Base', image: '', extra: { team, sub: type && type !== 'Base' ? type : team, rc: false, ph } }
         : { key: `${game}:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Normale', image: '',
@@ -152,8 +156,15 @@ const CLUBS: [RegExp, [string, string]][] = [
   [/juventus/i, ['#111111', '#FFFFFF']], [/inter\b|internazionale/i, ['#0068A8', '#111111']], [/milan/i, ['#FB090B', '#111111']], [/napoli/i, ['#12A0D7', '#FFFFFF']],
   [/roma\b/i, ['#8E1F2F', '#F0BC42']], [/benfica/i, ['#E83030', '#FFFFFF']], [/porto/i, ['#00428C', '#FFFFFF']], [/ajax/i, ['#D2122E', '#FFFFFF']],
 ]
-const PALETTE: [string, string][] = [['#1D4ED8', '#FFFFFF'], ['#B91C1C', '#FFFFFF'], ['#047857', '#FDE047'], ['#7C3AED', '#FFFFFF'], ['#0F172A', '#38BDF8'], ['#C2410C', '#111111'], ['#0E7490', '#FFFFFF'], ['#9D174D', '#FDE68A']]
-const hash = (t: string) => [...t].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)
+/** Les vraies couleurs des équipes américaines, par surnom (le même surnom existe parfois dans deux sports). */
+const US: Record<string, Record<string, string>> = {
+  nfl: { Cardinals: '97233F', Falcons: 'A71930', Ravens: '241773', Bills: '00338D', Panthers: '0085CA', Bears: '0B162A', Bengals: 'FB4F14', Browns: '311D00', Cowboys: '003594', Broncos: 'FB4F14', Lions: '0076B6', Packers: '203731', Texans: '03202F', Colts: '002C5F', Jaguars: '006778', Chiefs: 'E31837', Raiders: '111111', Chargers: '0080C6', Rams: '003594', Dolphins: '008E97', Vikings: '4F2683', Patriots: '002244', Saints: 'B3A06D', Giants: '0B2265', Jets: '125740', Eagles: '004C54', Steelers: 'FFB612', '49ers': 'AA0000', Seahawks: '002244', Buccaneers: 'D50A0A', Titans: '4B92DB', Commanders: '5A1414' },
+  baseball: { Diamondbacks: 'A71930', Braves: 'CE1141', Orioles: 'DF4601', 'Red Sox': 'BD3039', Cubs: '0E3386', 'White Sox': '27251F', Reds: 'C6011F', Guardians: '00385D', Rockies: '333366', Tigers: '0C2340', Astros: 'EB6E1F', Royals: '004687', Angels: 'BA0021', Dodgers: '005A9C', Marlins: '00A3E0', Brewers: '12284B', Twins: '002B5C', Mets: 'FF5910', Yankees: '0C2340', Athletics: '003831', Phillies: 'E81828', Pirates: 'FDB827', Padres: '2F241D', Giants: 'FD5A1E', Mariners: '005C5C', Cardinals: 'C41E3A', Rays: '092C5C', Rangers: '003278', 'Blue Jays': '134A8E', Nationals: 'AB0003' },
+  basket: { Hawks: 'E03A3E', Celtics: '007A33', Nets: '111111', Hornets: '00788C', Bulls: 'CE1141', Cavaliers: '860038', Mavericks: '00538C', Nuggets: '0E2240', Pistons: 'C8102E', Warriors: '1D428A', Rockets: 'CE1141', Pacers: 'FDBB30', Clippers: 'C8102E', Lakers: '552583', Grizzlies: '5D76A9', Heat: '98002E', Bucks: '00471B', Timberwolves: '0C2340', Pelicans: '0C2340', Knicks: 'F58426', Thunder: '007AC1', Magic: '0077C0', '76ers': '006BB6', Suns: '1D1160', 'Trail Blazers': 'E03A3E', Kings: '5A2D81', Spurs: '8A9399', Raptors: 'CE1141', Jazz: '002B5C', Wizards: '002B5C' },
+  hockey: { Ducks: 'F47A38', Bruins: 'FFB81C', Sabres: '003087', Flames: 'C8102E', Hurricanes: 'CC0000', Blackhawks: 'CF0A2C', Avalanche: '6F263D', 'Blue Jackets': '002654', Stars: '006847', 'Red Wings': 'CE1126', Oilers: 'FF4C00', Panthers: 'C8102E', Kings: '111111', Wild: '154734', Canadiens: 'AF1E2D', Predators: 'FFB81C', Devils: 'CE1126', Islanders: '00539B', Rangers: '0038A8', Senators: 'C52032', Flyers: 'F74902', Penguins: 'FCB514', Sharks: '006D75', Kraken: '001628', Blues: '002F87', Lightning: '002868', 'Maple Leafs': '00205B', Mammoth: '6CACE4', Canucks: '00205B', 'Golden Knights': 'B4975A', Capitals: 'C8102E', Jets: '041E42' },
+}
+/** Équipe dont on ne connaît pas les couleurs : un gris neutre, jamais une couleur inventée. */
+const PLAIN: [string, string] = ['#6B7280', '#FFFFFF']
 /** Les noms de pays (anglais) des albums Adrenalyn → codes de l'album Coupe du monde, pour garder leurs couleurs. */
 const NATION_OF: Record<string, string> = {
   Mexico: 'MEX', 'South Africa': 'RSA', 'Korea Republic': 'KOR', 'South Korea': 'KOR', Czechia: 'CZE', Canada: 'CAN', 'Bosnia and Herzegovina': 'BIH', Qatar: 'QAT',
@@ -169,8 +180,9 @@ export function sportColors(c: Card): [string, string] {
     const nat = NATIONS[c.extra?.code ?? '']
     if (nat && (!c.extra?.team || NATION_OF[c.extra.team] || c.setId.startsWith('wc2026'))) return nat
     const t = c.extra?.team ?? ''
-    for (const [re, col] of CLUBS) if (re.test(t)) return col
-    return t ? PALETTE[hash(t) % PALETTE.length] : ['#166534', '#FFFFFF']
+    if (c.game === 'foot') for (const [re, col] of CLUBS) if (re.test(t)) return col
+    const nick = Object.keys(US[c.game] ?? {}).find(n => t.endsWith(n))
+    return nick ? ['#' + US[c.game][nick], '#FFFFFF'] : PLAIN
   }
   const t = c.extra?.team ?? ''
   for (const [re, col] of F1_TEAMS) if (re.test(t)) return col

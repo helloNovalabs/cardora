@@ -1,9 +1,9 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { getAppLang, t as tr } from '../lib/i18n'
+import { getAppLang, t as tr, tn } from '../lib/i18n'
 import { gameName } from '../lib/games'
 import type { GameId } from '../lib/types'
-import { deleteAccount, saveFace, saveGames, saveProfile, signOut, useAccount, type Profile } from '../lib/sync'
+import { deleteAccount, saveGames, saveProfile, signOut, useAccount, type Profile } from '../lib/sync'
 import { fmt, replaceState, totals, unitValue, useCollection, type Owned } from '../lib/store'
 import { COUNTRIES, countryName } from '../lib/countries'
 import { Ambient } from '../components/Ambient'
@@ -14,6 +14,8 @@ import { GameGrid } from '../components/GamePick'
 import { IChevron, IPlus, IShare } from '../components/Icons'
 import { EmailAlerts, exportCsv } from '../components/InvestTools'
 import { GameLogo } from '../components/Logos'
+import { PhotoPanel } from '../components/PhotoPanel'
+import { knownPseudo, savePerson, useFriends } from '../lib/friends'
 import { ThemeToggle } from '../components/ThemeToggle'
 
 const STATUS = {
@@ -39,7 +41,8 @@ const Said = ({ msg }: { msg: string | null }) => msg && <span className="small"
 /** Mon profil : la page du collectionneur. Ses cartes d'abord, les réglages rangés en dessous. */
 function Me() {
   const acc = useAccount(), col = useCollection(), p = acc.profile
-  const [open, setOpen] = useState<'info' | 'face' | null>(null)
+  const circle = useFriends(), photo = circle.me?.photo ?? null
+  const [open, setOpen] = useState<'info' | 'face' | null>(useSearchParams()[0].has('photo') ? 'face' : null)
   const top = useMemo(() => Object.values(col.owned).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)), [col.owned])
   const nb = top.reduce((n, o) => n + o.qty, 0), sealedN = (col.sealed ?? []).reduce((n, x) => n + x.qty, 0)
   const name = p.pseudo || [p.first, p.last].filter(Boolean).join(' ') || acc.email!.split('@')[0]
@@ -54,8 +57,8 @@ function Me() {
       <section className="mo-top">
         {face && <Ambient cards={[face]} />}
         <div className="mo-me">
-          <button className="mo-face" onClick={() => (top.length ? flip('face') : flip('info'))} aria-expanded={open === 'face'} aria-label={tr('Changer ma photo')}>
-            {face ? <CardFace card={face} /> : <b>{name[0].toUpperCase()}</b>}
+          <button className={'mo-face' + (photo ? ' real' : '')} onClick={() => flip('face')} aria-expanded={open === 'face'} aria-label={tr('Changer ma photo')}>
+            {photo ? <img src={photo} alt="" draggable={false} /> : face ? <CardFace card={face} /> : <b>{name[0].toUpperCase()}</b>}
           </button>
           <div>
             <h1>{name}</h1>
@@ -76,7 +79,7 @@ function Me() {
       </section>
 
       {open === 'info' && <MyInfo />}
-      {open === 'face' && <PickFace list={top} now={face?.key} done={() => setOpen(null)} />}
+      {open === 'face' && <PhotoPanel list={top} now={face?.key} photo={photo} done={() => setOpen(null)} />}
 
       <div className="mo-cols">
         <Games owned={top} />
@@ -86,6 +89,7 @@ function Me() {
             <div><span>{tr('Langue de l’appli')}</span><AppLangPicker /></div>
             <div><span>{tr('Apparence')}</span><ThemeToggle withLabel /></div>
             <EmailAlerts />
+            <Link to="/amis"><span>{tr('Mes amis')}<small>{circle.friends.length ? tn(circle.friends.length, '{n} ami', '{n} amis') : tr('Voir leurs cartes et faire des échanges')}</small></span><IChevron /></Link>
             <Link to="/investir/journal"><span>{tr('Achats et ventes')}</span><IChevron /></Link>
             <button onClick={() => exportCsv(col)} disabled={!nb && !sealedN}><span>{tr('Télécharger ma collection')}<small>{tr('Un fichier pour Excel ou Numbers')}</small></span><IChevron /></button>
             <Link to="/ajouter"><span>{tr('Importer un fichier')}<small>{tr('Depuis une autre appli de cartes')}</small></span><IChevron /></Link>
@@ -100,19 +104,6 @@ function Me() {
         <DeleteAccount />
       </footer>
     </div>
-  )
-}
-
-/** Choisir la carte qui sert de photo de profil. */
-function PickFace({ list, now, done }: { list: Owned[]; now?: string; done: () => void }) {
-  const [msg, setMsg] = useState<string | null>(null)
-  const pick = async (k: string) => { const e = await saveFace(k); if (e) setMsg(e); else done() }
-  return (
-    <section className="box stack" style={{ gap: 12 }}>
-      <div className="row between"><b>{tr('Choisis la carte qui te représente')}</b><button className="link" onClick={done}>{tr('Fermer')}</button></div>
-      <div className="ec-grid">{list.filter(o => o.card.image).slice(0, 60).map(o => <button key={o.card.key} className={o.card.key === now ? 'on' : ''} aria-pressed={o.card.key === now} onClick={() => pick(o.card.key)} aria-label={o.card.name}><span className="p"><CardFace card={o.card} /></span></button>)}</div>
-      <Said msg={msg} />
-    </section>
   )
 }
 
@@ -152,7 +143,9 @@ function MyInfo() {
   const put = (k: keyof Profile) => (e: { target: { value: string } }) => { setF(x => ({ ...x, [k]: e.target.value })); setMsg(null) }
   const save = async () => {
     setBusy(true)
-    const e = await saveProfile(f)
+    // Le pseudo connu de mes amis change en même temps : il doit être libre et sans espace
+    const next = f.pseudo?.trim() ?? '', known = next !== (acc.profile.pseudo ?? '') ? await knownPseudo() : null
+    const e = (known && next !== known ? await savePerson({ pseudo: next }) : null) ?? await saveProfile(known ? { ...f, pseudo: next || known } : f)
     setBusy(false)
     setMsg(e ?? 'Enregistré ✓')
   }

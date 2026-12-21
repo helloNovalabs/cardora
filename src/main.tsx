@@ -11,9 +11,11 @@ import './vivid.css'
 import './share.css'
 import App from './App.tsx'
 import { startSync } from './lib/sync'
+import { startFriends } from './lib/friends'
 import { startTilt } from './lib/tilt'
 
 startSync()
+startFriends()
 startTilt()
 
 createRoot(document.getElementById('root')!).render(
