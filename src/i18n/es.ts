@@ -1665,5 +1665,9 @@ const d: Record<string, string> = {
   'Prix Cardmarket : moyenne des ventes, moyenne 30 jours et tendance.': 'Precios de Cardmarket: media de ventas, media de 30 días y tendencia.',
   'Pokémon : chaque extension a toutes ses cartes, comme sur Pokécardex. Les Galeries (Zénith Suprême, Tempête Argentée, Origine Perdue, Astres Radieux, Stars Étincelantes), les Coffres chromatiques (Destinées Radieuses, Destinées Occultes), les Collections Classiques et la Collection Zarbi sont à la suite de leur extension, avec leurs photos en français quand elles existent.': 'Pokémon: cada expansión tiene todas sus cartas, como en Pokécardex. Las Galerías (Cenit Supremo, Tempestad Plateada, Origen Perdido, Resplandor Astral, Astros Brillantes), las Cámaras Variocolor (Destinos Brillantes, Destinos Ocultos), las Colecciones Clásicas y la Colección Unown van a continuación de su expansión, con fotos en francés cuando existen.',
   "Prix Pokémon : le prix d'une carte est la moyenne de trois chiffres Cardmarket (moyenne des ventes, moyenne 30 jours, tendance), plus juste qu'un seul chiffre.": 'Precios Pokémon: el precio de una carta es la media de tres cifras de Cardmarket (media de ventas, media de 30 días, tendencia), más justo que una sola cifra.',
+  "Prix Cardmarket du {d}": "Precios de Cardmarket, {d}",
+  "Pas de mot de passe : on t’envoie un code par e-mail.": "Sin contraseña: te enviamos un código por correo.",
+  "Pas encore de compte ?": "¿Aún no tienes cuenta?",
+  "Déjà un compte ?": "¿Ya tienes cuenta?",
 }
 export default d

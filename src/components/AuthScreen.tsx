@@ -10,7 +10,6 @@ import { COUNTRIES } from '../lib/countries'
 import { Brand } from './Brand'
 import { AppLangPicker } from './AppLang'
 import { isMobileApp } from './Gate'
-import { IBinder, IChart, ICheck } from './Icons'
 import '../auth.css'
 
 /** La boîte mail de la personne, d'après son adresse : un bouton l'ouvre pour aller chercher le code. */
@@ -86,8 +85,7 @@ function MarketBoard() {
   if (list && rows.length === 0) return null
   return (
     <div className="au-board">
-      <h2>{tr('Les prix de ce matin')}</h2>
-      <p className="au-board-src">{tr('Cardmarket, {d}', { d: day })}</p>
+      <h2>{tr('Prix Cardmarket du {d}', { d: day })}</h2>
       <ol>
         {list ? rows.map(m => (
           <li key={m.card.key}>
@@ -98,7 +96,6 @@ function MarketBoard() {
           </li>
         )) : Array.from({ length: 7 }, (_, i) => <li key={i} className="au-board-skel"><i /><span /><span /></li>)}
       </ol>
-      <p className="au-board-foot">{tr('Ajoute tes cartes : tu verras leur prix chaque matin.')}</p>
     </div>
   )
 }
@@ -166,14 +163,8 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
         <div className="au-form-wrap">
           {step === 'email' ? (
             <form className="au-form" onSubmit={e => { e.preventDefault(); askCode() }}>
-              <div className="au-seg" role="tablist" aria-label={tr('Connexion ou création de compte')}>
-                <button type="button" role="tab" aria-selected={!creating} className={!creating ? 'on' : ''} onClick={() => mode(false)}>{tr('Connexion')}</button>
-                <button type="button" role="tab" aria-selected={creating} className={creating ? 'on' : ''} onClick={() => mode(true)}>{tr('Créer un compte')}</button>
-              </div>
-              <h1>{tr(creating ? 'Crée ton classeur' : 'Content de te revoir')}</h1>
-              <p className="au-sub">{tr(creating
-                ? 'Quelques infos et ton adresse e-mail. On t’envoie un code, sans mot de passe à retenir.'
-                : 'Entre ton adresse e-mail, on t’envoie un code pour retrouver ta collection.')}</p>
+              <h1>{tr(creating ? 'Créer un compte' : 'Connexion')}</h1>
+              <p className="au-sub">{tr('Pas de mot de passe : on t’envoie un code par e-mail.')}</p>
               {creating && <>
                 <div className="au-two">
                   <div><label className="au-label" htmlFor="au-first">{tr('Prénom')}</label>
@@ -199,12 +190,7 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
               {err && <p className="au-err" role="alert">{tr(err)}</p>}
               <button className="au-go" disabled={busy || !ok}>{busy ? tr('Envoi…') : tr('Recevoir mon code')}</button>
               {nb > 0 && <p className="au-note">{tr(nb > 1 ? 'Les {n} cartes déjà sur cet appareil seront ajoutées à ton compte.' : 'La carte déjà sur cet appareil sera ajoutée à ton compte.', { n: nb })}</p>}
-              <ul className="au-perks">
-                <li><IBinder />{tr('Ta collection sur ton téléphone et ton ordinateur')}</li>
-                <li><IChart />{tr('Un e-mail quand une carte atteint ton prix')}</li>
-                <li><ICheck />{tr('Tout est sauvegardé, même si tu changes d’appareil')}</li>
-              </ul>
-              <p className="au-fine">{tr('Gratuit. Aucune carte bancaire demandée. Tu peux supprimer ton compte quand tu veux.')}</p>
+              <p className="au-switch">{tr(creating ? 'Déjà un compte ?' : 'Pas encore de compte ?')} <button type="button" onClick={() => mode(!creating)}>{tr(creating ? 'Se connecter' : 'Créer un compte')}</button></p>
             </form>
           ) : (
             <form className="au-form" onSubmit={e => { e.preventDefault(); check() }}>

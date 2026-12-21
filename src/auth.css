@@ -129,3 +129,11 @@ select.au-field option { color: #111; background: #fff; }
   .au-top, .au-top .brand { color: rgb(var(--ink)); }
   .au-top .au-back, .au-top .lm-btn { border-color: var(--line); background: transparent; color: rgb(var(--ink)); }
 }
+/* 21/12 soir : moins de mise en scène. Titre à taille normale, lien simple au lieu de la pastille, prix sans grand titre */
+.au-form h1 { font-size: 30px; font-weight: 750; letter-spacing: -.025em; line-height: 1.15; }
+.au-switch { margin: 6px 0 0; color: var(--muted); font-size: 14.5px; }
+.au-switch button { padding: 0; border: 0; background: none; color: rgb(var(--ink)); font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.au-art { border-radius: 16px; }
+.au-board h2 { margin-bottom: 14px; font-family: var(--font); font-size: 15px; font-weight: 650; letter-spacing: 0; color: var(--muted); }
+.au-board h2::first-letter { text-transform: uppercase; }
+@media (max-width: 900px) { .au-form h1 { font-size: 26px; } .au-board h2 { font-size: 14px; margin-bottom: 8px; } }
