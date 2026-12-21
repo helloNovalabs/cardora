@@ -2033,3 +2033,23 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
 .ad-hand .cs-next { padding-top: 0; border-top: 0; }
 @media (max-width: 760px) { .ad-hand .cs-next { flex-wrap: wrap; } }
 .cards-grid .slot .add { background: #17171A; color: #fff; box-shadow: 0 0 0 2px #fff, 0 4px 12px rgba(0, 0, 0, .35); }
+
+/* 21/12 : extension sans logo = une plaque à la couleur de son jeu (filet à gauche, fond teinté), code en grand ; sans code, le nom et l’année */
+.sl-plate { position: relative; display: grid; align-content: center; justify-items: center; gap: 6px; width: 100%; height: 100%; min-width: 0; padding: 10px 12px 10px 18px; border-radius: 10px; background: color-mix(in srgb, var(--gc, #888) 16%, transparent); overflow: hidden; }
+.sl-plate::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--gc, #888); }
+.sl-plate b { max-width: 100%; color: rgb(var(--ink)); font-size: 40px; font-weight: 850; letter-spacing: -.04em; line-height: 1.02; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl-plate.long b { font-size: 30px; }
+.sl-plate.is-name b { font-size: 20px; letter-spacing: -.025em; text-align: center; white-space: normal; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.sl-plate.is-name.long b { font-size: 16px; }
+.sl-plate small { color: var(--muted); font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ext:not(.set-fan):not(.cover) .lg:has(> .sl-plate), .wl-set-pic:has(> .sl-plate) { padding: 0; }
+.wl .sl-plate b { color: #fff; } .wl .sl-plate small { color: rgba(255, 255, 255, .6); }
+.bd-logo .sl-plate { justify-items: start; padding-left: 16px; } .bd-logo .sl-plate b { font-size: 30px; } .bd-logo .sl-plate.is-name b { font-size: 16px; text-align: left; }
+.sh-logo .sl-plate { width: 230px; }
+@media (max-width: 720px) {
+  .sl-plate b { font-size: 30px; } .sl-plate.long b { font-size: 22px; }
+  .sl-plate.is-name b { font-size: 16px; } .sl-plate.is-name.long b { font-size: 13.5px; }
+  .sl-plate { padding: 8px 8px 8px 14px; gap: 4px; } .sl-plate::before { width: 4px; } .sl-plate small { font-size: 11.5px; }
+  .bd-logo .sl-plate b { font-size: 22px; } .bd-logo .sl-plate small { display: none; }
+  .sh-logo .sl-plate { width: 200px; }
+}

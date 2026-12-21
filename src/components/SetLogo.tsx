@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { gameColor } from '../lib/games'
 import { logoError } from '../lib/logo'
 import { splitCode } from '../lib/setMark'
 import { frSets, isFr, setToFr } from '../lib/frNames'
@@ -10,8 +11,17 @@ export function SetLogo({ game, set, name }: { game: GameId; set: SetInfo; name?
   const [bad, setBad] = useState<string | null>(null)
   if (set.logo && bad !== set.logo) return <img className={game === 'magic' ? 'inv-dark sl-sym' : undefined} src={set.logo} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={e => logoError(e, () => setBad(set.logo!))} />
   if (set.badge && bad !== set.badge.img) return <span className="sl-badge"><img src={set.badge.img} alt="" loading="lazy" draggable={false} onError={() => setBad(set.badge!.img)} />{set.badge.text && <b>{set.badge.text}</b>}</span>
+  // Pas de logo : une plaque à la couleur du jeu, le code en grand ; sans code, le nom et l'année (deux séries promo peuvent porter le même nom)
   const s = splitCode(name ?? set.name, set.code)
-  return s.code ? <span className={'sl-code' + (s.code.length > 5 ? ' long' : '')} aria-hidden>{s.code}</span> : <span className={'sl-name' + (s.name.length > 26 ? ' long' : '')} aria-hidden>{s.name}</span>
+  const big = s.code ?? s.name
+  const year = set.date?.slice(0, 4)
+  const cls = 'sl-plate' + (s.code ? (s.code.length > 5 ? ' long' : '') : ' is-name' + (s.name.length > 26 ? ' long' : ''))
+  return (
+    <span className={cls} style={{ '--gc': gameColor(game) } as CSSProperties} aria-hidden>
+      <b>{big}</b>
+      {!s.code && year && /^\d{4}$/.test(year) && <small>{year}</small>}
+    </span>
+  )
 }
 
 /** Le nom à afficher sous le logo, sans son code quand il est déjà écrit en grand. */

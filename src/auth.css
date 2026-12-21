@@ -111,3 +111,6 @@ select.au-field option { color: #111; background: #fff; }
 @media (max-width: 480px) { .au-code { gap: 6px; } .au-box { height: 62px; font-size: 26px; } }
 @media (max-width: 350px) { .au-two { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .au-box.on:empty::after { animation: none; } }
+/* 8 cases : un peu moins hautes pour garder des cases à peu près carrées */
+.au-code { gap: 7px; } .au-box { height: 68px; font-size: 30px; }
+@media (max-width: 480px) { .au-code { gap: 5px; } .au-box { height: 54px; font-size: 24px; border-radius: 10px; } }

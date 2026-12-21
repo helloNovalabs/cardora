@@ -26,9 +26,9 @@ const MAILS: [RegExp, string, string][] = [
 const WAIT = 60
 
 /** Le code reçu par e-mail : un seul vrai champ (le collage et le remplissage automatique du téléphone marchent), dessiné en cases.
- *  Supabase envoie un code à 6 chiffres (réglage « Email OTP Length ») : 6 cases ; on accepte jusqu'à 10 au cas où le réglage change.
- *  On valide après une courte pause (on ne coupe pas quelqu'un qui tape encore), tout de suite à 10. */
-const BOXES = 6
+ *  Supabase envoie 8 chiffres (réglage « Email OTP Length », remis à 8 en décembre) : 8 cases. Un code de 6 ou 7 chiffres
+ *  marche aussi : on valide après une pause plus longue, pour ne pas couper quelqu'un qui recopie encore les derniers chiffres. */
+const BOXES = 8
 function CodeBoxes({ value, onChange, onDone }: { value: string; onChange: (v: string) => void; onDone: (v: string) => void }) {
   const ref = useRef<HTMLInputElement>(null)
   const [focus, setFocus] = useState(true)
@@ -45,7 +45,8 @@ function CodeBoxes({ value, onChange, onDone }: { value: string; onChange: (v: s
           onChange(v)
           window.clearTimeout(pause.current)
           if (v.length === 10) onDone(v)
-          else if (v.length >= BOXES) pause.current = window.setTimeout(() => onDone(v), 900)
+          else if (v.length >= BOXES) pause.current = window.setTimeout(() => onDone(v), 700)
+          else if (v.length >= 6) pause.current = window.setTimeout(() => onDone(v), 2500)
         }} />
       {Array.from({ length: boxes }, (_, i) => (
         <span key={i} className={'au-box' + (value[i] ? ' full' : '') + (focus && i === Math.min(value.length, boxes - 1) ? ' on' : '')} aria-hidden>{value[i] ?? ''}</span>
