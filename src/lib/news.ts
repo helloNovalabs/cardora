@@ -4,7 +4,7 @@ export const UPDATES: Update[] = [
   {
     id: '2026-12-21',
     date: '21 décembre 2026',
-    parts: [{ title: 'Tes classeurs comme en vrai', items: ['Catalogue : les extensions One Piece et Lorcana ont leur vrai logo quand il existe (27 en One Piece, 11 en Lorcana, en français pour Lorcana), et Naruto Card Game a le sien.'] }],
+    parts: [{ title: 'Tes classeurs comme en vrai', items: ['Catalogue : les extensions One Piece et Lorcana ont leur vrai logo quand il existe (27 en One Piece, 15 en Lorcana, en français pour Lorcana), et Naruto Card Game a le sien.'] }],
   },
   {
     id: '2026-12-20',

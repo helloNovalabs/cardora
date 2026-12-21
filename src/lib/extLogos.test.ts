@@ -19,14 +19,15 @@ describe('logos des extensions One Piece et Lorcana', () => {
     expect(extLogo('lorcana', '6', false)).toBe('/logos/ext/lor-6.webp')
     expect(extLogo('lorcana', '7', true)).toBe('/logos/ext/lor-7.webp')
     expect(extLogo('lorcana', 'Q2', true)).toBe('/logos/ext/lor-q2-fr.webp')
-    expect(extLogo('lorcana', '1', true)).toBeUndefined()
+    expect(extLogo('lorcana', '8', true)).toBe('/logos/ext/lor-8-fr.webp')
+    expect(extLogo('lorcana', 'Q1', true)).toBeUndefined()
     expect(extLogo('lorcana', '9', true)).toBe('/logos/ext/lor-9.webp')
   })
 
   it('chaque logo annoncé existe vraiment, et aucun ne sert deux fois', () => {
     const op = ['OP05', 'OP09', 'OP13', 'OP14-EB04', 'OP15-EB04', 'OP16', 'OP18', 'EB03', 'EB05', 'EB06', 'PRB02',
       ...Array.from({ length: 16 }, (_, i) => `ST-${23 + i}`)].map(c => extLogo('onepiece', c))
-    const lor = ['4', '5', '6', '7', '9', '10', '11', '12', '13', '14', 'Q2'].flatMap(c => [extLogo('lorcana', c, true), extLogo('lorcana', c, false)])
+    const lor = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', 'Q2'].flatMap(c => [extLogo('lorcana', c, true), extLogo('lorcana', c, false)])
     for (const u of [...op, ...lor]) expect(file(u), u).toBe(true)
     expect(new Set(op).size).toBe(op.length)
   })

@@ -12,7 +12,7 @@ const ONE_PIECE = new Set([
 ])
 
 /** Lorcana : code du chapitre (ou de l'Illumineer's Quest) et s'il existe une version française du logo. */
-const LORCANA: Record<string, boolean> = { '4': false, '5': true, '6': true, '7': false, '9': false, '10': true, '11': true, '12': true, '13': true, '14': false, Q2: true }
+const LORCANA: Record<string, boolean> = { '1': false, '2': false, '3': false, '4': false, '5': true, '6': true, '7': false, '8': true, '9': false, '10': true, '11': true, '12': true, '13': true, '14': false, Q2: true }
 
 /** Le logo officiel d'une extension, dans la langue de l'appli quand il existe ; sinon rien. */
 export function extLogo(game: GameId, code?: string, fr = isFr()): string | undefined {
