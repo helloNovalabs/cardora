@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { extLogo, withExtLogo } from './extLogos'
+import { extLogo, jpLogo, withExtLogo } from './extLogos'
+import src from './extLogos.ts?raw'
 import type { SetInfo } from './types'
 
 const present = new Set(Object.keys(import.meta.glob('../../public/logos/ext/*.webp')).map(f => f.replace('../../public', '')))
@@ -36,5 +37,24 @@ describe('logos des extensions One Piece et Lorcana', () => {
     expect(withExtLogo('onepiece', set({ logo: '/x.webp' })).logo).toBe('/x.webp')
     expect(withExtLogo('onepiece', set({})).logo).toBe('/logos/ext/op-op13.webp')
     expect(withExtLogo('riftbound', set({ name: 'Origins', code: 'OGN' })).logo).toBeUndefined()
+  })
+})
+
+describe('logos des extensions Pokémon japonaises', () => {
+  const ids = [...src.matchAll(/^\s+(\d{5}): '/gm), ...src.matchAll(/, (\d{5}): '/g)].map(m => m[1])
+
+  it('relie par le numéro TCGplayer, même quand deux extensions ont le même code', () => {
+    expect(jpLogo('24499')).toBe('/logos/ext/jp-m2a.webp')
+    expect(jpLogo('tcg-24499')).toBe('/logos/ext/jp-m2a.webp')
+    expect(jpLogo('23904')).not.toBe(jpLogo('23905'))
+    expect(withExtLogo('pokemonjp', set({ id: '24310', code: 'SV10', name: 'SV10: The Glory of Team Rocket' })).logo).toBe('/logos/ext/jp-sv10.webp')
+    expect(withExtLogo('pokemonjp', set({ id: '24172', code: '', name: 'Unnumbered Promotional cards' })).logo).toBeUndefined()
+  })
+
+  it('chaque logo annoncé existe vraiment, et aucun ne sert deux fois', () => {
+    expect(ids.length).toBeGreaterThan(200)
+    const urls = ids.map(jpLogo)
+    for (const u of urls) expect(file(u), u).toBe(true)
+    expect(new Set(urls).size).toBe(urls.length)
   })
 })
