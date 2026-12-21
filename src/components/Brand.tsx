@@ -27,7 +27,8 @@ export function CountUp({ value, currency = 'EUR', className }: { value: number;
     const start = performance.now(), a = from.current, d = 900
     let raf = 0
     const tick = (t: number) => {
-      const k = Math.min(1, (t - start) / d), e = 1 - Math.pow(1 - k, 3)
+      // Le temps de la première image peut être juste avant « start » : sans le plancher à 0, le chiffre passait sous zéro
+      const k = Math.max(0, Math.min(1, (t - start) / d)), e = 1 - Math.pow(1 - k, 3)
       const v = a + (value - a) * e
       setShown(v); from.current = v
       if (k < 1) raf = requestAnimationFrame(tick)

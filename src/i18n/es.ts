@@ -1670,5 +1670,8 @@ const d: Record<string, string> = {
   "Pas encore de compte ?": "¿Aún no tienes cuenta?",
   "Déjà un compte ?": "¿Ya tienes cuenta?",
   "n° {n}": "n.º {n}",
+  "{a} cartes officielles et {b} secrètes": "{a} cartas oficiales y {b} secretas",
+  "Secrètes {n}": "Secretas {n}",
+  "Classeur": "Carpeta",
 }
 export default d

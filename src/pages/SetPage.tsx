@@ -27,8 +27,10 @@ import { BinderMoney } from '../components/BinderMoney'
 import { SubSets } from '../components/SubSets'
 import { change30 } from '../lib/binderInvest'
 import { pctTxt } from '../lib/portfolio'
+import { isSecret } from '../lib/secret'
 
-type Filter = 'all' | 'have' | 'miss'
+type Filter = 'all' | 'have' | 'miss' | 'secret'
+type View = 'pages' | 'all'
 type Order = 'num' | 'down' | 'up' | 'name'
 const ORDERS: [Order, string][] = [['num', 'N°'], ['down', 'Prix ↓'], ['up', 'Prix ↑'], ['name', 'Nom']]
 
@@ -36,6 +38,10 @@ const PER_PAGE = 9
 /** Le choix « Une de chaque » / « Master set » est gardé d'une extension à l'autre. */
 const MASTER = 'cardora-master'
 const wantsMaster = () => { try { return localStorage.getItem(MASTER) === '1' } catch { return false } }
+/** « Classeur » (9 par page) ou « Tout voir » (toutes les cartes d'un coup), gardé d'une extension à l'autre. */
+const VIEW = 'cardora-set-view'
+const savedView = (): View => { try { return localStorage.getItem(VIEW) === 'all' ? 'all' : 'pages' } catch { return 'pages' } }
+
 
 export default function SetPage() {
   const { game, setId = '' } = useParams() as { game: GameId; setId: string }
@@ -54,6 +60,8 @@ export default function SetPage() {
   const [tip, setTip] = useState(false)
   const [order, setOrder] = useState<Order>('num')
   const [rar, setRar] = useState('')
+  const [view, setView] = useState<View>(savedView)
+  const pickView = (v: View) => { setView(v); setPage(0); try { localStorage.setItem(VIEW, v) } catch { /* rien */ } }
   const [added, setAdded] = useState<Record<number, boolean>>({})
   const touchX = useRef(0)
   const [master, setMaster] = useState(wantsMaster)
@@ -133,8 +141,11 @@ export default function SetPage() {
 
   const rarities = [...new Set(cards.map(c => c.rarity).filter(Boolean) as string[])]
   const pv = (c: Card) => toEur(prices[c.key])
+  // Le nombre officiel n'est connu que quand l'extension a plus de cartes que lui (Pokémon : 165 + 42 secrètes)
+  const official = data.set.total && data.set.total < cards.length ? data.set.total : 0
+  const secrets = official ? cards.filter(c => isSecret(c.number, official)).length : 0
   const list = cards
-    .filter(c => (filter === 'have' ? has(c) : filter === 'miss' ? !has(c) : true))
+    .filter(c => (filter === 'have' ? has(c) : filter === 'miss' ? !has(c) : filter === 'secret' ? isSecret(c.number, official) : true))
     .filter(c => !rar || c.rarity === rar)
   if (order === 'name') list.sort((a, b) => a.name.localeCompare(b.name, 'fr'))
   else if (order !== 'num') list.sort((a, b) => (pv(a) == null ? 1 : 0) - (pv(b) == null ? 1 : 0) || (order === 'down' ? (pv(b) ?? 0) - (pv(a) ?? 0) : (pv(a) ?? 0) - (pv(b) ?? 0)))
@@ -211,6 +222,7 @@ export default function SetPage() {
           <h1>{fr(data.set.name)}</h1>
           <p className="sh-count"><b className="num">{have}</b> {tr(asVersions ? 'sur {n} versions' : 'sur {n} cartes', { n: goal })}<span className="num">{pct} %</span></p>
           <span className="bar"><span style={{ width: `${pct}%` }} /></span>
+          {secrets > 0 && !asVersions && <p className="sh-sec">{tr('{a} cartes officielles et {b} secrètes', { a: official, b: secrets })}</p>}
           <div className="sh-act">
             {followedInfo && (
               <button className={'btn sm' + (isFollowed ? '' : ' primary')} aria-pressed={isFollowed} onClick={() => (isFollowed ? unfollow(game, data.set.id) : follow(followedInfo))}>
@@ -270,7 +282,7 @@ export default function SetPage() {
       {/* La barre reste collée en haut seulement le temps des cartes */}
       <div className="stack" style={{ gap: 14, minWidth: 0 }}>
       <div className="toolbar">
-        <Seg value={filter} onChange={v => { setFilter(v); setPage(0) }} options={[['all', tr('Toutes')], ['have', tr("J'ai {n}", { n: stats.haveCount })], ['miss', tr('Manquantes {n}', { n: stats.missing.length })]]} />
+        <Seg value={filter} onChange={v => { setFilter(v); setPage(0) }} options={[['all', tr('Toutes')], ['have', tr("J'ai {n}", { n: stats.haveCount })], ['miss', tr('Manquantes {n}', { n: stats.missing.length })], ...(secrets > 0 ? [['secret', tr('Secrètes {n}', { n: secrets })] as [Filter, string]] : [])]} />
         <button className={'btn sm check-btn' + (check ? ' on' : '')} onClick={() => setCheck(v => !v)}>
           {check ? <><ICheck />{tr('Terminé')}</> : tr('Cocher mes cartes')}
         </button>
@@ -283,11 +295,14 @@ export default function SetPage() {
             {rarities.map(r => <option key={r} value={r}>{rarityLabel(r)}</option>)}
           </select>
         )}
+        {list.length > PER_PAGE && <span className="view-pick"><Seg value={view} onChange={pickView} options={[['pages', tr('Classeur')], ['all', tr('Tout voir')]]} /></span>}
       </div>
       {check && <p className="check-hint"><ICheck />{tr("Touche une carte pour l'ajouter, retouche-la pour la retirer.")}</p>}
 
       {list.length === 0 ? (
         <p className="muted small empty">{tr("Aucune carte ici pour l'instant.")}</p>
+      ) : view === 'all' && list.length > PER_PAGE ? (
+        <div className={'binder other all-cards' + (check ? ' checking' : '')}>{list.map(slot)}</div>
       ) : (
         <>
           <div className={'binders' + (check ? ' checking' : '')} key={`${p}-${filter}`} onTouchStart={e => { touchX.current = e.touches[0].clientX }} onTouchEnd={e => {

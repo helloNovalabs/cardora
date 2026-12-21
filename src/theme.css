@@ -2053,3 +2053,10 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
   .bd-logo .sl-plate b { font-size: 22px; } .bd-logo .sl-plate small { display: none; }
   .sh-logo .sl-plate { width: 200px; }
 }
+
+/* Page d'une extension : cartes secrètes et « Tout voir » */
+.set-hero .sh-sec { margin: 6px 0 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.chips .view-pick { margin-left: auto; }
+.binder.all-cards { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; padding: 14px; border-radius: 16px; }
+@media (max-width: 600px) { .binder.all-cards { grid-template-columns: repeat(3, 1fr); gap: 7px; padding: 9px; } .chips .view-pick { margin-left: 0; } }
+@media (max-width: 600px) { .toolbar > .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; } .toolbar > .seg button { padding: 0 10px; } .toolbar > .seg::-webkit-scrollbar { display: none; } }

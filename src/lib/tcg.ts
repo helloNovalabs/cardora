@@ -57,6 +57,14 @@ const priceOf = (x?: { v: number | null; low: number | null }): Price | null =>
 
 export const tcgImage = (id: number | string, size: '200w' | '400w' | 'in_1000x1000' = '400w') => `${IMG}${id}_${size}.jpg`
 
+/** Un produit scellé (boîte, booster, kit d'avant-première…) et pas une carte : ni numéro ni vraie rareté.
+ *  TCGplayer met parfois la rareté « None » sur le scellé (Dragon Ball Super, Final Fantasy). */
+const SEALED_NAME = /\b(booster (box|pack|case|display|bundle)|box case|prerelease (player )?(kit|pack)|player kit|starter (deck|set)|trial deck|challenger series deck|expansion (pack|deck set)|deck set|draft set|collectors? (pack|set)|collection box|gift box|phat pack|(battle|strike|core|amp) pack|battle matrix|card game\b.*\bset|bundle|display|playmat|sleeves|deck box)\b/i
+export function isSealed(p: { num?: string; r?: string; name: string }): boolean {
+  if (p.num) return false
+  return !p.r || SEALED_NAME.test(p.name) || (/^none$/i.test(p.r) && /^[^(]*\b(card game|pack|set|deck|kit)$/i.test(p.name.trim()))
+}
+
 export async function tcgSet(game: GameId, cat: number, group: string) {
   const [list, pr, sets] = await Promise.all([products(cat, group), tcgPrices(cat, group).catch(() => ({} as Record<number, { v: number | null; low: number | null }>)), tcgSets(cat)])
   const info = sets.find(s => s.id === group) ?? { id: group, name: group, total: 0 }
@@ -65,7 +73,7 @@ export async function tcgSet(game: GameId, cat: number, group: string) {
   const sealed: TcgSealed[] = []
   for (const p of list) {
     const price = priceOf(pr[p.id])
-    if (!p.num && !p.r) {
+    if (isSealed(p)) {
       sealed.push({ id: p.id, name: p.name, image: p.img ? tcgImage(p.id) : '', price, src: `${cat}/${group}/${p.id}` })
       continue
     }
