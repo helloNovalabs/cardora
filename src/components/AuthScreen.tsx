@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { t as tr, loc } from '../lib/i18n'
 import { marketCached, marketCards, type MarketCard } from '../lib/market'
 import { fmt } from '../lib/store'
+import { imgLarge } from '../lib/games'
 import { pctTxt } from '../lib/portfolio'
 import { sendCode, verifyCode, type Profile } from '../lib/sync'
 import { COUNTRIES } from '../lib/countries'
@@ -71,9 +72,12 @@ const savePending = (email: string | null, profile?: Profile) => {
 }
 
 /** La cote du matin : les cartes les plus chères des dernières extensions, leur prix Cardmarket du jour
- *  et ce qu'il a fait en une semaine. De vrais chiffres, comme le tableau affiché dans une boutique. */
+ *  et ce qu'il a fait en une semaine. La carte choisie est montrée en grand ; elle suit la souris et prend la lumière
+ *  comme une vraie carte qu'on incline. On en change en survolant ou en touchant une ligne. Pas de défilement tout seul. */
 function MarketBoard() {
   const [list, setList] = useState<MarketCard[] | null>(() => marketCached())
+  const [pick, setPick] = useState(0)
+  const card = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (list) return
     let live = true
@@ -83,19 +87,45 @@ function MarketBoard() {
   const rows = (list ?? []).filter(m => m.price.value != null).sort((a, b) => (b.price.value ?? 0) - (a.price.value ?? 0)).slice(0, 7)
   const day = new Date().toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' })
   if (list && rows.length === 0) return null
+  const cur = rows[Math.min(pick, rows.length - 1)]
+  // L'inclinaison : la souris sur la carte la penche (8° au plus) et déplace le reflet
+  const tilt = (e: RPointerEvent) => {
+    const el = card.current
+    if (!el || e.pointerType !== 'mouse') return
+    const r = el.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
+    el.style.setProperty('--rx', `${(0.5 - y) * 16}deg`)
+    el.style.setProperty('--ry', `${(x - 0.5) * 16}deg`)
+    el.style.setProperty('--gx', `${x * 100}%`)
+    el.style.setProperty('--gy', `${y * 100}%`)
+    el.classList.add('lit')
+  }
+  const rest = () => { const el = card.current; if (el) { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); el.classList.remove('lit') } }
   return (
     <div className="au-board">
-      <h2>{tr('Prix Cardmarket du {d}', { d: day })}</h2>
-      <ol>
-        {list ? rows.map(m => (
-          <li key={m.card.key}>
-            <img src={m.card.image} alt="" loading="lazy" draggable={false} />
-            <span className="au-board-n"><b>{m.card.name}</b><small>{m.card.setName}</small></span>
-            <span className="au-board-p"><b>{fmt(m.price.value, m.price.currency)}</b>
-              {m.trend != null && Math.abs(m.trend) >= 0.5 && <small className={m.trend > 0 ? 'up' : 'down'}>{tr('{p} en 7 jours', { p: pctTxt(m.trend) })}</small>}</span>
-          </li>
-        )) : Array.from({ length: 7 }, (_, i) => <li key={i} className="au-board-skel"><i /><span /><span /></li>)}
-      </ol>
+      <div className="au-show" onPointerMove={tilt} onPointerLeave={rest}>
+        <div className="au-card" ref={card}>
+          {cur ? <img key={cur.card.key} src={imgLarge(cur.card)} alt={cur.card.name} draggable={false} /> : <i />}
+          <span className="au-glare" aria-hidden />
+        </div>
+        {cur && <p className="au-show-cap"><b>{cur.card.name}</b><span>{cur.card.setName}{cur.card.number ? `, ${tr('n° {n}', { n: cur.card.number })}` : ''}</span></p>}
+      </div>
+      <div className="au-list">
+        <h2>{tr('Prix Cardmarket du {d}', { d: day })}</h2>
+        <ol>
+          {list ? rows.map((m, i) => (
+            <li key={m.card.key}>
+              <button type="button" className={i === pick ? 'on' : undefined} aria-pressed={i === pick}
+                onPointerEnter={e => { if (e.pointerType === 'mouse') setPick(i) }} onFocus={() => setPick(i)} onClick={() => setPick(i)}>
+                <img src={m.card.image} alt="" loading="lazy" draggable={false} />
+                <span className="au-board-n"><b>{m.card.name}</b><small>{m.card.setName}</small></span>
+                <span className="au-board-p"><b>{fmt(m.price.value, m.price.currency)}</b>
+                  {m.trend != null && Math.abs(m.trend) >= 0.5 && <small className={m.trend > 0 ? 'up' : 'down'}>{tr('{p} en 7 jours', { p: pctTxt(m.trend) })}</small>}</span>
+              </button>
+            </li>
+          )) : Array.from({ length: 7 }, (_, i) => <li key={i} className="au-board-skel"><i /><span /><span /></li>)}
+        </ol>
+      </div>
     </div>
   )
 }
@@ -210,9 +240,11 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
         </div>
 
         <footer className="au-foot">
-          <span>{tr('Un projet de')}</span>
-          <img className="l" src="/brand/brilva-labs-noir.png" alt="BRILVA Labs" width={132} height={79} loading="lazy" />
-          <img className="d" src="/brand/brilva-labs-blanc.png" alt="" aria-hidden width={132} height={79} loading="lazy" />
+          <a href="https://brilva.fr" target="_blank" rel="noreferrer">
+            <span>{tr('Un projet de')}</span>
+            <img className="l" src="/brand/brilva-labs-noir.png" alt="BRILVA Labs" width={480} height={286} />
+            <img className="d" src="/brand/brilva-labs-blanc.png" alt="" aria-hidden width={480} height={286} />
+          </a>
         </footer>
       </section>
     </div>,

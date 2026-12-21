@@ -137,3 +137,50 @@ select.au-field option { color: #111; background: #fff; }
 .au-board h2 { margin-bottom: 14px; font-family: var(--font); font-size: 15px; font-weight: 650; letter-spacing: 0; color: var(--muted); }
 .au-board h2::first-letter { text-transform: uppercase; }
 @media (max-width: 900px) { .au-form h1 { font-size: 26px; } .au-board h2 { font-size: 14px; margin-bottom: 8px; } }
+
+/* 21/12 nuit : la cote du matin devient une vitrine. La carte choisie en grand, qui s'incline sous la souris et prend
+   la lumière ; la liste des prix à côté, une ligne survolée ou touchée change la carte. Pas de points, pas de défilement. */
+.au-art { container-type: inline-size; align-items: center; }
+.au-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; width: min(100%, 860px); }
+.au-show { display: grid; justify-items: center; gap: 14px; perspective: 1100px; }
+.au-card { --rx: 0deg; --ry: 0deg; --gx: 50%; --gy: 30%; position: relative; width: min(260px, 60vw); aspect-ratio: 63 / 88; border-radius: 4.5% / 3.2%; overflow: hidden;
+  background: rgba(var(--ink), .06); box-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 18px 40px -18px rgba(0, 0, 0, .45);
+  transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .5s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
+.au-card.lit { transition: transform .08s linear; }
+.au-card img { display: block; width: 100%; height: 100%; object-fit: cover; animation: au-in .35s ease-out; }
+.au-card i { display: block; width: 100%; height: 100%; }
+.au-glare { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(circle at var(--gx) var(--gy), rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 55%); mix-blend-mode: soft-light; }
+.au-card.lit .au-glare { opacity: 1; }
+@keyframes au-in { from { opacity: 0; transform: scale(.985); } }
+.au-show-cap { display: grid; justify-items: center; gap: 2px; margin: 0; text-align: center; }
+.au-show-cap b { font-size: 16px; font-weight: 750; }
+.au-show-cap span { color: var(--muted); font-size: 13.5px; }
+.au-list { min-width: 0; }
+.au-board li { display: block; min-height: 0; padding: 0; }
+.au-board li button { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 7px 10px; margin: 0 -10px; width: calc(100% + 20px);
+  border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background .15s; }
+.au-board li button:hover, .au-board li button.on { background: rgba(var(--ink), .05); }
+.au-board li button.on .au-board-n b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.au-board li img { width: 34px; }
+.au-board-skel { display: grid !important; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 58px !important; }
+.au-board-skel i { width: 34px; height: 48px; }
+/* Assez de place : la carte à gauche, la liste à droite */
+/* Empilées (écran moyen) : une carte moins haute et 5 lignes, pour que tout tienne sans faire défiler */
+.au-board { gap: 22px; }
+.au-card { width: clamp(150px, calc((100vh - 600px) / 1.4), 200px); }
+.au-board li button { min-height: 54px; }
+.au-board li:nth-child(n + 6) { display: none; }
+@container (min-width: 580px) {
+  .au-board { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); align-items: center; gap: clamp(28px, 5cqi, 56px); }
+  .au-card { width: 100%; max-width: 300px; }
+  .au-board li:nth-child(n + 6) { display: block; }
+}
+@media (max-width: 900px) { .au-show { display: none; } .au-board li button { min-height: 52px; } }
+@media (prefers-reduced-motion: reduce) { .au-card, .au-card.lit { transform: none; transition: none; } .au-card img { animation: none; } }
+
+/* Signature BRILVA Labs : assez grande pour qu'on lise le logo (ses traits fins disparaissaient à 30 px) */
+.au-foot a { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13.5px; text-decoration: none; }
+.au-foot a:hover { color: rgb(var(--ink)); }
+.au-foot img { height: 54px; width: auto; }
+@media (max-width: 900px) { .au-foot img { height: 46px; } }

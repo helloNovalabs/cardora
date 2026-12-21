@@ -7,63 +7,62 @@
 <meta name="supported-color-schemes" content="light only">
 <title>Ton code Cardora</title>
 </head>
-<body style="margin:0;padding:0;background:#F4F4F2;">
-<!-- Texte d'aperçu (affiché sous l'objet dans la boîte de réception) -->
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F4F4F2;">Ton code pour te connecter &agrave; Cardora. Il marche pendant 1 heure.</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F4F4F2;">
+<!-- E-mail du code Cardora (Supabase, Authentication, Emails, Templates : « Magic link or OTP » et « Confirm sign up »).
+     Il reste propre quand la messagerie bloque les images : le nom Cardora est écrit en texte, le bandeau des cartes
+     garde sa couleur et sa hauteur, la signature BRILVA Labs s'écrit en lettres si le logo ne s'affiche pas. -->
+<body style="margin:0;padding:0;background:#F4F3EF;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F4F3EF;">Ton code pour te connecter &agrave; Cardora. Il marche pendant 1 heure.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F4F3EF;">
   <tr>
-    <td align="center" style="padding:28px 12px 32px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background:#FFFFFF;border:1px solid #E6E5E1;border-radius:22px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+    <td align="center" style="padding:32px 12px 36px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#FFFFFF;border:1px solid #E4E2DC;border-radius:18px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
 
-        <!-- Haut : le logo et trois vraies cartes -->
+        <!-- Le nom, en texte -->
         <tr>
-          <td align="center" style="background:#EDEBE5;padding:24px 16px 0;">
-            <img src="https://cardora-ecru.vercel.app/icon-192.png" width="28" height="28" alt="" style="display:inline-block;vertical-align:middle;border-radius:7px;border:0;">
-            <span style="display:inline-block;vertical-align:middle;margin-left:9px;color:#17171A;font-size:18px;font-weight:800;letter-spacing:2px;">CARDORA</span>
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px auto 0;">
-              <tr>
-                <td valign="bottom" style="padding:0 3px;">
-                  <img src="https://cardora-ecru.vercel.app/mail/sv08-5-156.png" width="84" alt="Nymphali-ex" style="display:block;width:84px;height:auto;border-radius:6px;border:0;box-shadow:0 6px 16px rgba(0,0,0,.18);">
-                </td>
-                <td valign="bottom" style="padding:0 3px;">
-                  <img src="https://cardora-ecru.vercel.app/mail/sv03-5-199.png" width="110" alt="Dracaufeu-ex" style="display:block;width:110px;height:auto;border-radius:8px;border:0;box-shadow:0 8px 22px rgba(0,0,0,.22);">
-                </td>
-                <td valign="bottom" style="padding:0 3px;">
-                  <img src="https://cardora-ecru.vercel.app/mail/sv08-5-166.png" width="84" alt="Ire-Foudre-ex" style="display:block;width:84px;height:auto;border-radius:6px;border:0;box-shadow:0 6px 16px rgba(0,0,0,.18);">
-                </td>
-              </tr>
-            </table>
-            <div style="height:22px;line-height:22px;font-size:0;">&nbsp;</div>
+          <td style="padding:22px 32px 20px;">
+            <span style="color:#17171A;font-size:17px;font-weight:800;letter-spacing:3px;">CARDORA</span>
+          </td>
+        </tr>
+
+        <!-- Trois vraies cartes en éventail ; si l'image est bloquée, il reste un bandeau clair de la même hauteur -->
+        <tr>
+          <td bgcolor="#F1EFEA" height="220" style="background:#F1EFEA;height:220px;line-height:0;font-size:0;">
+            <img src="https://cardora-ecru.vercel.app/mail/cartes.jpg" width="520" height="220" alt="" style="display:block;width:100%;max-width:520px;height:auto;border:0;">
           </td>
         </tr>
 
         <!-- Le code -->
         <tr>
-          <td style="padding:30px 30px 6px;">
-            <p style="margin:0 0 8px;font-size:23px;line-height:1.25;font-weight:800;color:#17171A;">Ton code de connexion</p>
-            <p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#5F5D66;">Recopie ces chiffres dans Cardora pour ouvrir ta collection.</p>
+          <td style="padding:32px 32px 8px;">
+            <p style="margin:0 0 8px;font-size:22px;line-height:1.3;font-weight:750;color:#17171A;">Ton code de connexion</p>
+            <p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#5F5D66;">Recopie ces chiffres dans Cardora pour retrouver ta collection.</p>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
               <tr>
-                <td align="center" style="background:#17171A;border-radius:14px;padding:22px 10px;">
-                  <span style="font-family:'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:36px;line-height:1;font-weight:700;letter-spacing:8px;color:#FFFFFF;">{{ .Token }}</span>
+                <td align="center" bgcolor="#F6F5F1" style="background:#F6F5F1;border:1px solid #E4E2DC;border-radius:12px;padding:24px 10px;">
+                  <span style="font-family:'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:38px;line-height:1;font-weight:700;letter-spacing:10px;color:#17171A;">{{ .Token }}</span>
                 </td>
               </tr>
             </table>
-            <p style="margin:18px 0 0;font-size:14px;line-height:1.55;color:#5F5D66;">Il marche pendant 1&nbsp;heure. Si tu as demand&eacute; plusieurs codes, seul le dernier est bon.</p>
-            <p style="margin:22px 0 0;padding-top:18px;border-top:1px solid #ECEBE7;font-size:13px;line-height:1.55;color:#8B8992;">Tu n&rsquo;as rien demand&eacute;&nbsp;? Ignore cet e-mail&nbsp;: sans ce code, personne ne peut entrer dans ton compte.</p>
+            <p style="margin:16px 0 0;font-size:14px;line-height:1.55;color:#5F5D66;">Il marche pendant 1&nbsp;heure. Si tu as demand&eacute; plusieurs codes, seul le dernier est bon.</p>
           </td>
         </tr>
 
-        <!-- Réalisé par BRILVA Labs -->
         <tr>
-          <td align="center" style="padding:24px 30px 26px;">
-            <p style="margin:0 0 6px;font-size:12px;line-height:1.4;color:#8B8992;">R&eacute;alis&eacute; par</p>
-            <a href="https://brilva.fr" style="text-decoration:none;border:0;"><img src="https://cardora-ecru.vercel.app/brand/brilva-labs-noir.png" width="96" height="57" alt="BRILVA Labs" style="display:inline-block;width:96px;height:auto;border:0;"></a>
-            <p style="margin:10px 0 0;font-size:12px;line-height:1.5;"><a href="https://cardora-ecru.vercel.app" style="color:#17171A;text-decoration:underline;">cardora-ecru.vercel.app</a></p>
+          <td style="padding:22px 32px 0;">
+            <p style="margin:0;padding-top:18px;border-top:1px solid #ECEBE7;font-size:13px;line-height:1.55;color:#8B8992;">Tu n&rsquo;as rien demand&eacute;&nbsp;? Ignore cet e-mail&nbsp;: sans ce code, personne ne peut entrer dans ton compte.</p>
+          </td>
+        </tr>
+
+        <!-- Signature : le logo BRILVA Labs, ou son nom en lettres si l'image est bloquée -->
+        <tr>
+          <td align="center" style="padding:30px 32px 30px;">
+            <p style="margin:0 0 8px;font-size:12px;line-height:1.4;color:#8B8992;">Un projet de</p>
+            <a href="https://brilva.fr" style="text-decoration:none;border:0;color:#17171A;"><img src="https://cardora-ecru.vercel.app/brand/brilva-labs-noir.png" width="120" height="72" alt="BRILVA Labs" style="display:inline-block;width:120px;height:auto;border:0;color:#17171A;font-family:Georgia,'Times New Roman',serif;font-size:18px;letter-spacing:4px;"></a>
           </td>
         </tr>
 
       </table>
+      <p style="margin:16px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#8B8992;"><a href="https://cardora-ecru.vercel.app" style="color:#8B8992;text-decoration:underline;">cardora-ecru.vercel.app</a></p>
     </td>
   </tr>
 </table>

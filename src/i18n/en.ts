@@ -1669,5 +1669,6 @@ const d: Record<string, string> = {
   "Pas de mot de passe : on t’envoie un code par e-mail.": "No password: we email you a code.",
   "Pas encore de compte ?": "No account yet?",
   "Déjà un compte ?": "Already have an account?",
+  "n° {n}": "No. {n}",
 }
 export default d
