@@ -30,7 +30,7 @@ export function SiteTable({ price, market }: { price: Price; market?: MarketFigs
   const ok = (v?: number | null): v is number => v != null && v > 0
   const usd = (v?: number | null) => (ok(v) ? v * USD_TO_EUR : null)
   const eur = price.currency === 'EUR'
-  const cm: [string, number | null][] = [[tr('Tendance'), eur ? price.value : null], [tr('Moyenne des ventes'), m.cmAvg ?? null], [tr('Le moins cher'), m.cmLow ?? (eur ? price.low ?? null : null)], [tr('Moyenne 30 jours'), m.cmAvg30 ?? (eur ? price.avg30 ?? null : null)]]
+  const cm: [string, number | null][] = [[tr('Tendance'), m.cmTrend ?? (eur ? price.value : null)], [tr('Moyenne des ventes'), m.cmAvg ?? null], [tr('Le moins cher'), m.cmLow ?? (eur ? price.low ?? null : null)], [tr('Moyenne 30 jours'), m.cmAvg30 ?? (eur ? price.avg30 ?? null : null)]]
   const tp: [string, number | null][] = [[tr('Prix du marché'), usd(m.tpMarket) ?? (!eur ? usd(price.value) : null)], [tr('Le moins cher'), usd(m.tpLow) ?? (!eur ? usd(price.low) : null)], [tr('Prix moyen'), usd(m.tpMid)], [tr('Le plus cher'), usd(m.tpHigh)]]
   const has = (l: [string, number | null][]) => l.some(([, v]) => ok(v))
   if (!has(cm) && !has(tp)) return null
@@ -43,6 +43,7 @@ export function SiteTable({ price, market }: { price: Price; market?: MarketFigs
   return (
     <section className="sites" aria-label={tr('Le prix sur chaque site')}>
       <h3 className="small ph-title">{tr('Le prix sur chaque site')}</h3>
+      {eur && price.source === 'Cardmarket' && <p className="muted tiny">{tr('Le prix de la carte est la moyenne de trois chiffres Cardmarket : moyenne des ventes, moyenne 30 jours et tendance.')}</p>}
       <div className="sites-g">
         {col('Cardmarket', cm, tr('Europe, en euros'))}
         {col('TCGplayer', tp, tr('États-Unis, converti en euros'))}

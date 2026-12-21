@@ -1656,5 +1656,6 @@ const d: Record<string, string> = {
   "Ajouter : la recherche à la main est dans un bloc noir comme sur le Marché, et le + pour ajouter une carte trouvée se voit mieux.": "Añadir: la búsqueda manual está en un bloque negro como en el Mercado, y el + para añadir una carta encontrada se ve mejor.",
   "21 décembre 2026": "21 de diciembre de 2026",
   "Catalogue : les extensions One Piece et Lorcana ont leur vrai logo quand il existe (27 en One Piece, 15 en Lorcana, en français pour Lorcana), et Naruto Card Game a le sien.": "Catálogo: las expansiones de One Piece y Lorcana tienen su logo real cuando existe (27 en One Piece, 15 en Lorcana, en francés para Lorcana), y Naruto Card Game tiene el suyo.",
+  'Le prix de la carte est la moyenne de trois chiffres Cardmarket : moyenne des ventes, moyenne 30 jours et tendance.': 'El precio de la carta es la media de tres cifras de Cardmarket: media de ventas, media de 30 días y tendencia.',
 }
 export default d

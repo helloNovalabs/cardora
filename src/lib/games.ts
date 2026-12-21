@@ -11,6 +11,7 @@ import { t } from './i18n'
 import { cardsToFr, lorcanaEnNames, magicFrSearch } from './frNames'
 import { pokeBadge, pokeLogo } from './pokeLogos'
 import { withExtLogo } from './extLogos'
+import { avgPrice } from './priceAvg'
 import { sortJp, sortZh } from './pokeRegions'
 
 export interface GameMeta {
@@ -574,7 +575,7 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
 
 // ---------- Prix Pokémon (carte par carte, mis en cache) ----------
 
-type CM = { avg?: number; trend?: number; avg1?: number; 'avg1-holo'?: number; avg7?: number; avg30?: number; low?: number; updated?: string;
+type CM = { avg?: number; 'avg-holo'?: number; trend?: number; avg1?: number; 'avg1-holo'?: number; avg7?: number; avg30?: number; low?: number; updated?: string;
   'trend-holo'?: number; 'avg30-holo'?: number; 'avg7-holo'?: number; 'low-holo'?: number }
 
 /** Une variante d'impression et son prix chez chaque vendeur (Cardmarket en euros, TCGplayer en dollars). */
@@ -620,14 +621,15 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   if (cmH != null) { if (shiny && shiny !== plain) shiny.cm = cmH; else variants.push({ label: 'Brillante (holo ou reverse)', cm: cmH }) }
 
   const firstTp = tps.map(([, v]) => v).find(v => tpOf(v) != null)
-  const cmValue = pick(cm?.trend, cm?.['trend-holo']) ?? num(cm?.avg)
+  // La moyenne des chiffres Cardmarket (prix moyen, moyenne 30 jours, tendance) plutôt que la seule tendance
+  const cmValue = avgPrice([num(cm?.avg), num(cm?.avg30), num(cm?.trend)]) ?? avgPrice([num(cm?.['avg-holo']), num(cm?.['avg30-holo']), num(cm?.['trend-holo'])])
   const price: Price = cmValue != null ? {
     value: cmValue,
     avg1: pick(cm?.avg1, cm?.['avg1-holo']),
     avg7: pick(cm?.avg7, cm?.['avg7-holo']),
     avg30: pick(cm?.avg30, cm?.['avg30-holo']),
     low: pick(cm?.low, cm?.['low-holo']),
-    currency: 'EUR', source: 'Cardmarket (via TCGdex)', updated: cm?.updated,
+    currency: 'EUR', source: 'Cardmarket', updated: cm?.updated,
   } : {
     // Pas de prix Cardmarket : le prix TCGplayer, pour que chaque carte ait un prix
     value: tpOf(firstTp) ?? null, low: num(firstTp?.lowPrice), currency: 'USD', source: 'TCGplayer (via TCGdex)',
