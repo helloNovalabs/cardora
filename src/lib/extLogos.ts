@@ -47,6 +47,45 @@ const POKE_JP: Record<string, string> = {
   23726: 'or6', 23724: 'or4', 23723: 'or3', 23722: 'or2', 23721: 'or1',
 }
 
+/** Les autres jeux, reliés par l'identifiant de l'extension (public/logos/ext/<préfixe>-<id>.webp) : wikis Buddyfight, Vanguard
+ *  et Star Wars, site officiel Flesh and Blood, Pokécardex pour les kits, promos et coffrets Pokémon.
+ *  Les logos presque blancs ont reçu un fin contour sombre pour rester lisibles en mode clair. */
+export const BY_ID: Record<string, [string, string[]]> = {
+  pokemon: ['pk', [
+    'base1', 'bwp', 'dpp', 'ex5.5', 'hgssp', 'np', 'smp', 'svp', 'tcg-1455', 'tcg-1532', 'tcg-1533', 'tcg-1536',
+    'tcg-1538', 'tcg-1540', 'tcg-1541', 'tcg-1542', 'tcg-1543', 'tcg-1796', 'tcg-1938', 'tcg-2069', 'tcg-2205', 'tcg-2208', 'tcg-22880', 'tcg-23266',
+    'tcg-23323', 'tcg-23330', 'tcg-23520', 'tcg-23561', 'tcg-2409', 'tcg-24382', 'tcg-24451', 'tcg-24461', 'tcg-2686', 'tcg-3051', 'tcg-3179', 'wp',
+    'xyp',
+  ]],
+  buddyfight: ['bf', [
+    '1714', '1715', '1716', '1717', '1718', '1719', '1722', '1723', '1724', '1725', '1727', '1739',
+    '1741', '1751', '1752', '1753', '1754', '1755', '1756', '1767', '1768', '1773', '1774', '1775',
+    '1776', '1777', '1778', '1779', '1798', '1809', '1810', '1839', '1847', '1856', '1862', '1893',
+    '1935', '1949', '1950', '1951', '2042', '2053', '2058', '2059', '2095', '2096', '2182', '2204',
+    '2213', '2249', '2268', '2269', '2270', '2281', '2340', '2347', '2349', '2355', '2369', '2416',
+    '2419', '2482', '2483', '2541', '2579', '2580', '2619', '2636', '2692',
+  ]],
+  vanguard: ['vg', [
+    '1124', '1125', '1132', '1133', '1355', '1504', '1508', '1516', '1517', '1518', '1535', '1549',
+    '1573', '1656', '1742', '1748', '1762', '1766', '1786', '1797', '1806', '1831', '1836', '1850',
+    '1852', '1858', '1859', '2761',
+  ]],
+  swu: ['swu', [
+    '23405', '23488', '23597', '23956', '24279', '24386', '24387', '24572', '24660', '24812', '24888', '24983',
+  ]],
+  fab: ['fab', [
+    '24762', '24914',
+  ]],
+}
+
+const BY_ID_SET = new Map(Object.entries(BY_ID).map(([g, [p, ids]]) => [g, { p, ids: new Set(ids) }]))
+
+/** Le logo d'une extension relié par son identifiant (« 1714 », « tcg-2069 », « svp »). */
+export function idLogo(game: GameId, id: string): string | undefined {
+  const e = BY_ID_SET.get(game)
+  return e?.ids.has(id) ? `/logos/ext/${e.p}-${id}.webp` : undefined
+}
+
 /** Le logo officiel d'une extension, dans la langue de l'appli quand il existe ; sinon rien. */
 export function extLogo(game: GameId, code?: string, fr = isFr()): string | undefined {
   if (!code) return undefined
@@ -64,6 +103,6 @@ export function jpLogo(id: string): string | undefined {
 /** Donne son logo à une extension qui n'en a pas encore. */
 export function withExtLogo<T extends SetInfo>(game: GameId, s: T): T {
   if (s.logo) return s
-  const logo = game === 'pokemonjp' ? jpLogo(s.id) : extLogo(game, s.code ?? s.id)
+  const logo = game === 'pokemonjp' ? jpLogo(s.id) : idLogo(game, s.id) ?? extLogo(game, s.code ?? s.id)
   return logo ? { ...s, logo } : s
 }

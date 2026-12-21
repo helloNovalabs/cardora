@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { extLogo, jpLogo, withExtLogo } from './extLogos'
+import { BY_ID, extLogo, idLogo, jpLogo, withExtLogo } from './extLogos'
 import src from './extLogos.ts?raw'
-import type { SetInfo } from './types'
+import type { GameId, SetInfo } from './types'
 
 const present = new Set(Object.keys(import.meta.glob('../../public/logos/ext/*.webp')).map(f => f.replace('../../public', '')))
 const file = (url?: string) => !!url && present.has(url)
@@ -56,5 +56,25 @@ describe('logos des extensions Pokémon japonaises', () => {
     const urls = ids.map(jpLogo)
     for (const u of urls) expect(file(u), u).toBe(true)
     expect(new Set(urls).size).toBe(urls.length)
+  })
+})
+
+describe('logos reliés par l’identifiant (Buddyfight, Vanguard, Star Wars, Flesh and Blood, Pokémon)', () => {
+  const all = Object.entries(BY_ID).flatMap(([g, [, ids]]) => ids.map(id => idLogo(g as GameId, id)))
+
+  it('donne le logo de la bonne extension, et rien aux autres', () => {
+    expect(idLogo('buddyfight', '1714')).toBe('/logos/ext/bf-1714.webp')
+    expect(idLogo('swu', '23405')).toBe('/logos/ext/swu-23405.webp')
+    expect(idLogo('pokemon', 'tcg-2069')).toBe('/logos/ext/pk-tcg-2069.webp')
+    expect(idLogo('vanguard', '1714')).toBeUndefined()
+    expect(withExtLogo('fab', set({ id: '24914', code: 'OBK', name: 'Outbreak' })).logo).toBe('/logos/ext/fab-24914.webp')
+    expect(withExtLogo('fab', set({ id: '24776', code: 'IAR', name: 'Usurp the Shadow Throne Pre-release Cards' })).logo).toBeUndefined()
+    expect(withExtLogo('swu', set({ id: '23405', logo: '/x.webp' })).logo).toBe('/x.webp')
+  })
+
+  it('chaque logo annoncé existe vraiment, et aucun ne sert deux fois', () => {
+    expect(all.length).toBeGreaterThan(140)
+    for (const u of all) expect(file(u), u).toBe(true)
+    expect(new Set(all).size).toBe(all.length)
   })
 })
