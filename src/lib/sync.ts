@@ -8,7 +8,9 @@ export type SyncStatus = 'off' | 'sync' | 'ok' | 'error'
 /** Ce que la personne dit d'elle à l'inscription (gardé dans son compte Supabase, « user_metadata »). */
 export interface Profile { first?: string; last?: string; pseudo?: string; country?: string
   /** Les jeux qu'elle collectionne (demandé juste après l'inscription). Absent = pas encore demandé ; [] = passé. */
-  games?: string[] }
+  games?: string[]
+  /** La carte de sa collection choisie comme photo de profil (sa clé). */
+  face?: string }
 interface Account { email: string | null; status: SyncStatus; savedAt: number | null; profile: Profile; since: string | null }
 
 let account: Account = { email: null, status: 'off', savedAt: null, profile: {}, since: null }
@@ -54,7 +56,7 @@ export function startSync() {
     userId = id
     const meta = (session?.user.user_metadata ?? {}) as Profile
     set({ email: session?.user.email ?? null, status: id ? 'sync' : 'off', since: session?.user.created_at ?? null,
-      profile: { first: meta.first, last: meta.last, pseudo: meta.pseudo, country: meta.country, games: Array.isArray(meta.games) ? meta.games : undefined } })
+      profile: { first: meta.first, last: meta.last, pseudo: meta.pseudo, country: meta.country, games: Array.isArray(meta.games) ? meta.games : undefined, face: typeof meta.face === 'string' ? meta.face : undefined } })
     // on sort du rappel avant d'appeler la base (recommandé par Supabase)
     if (id) window.setTimeout(pull, 0)
   })).catch(() => {})
@@ -88,7 +90,7 @@ export async function verifyCode(email: string, token: string, profile?: Profile
 }
 /** Change prénom, nom, pseudo ou pays (et garde les jeux choisis). Renvoie un message d'erreur ou null. */
 export async function saveProfile(p: Profile) {
-  const profile = { ...cleanProfile(p), ...(account.profile.games ? { games: account.profile.games } : {}) }
+  const profile = { ...cleanProfile(p), ...(account.profile.games ? { games: account.profile.games } : {}), face: account.profile.face }
   // null efface un champ vidé (undefined serait ignoré par Supabase)
   const { error } = await (await sb()).auth.updateUser({ data: { first: profile.first ?? null, last: profile.last ?? null, pseudo: profile.pseudo ?? null, country: profile.country ?? null } })
   if (error) return 'Pas pu enregistrer. Vérifie ta connexion internet et réessaie.'
@@ -101,6 +103,13 @@ export async function saveGames(games: string[]) {
   const { error } = await (await sb()).auth.updateUser({ data: { games: list } })
   if (error) return 'Pas pu enregistrer. Vérifie ta connexion internet et réessaie.'
   set({ profile: { ...account.profile, games: list } })
+  return null
+}
+/** La carte montrée comme photo de profil. Renvoie un message d'erreur ou null. */
+export async function saveFace(face: string) {
+  const { error } = await (await sb()).auth.updateUser({ data: { face: face.slice(0, 120) } })
+  if (error) return 'Pas pu enregistrer. Vérifie ta connexion internet et réessaie.'
+  set({ profile: { ...account.profile, face } })
   return null
 }
 /** Ses jeux préférés (vide si pas de compte ou pas choisis). */

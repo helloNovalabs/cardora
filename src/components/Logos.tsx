@@ -19,6 +19,8 @@ const LOGOS: Record<string, [ratio: number, light: 0 | 1]> = {
   alphaclash: [2.08, 0], akora: [2.94, 0], wow: [2.07, 0], warhammer: [3.39, 0], bakugan: [1.37, 0], munchkin: [1.02, 0],
   metax: [0.98, 0], chronoclash: [2.03, 0], gateruler: [1.92, 1], argentsaga: [2.82, 0], kryptik: [4.37, 0], ikorr: [1.65, 0],
   dragoborne: [4.8, 1], caster: [3.85, 0], exodus: [2.53, 0], zombie: [2.7, 0], naruto: [3.36, 1],
+  basket: [0.44, 0], nfl: [0.73, 0], hockey: [0.88, 0], baseball: [1.85, 0], combat: [1.08, 1], moto: [1.83, 1], velo: [1.18, 1],
+  rugby: [1, 0], tennis: [3.38, 1], golf: [0.78, 0], darts: [1.19, 0], jo: [2.17, 1], voile: [2.08, 1],
 }
 
 /**
@@ -80,12 +82,14 @@ export function SourceLogo({ id }: { id: SourceId }) {
 }
 
 /** D'où viennent les prix : six cases pareilles, en bas de l'accueil. */
+const SITES: Record<SourceId, string> = { cardmarket: 'https://www.cardmarket.com/fr', tcgplayer: 'https://www.tcgplayer.com', ebay: 'https://www.ebay.fr', psa: 'https://www.psacard.com', cgc: 'https://www.cgccards.com', beckett: 'https://www.beckett.com' }
+
 export function TrustStrip() {
   return (
     <section className="trust" aria-label={tr('D\'où viennent les prix')}>
       <p>{tr('Prix relevés chaque jour sur les sites de vente')}</p>
       <div className="trust-row">
-        {(Object.keys(SOURCES) as SourceId[]).map(id => <SourceLogo key={id} id={id} />)}
+        {(Object.keys(SOURCES) as SourceId[]).map(id => <a key={id} href={SITES[id]} target="_blank" rel="noreferrer" aria-label={SOURCES[id].name}><SourceLogo id={id} /></a>)}
       </div>
     </section>
   )

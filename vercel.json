@@ -1,11 +1,19 @@
 {
   "rewrites": [
     {
+      "source": "/photo/lorcast/:path*",
+      "destination": "https://cards.lorcast.io/:path*"
+    },
+    {
+      "source": "/photo/ygo/:path*",
+      "destination": "https://images.ygoprodeck.com/:path*"
+    },
+    {
       "source": "/tcg/:path*",
       "destination": "https://tcgcsv.com/tcgplayer/:path*"
     },
     {
-      "source": "/((?!assets/|tcg/|api/|.*\\.(?:js|css|map|png|jpe?g|webp|avif|gif|svg|ico|json|webmanifest|txt|xml|woff2?|mp4)$).*)",
+      "source": "/((?!assets/|tcg/|photo/|api/|.*\\.(?:js|css|map|png|jpe?g|webp|avif|gif|svg|ico|json|webmanifest|txt|xml|woff2?|mp4)$).*)",
       "destination": "/index.html"
     }
   ],

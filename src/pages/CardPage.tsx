@@ -113,7 +113,7 @@ export default function CardPage() {
     ['price', tr('Prix')], ...(invFirst ? [] : invTab), ['buy', tr('Acheter')], ...(q > 0 ? [['mine', tr('Ma carte')] as [Tab, string]] : []), ['grade', tr('Gradation')],
   ]
   const total = around?.set.total
-  const released = around?.set.date ? new Date(around.set.date + 'T12:00').toLocaleDateString(loc(), { month: 'long', year: 'numeric' }) : null
+  const released = around?.set.date ? around.set.date.length === 4 ? around.set.date : new Date(around.set.date + 'T12:00').toLocaleDateString(loc(), { month: 'long', year: 'numeric' }) : null
   const facts = ([
     [tr('Numéro'), total && /^\d+$/.test(card.number) ? `${card.number}/${String(total).padStart(card.number.length, '0')}` : card.number],
     [tr('Extension'), card.setName ?? around?.set.name],
@@ -217,6 +217,7 @@ export default function CardPage() {
             <div className="cp-row">
               <WishBox card={card} price={price} />
               <button type="button" className="wish-btn cp-share" onClick={share}><IShare />{tr('Partager')}</button>
+              {mine && <Link to={'/echange?je=' + encodeURIComponent(card.key)} className="wish-btn cp-share">{tr('Échanger')}</Link>}
             </div>
           </div>
 

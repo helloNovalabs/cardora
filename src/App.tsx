@@ -5,6 +5,7 @@ import { IBag, IBinder, IBox, ICards, IChart, IHeart, IHome, IList, IPie, IPlus,
 import { ThemeToggle } from './components/ThemeToggle'
 import { Brand } from './components/Brand'
 import { snapshot, totals, useCollection } from './lib/store'
+import { CardFace } from './components/CardFace'
 import { useAccount } from './lib/sync'
 import { t as tr, useAppLang } from './lib/i18n'
 import { useMode } from './lib/mode'
@@ -28,12 +29,15 @@ const Shop = lazy(() => import('./pages/Shop'))
 const Collection = lazy(() => import('./pages/Collection'))
 const Binders = lazy(() => import('./pages/Binders'))
 const News = lazy(() => import('./pages/News'))
+const Boutique = lazy(() => import('./pages/Boutique'))
+const Exchange = lazy(() => import('./pages/Exchange'))
+const Vitrine = lazy(() => import('./pages/Vitrine'))
 
 type Tab = { to: string; label: string; short: string; icon: ReactNode; match: (p: string) => boolean }
 /** Le menu de l'appli (comme avant les deux espaces). L'investissement a une seule entrée, et ses onglets à lui. */
 const MENU: Tab[] = [
   { to: '/', label: 'Accueil', short: 'Accueil', icon: <IHome />, match: p => p === '/' },
-  { to: '/classeurs', label: 'Ma collection', short: 'Collection', icon: <IBinder />, match: p => ['/classeurs', '/collection', '/envies', '/stats', '/carte'].some(x => p.startsWith(x)) },
+  { to: '/classeurs', label: 'Ma collection', short: 'Collection', icon: <IBinder />, match: p => ['/classeurs', '/collection', '/envies', '/stats', '/carte', '/echange', '/vitrine'].some(x => p.startsWith(x)) },
   { to: '/jeux', label: 'Catalogue', short: 'Catalogue', icon: <ICards />, match: p => p.startsWith('/jeux') },
   { to: '/boutique', label: 'Marché', short: 'Marché', icon: <IBag />, match: p => p.startsWith('/boutique') },
   { to: '/investir', label: 'Investissement', short: 'Investir', icon: <IChart />, match: p => p.startsWith('/investir') },
@@ -70,6 +74,8 @@ function SubTabs({ path, tabs, label }: { path: string; tabs: Tab[]; label: stri
 
 function Avatar() {
   const acc = useAccount()
+  const face = useCollection().owned[acc.profile.face ?? '']?.card
+  if (acc.email && face) return <span className="avatar on face"><CardFace card={face} /></span>
   return acc.email
     ? <span className="avatar on">{(acc.profile.first || acc.email)[0].toUpperCase()}</span>
     : <span className="avatar"><IUser /></span>
@@ -183,6 +189,9 @@ export default function App() {
           <Route path="/boutique" element={<Shop />} />
           <Route path="/compte" element={<Account />} />
           <Route path="/nouveautes" element={<News />} />
+          <Route path="/boutique/rayons" element={<Boutique />} />
+          <Route path="/echange" element={<Exchange />} />
+          <Route path="/vitrine" element={<Vitrine />} />
           <Route path="*" element={<Home />} />
         </Routes>
         </Suspense>

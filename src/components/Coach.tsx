@@ -1,3 +1,4 @@
+import { isSport } from '../lib/sport'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
@@ -14,7 +15,7 @@ const url = (c: { game: string; setId: string; id: string }) => `/carte/${c.game
 /** Ton plan : avec tel budget, jusqu'où tu peux aller dans un classeur, carte par carte. Et une question à l'IA sur ta collection. */
 export function Coach({ s }: { s: State }) {
   // Les classeurs pas finis, le plus avancé d'abord ; foot et F1 n'ont pas de prix
-  const sets = useMemo(() => s.followed.filter(f => f.game !== 'foot' && f.game !== 'f1' && f.total).map(f => ({ f, n: ownedInSet(s, f.game, f.setId).length }))
+  const sets = useMemo(() => s.followed.filter(f => !isSport(f.game) && f.total).map(f => ({ f, n: ownedInSet(s, f.game, f.setId).length }))
     .filter(x => x.n < x.f.total).sort((a, b) => b.n / b.f.total - a.n / a.f.total).slice(0, 6), [s])
   const [at, setAt] = useState(0)
   const [budget, setBudget] = useState(20)

@@ -5,6 +5,7 @@ import { PICK_GAMES as GAMES, type GameMeta } from '../lib/games'
 import { useCollection } from '../lib/store'
 import { ISearch } from './Icons'
 import { GameFace } from './GameFace'
+import { sportRegion } from '../lib/sport'
 import { useFavGames } from '../lib/sync'
 
 const SHELVES: { id: GameMeta['shelf']; title: string; hint: string }[] = [
@@ -12,6 +13,8 @@ const SHELVES: { id: GameMeta['shelf']; title: string; hint: string }[] = [
   { id: 'sport', title: 'Sport', hint: '' },
   { id: 'more', title: 'Tous les autres jeux', hint: '' },
 ]
+
+const US_FIRST = ['baseball', 'basket', 'nfl', 'hockey', 'foot', 'f1', 'golf']
 
 /** Les jeux en tuiles toutes pareilles : trois rayons et une recherche (page Classeurs). */
 export default function GameTiles() {
@@ -48,12 +51,14 @@ export default function GameTiles() {
       })()}
       {SHELVES.map(sh => {
         const list = shown.filter(g => g.shelf === sh.id)
+        // En anglais, les sports américains d'abord
+        if (sh.id === 'sport' && sportRegion() === 'us') { const at = (g: GameMeta) => { const i = US_FIRST.indexOf(g.id); return i < 0 ? 9 : i }; list.sort((a, b) => at(a) - at(b)) }
         if (!list.length) return null
         return (
           <section key={sh.id} className="stack" style={{ gap: 10 }}>
             <div className="sec-h"><h2>{tr(sh.title)}</h2><span className="muted small">{list.length}</span></div>
             {sh.hint && <p className="muted tiny" style={{ marginTop: -4 }}>{tr(sh.hint)}</p>}
-            <div className={'gt-grid' + (sh.id === 'more' ? ' small' : sh.id === 'sport' ? ' two' : list.length % 4 === 1 && list.length > 4 ? ' lead' : '')}>{list.map(tile)}</div>
+            <div className={'gt-grid' + (sh.id === 'more' ? ' small' : sh.id === 'sport' ? ' five' : list.length % 4 === 1 && list.length > 4 ? ' lead' : '')}>{list.map(tile)}</div>
           </section>
         )
       })}

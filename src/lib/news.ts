@@ -2,6 +2,37 @@
 type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-21-nuit',
+    date: '21 décembre 2026, la nuit',
+    parts: [
+      {
+        title: 'Tous les sports',
+        items: [
+          '13 sports de plus : basket, rugby, cyclisme, tennis, football américain, hockey, moto, catch, Jeux olympiques, fléchettes, golf, baseball et voile.',
+          'En français, tu vois d’abord les collections françaises et européennes. En anglais, les cartes américaines. Un bouton passe des unes aux autres.',
+          'De vraies photos pour une grande partie des cartes. Quand une photo manque, la carte est dessinée.',
+        ],
+      },
+      {
+        title: 'Montre et échange tes cartes',
+        items: [
+          'Échange : pose les cartes de chacun sur la balance, elle penche du côté le plus cher. Cardora propose l’argent ou la carte qui remet tout à égalité.',
+          'Envoie l’échange avec un lien : l’autre le voit de son côté et peut te répondre, sans compte.',
+          'Ma vitrine : 9 cartes de ton choix sur une page à envoyer, ou en image.',
+        ],
+      },
+      {
+        title: 'Une grande boutique',
+        items: [
+          'Marché : une page pour tous les coffrets, avec les rayons, les prix et la recherche.',
+          'Les vrais logos des sites de vente, en couleurs. Touche un logo pour ouvrir le site.',
+          'Prochaines sorties : la prochaine extension en grand avec les jours à attendre, puis les suivantes.',
+          'Mon profil : une page neuve, avec la carte de ton choix comme photo.',
+        ],
+      },
+    ],
+  },
+  {
     id: '2026-12-21-soir',
     date: '21 décembre 2026, le soir',
     parts: [

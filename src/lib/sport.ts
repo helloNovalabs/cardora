@@ -1,5 +1,7 @@
 import type { Card, GameId, SetInfo } from './types'
 import { MORE_ALBUMS } from '../data/moreAlbums'
+import { SPORT_ALBUMS } from '../data/sportAlbums'
+import { getAppLang } from './i18n'
 
 /** Cartes de sport : pas d'API gratuite. Les listes officielles (checklists) sont rangées dans src/data,
  *  et les cartes sont dessinées (pas de photo libre de droits). Prix : notés par la personne. */
@@ -36,9 +38,14 @@ const LS: Record<string, number> = {
   'calcio-2526': 11718, 'bl-2526': 11697, 'ta-2026': 12348, 'chrome-2025': 11964,
 }
 // Les albums en plus, rangés avec les autres de leur rayon (pays, coupes…)
-const SHELF_ORDER = ['France', 'Coupe du monde 2026', 'Coupes d’Europe', 'FIFA 365 (grands clubs du monde)', 'Angleterre', 'Espagne', 'Italie', 'Allemagne', 'Portugal', 'Turbo Attax', 'Topps Chrome', 'Autres collections F1']
+const SHELF_ORDER = ['France', 'Coupe du monde 2026', 'Coupes d’Europe', 'FIFA 365 (grands clubs du monde)', 'Angleterre', 'Espagne', 'Italie', 'Allemagne', 'Portugal', 'Turbo Attax', 'Topps Chrome', 'Autres collections F1', 'MLS (États-Unis)', 'NWSL (États-Unis, femmes)', 'NBA', 'EuroLeague', 'Top 14', 'Tour de France', 'Albums à vignettes', 'WWE', 'UFC', 'Topps', 'Upper Deck', 'Bowman', 'Panini', 'Autres courses', 'Autres collections']
 for (const m of MORE_ALBUMS) {
   SPORT_SETS[m.game].push({ id: m.id, name: m.name, total: m.total, date: m.date, group: m.group, code: m.code })
+  LS[m.id] = m.ls
+}
+for (const s of SPORT_SETS.foot) s.region = 'fr'
+for (const m of SPORT_ALBUMS) {
+  (SPORT_SETS[m.game] ??= []).push({ id: m.id, name: m.name, total: m.total, date: m.date, group: m.group, code: m.code, region: m.region })
   LS[m.id] = m.ls
 }
 for (const k of Object.keys(SPORT_SETS)) {
@@ -54,11 +61,13 @@ for (const list of Object.values(SPORT_SETS)) for (const s of list) {
 export function sportPhoto(c: Card): string {
   const id = LS[c.setId]
   if (!id) return ''
+  if (c.extra?.ph === '-') return '' // le site n'a pas la photo de celle-ci
+  if (c.extra?.ph) return `${LS_IMG}cards/${id}/${encodeURIComponent(String(c.extra.ph))}.jpg`
   const n = c.setId === 'wc2026' ? c.number.toLowerCase().replace(/\s+/g, '') : c.number
   return `${LS_IMG}cards/${id}/${encodeURIComponent(n)}.jpg`
 }
 export const PHOTO_CREDIT = 'Photos des vignettes : laststicker.com'
-const ALBUMS = import.meta.glob<{ default: [string, string, string, string][] }>('../data/albums/*.json')
+const ALBUMS = import.meta.glob<{ default: string[][] }>('../data/albums/*.json')
 
 /** Petit code d'équipe (3 lettres) pour dessiner l'écusson. */
 const short = (t: string) => {
@@ -76,18 +85,20 @@ type WC = { n: string; name: string; team: string; code: string; k: string; was?
 type F1 = { n: string; name: string; team: string; sub: string; rc: boolean }
 
 export async function sportSet(game: GameId, setId: string): Promise<{ set: SetInfo; cards: Card[] }> {
-  const info = SPORT_SETS[game]?.find(s => s.id === setId)
+  const info = sportSets(game).find(s => s.id === setId)
   if (!info) throw new Error('Extension inconnue')
   let cards: Card[] = []
   const file = ALBUMS[`../data/albums/${setId}.json`]
   if (file) {
     const rows = (await file()).default
-    cards = rows.map(([n, name, team, type]) => {
+    cards = rows.map(([n, name, team, type, ph]) => {
       const id = slug(n)
       return game === 'f1'
         ? { key: `f1:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Base', image: '', extra: { team, sub: type || team, rc: false } }
-        : { key: `foot:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Normale', image: '',
-          extra: { team, code: NATION_OF[team] ?? short(team || info.code || 'FOOT'), k: kindOf(name) } }
+        : info.region !== 'fr' && game !== 'foot'
+        ? { key: `${game}:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Base', image: '', extra: { team, sub: type && type !== 'Base' ? type : team, rc: false, ph } }
+        : { key: `${game}:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Normale', image: '',
+          extra: { team, code: NATION_OF[team] ?? short(team || info.code || 'FOOT'), k: kindOf(name), ph } }
     })
   } else if (game === 'foot') {
     const d = (await import('../data/wc2026.json')).default as { cards: WC[]; update: WC[] }
@@ -154,7 +165,7 @@ const NATION_OF: Record<string, string> = {
 }
 
 export function sportColors(c: Card): [string, string] {
-  if (c.game === 'foot') {
+  if (c.game !== 'f1') {
     const nat = NATIONS[c.extra?.code ?? '']
     if (nat && (!c.extra?.team || NATION_OF[c.extra.team] || c.setId.startsWith('wc2026'))) return nat
     const t = c.extra?.team ?? ''
@@ -165,4 +176,14 @@ export function sportColors(c: Card): [string, string] {
   for (const [re, col] of F1_TEAMS) if (re.test(t)) return col
   return ['#3B0764', '#FBBF24'] // légendes, sans écurie
 }
-export const isSport = (g: GameId) => g === 'foot' || g === 'f1'
+export const isSport = (g: GameId) => g in SPORT_SETS
+
+/** Les collections d'un sport, avec leur nom dans la langue de l'appli. */
+export function sportSets(game: GameId): SetInfo[] {
+  const l = SPORT_SETS[game] ?? []
+  if (getAppLang() === 'fr') return l
+  const [darts, jo] = getAppLang() === 'es' ? ['Dardos', 'Juegos Olímpicos'] : ['Darts', 'Olympic Games']
+  return l.map(s => ({ ...s, name: s.name.replace('Fléchettes', darts).replace('Jeux olympiques', jo) }))
+}
+/** Les collections à montrer d'abord : américaines quand l'appli est en anglais, françaises et européennes sinon. */
+export const sportRegion = () => (getAppLang() === 'en' ? 'us' : 'fr')

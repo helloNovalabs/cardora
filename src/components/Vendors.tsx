@@ -3,12 +3,15 @@ import { createPortal } from 'react-dom'
 import { t as tr } from '../lib/i18n'
 import type { Vendor } from './Lang'
 
+/** Le vrai logo du site (public/shops). */
+export const ShopLogo = ({ name }: { name: string }) => <img className="shop-l" src={`/shops/${name.toLowerCase()}.${name === 'eBay' ? 'svg' : 'webp'}`} alt="" draggable={false} onError={e => { e.currentTarget.style.visibility = 'hidden' }} />
+
 /** La liste complète : un site par ligne, la recherche déjà faite. */
 export function VendorList({ links }: { links: Vendor[] }) {
   return (
     <ul className="vendors">
       {links.map(l => (
-        <li key={l.name}><a href={l.url} target="_blank" rel="noreferrer"><span><b>{l.name}</b><small>{tr(l.about)}</small></span><em>{tr('Voir')}</em></a></li>
+        <li key={l.name}><a href={l.url} target="_blank" rel="noreferrer"><ShopLogo name={l.name} /><span><b>{l.name}</b><small>{tr(l.about)}</small></span><em>{tr('Voir')}</em></a></li>
       ))}
     </ul>
   )
@@ -47,7 +50,7 @@ export function VendorButtons(p: { links: Vendor[]; title: string; sub?: ReactNo
   return (
     <>
       <button className="btn sm primary" onClick={() => setOpen(true)} aria-haspopup="dialog">{tr('Où l’acheter ({n} sites)', { n: p.links.length })}</button>
-      {first && <a className="btn sm" href={first.url} target="_blank" rel="noreferrer">{first.name}</a>}
+      {first && <a className="btn sm" href={first.url} target="_blank" rel="noreferrer"><ShopLogo name={first.name} />{first.name}</a>}
       {open && createPortal(<VendorSheet {...p} onClose={() => setOpen(false)} />, document.body)}
     </>
   )

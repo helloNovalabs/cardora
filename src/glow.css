@@ -414,8 +414,6 @@ h2 { letter-spacing: .01em; }
 .trust { gap: 16px; padding: 22px 0 0; border: 0; border-top: 1px solid rgba(var(--ink), .12); border-radius: 0; background: none; box-shadow: none; }
 .trust-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .trust-row .src-logo, .trust-row .src-logo.mark { justify-content: center; height: 58px; padding: 0 12px; border: 0; border-radius: 12px; background: #fff; color: #111; }
-.trust-row .src-logo:hover { transform: none; }
-.trust-row .src-logo img, .trust-row .src-logo.mark img { filter: grayscale(1); }
 .trust-row .src-logo.mark img { width: 84px; height: 30px; max-width: 100%; object-fit: contain; }
 @media (min-width: 700px) { .trust-row { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 

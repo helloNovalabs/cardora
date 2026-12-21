@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import { boxKind, boxPage, boxPic, boxSoon, frBoxes, type BoxKind, type FrBox } from '../lib/frBoxes'
 import { fmt, guessKind, saveSealed, toEur, useCollection } from '../lib/store'
@@ -15,19 +16,18 @@ export function FrBoxes() {
   const col = useCollection()
   const [list, setList] = useState<FrBox[] | null>(null)
   const [kind, setKind] = useState<BoxKind | 'all'>('all')
-  const [n, setN] = useState(9)
   const [prices, setPrices] = useState<Record<string, Price | null>>({})
   const [err, setErr] = useState(false)
   useEffect(() => { let live = true; frBoxes().then(l => { if (live) setList(l) }).catch(() => { if (live) setErr(true) }); return () => { live = false } }, [])
   // Ce qu'on peut acheter aujourd'hui d'abord, les annonces ensuite
   const all = useMemo(() => (list ?? []).filter(b => kind === 'all' || boxKind(b.n) === kind).sort((a, b) => Number(boxSoon(a.d)) - Number(boxSoon(b.d))), [list, kind])
-  const shown = all.slice(0, n)
+  const shown = all.slice(0, 9)
   useEffect(() => {
     let live = true
     for (const b of shown) if (b.src && prices[b.u] === undefined) tcgSealedPrice(b.src).catch(() => null).then(p => { if (live) setPrices(x => ({ ...x, [b.u]: p })) })
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, n])
+  }, [all])
   if (err) return null
   const mine = new Set((col.sealed ?? []).map(x => x.id))
   const idOf = (b: FrBox) => (b.src ? `tcg-${b.src.split('/')[2]}` : `fr-${b.u}`)
@@ -40,7 +40,7 @@ export function FrBoxes() {
     <section className="stack fb" style={{ gap: 14 }}>
       <div className="sec-h"><h2>{tr('Les coffrets vendus en France')}</h2><span className="muted small">{tr('Pokémon, emballage français')}</span></div>
       <div className="chips" role="group" aria-label={tr('Type de produit')}>
-        {KINDS.map(([k, l]) => <button key={k} className="chip-btn" aria-pressed={kind === k} onClick={() => { setKind(k); setN(9) }}>{tr(l)}</button>)}
+        {KINDS.map(([k, l]) => <button key={k} className="chip-btn" aria-pressed={kind === k} onClick={() => setKind(k)}>{tr(l)}</button>)}
       </div>
       <div className="fb-grid">
         {!list && Array.from({ length: 6 }, (_, i) => <div key={i} className="skel" style={{ minHeight: 270 }} />)}
@@ -65,7 +65,7 @@ export function FrBoxes() {
           )
         })}
       </div>
-      {all.length > n && <button className="btn" style={{ justifySelf: 'center', alignSelf: 'center' }} onClick={() => setN(x => x + 12)}>{tr('Voir plus de coffrets')}</button>}
+      {all.length > 9 && <Link className="btn primary" style={{ alignSelf: 'center' }} to={'/boutique/rayons?jeu=pokemon' + (kind === 'all' ? '' : '&type=' + kind)}>{tr('Voir toute la boutique')}</Link>}
       <p className="muted tiny">{tr('Photos et dates : galerie officielle Pokémon France. Le prix est celui du même coffret en anglais chez TCGplayer, converti en euros : en France il peut être différent.')}</p>
     </section>
   )

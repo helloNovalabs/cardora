@@ -122,7 +122,7 @@ export default function Collection() {
 
   return (
     <div className="stack fade-in col" style={{ gap: 18 }}>
-      <h1>{tr('Toutes mes cartes')}</h1>
+      <div className="row between wrap" style={{ gap: 12 }}><h1>{tr('Toutes mes cartes')}</h1><span className="row" style={{ gap: 10 }}><Link to="/vitrine" className="btn sm">{tr('Ma vitrine')}</Link><Link to="/echange" className="btn sm">{tr('Faire un échange')}</Link></span></div>
 
       <section className="cs-sum">
         <Ambient cards={[...shown].sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 3).map(o => o.card)} />

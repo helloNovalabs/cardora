@@ -5,7 +5,7 @@ import { allStamped, byVersion, masterVersions, tpVersion, type MasterInfo } fro
 import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
 import { tcgImage, tcgSet, tcgSetByName, tcgSets, type TcgSealed } from './tcg'
-import { sportSet, SPORT_SETS } from './sport'
+import { sportSet, sportSets, SPORT_SETS } from './sport'
 import { sortByShelf } from './shelves'
 import { t } from './i18n'
 import { cardsToFr, lorcanaEnNames, magicFrSearch } from './frNames'
@@ -60,6 +60,19 @@ export const GAMES: GameMeta[] = [
   T('naruto', 'Naruto Card Game', 93, '#F97316', 723456, 'big'),
   { id: 'foot', name: 'Foot', hint: 'Albums Panini, cartes Topps', ready: true, color: '#4ADE80', shelf: 'sport' },
   { id: 'f1', name: 'Formule 1', hint: 'Topps Chrome F1', ready: true, color: '#F87171', shelf: 'sport' },
+  { id: 'basket', name: 'Basket', hint: 'NBA et EuroLeague', ready: true, color: '#FB923C', shelf: 'sport' },
+  { id: 'rugby', name: 'Rugby', hint: 'Top 14', ready: true, color: '#84CC16', shelf: 'sport' },
+  { id: 'velo', name: 'Cyclisme', hint: 'Tour de France', ready: true, color: '#FACC15', shelf: 'sport' },
+  { id: 'tennis', name: 'Tennis', hint: 'Topps Chrome Tennis', ready: true, color: '#A3E635', shelf: 'sport' },
+  { id: 'nfl', name: 'Football américain', hint: 'NFL', ready: true, color: '#818CF8', shelf: 'sport' },
+  { id: 'hockey', name: 'Hockey', hint: 'NHL', ready: true, color: '#38BDF8', shelf: 'sport' },
+  { id: 'moto', name: 'Moto', hint: 'MotoGP et NASCAR', ready: true, color: '#FB7185', shelf: 'sport' },
+  { id: 'combat', name: 'Catch et combat', hint: 'WWE et UFC', ready: true, color: '#EF4444', shelf: 'sport' },
+  { id: 'jo', name: 'Jeux olympiques', hint: 'Paris 2024, Milan-Cortina 2026', ready: true, color: '#60A5FA', shelf: 'sport' },
+  { id: 'darts', name: 'Fléchettes', hint: 'Championnat du monde PDC', ready: true, color: '#34D399', shelf: 'sport' },
+  { id: 'golf', name: 'Golf', hint: 'Upper Deck, LIV Golf', ready: true, color: '#4ADE80', shelf: 'sport' },
+  { id: 'baseball', name: 'Baseball', hint: 'Cartes américaines MLB', ready: true, color: '#3B82F6', shelf: 'sport' },
+  { id: 'voile', name: 'Voile', hint: 'Vendée Globe', ready: true, color: '#22D3EE', shelf: 'sport' },
   T('weiss', 'Weiss Schwarz', 20, '#F472B6', 728353, 'more', 'WeissSchwarz'),
   T('vanguard', 'Cardfight!! Vanguard', 16, '#34D399', 734428, 'more', 'CardfightVanguard'),
   T('dbs', 'Dragon Ball Super Masters', 27, '#F59E0B', 157817, 'more', 'DragonBallSuper'),
@@ -312,7 +325,7 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
 }
 
 async function listSetsRaw(game: GameId): Promise<SetInfo[]> {
-  if (SPORT_SETS[game]) return SPORT_SETS[game]
+  if (SPORT_SETS[game]) return sportSets(game)
   if (game === 'onepiece') {
     // Photos et prix TCGplayer (sans le mot « SAMPLE »), rangés par type de produit
     const kind = (c = '') => (/\b(RE|PRE|ANN)\b/.test(c) ? 'Cartes d’événement' : /^OP/i.test(c) ? 'Boosters (OP)' : /^EB/i.test(c) ? 'Boosters extra (EB)' : /^PRB/i.test(c) ? 'Boosters premium (PRB)' : /^(ST|SD|LT)/i.test(c) ? 'Decks de démarrage (ST)' : 'Autres')

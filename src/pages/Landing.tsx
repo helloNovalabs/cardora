@@ -21,7 +21,7 @@ const pct = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(Math.ab
 const TD = (p: string, q = 'high') => `https://assets.tcgdex.net/fr/${p}/${q}.webp`
 const HERO = TD('sv/sv08.5/156')
 const POKE = ['sv/sv03.5/199', 'sv/sv08.5/166', 'me/me01/161', 'sv/sv10/214', 'sv/sv06/214', 'sv/sv04.5/232', 'sv/sv07/175', 'sv/sv09/184']
-const GAMES = PICK_GAMES.filter(g => g.ready && g.id !== 'foot' && g.id !== 'f1')
+const GAMES = PICK_GAMES.filter(g => g.ready && g.shelf !== 'sport')
 const SHOWN: GameId[] = ['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'riftbound', 'dbfw', 'swu', 'digimon', 'fab', 'gundam', 'unionarena']
 /** La liste à côté des extensions : les jeux, avec les extensions japonaises de Pokémon juste après Pokémon */
 const SIDE = [...GAMES.slice(0, 1), ...ALL_GAMES.filter(g => g.id === 'pokemonjp'), ...GAMES.slice(1)]

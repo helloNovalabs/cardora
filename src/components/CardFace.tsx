@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { picFallback, picInLang } from '../lib/games'
 import type { Card } from '../lib/types'
-import { sportColors, sportPhoto } from '../lib/sport'
+import { sportColors, sportPhoto, isSport } from '../lib/sport'
 
 /** L'image d'une carte, ou son dessin quand il n'y a pas de photo (foot, F1). */
 export function CardFace({ card: given, big = false }: { card: Card; big?: boolean }) {
@@ -16,7 +16,7 @@ export function CardFace({ card: given, big = false }: { card: Card; big?: boole
   }} />
   // Photo introuvable : la même ailleurs (TCGplayer) ; sinon le nom et le numéro, jamais l'icône « image cassée »
   if (card.image && alt.of === card.image && alt.src) return <img src={alt.src} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setAlt({ of: '', src: '' })} />
-  if (card.game === 'foot' || card.game === 'f1') return <SportFace card={card} big={big} />
+  if (isSport(card.game)) return <SportFace card={card} big={big} />
   return <div className="noimg"><b>{card.name}</b><span>n° {card.number}</span></div>
 }
 
@@ -37,7 +37,7 @@ export function SportCard({ card, big = false }: { card: Card; big?: boolean }) 
   const [a, b] = sportColors(card)
   const k = card.extra?.k
   const style = { '--a': a, '--b': b } as CSSProperties
-  if (card.game === 'foot') {
+  if (card.game === 'foot' || k) {
     return (
       <div className={'sc sc-foot' + (big ? ' big' : '') + (k ? ' k-' + k : '')} style={style}>
         <span className="sc-band" />

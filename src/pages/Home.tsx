@@ -24,6 +24,7 @@ import { positions, type Position } from '../lib/portfolio'
 import { Ambient } from '../components/Ambient'
 import { Fan } from '../components/Fan'
 import { Coach } from '../components/Coach'
+import { ShareTiles } from '../components/ShareTiles'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
@@ -100,6 +101,8 @@ export default function Home() {
         <div className="sec-h"><h2>{tr('Mes classeurs')}</h2><Link to={s.followed.length > 6 ? '/classeurs' : '/jeux'}>{tr(s.followed.length > 6 ? 'Tout voir' : 'Nouveau classeur')}</Link></div>
         <BinderTiles s={s} max={6} />
       </section>
+
+      <ShareTiles />
 
       <Coach s={s} />
 

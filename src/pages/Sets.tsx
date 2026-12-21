@@ -7,7 +7,7 @@ import { gameColor, gameMeta, gameName, listSets } from '../lib/games'
 import { useCollection, type Owned } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
 import { IBack, ISearch } from '../components/Icons'
-import { isSport } from '../lib/sport'
+import { isSport, sportRegion } from '../lib/sport'
 import { GameFace } from '../components/GameFace'
 import { MiniPage } from '../components/MiniPage'
 import { SetLogo, setLabel, useSetNames } from '../components/SetLogo'
@@ -51,13 +51,18 @@ export default function Sets() {
     listSets(game).then(setSets).catch(() => setErr(true))
   }, [game, pl])
 
+  // Sport : les collections françaises et européennes, ou les américaines (selon la langue de l'appli, au choix)
+  const [reg, setReg] = useState(sportRegion)
+  const both = !!sets?.some(s => s.region === 'fr') && sets.some(s => s.region === 'us')
+  const seen = useMemo(() => (sets ?? []).filter(s => !both || !s.region || s.region === reg || q.trim()), [sets, both, reg, q])
+
   const isFollowed = (id: string) => col.followed.some(f => f.game === game && f.setId === id)
 
   /** Les extensions rangées en rayons (série, année…) dans l'ordre où elles arrivent. */
   const groups = useMemo(() => {
     const t = q.trim().toLowerCase()
     // Les sous-séries (Collection Classique, Galerie…) sont dans la tuile de leur extension, sauf quand on les cherche
-    const list = (sets ?? []).filter(s => t ? s.name.toLowerCase().includes(t) || fr(s.name).toLowerCase().includes(t) || s.id.toLowerCase().includes(t) || (s.code ?? '').toLowerCase().includes(t) : !s.parent)
+    const list = seen.filter(s => t ? s.name.toLowerCase().includes(t) || fr(s.name).toLowerCase().includes(t) || s.id.toLowerCase().includes(t) || (s.code ?? '').toLowerCase().includes(t) : !s.parent)
     if (sort === 'name') return [{ name: '', items: [...list].sort((a, b) => a.name.localeCompare(b.name, 'fr')) }]
     const out: { name: string; items: SetInfo[] }[] = []
     if (sort === 'mine') {
@@ -73,7 +78,7 @@ export default function Sets() {
     }
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sets, q, sort, col.followed])
+  }, [seen, q, sort, col.followed])
 
   /** Mes cartes de ce jeu, par extension (même sans suivre le classeur). */
   const mineBySet = useMemo(() => {
@@ -130,7 +135,7 @@ export default function Sets() {
         <h1 className="gm-logo" aria-label={gameName(game)}>{meta && <GameFace g={meta} />}</h1>
         {sets && (
           <p className="gm-facts">
-            <span><b className="num">{sets.length.toLocaleString('fr-FR')}</b> {tr(sets.length > 1 ? 'extensions' : 'extension')}</span>
+            <span><b className="num">{seen.length.toLocaleString('fr-FR')}</b> {isSport(game) ? tr(seen.length > 1 ? 'collections' : 'collection') : tr(seen.length > 1 ? 'extensions' : 'extension')}</span>
             {started.length > 0 && <span><b className="num">{started.length}</b> {tr(started.length > 1 ? 'classeurs' : 'classeur')}</span>}
             {myCards > 0 && <span><b className="num">{myCards.toLocaleString('fr-FR')}</b> {tr(myCards > 1 ? 'cartes' : 'carte')}</span>}
           </p>
@@ -142,6 +147,11 @@ export default function Sets() {
             {POKE_REGIONS.map(r => <button key={r.id} role="tab" aria-selected={game === r.id} className={game === r.id ? 'on' : ''} onClick={() => pickRegion(r.id)}>{tr(r.label)}</button>)}
           </div>
           {game === 'pokemon' && <LangMenu value={pl} options={POKE_LANGS.filter(l => l.code !== 'ja')} label={tr('Langue des cartes')} onChange={pickLang} />}
+        </div>
+      )}
+      {both && (
+        <div className="poke-regions" role="tablist" aria-label={tr('Collections')}>
+          {([['fr', 'Françaises et européennes'], ['us', 'Américaines']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={reg === id} className={reg === id ? 'on' : ''} onClick={() => { setReg(id); setShut({}) }}>{tr(label)}</button>)}
         </div>
       )}
       {game === 'pokemonzh' && <p className="muted tiny" style={{ marginTop: -6 }}>{tr('Cartes en chinois traditionnel (Taïwan, Hong Kong). Pas encore de prix pour ces cartes. Quand la photo chinoise manque, on montre la même carte japonaise.')}</p>}
@@ -163,7 +173,7 @@ export default function Sets() {
       )}
       <div className="search">
         <ISearch />
-        <input className="field" placeholder={tr('Chercher une extension, un code (ex. OP09, SV8)')} value={q} onChange={e => setQ(e.target.value)} />
+        <input className="field" placeholder={tr(isSport(game) ? 'Chercher une collection, une année' : 'Chercher une extension, un code (ex. OP09, SV8)')} value={q} onChange={e => setQ(e.target.value)} />
       </div>
       <div className="chips" role="group" aria-label={tr('Ranger les extensions')}>
         {SORTS.map(s => <button key={s.id} className="chip-btn" aria-pressed={sort === s.id} onClick={() => setSort(s.id)}>{tr(s.label)}</button>)}

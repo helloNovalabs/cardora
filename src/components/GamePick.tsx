@@ -58,27 +58,3 @@ export function GamePick() {
     </div>
   )
 }
-
-/** Dans « Mon compte » : changer ses jeux. */
-export function MyGames() {
-  const acc = useAccount()
-  const saved = acc.profile.games ?? []
-  const [pick, setPick] = useState<string[]>(saved)
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<string | null>(null)
-  const changed = pick.length !== saved.length || pick.some(g => !saved.includes(g))
-  const save = async () => { setBusy(true); const e = await saveGames(pick); setBusy(false); setMsg(e ?? 'Enregistré ✓') }
-  return (
-    <section className="stack acc-half" style={{ gap: 10 }}>
-      <h2>{tr('Mes jeux')}</h2>
-      <div className="box stack" style={{ gap: 12 }}>
-        <p className="small muted">{tr('Les jeux que tu collectionnes passent en premier dans le Catalogue, le Marché et quand tu ajoutes une carte.')}</p>
-        <GameGrid value={pick} onChange={v => { setPick(v); setMsg(null) }} />
-        <div className="row wrap" style={{ gap: 10, alignItems: 'center' }}>
-          <button type="button" className="btn sm primary" disabled={!changed || busy} onClick={save}>{busy ? tr('Enregistrement…') : tr('Enregistrer')}</button>
-          {msg && <span className={'small ' + (msg.endsWith('✓') ? 'up' : '')} style={msg.endsWith('✓') ? undefined : { color: 'var(--down)' }}>{tr(msg)}</span>}
-        </div>
-      </div>
-    </section>
-  )
-}

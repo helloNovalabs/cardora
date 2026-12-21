@@ -1,16 +1,20 @@
-import { AppLangPicker } from '../components/AppLang'
-import { t as tr } from '../lib/i18n'
-import { useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { deleteAccount, saveProfile, signOut, useAccount, type Profile } from '../lib/sync'
-import { AuthScreen } from '../components/AuthScreen'
-import { fmt, replaceState, totals, useCollection } from '../lib/store'
+import { getAppLang, t as tr } from '../lib/i18n'
+import { gameName } from '../lib/games'
+import type { GameId } from '../lib/types'
+import { deleteAccount, saveFace, saveGames, saveProfile, signOut, useAccount, type Profile } from '../lib/sync'
+import { fmt, replaceState, totals, unitValue, useCollection, type Owned } from '../lib/store'
 import { COUNTRIES, countryName } from '../lib/countries'
-import { ThemeToggle } from '../components/ThemeToggle'
-import { MiniPage } from '../components/MiniPage'
-import { MyGames } from '../components/GamePick'
+import { Ambient } from '../components/Ambient'
+import { AppLangPicker } from '../components/AppLang'
+import { AuthScreen } from '../components/AuthScreen'
+import { CardFace } from '../components/CardFace'
+import { GameGrid } from '../components/GamePick'
+import { IChevron, IPlus, IShare } from '../components/Icons'
 import { EmailAlerts, exportCsv } from '../components/InvestTools'
-import { IBox, IChart, IChevron, IReceipt, IStar } from '../components/Icons'
+import { GameLogo } from '../components/Logos'
+import { ThemeToggle } from '../components/ThemeToggle'
 
 const STATUS = {
   off: '',
@@ -25,87 +29,117 @@ export default function Account() {
   const nb = Object.values(col.owned).reduce((n, o) => n + o.qty, 0)
   const creating = useSearchParams()[0].has('creer')
 
-  if (acc.email) {
-    const p = acc.profile
-    const name = [p.first, p.last].filter(Boolean).join(' ')
-    const value = totals(col).total
-    const since = acc.since ? new Date(acc.since).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : null
-    const sealedN = (col.sealed ?? []).reduce((n, x) => n + x.qty, 0)
-    return (
-      <div className="fade-in acc">
-        <h1>{tr('Mon compte')}</h1>
+  if (acc.email) return <Me />
+  return <AuthScreen creating={creating} nb={nb} />
+}
 
-        <aside className="acc-side">
-          <section className="acc-card">
-            <div className="acc-top">
-              <span className="avatar acc-av">{(p.first || acc.email)[0].toUpperCase()}</span>
-              <div className="acc-id">
-                <p className="acc-name">{name || acc.email}</p>
-                <p className="small acc-sub">{[p.pseudo ? '@' + p.pseudo : '', countryName(p.country) ? tr(countryName(p.country)!) : ''].filter(Boolean).join(', ')}</p>
-                {name && <p className="small acc-sub">{acc.email}</p>}
-              </div>
-            </div>
-            <div className="acc-mid">
-              <div className="acc-v">
-                <span>{tr('Ma collection')}</span>
-                <b className="num">{fmt(value)}</b>
-                {since && <small>{tr('membre depuis {d}', { d: since })}</small>}
-              </div>
-              <MiniPage mine={Object.values(col.owned)} />
-            </div>
-            <div className="acc-nums">
-              <Link to="/collection"><b className="num">{nb}</b><span>{tr('Cartes')}</span></Link>
-              <Link to="/classeurs"><b className="num">{col.followed.length}</b><span>{tr('Classeurs suivis')}</span></Link>
-              <Link to="/envies"><b className="num">{Object.keys(col.wish ?? {}).length}</b><span>{tr('Envies')}</span></Link>
-            </div>
-            {acc.status !== 'off' && <p className={'acc-sync ' + acc.status} role="status"><i aria-hidden />{tr(STATUS[acc.status])}</p>}
-          </section>
+/** Un message court après un enregistrement : vert si c'est fait, rouge sinon. */
+const Said = ({ msg }: { msg: string | null }) => msg && <span className="small" role="status" style={{ color: msg.endsWith('✓') ? 'var(--up)' : 'var(--down)' }}>{tr(msg)}</span>
 
-          <nav className="acc-links" aria-label={tr('Raccourcis')}>
-            <Link to="/stats"><IChart /><span>{tr('Mes statistiques')}</span><IChevron /></Link>
-            <Link to="/investir/scelle"><IBox /><span>{tr('Mon scellé')}</span><em className="num">{sealedN}</em><IChevron /></Link>
-            <Link to="/investir/journal"><IReceipt /><span>{tr('Achats et ventes')}</span><IChevron /></Link>
-            <Link to="/nouveautes"><IStar /><span>{tr('Nouveautés de Cardora')}</span><IChevron /></Link>
-          </nav>
-        </aside>
-
-        <div className="acc-main">
-          <MyInfo />
-
-          <MyGames />
-
-          <section className="stack" style={{ gap: 10 }}>
-            <h2>{tr('Réglages')}</h2>
-            <div className="box acc-set">
-              <div className="acc-row"><span><b>{tr('Langue de l’appli')}</b></span><AppLangPicker /></div>
-              <div className="acc-row"><span><b>{tr('Apparence')}</b></span><ThemeToggle withLabel /></div>
-              <EmailAlerts />
-            </div>
-          </section>
-
-          <section className="stack" style={{ gap: 10 }}>
-            <h2>{tr('Mes données')}</h2>
-            <div className="box stack" style={{ gap: 10 }}>
-              <p className="small muted">{tr('Ta collection t’appartient : télécharge-la dans un fichier pour Excel ou Numbers, ou ajoute des cartes depuis un fichier d’une autre appli.')}</p>
-              <div className="row wrap" style={{ gap: 8 }}>
-                <button className="btn sm primary" onClick={() => exportCsv(col)} disabled={!nb && !(col.sealed ?? []).length}>{tr('Télécharger ma collection')}</button>
-                <Link to="/ajouter" className="btn sm">{tr('Importer un fichier')}</Link>
-              </div>
-              <p className="tiny muted">{tr('Sur un autre appareil (ordinateur, nouveau téléphone), ouvre Cardora, va dans « Mon compte » et connecte-toi avec la même adresse : tu retrouves tout.')}</p>
-            </div>
-          </section>
+/** Mon profil : la page du collectionneur. Ses cartes d'abord, les réglages rangés en dessous. */
+function Me() {
+  const acc = useAccount(), col = useCollection(), p = acc.profile
+  const [open, setOpen] = useState<'info' | 'face' | null>(null)
+  const top = useMemo(() => Object.values(col.owned).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)), [col.owned])
+  const nb = top.reduce((n, o) => n + o.qty, 0), sealedN = (col.sealed ?? []).reduce((n, x) => n + x.qty, 0)
+  const name = p.pseudo || [p.first, p.last].filter(Boolean).join(' ') || acc.email!.split('@')[0]
+  const country = countryName(p.country)
+  const since = acc.since ? new Date(acc.since).toLocaleDateString(getAppLang(), { month: 'long', year: 'numeric' }) : null
+  const face = (p.face && col.owned[p.face]?.card) || top[0]?.card
+  const fan = top.filter(o => o.card.image).slice(0, 5)
+  const flip = (k: 'info' | 'face') => setOpen(o => (o === k ? null : k))
+  const nums: [string, number, string][] = [['/collection', nb, 'Cartes'], ['/classeurs', col.followed.length, 'Classeurs suivis'], ['/envies', Object.keys(col.wish ?? {}).length, 'Envies'], ['/investir/scelle', sealedN, 'Scellé']]
+  return (
+    <div className="stack fade-in moi">
+      <section className="mo-top">
+        {face && <Ambient cards={[face]} />}
+        <div className="mo-me">
+          <button className="mo-face" onClick={() => (top.length ? flip('face') : flip('info'))} aria-expanded={open === 'face'} aria-label={tr('Changer ma photo')}>
+            {face ? <CardFace card={face} /> : <b>{name[0].toUpperCase()}</b>}
+          </button>
+          <div>
+            <h1>{name}</h1>
+            <p>{[country && tr(country), since && tr('membre depuis {d}', { d: since })].filter(Boolean).join(', ')}</p>
+          </div>
         </div>
+        {fan.length > 0
+          ? <div className="mo-fan">{fan.map((o, i) => <Link key={o.card.key} to={`/carte/${o.card.game}/${encodeURIComponent(o.card.setId)}/${encodeURIComponent(o.card.id)}`} style={{ '--i': i - (fan.length - 1) / 2 } as CSSProperties} aria-label={`${o.card.name}, ${fmt(unitValue(o))}`}><CardFace card={o.card} /><b className="num">{fmt(unitValue(o))}</b></Link>)}</div>
+          : <Link to="/ajouter" className="mo-first"><IPlus />{tr('Ajouter ma première carte')}</Link>}
+        <div className="mo-act">
+          <p><b className="num">{fmt(totals(col).total)}</b><span>{tr('Valeur de ma collection')}</span></p>
+          <span>
+            {nb > 0 && <Link to="/vitrine" className="btn primary"><IShare />{tr('Montrer mes cartes')}</Link>}
+            <button className="btn" aria-expanded={open === 'info'} onClick={() => flip('info')}>{open === 'info' ? tr('Fermer') : tr('Modifier mon profil')}</button>
+          </span>
+        </div>
+        <nav className="mo-nums" aria-label={tr('Raccourcis')}>{nums.map(([to, n, l]) => <Link key={to} to={to}><b className="num">{n}</b><span>{tr(l)}</span></Link>)}</nav>
+      </section>
 
-        <section className="acc-out">
-          <button className="btn" onClick={() => signOut()}>{tr('Se déconnecter')}</button>
-          <p className="small muted">{tr('Te déconnecter ne supprime rien : tes cartes restent aussi sur cet appareil.')}</p>
-          <DeleteAccount />
+      {open === 'info' && <MyInfo />}
+      {open === 'face' && <PickFace list={top} now={face?.key} done={() => setOpen(null)} />}
+
+      <div className="mo-cols">
+        <Games owned={top} />
+        <section>
+          <h2>{tr('Réglages')}</h2>
+          <div className="mo-list">
+            <div><span>{tr('Langue de l’appli')}</span><AppLangPicker /></div>
+            <div><span>{tr('Apparence')}</span><ThemeToggle withLabel /></div>
+            <EmailAlerts />
+            <Link to="/investir/journal"><span>{tr('Achats et ventes')}</span><IChevron /></Link>
+            <button onClick={() => exportCsv(col)} disabled={!nb && !sealedN}><span>{tr('Télécharger ma collection')}<small>{tr('Un fichier pour Excel ou Numbers')}</small></span><IChevron /></button>
+            <Link to="/ajouter"><span>{tr('Importer un fichier')}<small>{tr('Depuis une autre appli de cartes')}</small></span><IChevron /></Link>
+            <Link to="/nouveautes"><span>{tr('Nouveautés de Cardora')}</span><IChevron /></Link>
+            <button onClick={() => signOut()}><span>{tr('Se déconnecter')}<small>{tr('Tes cartes restent sur cet appareil')}</small></span><IChevron /></button>
+          </div>
         </section>
       </div>
-    )
-  }
 
-  return <AuthScreen creating={creating} nb={nb} />
+      <footer className="mo-end">
+        <p className="small muted">{acc.email}{acc.status !== 'off' && <span role="status" className={'mo-sync ' + acc.status}><i aria-hidden />{tr(STATUS[acc.status])}</span>}</p>
+        <DeleteAccount />
+      </footer>
+    </div>
+  )
+}
+
+/** Choisir la carte qui sert de photo de profil. */
+function PickFace({ list, now, done }: { list: Owned[]; now?: string; done: () => void }) {
+  const [msg, setMsg] = useState<string | null>(null)
+  const pick = async (k: string) => { const e = await saveFace(k); if (e) setMsg(e); else done() }
+  return (
+    <section className="box stack" style={{ gap: 12 }}>
+      <div className="row between"><b>{tr('Choisis la carte qui te représente')}</b><button className="link" onClick={done}>{tr('Fermer')}</button></div>
+      <div className="ec-grid">{list.filter(o => o.card.image).slice(0, 60).map(o => <button key={o.card.key} className={o.card.key === now ? 'on' : ''} aria-pressed={o.card.key === now} onClick={() => pick(o.card.key)} aria-label={o.card.name}><span className="p"><CardFace card={o.card} /></span></button>)}</div>
+      <Said msg={msg} />
+    </section>
+  )
+}
+
+/** Mes jeux : ce que je possède dans chacun, en vrais chiffres. Les jeux préférés passent en premier partout. */
+function Games({ owned }: { owned: Owned[] }) {
+  const saved = useAccount().profile.games ?? []
+  const [pick, setPick] = useState<string[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const by = new Map<string, { n: number; v: number }>(saved.map(g => [g, { n: 0, v: 0 }]))
+  for (const o of owned) { const x = by.get(o.card.game) ?? { n: 0, v: 0 }; by.set(o.card.game, { n: x.n + o.qty, v: x.v + (unitValue(o) ?? 0) * o.qty }) }
+  const rows = [...by].sort((a, b) => b[1].v - a[1].v), max = Math.max(1, ...rows.map(r => r[1].v))
+  const save = async () => { setBusy(true); const e = await saveGames(pick!); setBusy(false); setMsg(e); if (!e) setPick(null) }
+  return (
+    <section>
+      <div className="row between"><h2>{tr('Mes jeux')}</h2><button className="link" onClick={() => { setPick(pick ? null : saved); setMsg(null) }}>{pick ? tr('Annuler') : tr('Changer')}</button></div>
+      {pick
+        ? <div className="box stack" style={{ gap: 12 }}>
+          <p className="small muted">{tr('Les jeux que tu collectionnes passent en premier dans le Catalogue, le Marché et quand tu ajoutes une carte.')}</p>
+          <GameGrid value={pick} onChange={setPick} />
+          <div className="row wrap" style={{ gap: 10 }}><button className="btn primary" disabled={busy} onClick={save}>{busy ? tr('Enregistrement…') : tr('Enregistrer')}</button><Said msg={msg} /></div>
+        </div>
+        : rows.length
+          ? <div className="mo-games">{rows.map(([g, x]) => <Link key={g} to={`/jeux/${g}`}><GameLogo game={g} name={gameName(g as GameId)} /><span><small>{x.n > 1 ? tr('{n} cartes', { n: x.n }) : x.n ? tr('1 carte') : tr('Pas encore de carte')}</small><b className="num">{x.n ? fmt(x.v) : ''}</b></span><i style={{ width: `${(x.v / max) * 100}%` }} /></Link>)}</div>
+          : <button className="mo-first" onClick={() => setPick([])}>{tr('Choisir mes jeux')}</button>}
+    </section>
+  )
 }
 
 /** Prénom, nom, pseudo, pays : modifiables, enregistrés dans le compte. */
@@ -123,8 +157,6 @@ function MyInfo() {
     setMsg(e ?? 'Enregistré ✓')
   }
   return (
-    <section className="stack" style={{ gap: 10 }}>
-      <h2>{tr('Mes infos')}</h2>
       <form className="box acc-form" onSubmit={e => { e.preventDefault(); save() }}>
         <label><span>{tr('Prénom')}</span><input className="field" autoComplete="given-name" maxLength={40} value={f.first ?? ''} onChange={put('first')} /></label>
         <label><span>{tr('Nom')}</span><input className="field" autoComplete="family-name" maxLength={40} value={f.last ?? ''} onChange={put('last')} /></label>
@@ -135,10 +167,9 @@ function MyInfo() {
         </select></label>
         <div className="row wrap acc-save" style={{ gap: 10 }}>
           <button className="btn sm primary" disabled={!changed || busy}>{busy ? tr('Enregistrement…') : tr('Enregistrer')}</button>
-          {msg && <span className={'small ' + (msg.endsWith('✓') ? 'up' : '')} style={msg.endsWith('✓') ? undefined : { color: 'var(--down)' }}>{tr(msg)}</span>}
+          <Said msg={msg} />
         </div>
       </form>
-    </section>
   )
 }
 

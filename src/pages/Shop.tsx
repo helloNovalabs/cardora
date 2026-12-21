@@ -3,7 +3,7 @@ import { FrBoxes } from '../components/FrBoxes'
 import { dayMonth, getAppLang, t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { TradeCheck } from '../components/InvestTools'
+import { ShareTiles } from '../components/ShareTiles'
 import { PICK_GAMES, gameColor, gameMeta } from '../lib/games'
 import { tcgSealed, tcgSets } from '../lib/tcg'
 import { findSealed, namer, type Item, type KindId, type Namer } from '../lib/sealedSearch'
@@ -103,7 +103,6 @@ export default function Shop() {
   const [sealed, setSealed] = useState<Item[]>([])
   const [allSealed, setAllSealed] = useState(false)
   const [busySealed, setBusySealed] = useState(false)
-  const [opened, setOpened] = useState<Set<string>>(new Set())
   const asking = q.trim().length >= 2
   const [shelves, setShelves] = useState<Shelf[] | null>(null)
   const [err, setErr] = useState(false)
@@ -254,7 +253,7 @@ export default function Shop() {
 
   return (
     <div className="stack fade-in shop" style={{ gap: 18, '--gc': gameColor(game) } as CSSProperties}>
-      <h1>{tr('Marché')}</h1>
+      <div className="row between wrap" style={{ gap: 12 }}><h1>{tr('Marché')}</h1><Link to={`/boutique/rayons?jeu=${game}`} className="btn">{tr('Voir toute la boutique')}</Link></div>
 
       <section className="cs-sum mk-hero">
       <p className="mk-lead">{tr('Cherche une carte, un booster ou un coffret : Cardora te donne le prix et tous les sites où l’acheter.')}</p>
@@ -369,10 +368,10 @@ export default function Shop() {
               <h2>{items[0].setName}</h2>
               <span className={'badge' + (soon ? ' soon' : '')}>{tr(soon ? 'Sort le {d}' : 'Sorti le {d}', { d: when(set.date) })}</span>
             </div>
-            <div className={'shop-grid' + (opened.has(set.id) ? '' : ' hunt-wish')}>
-              {list.slice(0, opened.has(set.id) ? 60 : 5).map(product)}
+            <div className="shop-grid hunt-wish">
+              {list.slice(0, 5).map(product)}
             </div>
-            {list.length > 4 && !opened.has(set.id) && <button className="btn sm" style={{ alignSelf: 'start' }} onClick={() => setOpened(o => new Set(o).add(set.id))}>{tr('Voir les {n} produits', { n: Math.min(60, list.length) })}</button>}
+            {list.length > 5 && <Link className="btn sm" style={{ alignSelf: 'start' }} to={`/boutique/rayons?jeu=${game}&ext=${set.id}`}>{tr('Voir les {n} produits', { n: list.length })}</Link>}
           </section>
         )
       })}
@@ -382,7 +381,7 @@ export default function Shop() {
       {q.trim().length < 2 && game === 'pokemon' && <><MarketIndex /><MarketTrends /><SetTrends /></>}
       {q.trim().length < 2 && game !== 'pokemon' && <GameTop game={game} onPick={setQ} />}
       {q.trim().length < 2 && <Upcoming />}
-      <TradeCheck />
+      <ShareTiles />
     </div>
   )
 }
