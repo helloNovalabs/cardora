@@ -114,3 +114,18 @@ select.au-field option { color: #111; background: #fff; }
 /* 8 cases : un peu moins hautes pour garder des cases à peu près carrées */
 .au-code { gap: 7px; } .au-box { height: 68px; font-size: 30px; }
 @media (max-width: 480px) { .au-code { gap: 5px; } .au-box { height: 54px; font-size: 24px; border-radius: 10px; } }
+
+/* 21/12 : le panneau noir faisait « trop IA ». Les prix du matin sur une feuille claire, comme une liste de prix en boutique */
+.au-art { background: var(--card); color: rgb(var(--ink)); border: 1px solid var(--line); }
+.au-board-src, .au-board-n small { color: var(--muted); }
+.au-board-foot { color: var(--muted); }
+.au-board ol, .au-board li { border-color: var(--line); }
+.au-board li img { background: rgba(var(--ink), .06); box-shadow: 0 0 0 1px rgba(var(--ink), .08); }
+.au-board-p .up { color: var(--up); }
+.au-board-p .down { color: var(--down); }
+.au-board-skel i, .au-board-skel span { background: rgba(var(--ink), .07); }
+@media (max-width: 900px) {
+  .au-art { border-width: 0 0 1px; border-radius: 0; }
+  .au-top, .au-top .brand { color: rgb(var(--ink)); }
+  .au-top .au-back, .au-top .lm-btn { border-color: var(--line); background: transparent; color: rgb(var(--ink)); }
+}
