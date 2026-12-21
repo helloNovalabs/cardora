@@ -34,7 +34,7 @@ function CodeBoxes({ value, onChange, onDone }: { value: string; onChange: (v: s
   const pause = useRef(0)
   useEffect(() => { ref.current?.focus() }, [])
   useEffect(() => () => window.clearTimeout(pause.current), [])
-  const boxes = Math.max(BOXES, Math.min(10, value.length + (value.length >= BOXES ? 1 : 0)))
+  const boxes = Math.max(BOXES, Math.min(10, value.length)) // 8 cases ; une de plus seulement si on colle un code plus long
   return (
     <label className="au-code" style={{ '--n': boxes } as CSSProperties} onClick={() => ref.current?.focus()}>
       <input ref={ref} inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={value} aria-label={tr('Code reçu par e-mail')}
