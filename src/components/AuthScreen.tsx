@@ -1,21 +1,18 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { t as tr } from '../lib/i18n'
+import { t as tr, loc } from '../lib/i18n'
+import { marketCached, marketCards, type MarketCard } from '../lib/market'
+import { fmt } from '../lib/store'
+import { pctTxt } from '../lib/portfolio'
 import { sendCode, verifyCode, type Profile } from '../lib/sync'
 import { COUNTRIES } from '../lib/countries'
 import { Brand } from './Brand'
 import { AppLangPicker } from './AppLang'
 import { isMobileApp } from './Gate'
-import { LogoRow } from './Logos'
 import { IBinder, IChart, ICheck } from './Icons'
-import { PICK_GAMES } from '../lib/games'
 import '../auth.css'
 
-/** Les 9 cartes de la page de classeur, prises dans plusieurs jeux. */
-const T = (p: string) => `https://assets.tcgdex.net/fr/${p}/high.webp`
-const CARDS = [T('sv/sv08.5/156'), T('sv/sv03.5/199'), 'https://cards.lorcast.io/card/digital/normal/crd_5b53a4c5b3854ab0ba71dd388aaa0d9f.avif?1761766937',
-  T('sv/sv08.5/166'), 'https://images.ygoprodeck.com/images/cards/89631139.jpg', T('swsh/swsh7/215'), T('sv/sv08/238'), T('sv/sv03.5/205'), T('sv/sv10/231')]
 /** La boîte mail de la personne, d'après son adresse : un bouton l'ouvre pour aller chercher le code. */
 const MAILS: [RegExp, string, string][] = [
   [/@(gmail|googlemail)\./, 'Gmail', 'https://mail.google.com/'],
@@ -73,10 +70,41 @@ const savePending = (email: string | null, profile?: Profile) => {
   } catch { /* stockage plein ou bloqué */ }
 }
 
+/** La cote du matin : les cartes les plus chères des dernières extensions, leur prix Cardmarket du jour
+ *  et ce qu'il a fait en une semaine. De vrais chiffres, comme le tableau affiché dans une boutique. */
+function MarketBoard() {
+  const [list, setList] = useState<MarketCard[] | null>(() => marketCached())
+  useEffect(() => {
+    if (list) return
+    let live = true
+    marketCards().then(l => { if (live) setList(l) }).catch(() => { if (live) setList([]) })
+    return () => { live = false }
+  }, [list])
+  const rows = (list ?? []).filter(m => m.price.value != null).sort((a, b) => (b.price.value ?? 0) - (a.price.value ?? 0)).slice(0, 7)
+  const day = new Date().toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' })
+  if (list && rows.length === 0) return null
+  return (
+    <div className="au-board">
+      <h2>{tr('Les prix de ce matin')}</h2>
+      <p className="au-board-src">{tr('Cardmarket, {d}', { d: day })}</p>
+      <ol>
+        {list ? rows.map(m => (
+          <li key={m.card.key}>
+            <img src={m.card.image} alt="" loading="lazy" draggable={false} />
+            <span className="au-board-n"><b>{m.card.name}</b><small>{m.card.setName}</small></span>
+            <span className="au-board-p"><b>{fmt(m.price.value, m.price.currency)}</b>
+              {m.trend != null && Math.abs(m.trend) >= 0.5 && <small className={m.trend > 0 ? 'up' : 'down'}>{tr('{p} en 7 jours', { p: pctTxt(m.trend) })}</small>}</span>
+          </li>
+        )) : Array.from({ length: 7 }, (_, i) => <li key={i} className="au-board-skel"><i /><span /><span /></li>)}
+      </ol>
+      <p className="au-board-foot">{tr('Ajoute tes cartes : tu verras leur prix chaque matin.')}</p>
+    </div>
+  )
+}
+
 /**
  * L'écran de connexion et de création de compte, en plein écran, dans le style de la page d'entrée :
- * une page de classeur à gauche (une rangée de pochettes sur téléphone), le formulaire à droite.
- * Après l'envoi du code, 6 pochettes se vident : chaque chiffre tapé remet une carte.
+ * la cote du matin à gauche (en haut sur téléphone), le formulaire à droite.
  * Pas de mot de passe : un code envoyé par e-mail.
  */
 export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) {
@@ -119,19 +147,12 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
   }
   const mode = (c: boolean) => { setErr(null); setParams(c ? { creer: '1' } : {}, { replace: true }) }
   const mail = MAILS.find(m => m[0].test(email.trim().toLowerCase()))
-  const inPage = step === 'email' ? 9 : Math.min(9, 3 + code.length)
   const back = () => nav(isMobileApp() ? '/' : '/decouvrir')
 
   return createPortal(
     <div className="au" role="main">
-      <section className="au-art" aria-hidden>
-        <div className="au-page">
-          {CARDS.map((src, i) => <span key={src}><img src={src} alt="" draggable={false} className={i < inPage ? 'in' : ''} /></span>)}
-        </div>
-        <div className="au-art-foot">
-          <p className="au-quote">{tr('Toutes tes cartes, et leur prix du jour.')}</p>
-          <LogoRow games={['pokemon', 'onepiece', 'magic', 'yugioh']} more={tr('et {n} autres jeux', { n: PICK_GAMES.length - 4 })} />
-        </div>
+      <section className="au-art" aria-label={tr('Les prix de ce matin')}>
+        <MarketBoard />
       </section>
 
       <section className="au-side">

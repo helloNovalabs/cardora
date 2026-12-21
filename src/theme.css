@@ -1375,7 +1375,7 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
 .ext .meta { min-height: 1.4em; }
 
 /* ---------- Titres sans capitales partout, et pages sans grand vide ---------- */
-.au-quote, .au-form h1, .gate-bottom h1, .add-scan-txt b, .scn-info h2, .scn-sealed-title, .gt.all b { text-transform: none; }
+.au-board h2, .au-form h1, .gate-bottom h1, .add-scan-txt b, .scn-info h2, .scn-sealed-title, .gt.all b { text-transform: none; }
 .add-scan-txt b { font-weight: 750; font-size: 21px; letter-spacing: -.02em; }
 .hm-binder small:not(.cnt) { display: flex; align-items: center; gap: 8px; }
 @media (min-width: 900px) {
