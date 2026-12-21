@@ -1,6 +1,7 @@
 /**
  * Cardora : prix des cartes gradées Pokémon (PSA, CGC, BGS, SGC… par note), d'après les vraies ventes eBay,
  * fournis par Pokémon Price Tracker (formule gratuite : 100 crédits par jour, 2 crédits par carte).
+ * Toujours limit=1 : sans lui, la demande est comptée pour 50 cartes (100 crédits, toute la journée).
  * GET /api/graded?tp=<numéro du produit TCGplayer>
  * Chaque carte est gardée 5 jours dans la table graded_prices, et on ne fait pas plus de 45 demandes par jour
  * pour ne jamais dépasser la formule gratuite.
@@ -59,7 +60,7 @@ export async function GET(req: Request) {
   const used = Number(cnt.headers.get('content-range')?.split('/')[1] ?? 0)
   if (used >= PER_DAY) return Response.json({ grades: old?.data ?? null, at: old?.fetched_at, limit: true })
 
-  const r = await fetch(`https://www.pokemonpricetracker.com/api/v2/cards?tcgPlayerId=${tp}&includeEbay=true`, { headers: { Authorization: `Bearer ${ppt}`, Accept: 'application/json' } })
+  const r = await fetch(`https://www.pokemonpricetracker.com/api/v2/cards?tcgPlayerId=${tp}&limit=1&includeEbay=true`, { headers: { Authorization: `Bearer ${ppt}`, Accept: 'application/json' } })
   if (!r.ok) {
     console.log('Cardora gradées : Pokémon Price Tracker a répondu', r.status)
     return Response.json({ grades: old?.data ?? null, at: old?.fetched_at, error: r.status === 429 ? 'limit' : 'source' })
