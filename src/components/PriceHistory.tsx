@@ -28,7 +28,8 @@ export function useHistory(key: string, cur: 'EUR' | 'USD') {
 /** La courbe du prix sur plusieurs mois. Tant qu'il y a moins de 2 jours relevés, on dit que ça démarre. */
 export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; price: Price | null; tracked: boolean }) {
   const cur = price?.currency ?? 'EUR'
-  const hist = useHistory(cardKey, cur)
+  const raw = useHistory(cardKey, cur), k = price?.k ?? 1
+  const hist = raw && k !== 1 ? raw.map(p => ({ ...p, v: p.v * k })) : raw
   const [range, setRange] = useState('6m')
 
   const all = useMemo(() => {

@@ -55,6 +55,8 @@ export interface Price {
   currency: 'EUR' | 'USD'
   source: string
   avg30?: number | null
+  /** Prix relevé pour une carte en bon état (cartes anciennes) : de combien, par rapport à la moyenne Cardmarket tous états */
+  k?: number
   avg1?: number | null
   avg7?: number | null
   low?: number | null

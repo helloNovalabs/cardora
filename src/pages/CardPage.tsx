@@ -5,7 +5,7 @@ import { versionsForGame } from '../lib/versions'
 import { estimateGraded, type GradedEstimate } from '../lib/graded'
 import { ScanBadge } from '../components/ScanBadge'
 import { t as tr, loc } from '../lib/i18n'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useMemo, useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { gameColor, imgLarge, isTcgOnly, loadCard, loadSet, picFallback, pokemonDetail, type PokeDetail } from '../lib/games'
 import { FEES, SellSheet } from '../components/SellSheet'
@@ -22,7 +22,8 @@ import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBough
 import { LangPicker, buyLang, buyLinks } from '../components/Lang'
 import { VendorList } from '../components/Vendors'
 import { GradeCalc } from '../components/GradeCalc'
-import { cardsToFr, isFr, loadMons, numberIn, rarityLabel } from '../lib/frNames'
+import { Ambient } from '../components/Ambient'
+import { cardsToFr, hasFr, isFr, loadMons, numberIn, rarityLabel } from '../lib/frNames'
 import { CardFace } from '../components/CardFace'
 import type { Card, GameId, Price, SetInfo } from '../lib/types'
 import { IBack, IGrade, ILeft, IPlus, IRight, IShare } from '../components/Icons'
@@ -52,7 +53,7 @@ export default function CardPage() {
     let same = true
     loadCard(game, setId, id).then(async r => {
       // En français : le nom et l'image de la version française, quand elle existe
-      const c = isFr() && (game === 'magic' || game === 'lorcana') ? (await cardsToFr([r.card]).catch(() => [r.card]))[0] : r.card
+      const c = isFr() && hasFr(game) ? (await cardsToFr([r.card]).catch(() => [r.card]))[0] : r.card
       if (same) { setCard(c); setPrice(r.price) }
     }).catch(() => { if (same) setErr(true) })
     if (game === 'pokemon') loadMons().catch(() => {})
@@ -80,7 +81,9 @@ export default function CardPage() {
   // Ventes eBay des cartes gradées : Pokémon (numéro TCGplayer donné par TCGdex) et Pokémon japonais (déjà un produit TCGplayer)
   const graded = useGraded(game === 'pokemon' ? detail?.tp : game === 'pokemonjp' ? Number(id) : undefined)
   const own = col.owned[`${game}:${id}`]
-  const hist = useHistory(`${game}:${id}`, price?.currency ?? 'EUR')
+  const rawHist = useHistory(`${game}:${id}`, price?.currency ?? 'EUR')
+  // Carte ancienne : nos relevés sont bruts, on les met à l'échelle « bon état » pour comparer ce qui est comparable
+  const hist = useMemo(() => (price?.k && rawHist ? rawHist.map(p => ({ ...p, v: p.v * price.k! })) : rawHist), [rawHist, price?.k])
   // Ma carte gradée sans valeur notée : la médiane des ventes de sa note, sinon une estimation (marquée comme telle)
   const rawEur = toEur(price)
   useEffect(() => {
@@ -137,6 +140,7 @@ export default function CardPage() {
 
   return (
     <div className="cp fade-in" style={{ '--gc': gameColor(game) } as CSSProperties}>
+      <Ambient cards={[card]} />
       <div className="cp-top">
         <button className="back" onClick={() => nav(-1)}><IBack />{tr('Retour')}</button>
         {around && around.count > 1 && (

@@ -1,10 +1,12 @@
 import { useState, type CSSProperties } from 'react'
-import { picFallback } from '../lib/games'
+import { picFallback, picInLang } from '../lib/games'
 import type { Card } from '../lib/types'
 import { sportColors, sportPhoto } from '../lib/sport'
 
 /** L'image d'une carte, ou son dessin quand il n'y a pas de photo (foot, F1). */
-export function CardFace({ card, big = false }: { card: Card; big?: boolean }) {
+export function CardFace({ card: given, big = false }: { card: Card; big?: boolean }) {
+  const image = picInLang(given)
+  const card = image === given.image ? given : { ...given, image }
   const [bad, setBad] = useState('')
   const [alt, setAlt] = useState({ of: '', src: '' })
   if (card.image && bad !== card.image) return <img src={card.image} alt="" loading="lazy" draggable={false} onError={() => {

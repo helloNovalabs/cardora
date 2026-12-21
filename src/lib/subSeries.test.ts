@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SUBS, isSubSeries, officialPic, matchTcg } from './subSeries'
+import { SUBS, isSubSeries, officialPic, mainPic, matchTcg } from './subSeries'
 
 describe('séries spéciales rangées dans leur extension', () => {
   it('chaque extension connaît ses séries spéciales', () => {
@@ -16,6 +16,9 @@ describe('séries spéciales rangées dans leur extension', () => {
     expect(officialPic('swsh4.5sv-SV122', 'fr')).toMatch(/SWSH45SV_FR_SV122\.png$/)
     expect(officialPic('sma-SV1', 'en')).toBe('https://assets.pokemon.com/assets/cms2/img/cards/web/SMA/SMA_EN_SV1.png')
     expect(officialPic('sv01-001', 'fr')).toBeUndefined()
+    expect(mainPic('dp1-1', 'fr')).toMatch(/cms2-fr-fr.*DP1\/DP1_FR_1\.png$/)
+    expect(mainPic('dp1-1', 'en')).toBeUndefined()
+    expect(mainPic('sv01-001', 'fr')).toBeUndefined()
     expect(officialPic('swsh12tg-TG01', 'ja')).toBeUndefined()
   })
   it('photo TCGplayer : par numéro, sinon par nom anglais, sinon par place', () => {

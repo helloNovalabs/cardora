@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
-import { fmt, ownedInSet, useCollection } from '../lib/store'
+import { fmt, ownedInSet, unitValue, useCollection } from '../lib/store'
 import { binderMoney } from '../lib/binderInvest'
 import { BinderSuggestions } from '../components/Binders'
 import { MiniPage } from '../components/MiniPage'
-import { SetLogo, setLabel } from '../components/SetLogo'
+import { Ambient } from '../components/Ambient'
+import { Book } from '../components/Book'
+import { Coach } from '../components/Coach'
+import { setLabel } from '../components/SetLogo'
 import { GameMark } from '../components/Logos'
 import { IPlus } from '../components/Icons'
 
@@ -25,6 +28,7 @@ export default function Binders() {
   const list = sort === 'last' ? all : [...all].sort((a, b) => sort === 'near' ? b.pct - a.pct : sort === 'value' ? b.value - a.value : a.f.name.localeCompare(b.f.name, 'fr'))
   const mixed = new Set(all.map(b => b.f.game)).size > 1
   const cards = all.reduce((k, b) => k + b.mine.length, 0), goal = all.reduce((k, b) => k + (b.f.total || 0), 0), worth = all.reduce((k, b) => k + b.value, 0)
+  const best = all.flatMap(b => b.mine).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 3).map(o => o.card)
   const paid = all.filter(b => b.gain != null)
   const gain = paid.length ? paid.reduce((k, b) => k + (b.gain ?? 0), 0) : null
   const done = all.filter(b => b.f.total && b.mine.length >= b.f.total).length
@@ -41,6 +45,7 @@ export default function Binders() {
       {n === 0 && <Link to="/jeux" className="hm-none">{tr('Ouvre une extension et touche « Suivre ce classeur » : tu verras ici ta progression.')}</Link>}
       {n > 0 && (
         <section className="cs-sum">
+          <Ambient cards={best} />
           <div className="cs-total">
             <span>{tr('Valeur de tes classeurs')}</span>
             <b className="num">{fmt(worth)}</b>
@@ -73,15 +78,13 @@ export default function Binders() {
       <div className="bd-grid">
         {list.map(({ f, mine, value, gain, pct }) => {
           const set = { id: f.setId, name: f.name, total: f.total, logo: f.logo }
-          // Sans logo, le nom est déjà écrit en grand : on ne le répète pas dessous
           const label = setLabel(set, x => x)
           const left = Math.max(0, (f.total || 0) - mine.length)
           return (
             <Link key={f.game + f.setId} to={`/jeux/${f.game}/${encodeURIComponent(f.setId)}`} className={'bd' + (f.total && !left ? ' done' : '')}>
-              <MiniPage mine={mine} />
+              <Book mine={mine} game={f.game} set={set} />
               <span className="bd-side">
-                <span className="bd-logo"><SetLogo game={f.game} set={set} /></span>
-                <span className="bd-name">{mixed && <GameMark game={f.game} size="xs" />}{(f.logo || label !== f.name) && <b>{label}</b>}</span>
+                <span className="bd-name">{mixed && <GameMark game={f.game} size="xs" />}<b>{label || f.name}</b></span>
                 <span className="bd-pct"><strong className="num">{Math.floor(pct)} %</strong><small>{mine.length} / {f.total || '?'}</small></span>
                 <span className="bar"><span style={{ width: pct + '%' }} /></span>
                 <span className="bd-foot">
@@ -99,6 +102,7 @@ export default function Binders() {
           </Link>
         )}
       </div>
+      {n > 0 && <Coach s={s} />}
       <BinderSuggestions s={s} />
     </div>
   )

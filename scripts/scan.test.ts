@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { parsePage, parseScan } from '../api/scan.ts'
+import { parseDeals, parsePage, parseScan, readPrice } from '../api/scan.ts'
 // JSON propre
 assert.deepEqual(parseScan('{"kind":"card","game":"pokemon","name":"Dracaufeu ex","number":"199/165","set_name":"151","set_code":"MEW","lang":"fr","confidence":0.92}'),
   { kind: 'card', game: 'pokemon', name: 'Dracaufeu ex', number: '199/165', setName: '151', setCode: 'MEW', lang: 'fr', confidence: 0.92 })
@@ -36,3 +36,22 @@ assert.deepEqual(parsePage('{"cards":[]}'), [])
 assert.deepEqual(parsePage('{"cards":[{"box_2d":[0,0,300,300],"name":""}]}'), [])
 assert.deepEqual(parsePage('pas de json'), [])
 console.log('scan OK')
+
+// annonces : prix à la française, lot sans carte, sans prix = ignorée
+assert.equal(readPrice('1 250,50 €'), 1250.5)
+assert.equal(readPrice('Gratuit'), 0)
+assert.equal(readPrice(12), 12)
+const ads = parseDeals(JSON.stringify({ deals: [
+  { title: 'Dracaufeu ex 199/165', price: '85 €', lot: false, kind: 'card', game: 'pokemon', name: 'Dracaufeu-ex', number: '199/165', confidence: 0.9 },
+  { title: 'Lot 200 cartes', price: 30, lot: true, kind: 'none' },
+  { title: 'Sans prix', price: '' },
+  { title: 'Classeur vide', price: 5, kind: 'none', confidence: 0 },
+] }))
+assert.equal(ads.length, 3)
+assert.equal(ads[0].price, 85)
+assert.equal(ads[0].read?.number, '199/165')
+assert.equal(ads[1].lot, true)
+assert.equal(ads[1].read, null)
+assert.equal(ads[2].read, null)
+assert.deepEqual(parseDeals('rien'), [])
+console.log('annonces : ok')

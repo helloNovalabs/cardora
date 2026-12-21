@@ -17,17 +17,26 @@ const OFFICIAL: Record<string, string> = {
   'swsh12.5gg': 'SWSH12PT5GG', swsh12tg: 'SWSH12TG', swsh11tg: 'SWSH11TG', swsh10tg: 'SWSH10TG', swsh9tg: 'SWSH9TG',
   'swsh4.5sv': 'SWSH45SV', sma: 'SMA',
 }
+/** Les extensions dont TCGdex n'a pas la photo française mais le site officiel français oui (vérifié carte par carte le 21/12/2026). */
+const MAIN: Record<string, string> = {
+  dp1: 'DP1', dp2: 'DP2', dp4: 'DP4', dp5: 'DP5', dp6: 'DP6', dp7: 'DP7', col1: 'COL1', hgss1: 'HGSS1', hgss3: 'HGSS3', hgss4: 'HGSS4',
+  smp: 'SMP', 'sm3.5': 'SM35', 'sm7.5': 'SM75', sm10: 'SM10', sm11: 'SM11', sm115: 'SM115', det1: 'DET', swshp: 'SWSHP', xyp: 'XYP', xya: 'XYA', cel25: 'CEL25',
+}
 const LANG_DIR: Record<string, [dir: string, tag: string]> = {
   fr: ['cms2-fr-fr', 'FR'], en: ['cms2', 'EN'], de: ['cms2-de-de', 'DE'], es: ['cms2-es-es', 'ES'], it: ['cms2-it-it', 'IT'], pt: ['cms2-pt-br', 'PT'],
 }
 
+const officialUrl = (code: string | undefined, cardId: string, lang: string) => {
+  const l = LANG_DIR[lang]
+  return code && l ? `https://assets.pokemon.com/assets/${l[0]}/img/cards/web/${code}/${code}_${l[1]}_${cardId.slice(cardId.lastIndexOf('-') + 1)}.png` : undefined
+}
+/** La photo officielle d'une carte d'extension normale, dans une autre langue que l'anglais (TCGdex a déjà l'anglais). */
+export const mainPic = (cardId: string, lang: string): string | undefined =>
+  lang === 'en' ? undefined : officialUrl(MAIN[cardId.slice(0, cardId.lastIndexOf('-'))], cardId, lang)
+
 /** La photo officielle d'une carte de série spéciale (id TCGdex « swsh12.5gg-GG01 ») dans cette langue, ou undefined. */
 export function officialPic(cardId: string, lang: string): string | undefined {
-  const i = cardId.lastIndexOf('-')
-  const code = OFFICIAL[cardId.slice(0, i)]
-  const l = LANG_DIR[lang]
-  if (!code || !l || i < 0) return undefined
-  return `https://assets.pokemon.com/assets/${l[0]}/img/cards/web/${code}/${code}_${l[1]}_${cardId.slice(i + 1)}.png`
+  return officialUrl(OFFICIAL[cardId.slice(0, cardId.lastIndexOf('-'))], cardId, lang)
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/\s*\(.*?\)\s*/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim()

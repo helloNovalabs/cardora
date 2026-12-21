@@ -1,3 +1,4 @@
+import { Ambient } from '../components/Ambient'
 import { t as tr, tn } from '../lib/i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -85,6 +86,7 @@ export default function Wishes() {
       ) : (
         <>
           <section className="cs-sum">
+            <Ambient cards={all.slice(0, 3).map(w => w.card)} />
             <div className="cs-total">
               <span>{tr('Tout acheter aujourd’hui')}</span>
               <b className="num">{fmt(cost)}</b>

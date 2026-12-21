@@ -1,3 +1,4 @@
+import { saneMarket } from './priceAvg'
 import { cachedMap } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
 import { groupDate } from './tcgDate'
@@ -43,7 +44,7 @@ export async function tcgPrices(cat: number, group: string) {
   return cachedMap<{ results: Pr[] }, Record<number, { v: number | null; low: number | null }>>(`${BASE}/${cat}/${group}/prices`, 6, d => {
     const out: Record<number, { v: number | null; low: number | null; normal?: boolean }> = {}
     for (const p of d.results) {
-      const v = p.marketPrice ?? p.midPrice
+      const v = saneMarket(p.marketPrice, p.lowPrice, p.midPrice)
       const cur = out[p.productId]
       const normal = p.subTypeName === 'Normal'
       if (!cur || (normal && !cur.normal) || (cur.v == null && v != null)) out[p.productId] = { v, low: p.lowPrice, normal }

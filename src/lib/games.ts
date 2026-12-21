@@ -11,8 +11,9 @@ import { t } from './i18n'
 import { cardsToFr, lorcanaEnNames, magicFrSearch } from './frNames'
 import { pokeBadge, pokeLogo } from './pokeLogos'
 import { withExtLogo } from './extLogos'
-import { avgPrice } from './priceAvg'
-import { SUBS, TCG_PHOTOS, isSubSeries, matchTcg, officialPic } from './subSeries'
+import { USD_TO_EUR } from './store'
+import { goodPrice, saneMarket } from './priceAvg'
+import { SUBS, TCG_PHOTOS, isSubSeries, mainPic, matchTcg, officialPic } from './subSeries'
 import { sortJp, sortZh } from './pokeRegions'
 
 export interface GameMeta {
@@ -257,7 +258,7 @@ export function nestPokeSets(list: (SetInfo & { from?: string })[], splitLang = 
  *  Les kits du dresseur vont par deux chez TCGplayer : une seule tuile pour les deux decks. */
 const POKE_SWAP: Record<string, [group: number, name?: string]> = {
   '30th-c': [24837], 'swsh12.5gg': [17689], swsh12tg: [17674], swsh11tg: [3172], swsh10tg: [3068], swsh9tg: [3020],
-  'sm7.5': [2295], 'sm3.5': [2054], sve: [24382], mee: [24461],
+  sve: [24382], mee: [24461],
   cel25cc: [2931], 'swsh4.5sv': [2781], sma: [2594], rc: [1465], basep: [1418, 'Promos Wizards'], jumbo: [1528],
   'tk-sm-r': [2069, 'SM Kit du dresseur (Lougaroc et Raichu d’Alola)'], 'tk-sm-l': [2069],
   'tk-xy-latio': [1536, 'XY Kit du dresseur (Latias et Latios)'], 'tk-xy-latia': [1536],
@@ -491,7 +492,8 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
       // Cartes sans photo en français (toute l'extension ou quelques-unes) : on prend celles de la version anglaise
       const pic = new Map((en?.cards ?? []).filter(c => c.image).map(c => [c.localId, c.image!]))
       // (on les compte : la page le dit, au lieu de mélanger les langues sans prévenir ; pas de logo anglais sous un nom français)
-      s.cards = s.cards.map(c => (c.image ? c : pic.get(c.localId) ? (enPic.add(c.id), { ...c, image: pic.get(c.localId) }) : c))
+      // D'abord la vraie photo dans la langue choisie, sur le site officiel
+      s.cards = s.cards.map(c => (c.image || mainPic(c.id, got.lang) ? c : pic.get(c.localId) ? (enPic.add(c.id), { ...c, image: pic.get(c.localId) }) : c))
       // Cartes sorties seulement en anglais (Pikachu Van Gogh, promos Wizards…) : ajoutées à leur place, marquées « anglais »
       const have = new Set(s.cards.map(c => c.localId))
       const extra = (en?.cards ?? []).filter(c => !have.has(c.localId))
@@ -502,7 +504,7 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
     }
     const cards: Card[] = s.cards.map(c => ({
       key: `pokemon:${c.id}`, game, id: c.id, setId: s.id, setName: s.name, number: c.localId, name: c.name,
-      image: c.image ? `${c.image}/low.webp` : '', ...(enOnly.has(c.id) ? { langs: ['en'] } : {}),
+      image: c.image ? `${c.image}/low.webp` : (!enOnly.has(c.id) && mainPic(c.id, got.lang)) || '', ...(enOnly.has(c.id) ? { langs: ['en'] } : {}),
     }))
     // Toujours sans photo (surtout des promos) : la photo TCGplayer de la carte, d'après sa fiche anglaise
     const bare = cards.filter(c => !c.image).slice(0, 120)
@@ -647,7 +649,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   const cm = d.pricing?.cardmarket
   const tps = Object.entries(d.pricing?.tcgplayer ?? {}).filter((e): e is [string, TP] => typeof e[1] === 'object' && e[1] != null)
     .map(([k, v]): [string, TP] => [tpKey(k), v])
-  const tpOf = (x?: TP) => num(x?.marketPrice) ?? num(x?.midPrice)
+  const tpOf = (x?: TP) => saneMarket(num(x?.marketPrice), num(x?.lowPrice), num(x?.midPrice))
   const pick = (a?: number, b?: number) => num(a) ?? num(b)
 
   // Les variantes : Cardmarket ne distingue que « normale » et « brillante », TCGplayer donne chaque impression
@@ -662,20 +664,22 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   if (cmH != null) { if (shiny && shiny !== plain) shiny.cm = cmH; else variants.push({ label: 'Brillante (holo ou reverse)', cm: cmH }) }
 
   const firstTp = tps.map(([, v]) => v).find(v => tpOf(v) != null)
-  // La moyenne des chiffres Cardmarket (prix moyen, moyenne 30 jours, tendance) plutôt que la seule tendance
-  const cmValue = avgPrice([num(cm?.avg), num(cm?.avg30), num(cm?.trend)]) ?? avgPrice([num(cm?.['avg-holo']), num(cm?.['avg30-holo']), num(cm?.['trend-holo'])])
-  const price: Price = cmValue != null ? {
-    value: cmValue,
-    avg1: pick(cm?.avg1, cm?.['avg1-holo']),
-    avg7: pick(cm?.avg7, cm?.['avg7-holo']),
-    avg30: pick(cm?.avg30, cm?.['avg30-holo']),
+  const tpMain = tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? tps.find(([k]) => /^unlimited/.test(k)) ?? (firstTp ? tps.find(([, v]) => v === firstTp) : undefined)
+  // Le prix d'une carte en bon état : le chiffre du milieu chez Cardmarket, relevé pour les cartes anciennes souvent vendues usées
+  const tpv = tpMain && !/^1st/.test(tpMain[0]) ? tpOf(tpMain[1]) : null, tpEur = tpv == null ? null : tpv * USD_TO_EUR
+  const good = goodPrice(id, [num(cm?.avg), num(cm?.avg30), num(cm?.trend), num(cm?.avg7)], tpEur) ?? goodPrice(id, [num(cm?.['avg-holo']), num(cm?.['avg30-holo']), num(cm?.['trend-holo']), num(cm?.['avg7-holo'])], tpEur)
+  const up = (v: number | null) => (v == null || !good ? v : Math.round(v * good.k * 100) / 100)
+  const price: Price = good ? {
+    value: good.v,
+    avg1: good.k > 1 ? null : pick(cm?.avg1, cm?.['avg1-holo']),
+    avg7: up(pick(cm?.avg7, cm?.['avg7-holo'])),
+    avg30: up(pick(cm?.avg30, cm?.['avg30-holo'])),
     low: pick(cm?.low, cm?.['low-holo']),
-    currency: 'EUR', source: 'Cardmarket', updated: cm?.updated,
+    currency: 'EUR', source: good.k > 1 ? 'Cardmarket et TCGplayer' : 'Cardmarket', updated: cm?.updated, ...(good.k > 1 ? { k: good.k } : {}),
   } : {
     // Pas de prix Cardmarket : le prix TCGplayer, pour que chaque carte ait un prix
     value: tpOf(firstTp) ?? null, low: num(firstTp?.lowPrice), currency: 'USD', source: 'TCGplayer (via TCGdex)',
   }
-  const tpMain = tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? (firstTp ? tps.find(([, v]) => v === firstTp) : undefined)
   const market: MarketFigs = {
     cmLow: num(cm?.low), cmAvg: num(cm?.avg), cmTrend: num(cm?.trend), cmAvg30: num(cm?.avg30),
     tpLow: num(tpMain?.[1].lowPrice), tpMid: num(tpMain?.[1].midPrice), tpMarket: num(tpMain?.[1].marketPrice),
@@ -746,7 +750,7 @@ export async function searchCards(game: GameId, q: string, number?: string, fr =
         const setName = names.get(setId)
         return {
           key: `pokemon:${c.id}`, game, id: c.id, setId, ...(setName ? { setName } : {}), number: c.localId, name: c.name,
-          image: c.image ? `${c.image}/low.webp` : '',
+          image: c.image ? `${c.image}/low.webp` : mainPic(c.id, getPokeLang()) ?? '',
         }
       })
       .sort((a, b) => Number(!!b.image) - Number(!!a.image))
@@ -788,12 +792,18 @@ export async function priceFor(c: Card): Promise<Price | null> {
 
 // ---------- Une carte seule ----------
 
+/** Une carte déjà rangée avec une photo anglaise : sa photo dans la langue choisie, quand le site officiel l'a. */
+export const picInLang = (c: Card): string =>
+  c.game === 'pokemon' && !c.langs?.length && /assets\.tcgdex\.net\/en\/|tcgplayer/.test(c.image) ? mainPic(c.id, getPokeLang()) ?? c.image : c.image
+
 const picMem = new Map<string, Promise<string>>()
 /** Une photo Pokémon dont l'adresse ne marche pas (TCGdex l'annonce mais ne l'a pas) : la même carte en anglais, sinon celle de TCGplayer. '' si rien. */
 export function picFallback(c: Card): Promise<string> {
   // Photo officielle absente dans cette langue : la même en anglais
   if (c.game === 'pokemon' && c.image.includes('assets.pokemon.com') && !c.image.includes('/cms2/')) {
-    return Promise.resolve(officialPic(c.id, 'en') ?? '')
+    const sub = officialPic(c.id, 'en')
+    if (sub) return Promise.resolve(sub)
+    return cachedJson<{ image?: string }>(`${tcgdexAt('en')}/cards/${encodeURIComponent(c.id)}`, 168).then(d => (d.image ? `${d.image}/high.webp` : '')).catch(() => '')
   }
   if (c.game !== 'pokemon' || !c.image.includes('assets.tcgdex.net')) return Promise.resolve('')
   let p = picMem.get(c.image)
@@ -818,7 +828,7 @@ export async function loadCard(game: GameId, setId: string, id: string): Promise
     const d = got.data
     let tcgPic = ''
     // Carte d'une série spéciale (Galerie, Coffre chromatique…) : la photo officielle dans la langue choisie
-    const off = !d.image ? officialPic(id, getPokeLang()) : undefined
+    const off = !d.image ? officialPic(id, getPokeLang()) ?? (got.lang === 'en' ? undefined : mainPic(id, getPokeLang())) : undefined
     if (off) tcgPic = off
     else if (!d.image) {
       type V = { productId?: number }

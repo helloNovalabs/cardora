@@ -4,6 +4,7 @@ import { fmt, ownedInSet, type State } from '../lib/store'
 import { binderMoney } from '../lib/binderInvest'
 import { GameMark } from './Logos'
 import { MiniPage } from './MiniPage'
+import { Book } from './Book'
 
 /** Les classeurs suivis, en petites pages pour l'accueil : 9 pochettes, valeur, progression. */
 export function BinderTiles({ s, max }: { s: State; max: number }) {
@@ -21,7 +22,7 @@ export function BinderTiles({ s, max }: { s: State; max: number }) {
         const pct = f.total ? Math.min(100, (mine.length / f.total) * 100) : 0
         return (
           <Link key={f.game + f.setId} to={`/jeux/${f.game}/${encodeURIComponent(f.setId)}`} className={'hb' + (pct >= 100 ? ' done' : '')}>
-            <MiniPage mine={mine} total={f.total || 9} />
+            <Book mine={mine} game={f.game} set={{ id: f.setId, name: f.name, total: f.total, logo: f.logo }} />
             <span className="hb-t">
               {mixed && <GameMark game={f.game} size="xs" />}
               <b>{f.name}</b>
@@ -73,7 +74,7 @@ function Suggested({ s, room, only }: { s: State; room: number; only?: boolean }
     <>
       {sets.map(g => (
         <Link key={g.game + g.setId} to={`/jeux/${g.game}/${encodeURIComponent(g.setId)}`} className="hb new">
-          <MiniPage mine={g.cards} />
+          <Book mine={g.cards} game={g.game} set={{ id: g.setId, name: g.name, total: 0 }} />
           <span className="hb-t">
             <b>{g.name}</b>
             <small>{tr(g.cards.length > 1 ? 'Tu as déjà {n} cartes de cette extension' : 'Tu as déjà {n} carte de cette extension', { n: g.cards.length })}</small>

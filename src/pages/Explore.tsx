@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import GameTiles from '../components/GameTiles'
 import { GameLogo } from '../components/Logos'
 import { GAMES } from '../lib/games'
+import { Ambient } from '../components/Ambient'
 import { fmt, unitValue, useCollection } from '../lib/store'
 
 /** Pokémon Japon et Chine s'ouvrent depuis la page Pokémon : on les compte avec Pokémon. */
@@ -17,9 +18,11 @@ function MyGames() {
   for (const f of s.followed) get(base(f.game)).binders++
   const list = [...per.entries()].map(([id, x]) => ({ id, ...x, name: GAMES.find(g => g.id === id)?.name ?? id })).sort((a, b) => b.value - a.value || b.cards - a.cards)
   if (!list.length) return null
+  const best = Object.values(s.owned).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 3).map(o => o.card)
   const cards = list.reduce((n, g) => n + g.cards, 0), value = list.reduce((n, g) => n + g.value, 0)
   return (
     <section className="cs-sum ct-sum">
+      <Ambient cards={best} />
       <div className="cs-total">
         <span>{tr('Ta collection')}</span>
         <b className="num">{fmt(value)}</b>

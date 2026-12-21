@@ -21,11 +21,10 @@ export function PriceVerdict({ price }: { price: Price | null | undefined }) {
         <span className="muted tiny">{tr('Moyenne du mois')} <b className="num">{fmt(v.avg30)}</b></span>
       </div>
       <div className="pv-bar" role="img" aria-label={txt}>
-        <span className="pv-z bon">{tr('Bon')}</span>
-        <span className="pv-z moyen">{tr('Moyen')}</span>
-        <span className="pv-z cher">{tr('Cher')}</span>
+        <span className="pv-z bon" /><span className="pv-z moyen" /><span className="pv-z cher" />
         <i style={{ left: `${at.toFixed(1)}%` }} />
       </div>
+      <div className="pv-l" aria-hidden><span>{tr('Bon')}</span><span>{tr('Moyen')}</span><span>{tr('Cher')}</span></div>
       <p className="pv-txt">{txt}</p>
       {v.low != null && <p className="muted tiny">{tr('Le moins cher vu : {v}', { v: fmt(v.low) })}</p>}
     </section>

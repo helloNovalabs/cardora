@@ -1,3 +1,5 @@
+import { Deals } from '../components/Deals'
+import { FrBoxes } from '../components/FrBoxes'
 import { dayMonth, getAppLang, t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
@@ -246,6 +248,8 @@ export default function Shop() {
       </article>
     )
   }
+  // Pokémon en français : les vrais coffrets vendus en France, pas les photos américaines
+  const frenchBoxes = game === 'pokemon' && (lang === 'fr' || (lang == null && isFr()))
   const noFrench = isFr() && lang === 'fr' && (game === 'magic' || game === 'lorcana') && !!found?.length && !found.some(c => c.en)
 
   return (
@@ -282,10 +286,12 @@ export default function Shop() {
       )}
       </section>
       {q.trim().length < 2 && wishes.length > 0 && <WishShelf wishes={wishes} budget={col.budget ?? null} />}
-      {q.trim().length < 2 && <h2 style={{ marginTop: 8 }}>{tr('Les dernières sorties')}</h2>}
-      <div className="chips" role="group" aria-label={tr('Type de produit')}>
+      {!asking && <Deals wishes={wishes} />}
+      {!asking && frenchBoxes && <FrBoxes />}
+      {!asking && !frenchBoxes && <h2 style={{ marginTop: 8 }}>{tr('Les dernières sorties')}</h2>}
+      {!(frenchBoxes && !asking) && <div className="chips" role="group" aria-label={tr('Type de produit')}>
         {KINDS.filter(([k]) => asking || k !== 'card').map(([k, l]) => <button key={k} className="chip-btn" aria-pressed={kind === k || (!asking && kind === 'card' && k === 'all')} onClick={() => setKind(k)}>{tr(l)}</button>)}
-      </div>
+      </div>}
 
       {q.trim().length >= 2 && (
         <section className="stack" style={{ gap: 10 }}>
@@ -350,10 +356,10 @@ export default function Shop() {
       )}
 
       {err && <p className="down small">{tr('Impossible de charger la boutique. Vérifie ta connexion et réessaie.')}</p>}
-      {!asking && !shelves && !err && <div className="shop-grid">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skel" style={{ height: 260 }} />)}</div>}
+      {!asking && !frenchBoxes && !shelves && !err && <div className="shop-grid">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skel" style={{ height: 260 }} />)}</div>}
       {!asking && shelves && shelves.length === 0 && <p className="muted small empty">{tr('Pas encore de produits avec photo pour ce jeu.')}</p>}
 
-      {!asking && shelves?.map(({ set, items }) => {
+      {!asking && !frenchBoxes && shelves?.map(({ set, items }) => {
         const list = items.filter(i => kind === 'all' || kind === 'card' || i.kind === kind)
         if (!list.length) return null
         const soon = set.soon
@@ -370,7 +376,7 @@ export default function Shop() {
           </section>
         )
       })}
-      {((!asking && !!shelves?.length) || (asking && sealedShown.length > 0)) && (
+      {((!asking && !frenchBoxes && !!shelves?.length) || (asking && sealedShown.length > 0)) && (
         <p className="muted tiny">{isFr() && <>{tr('Les photos montrent l’édition anglaise : l’emballage français est le même dessin, avec les textes en français.')} </>}{tr("Prix TCGplayer (via TCGCSV) convertis en euros, mis à jour chaque jour. Sur Cardmarket le prix peut être différent. « Je l'ai » range le produit dans ton scellé, sur la page")} <Link to="/investir/scelle">{tr('Scellé')}</Link>.</p>
       )}
       {q.trim().length < 2 && game === 'pokemon' && <><MarketIndex /><MarketTrends /><SetTrends /></>}

@@ -1,7 +1,8 @@
-import type { PageRead, ScanMode, ScanRead, ScanReply } from './scanTypes'
+import type { AskMode, DealRead, PageRead, ScanRead, ScanReply } from './scanTypes'
 import type { Card, SetInfo } from './types'
 import type { TcgSealed } from './tcg'
 import { guessKind } from './sealedKind.ts'
+import { byDeal, judge, type Deal } from './deals.ts'
 
 /** Du scan de l'IA à la vraie carte ou au vrai produit.
  *  Les fonctions de classement sont pures (testées dans scripts/identify.test.ts) ;
@@ -83,18 +84,53 @@ export async function shrinkPhoto(file: Blob, max = 1024): Promise<string> {
 }
 
 /** Envoie la photo au serveur de scan, avec le jeton de la personne connectée. */
-export async function scanPhoto(file: Blob, mode: ScanMode, game?: string): Promise<ScanReply> {
+export async function scanPhoto(file: Blob, mode: AskMode, game?: string): Promise<ScanReply> {
   const { supabase } = await import('./supabase')
   const token = (await supabase.auth.getSession()).data.session?.access_token
   if (!token) return { read: null, left: 0, error: 'login' }
   try {
-    const image = await shrinkPhoto(file, mode === 'page' ? 2400 : 1024)
+    const image = await shrinkPhoto(file, mode === 'page' || mode === 'deals' ? 2400 : 1024)
     const r = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ image, mode, game }) })
     const j = (await r.json().catch(() => null)) as ScanReply | null
     return j ?? { read: null, left: 0, error: 'source' }
   } catch {
     return { read: null, left: 0, error: 'source' }
   }
+}
+
+/** Pose une question à l'IA sur sa collection (un résumé en chiffres, jamais d'e-mail ni de nom). */
+export async function askAdvice(question: string, facts: string): Promise<ScanReply> {
+  const { supabase } = await import('./supabase')
+  const token = (await supabase.auth.getSession()).data.session?.access_token
+  if (!token) return { read: null, left: 0, error: 'login' }
+  try {
+    const r = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ mode: 'advice', question, facts }) })
+    return ((await r.json().catch(() => null)) as ScanReply | null) ?? { read: null, left: 0, error: 'source' }
+  } catch { return { read: null, left: 0, error: 'source' } }
+}
+
+/** Compare chaque annonce lue au prix du marché, la meilleure affaire en premier. Un lot ou une carte gradée n'a pas de comparaison juste. */
+export async function judgeDeals(ads: DealRead[]): Promise<Deal[]> {
+  const { priceFor } = await import('./games')
+  const { toEur } = await import('./store')
+  const out: Deal[] = []
+  let i = 0
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (i < ads.length) {
+      const ad = ads[i++]
+      const f = ad.read && !ad.graded ? await identify(ad.read).catch(() => null) : null
+      if (f?.kind === 'card') {
+        const card = f.sure ?? f.top[0] ?? null
+        const price = card ? await priceFor(card).catch(() => null) : null
+        const market = toEur(price)
+        out.push({ ad, card, market, price, sure: !!f.sure, ...judge(ad.price, market, !!f.sure) })
+      } else if (f?.kind === 'sealed' && f.items[0] && f.read.productType) {
+        const x = f.items[0], market = toEur(x.price)
+        out.push({ ad, card: null, image: x.image, label: x.name, market, sure: true, ...judge(ad.price, market, true) })
+      } else out.push({ ad, card: null, market: null, sure: false, verdict: 'inconnu', off: null })
+    }
+  }))
+  return out.sort(byDeal)
 }
 
 export type Found =

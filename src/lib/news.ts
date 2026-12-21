@@ -2,6 +2,46 @@
 type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-21-soir',
+    date: '21 décembre 2026, le soir',
+    parts: [
+      {
+        title: 'Une appli plus claire et plus vivante',
+        items: [
+          'Les grands blocs noirs ont disparu : chaque page prend les couleurs de tes propres cartes.',
+          'Accueil : tes 7 plus belles cartes sont en éventail. Glisse dessus, la carte choisie se lève et donne son prix.',
+          'Tes classeurs ont une vraie couverture qui s’ouvre sur tes pochettes.',
+          'Catalogue : l’illustration de chaque jeu est nette, avec son logo au propre en dessous.',
+          'Page d’une carte : la carte est posée sur ses propres couleurs, et la jauge de prix se lit d’un coup d’œil.',
+        ],
+      },
+      {
+        title: 'Les bonnes affaires et ton plan',
+        items: [
+          'Marché : donne une capture d’écran d’annonces (Leboncoin, Vinted, eBay), l’IA lit les prix, les compare au marché et range la liste, la meilleure affaire en premier.',
+          'Avance dans tes classeurs : choisis un budget et vois jusqu’où tu peux aller, carte par carte.',
+          'Pose une question à l’IA sur ta collection : elle répond avec tes vrais chiffres.',
+        ],
+      },
+      {
+        title: 'Des prix plus justes',
+        items: [
+          'Le prix affiché est celui d’une carte en bon état. Pour les cartes Pokémon anciennes, souvent vendues usées, Cardora fait la moyenne entre Cardmarket et TCGplayer.',
+          'Une vente bizarre ne fausse plus le prix : Cardora garde le chiffre du milieu.',
+          'Accueil : l’écart depuis ta dernière visite ne compte que tes cartes, sans les coffrets ajoutés.',
+        ],
+      },
+      {
+        title: 'Plus de français',
+        items: [
+          'Marché : 131 coffrets Pokémon vendus en France, avec leur emballage français et leur date de sortie.',
+          'Environ 1 400 cartes Pokémon anciennes ont retrouvé leur photo française.',
+          'One Piece : les noms officiels français, à partir de l’OP09. Les extensions d’avant ne sont jamais sorties en français.',
+        ],
+      },
+    ],
+  },
+  {
     id: '2026-12-21',
     date: '21 décembre 2026',
     parts: [{ title: 'Tes classeurs comme en vrai', items: ['Pokémon : chaque extension a toutes ses cartes, comme sur Pokécardex. Les Galeries (Zénith Suprême, Tempête Argentée, Origine Perdue, Astres Radieux, Stars Étincelantes), les Coffres chromatiques (Destinées Radieuses, Destinées Occultes), les Collections Classiques et la Collection Zarbi sont à la suite de leur extension, avec leurs photos en français quand elles existent.', "Prix Pokémon : le prix d'une carte est la moyenne de trois chiffres Cardmarket (moyenne des ventes, moyenne 30 jours, tendance), plus juste qu'un seul chiffre.", 'Catalogue : les extensions One Piece et Lorcana ont leur vrai logo quand il existe (27 en One Piece, 15 en Lorcana, en français pour Lorcana), et Naruto Card Game a le sien.'] }],

@@ -249,9 +249,24 @@ export async function lorcanaEnNames(q: string): Promise<string[]> {
 const tcgBase = (n: string) => n.replace(/(\s*[([][^)\]]*[)\]])+\s*$/, '').trim()
 const tcgTail = (n: string) => n.slice(tcgBase(n).length)
 
+/** Les jeux dont on connaît des versions françaises à poser sur les cartes trouvées en anglais. */
+export const hasFr = (g: GameId) => g === 'magic' || g === 'lorcana' || g === 'onepiece'
+/** One Piece : le nom français officiel d'après le code imprimé (« OP18-001 »). La variante entre parenthèses est gardée. */
+export function onePieceFr(c: Card, names: Record<string, string>): Card {
+  const code = `${c.id} ${c.setId}-${c.number} ${c.number}`.match(/\b(?:[A-Z]{2,3}\d{2}|P)-\d{3}/g)?.find(k => names[k])
+  if (!code) return c
+  const tail = tcgTail(c.name).replace(/\s*\(\d+\)/g, '')
+  const name = names[code] + variantFr(tail)
+  return name === c.name ? c : { ...c, en: c.en ?? c.name, name }
+}
+
 /** Nom et image en français pour des cartes Magic, Lorcana ou Yu-Gi-Oh! trouvées en anglais. Une carte sans version française reste telle quelle. */
 export async function cardsToFr(cards: Card[]): Promise<Card[]> {
   const game = cards[0]?.game
+  if (game === 'onepiece') {
+    const names = await file<Record<string, string>>('/data/onepiece-fr.json')
+    return cards.map(c => onePieceFr(c, names))
+  }
   if (game === 'lorcana') {
     const f = await lorcana()
     const byEn = new Map(Object.values(f.cards).map(c => [low(c[2]), c]))
@@ -288,7 +303,7 @@ export async function cardsToFr(cards: Card[]): Promise<Card[]> {
 /** Toutes les cartes d'une extension en français (nom et photo) quand elles existent. Les identifiants et les prix ne changent pas. */
 export async function setCardsToFr(game: GameId, setId: string, cards: Card[]): Promise<Card[]> {
   if (!cards.length) return cards
-  if (game !== 'magic') return game === 'lorcana' ? cardsToFr(cards) : cards
+  if (game !== 'magic') return game === 'lorcana' || game === 'onepiece' ? cardsToFr(cards) : cards
   type P = { data: SC[]; has_more: boolean; next_page?: string }
   const by = new Map<string, SC>()
   let url: string | undefined = `${SCRY}/cards/search?q=${encodeURIComponent(`e:${setId} lang:fr`)}&unique=prints&order=set`

@@ -1,5 +1,5 @@
 import { loadSet, pokemonDetail } from './games'
-import { getState, updatePrices } from './store'
+import { getState, relabel, updatePrices } from './store'
 import type { Price } from './types'
 
 /** Remet à jour le prix de TOUTES les cartes de la collection (avant, seulement en ouvrant leur extension).
@@ -7,6 +7,22 @@ import type { Price } from './types'
 const KEY = 'cardora-prices-at'
 const DAY = 20 * 3600 * 1000
 export const pricesAt = () => Number(localStorage.getItem(KEY) || 0)
+
+/** Les cartes rangées avant d'avoir leur nom français (Magic, Lorcana, One Piece) : on le pose une fois, sans toucher au reste. */
+export async function frenchNames() {
+  const { isFr } = await import('./frNames')
+  if (!isFr()) return
+  const { cardsToFr, hasFr } = await import('./frNames')
+  const s = getState(), all = [...Object.values(s.owned), ...Object.values(s.wish ?? {})].map(x => x.card).filter(c => hasFr(c.game) && !c.en)
+  for (const game of new Set(all.map(c => c.game))) {
+    const list = all.filter(c => c.game === game)
+    for (let i = 0; i < Math.min(list.length, 120); i += 12) {
+      const part = list.slice(i, i + 12)
+      const fr = await cardsToFr(part).catch(() => [])
+      relabel(fr.filter(c => c.en))
+    }
+  }
+}
 
 let job: Promise<void> | null = null
 type Prog = (done: number, total: number) => void
@@ -18,6 +34,7 @@ export function refreshPrices(force = false): Promise<void> {
   if (job) return job
   if (!force && Date.now() - pricesAt() < DAY) return Promise.resolve()
   job = (async () => {
+    await frenchNames().catch(() => {})
     const owned = Object.values(getState().owned).filter(o => o.card.game !== 'foot' && o.card.game !== 'f1')
     const tcgPoke = (o: { card: { game: string; id: string } }) => o.card.game === 'pokemon' && /^\d+$/.test(o.card.id) // promos venues de TCGplayer
     const poke = owned.filter(o => o.card.game === 'pokemon' && !tcgPoke(o))

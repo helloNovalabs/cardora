@@ -21,7 +21,9 @@ import { Upcoming } from '../components/Upcoming'
 import { ValueChart } from '../components/Visuals'
 import { TradeRow } from '../components/Trade'
 import { positions, type Position } from '../lib/portfolio'
-import { TopPage } from '../components/MiniPage'
+import { Ambient } from '../components/Ambient'
+import { Fan } from '../components/Fan'
+import { Coach } from '../components/Coach'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
@@ -31,12 +33,16 @@ const sumUp = (l: Position[]) => l.reduce((n, p) => n + effect(p), 0)
 
 export default function Home() {
   const s = useCollection()
+  const [pick, setPick] = useState<number | null>(null)
   const owned = Object.values(s.owned)
   if (owned.length === 0 && s.followed.length === 0) return wasSeen() || (s.sealed ?? []).length ? <Welcome /> : <Navigate to="/decouvrir" replace />
 
   const count = owned.reduce((n, o) => n + o.qty, 0)
   const value = owned.reduce((n, o) => n + (unitValue(o) ?? 0) * o.qty, 0)
-  const top = [...owned].filter(o => unitValue(o) != null).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 9)
+  const best = [...owned].filter(o => unitValue(o) != null).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 7)
+  // En main, la plus chère au milieu, les autres de chaque côté
+  const top = best.reduce<typeof best>((l, o, i) => (i % 2 ? [...l, o] : [o, ...l]), [])
+  if (best.length > 2) { const m = top.indexOf(best[0]), c = Math.floor(top.length / 2); if (m !== c) [top[m], top[c]] = [top[c], top[m]] }
   const byGame = GAMES.filter(g => g.ready).map(g => ({
     id: g.id, label: g.name,
     value: owned.filter(o => o.card.game === g.id).reduce((n, o) => n + (unitValue(o) ?? 0) * o.qty, 0),
@@ -44,20 +50,26 @@ export default function Home() {
   })).filter(p => p.n > 0).sort((a, b) => b.value - a.value)
 
   const hist = s.history ?? []
-  const prev = hist.length > 1 ? hist[hist.length - 2].v : null
-  const curve = hist.slice(-90).map(h => ({ d: h.d, v: h.v }))
+  // Le grand chiffre ne compte que les cartes : la courbe et l'écart aussi, sinon un coffret ajouté passerait pour un gain
+  const onlyCards = hist.length > 0 && hist.every(h => h.cards != null)
+  const vOf = (h: (typeof hist)[number]) => (onlyCards ? h.cards! : h.v)
+  const prev = hist.length > 1 && (onlyCards || !s.sealed?.length) ? vOf(hist[hist.length - 2]) : null
+  const curve = hist.slice(-90).map(h => ({ d: h.d, v: vOf(h) }))
   // Ce qui compte : l'effet en euros sur la collection, pas une carte à 3 centimes qui double
   const moves = positions(s).filter(p => p.kind !== 'sealed' && Math.abs(effect(p)) >= 0.1)
   const ups = moves.filter(p => effect(p) > 0).sort((a, b) => effect(b) - effect(a))
   const downs = moves.filter(p => effect(p) < 0).sort((a, b) => effect(a) - effect(b))
   const recent = [...owned].sort((a, b) => b.addedAt - a.addedAt).slice(0, 10)
-  const diff = prev != null ? value + (s.sealed?.reduce((n, x) => n + (x.value ?? x.buy ?? 0) * x.qty, 0) ?? 0) - prev : 0
+  // La carte levée au départ : la plus chère, au milieu de la main
+  const at = pick ?? Math.floor(top.length / 2)
+  const diff = prev != null ? value - prev : 0
 
   return (
     <div className="stack fade-in hm" style={{ gap: 34 }}>
       <WishAlert />
       <NewsBar />
       <section className="hh">
+        <Ambient cards={top.length ? [top[Math.min(at, top.length - 1)].card] : []} />
         <div className="hh-v">
           <span className="hh-l">{s.sealed?.length ? tr('Tes cartes valent') : tr('Ta collection vaut')}</span>
           <CountUp value={value} className="value-big" />
@@ -79,7 +91,7 @@ export default function Home() {
           )}
         </div>
         <div className="hh-p">
-          <TopPage top={top} />
+          <Fan top={top} at={at} onPick={setPick} />
           <Link to="/collection" className="btn">{tr('Voir toutes mes cartes')}</Link>
         </div>
       </section>
@@ -88,6 +100,8 @@ export default function Home() {
         <div className="sec-h"><h2>{tr('Mes classeurs')}</h2><Link to={s.followed.length > 6 ? '/classeurs' : '/jeux'}>{tr(s.followed.length > 6 ? 'Tout voir' : 'Nouveau classeur')}</Link></div>
         <BinderTiles s={s} max={6} />
       </section>
+
+      <Coach s={s} />
 
       {(ups.length > 0 || downs.length > 0) && (
         <section className="stack" style={{ gap: 6 }}>

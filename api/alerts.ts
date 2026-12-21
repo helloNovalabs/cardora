@@ -30,7 +30,20 @@ type Own = { card: Card; sell?: number | null; grade?: { value?: number | null }
 type Data = { owned?: Record<string, Own>; wish?: Record<string, Wish>; alerts?: { email?: boolean }
   followed?: { game: string; setId: string }[]; sealed?: { src?: string }[] }
 /** Prix d'une carte dans sa monnaie d'origine (euros Cardmarket, ou dollars TCGplayer). */
-type P = { v: number; cur: 'EUR' | 'USD' }
+type P = { v: number; cur: 'EUR' | 'USD'; /** Prix brut (tendance Cardmarket), écrit dans l'historique pour que les courbes restent comparables */ raw?: number }
+
+/* Le prix d'une carte en bon état : le même calcul que src/lib/priceAvg.ts (goodPrice, saneMarket), à garder pareil. */
+const OLD = /^(base|basep|gym|neo|lc|si|ecard|wp|np|ex|pop|tk|dp|pl|ru|hgss|col|bw|xy|g1|dc|dv)/
+type TPx = { marketPrice?: number; midPrice?: number; lowPrice?: number }
+export function goodEur(id: string, cm: (number | null)[], tp?: TPx): number | null {
+  const l = cm.filter((x): x is number => x != null).sort((a, b) => a - b)
+  if (!l.length) return null
+  const h = l.length >> 1, m = Math.round((l.length % 2 ? l[h] : (l[h - 1] + l[h]) / 2) * 100) / 100
+  const mk = n(tp?.marketPrice), low = n(tp?.lowPrice)
+  const t = mk ? (low && low > 5 && mk < low / 2 ? low : mk) : n(tp?.midPrice)
+  if (!t || !OLD.test(id) || /^exu/.test(id) || m < 2 || t * USD_TO_EUR <= m * 1.3) return m
+  return Math.round(((m + t * USD_TO_EUR) / 2) * 100) / 100
+}
 
 const n = (v: unknown): number | null => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : null }
 const eurOf = (p: P) => (p.cur === 'USD' ? Math.round(p.v * USD_TO_EUR * 100) / 100 : p.v)
@@ -54,7 +67,12 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
     const pr = (await get(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(c.id)}`))?.pricing
     const cm = pr?.cardmarket
     const v = n(cm?.trend) ?? n(cm?.['trend-holo']) ?? n(cm?.avg)
-    if (v) { out.set(c.key, { v, cur: 'EUR' }); return }
+    if (v) {
+      const tps = Object.entries(pr?.tcgplayer ?? {}).filter((e): e is [string, TPx] => !!e[1] && typeof e[1] === 'object')
+      const tp = (tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? tps.find(([k]) => k.startsWith('unlimited')))?.[1]
+      const good = goodEur(c.id, [n(cm?.avg), n(cm?.avg30), n(cm?.trend), n(cm?.avg7)], tp) ?? goodEur(c.id, [n(cm?.['avg-holo']), n(cm?.['avg30-holo']), n(cm?.['trend-holo']), n(cm?.['avg7-holo'])], tp)
+      out.set(c.key, { v: good ?? v, cur: 'EUR', raw: v }); return
+    }
     // Pas de prix Cardmarket : le prix TCGplayer (comme dans l'appli)
     for (const x of Object.values(pr?.tcgplayer ?? {}) as { marketPrice?: number; midPrice?: number }[]) {
       const u = n(x?.marketPrice) ?? n(x?.midPrice)
@@ -271,7 +289,7 @@ export async function GET(req: Request) {
 
   // 2. Un point par carte pour aujourd'hui (heure de Paris), remplacé s'il existe déjà
   const d = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
-  const rows = [...prices.entries()].map(([card_key, p]) => ({ card_key, d, v: Math.round(p.v * 100) / 100, cur: p.cur }))
+  const rows = [...prices.entries()].map(([card_key, p]) => ({ card_key, d, v: Math.round((p.raw ?? p.v) * 100) / 100, cur: p.cur }))
   for (const part of chunks(rows, 500)) {
     await sb(`/rest/v1/price_history?on_conflict=card_key,d`, { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(part) })
   }
@@ -297,7 +315,7 @@ export async function GET(req: Request) {
         const acc = new Map<string, number[]>()
         for (const r of hist) acc.set(r.card_key, [...(acc.get(r.card_key) ?? []), eurOf({ v: Number(r.v), cur: r.cur })])
         // Au moins 10 relevés, sinon la moyenne ne veut rien dire
-        for (const [k, l] of acc) if (l.length >= 10) avg.set(k, l.reduce((n, x) => n + x, 0) / l.length)
+        for (const [k, l] of acc) if (l.length >= 10) { const p = prices.get(k); avg.set(k, (l.reduce((n, x) => n + x, 0) / l.length) * (p?.raw ? p.v / p.raw : 1)) }
       } catch { /* sans historique, pas d'alerte « flambe » pour ces cartes */ }
     }
     const priceOf = (k: string) => { const p = prices.get(k); return p ? eurOf(p) : null }

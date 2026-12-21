@@ -35,7 +35,7 @@ export function CardMarket({ price, market, buy }: { price: Price; market?: Mark
   if (eur) {
     if (ok(m.cmLow)) marks.push({ k: 'low', label: tr('Le moins cher'), v: m.cmLow, cls: 'low' })
     if (ok(m.cmAvg)) marks.push({ k: 'avg', label: tr('Moyenne des ventes'), v: m.cmAvg, cls: 'avg' })
-    marks.push({ k: 'now', label: tr('Tendance'), v, cls: 'now' })
+    marks.push({ k: 'now', label: tr('Prix en bon état'), v, cls: 'now' })
     if (ok(m.tpMarket)) marks.push({ k: 'tp', label: 'TCGplayer', v: m.tpMarket * USD_TO_EUR, cls: 'tp' })
     if (ok(buy)) marks.push({ k: 'buy', label: tr('Ton achat'), v: buy, cls: 'buy' })
   }

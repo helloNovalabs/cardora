@@ -121,6 +121,17 @@ export function restoreCards(before: Record<string, Owned | undefined>) {
   save({ ...state, owned })
 }
 
+/** Nom et photo français posés sur des cartes déjà rangées (le prix et les exemplaires ne changent pas). */
+export function relabel(cards: Card[]) {
+  const owned = { ...state.owned }, wish = { ...(state.wish ?? {}) }
+  let changed = false
+  for (const c of cards) {
+    if (owned[c.key]) { owned[c.key] = { ...owned[c.key], card: { ...owned[c.key].card, name: c.name, en: c.en, image: c.image } }; changed = true }
+    if (wish[c.key]) { wish[c.key] = { ...wish[c.key], card: { ...wish[c.key].card, name: c.name, en: c.en, image: c.image } }; changed = true }
+  }
+  if (changed) save({ ...state, owned, wish })
+}
+
 export function updatePrices(prices: Record<string, Price>) {
   let changed = false
   const owned = { ...state.owned }

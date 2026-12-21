@@ -43,7 +43,8 @@ export function SiteTable({ price, market }: { price: Price; market?: MarketFigs
   return (
     <section className="sites" aria-label={tr('Le prix sur chaque site')}>
       <h3 className="small ph-title">{tr('Le prix sur chaque site')}</h3>
-      {eur && price.source === 'Cardmarket' && <p className="muted tiny">{tr('Le prix de la carte est la moyenne de trois chiffres Cardmarket : moyenne des ventes, moyenne 30 jours et tendance.')}</p>}
+      {eur && price.source === 'Cardmarket' && <p className="muted tiny">{tr('Prix pour une carte en bon état : le chiffre du milieu chez Cardmarket (moyenne des ventes, 7 jours, 30 jours, tendance), pour qu’une vente bizarre ne le fausse pas.')}</p>}
+      {!!price.k && <p className="muted tiny">{tr('Cette carte ancienne se vend souvent usée, ce qui fait baisser la moyenne Cardmarket. Le prix affiché est une estimation pour une carte en bon état : la moyenne entre Cardmarket et TCGplayer. Les moyennes 7 et 30 jours sont ajustées pareil. Une carte abîmée vaut moins.')}</p>}
       <div className="sites-g">
         {col('Cardmarket', cm, tr('Europe, en euros'))}
         {col('TCGplayer', tp, tr('États-Unis, converti en euros'))}

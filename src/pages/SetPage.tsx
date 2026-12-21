@@ -21,7 +21,7 @@ import { CountUp } from '../components/Brand'
 import { GradeTag } from '../components/Marks'
 import { GameMark } from '../components/Logos'
 import { SetLogo, useSetNames } from '../components/SetLogo'
-import { isFr, rarityLabel, setCardsToFr, usOnly } from '../lib/frNames'
+import { hasFr, isFr, rarityLabel, setCardsToFr, usOnly } from '../lib/frNames'
 import { namer, type Namer } from '../lib/sealedSearch'
 import { BinderMoney } from '../components/BinderMoney'
 import { SubSets } from '../components/SubSets'
@@ -79,7 +79,7 @@ export default function SetPage() {
       setData(d); setPrices(d.prices); updatePrices(d.prices)
       refreshFollowed({ game, setId: d.set.id, name: d.set.name, total: d.cards.length, logo: d.set.logo })
       // Magic et Lorcana : les noms et les photos en français arrivent juste après (mêmes cartes, mêmes prix)
-      if (isFr() && (game === 'magic' || game === 'lorcana')) setCardsToFr(game, setId, d.cards).then(cards => { if (alive) setData(x => (x ? { ...x, cards } : x)) }).catch(() => { /* on garde l'anglais */ })
+      if (isFr() && hasFr(game)) setCardsToFr(game, setId, d.cards).then(cards => { if (alive) setData(x => (x ? { ...x, cards } : x)) }).catch(() => { /* on garde l'anglais */ })
       if (game === 'pokemon') {
         setLoadingPrices(true)
         const acc: Record<string, Price> = { ...d.prices }
@@ -340,7 +340,7 @@ export default function SetPage() {
             <h3>{tr('Pour avancer pas cher')}</h3>{rail(stats.cheapest, 'cheap')}
             <h3>{tr('Les plus chères qui te manquent')}</h3>{rail(stats.dearest, 'hot')}
           </div>
-          <p className="muted tiny">{tr(usd ? 'Prix TCGplayer convertis depuis le dollar.' : game === 'pokemon' ? 'Prix Cardmarket : moyenne des ventes, moyenne 30 jours et tendance.' : 'Prix Cardmarket du moment.')}</p>
+          <p className="muted tiny">{tr(usd ? 'Prix TCGplayer convertis depuis le dollar.' : game === 'pokemon' ? 'Prix Cardmarket pour une carte en bon état.' : 'Prix Cardmarket du moment.')}</p>
         </section>)}
 
       {sealedList.length > 0 && (
