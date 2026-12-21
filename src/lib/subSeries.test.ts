@@ -8,6 +8,8 @@ describe('séries spéciales rangées dans leur extension', () => {
     expect(SUBS.swsh12).toEqual(['swsh12tg'])
     expect(isSubSeries('swsh12.5gg')).toBe(true)
     expect(isSubSeries('swsh12.5')).toBe(false)
+    expect(SUBS.ex10).toEqual(['exu'])
+    expect(isSubSeries('sve')).toBe(false)
   })
   it('photo officielle dans la bonne langue', () => {
     expect(officialPic('swsh12.5gg-GG01', 'fr')).toBe('https://assets.pokemon.com/assets/cms2-fr-fr/img/cards/web/SWSH12PT5GG/SWSH12PT5GG_FR_GG01.png')
@@ -22,5 +24,7 @@ describe('séries spéciales rangées dans leur extension', () => {
     const old = [{ number: '4/102', name: 'Charizard', image: 'c' }, { number: '5/109', name: 'Delcatty', image: 'd' }]
     expect(matchTcg({ localId: '002', en: 'Delcatty' }, 1, old)).toBe('d')
     expect(matchTcg({ localId: '001', en: 'Dracaufeu?' }, 0, old)).toBe('c')
+    const unown = [{ number: 'A/28', name: 'Unown (A)', image: 'ua' }, { number: '?/28', name: 'Unown (?)', image: 'uq' }]
+    expect(matchTcg({ localId: '%3F', en: 'Unown' }, 0, unown)).toBe('uq')
   })
 })

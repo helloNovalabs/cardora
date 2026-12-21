@@ -12,7 +12,7 @@ import { cardsToFr, lorcanaEnNames, magicFrSearch } from './frNames'
 import { pokeBadge, pokeLogo } from './pokeLogos'
 import { withExtLogo } from './extLogos'
 import { avgPrice } from './priceAvg'
-import { SUBS, isSubSeries, matchTcg, officialPic } from './subSeries'
+import { SUBS, TCG_PHOTOS, isSubSeries, matchTcg, officialPic } from './subSeries'
 import { sortJp, sortZh } from './pokeRegions'
 
 export interface GameMeta {
@@ -520,7 +520,7 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
       if (!sg?.data.cards?.length) continue
       const en = sg.lang === 'en' ? sg.data : await cachedJson<S>(`${tcgdexAt('en')}/sets/${encodeURIComponent(sub)}`, 72).catch(() => null)
       const enOf = new Map((en?.cards ?? []).map(c => [c.localId, c]))
-      const grp = POKE_SWAP[sub]?.[0]
+      const grp = POKE_SWAP[sub]?.[0] ?? TCG_PHOTOS[sub]
       let tcg: { number: string; name: string; image: string }[] | null = null
       for (const [i, c] of sg.data.cards.entries()) {
         let image = (c.image && sg.lang === lang ? `${c.image}/low.webp` : '') || officialPic(c.id, lang) || ''
