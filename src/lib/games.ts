@@ -234,8 +234,10 @@ export function nestPokeSets(list: (SetInfo & { from?: string })[], splitLang = 
     const pid = POKE_PARENT[x.from ?? x.id] ?? POKE_PARENT[x.id]
     const p = pid ? byId.get(pid) : undefined
     if (!p || p === x) continue
-    // Des cartes anglaises ne se rangent pas sous une extension française : elles restent dans « Cartes en anglais »
-    if (splitLang && (x.lang ?? '') !== (p.lang ?? '')) continue
+    // Des cartes anglaises ne se rangent pas sous une extension française : elles restent dans « Cartes en anglais ».
+    // Sauf une sous-série qui existe dans la langue choisie mais dont seules les photos anglaises existent
+    // (Collection Classique des 30 ans, Galeries de dresseurs…) : elle va avec son extension, marquée « EN »
+    if (splitLang && (x.lang ?? '') !== (p.lang ?? '') && !x.from) continue
     x.parent = p.id
     ;(p.subs ??= []).push({ id: x.id, name: x.name, total: x.total })
   }

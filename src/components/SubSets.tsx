@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import { listSets } from '../lib/games'
+import { getPokeLang } from '../lib/pokeLang'
 import type { GameId, SetInfo } from '../lib/types'
 
 /** Dans une extension : ses sous-séries (Collection Classique, Galerie…), ou l'extension principale si on est dans une sous-série. */
@@ -25,7 +26,7 @@ export function SubSets({ game, setId }: { game: GameId; setId: string }) {
       {links.map(({ to, main }) => (
         <Link key={to.id} to={`/jeux/${game}/${encodeURIComponent(to.id)}`} className="subset">
           <small>{tr(main ? 'Extension principale' : 'Va avec cette extension')}</small>
-          <b>{to.name}</b>
+          <b>{to.name}{to.lang && to.lang !== getPokeLang() && <span className="lang-tag" title={tr('Cartes en anglais')}>EN</span>}</b>
           <span className="muted small">{tr(to.total > 1 ? '{n} cartes' : '{n} carte', { n: to.total })}</span>
         </Link>
       ))}

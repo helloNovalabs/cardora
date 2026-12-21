@@ -15,6 +15,13 @@ describe('sous-séries Pokémon', () => {
     expect(out.find(x => x.id === 'mee')!.parent).toBe('me01')
     expect(out.some(x => 'from' in x)).toBe(false)
   })
+  it('en français : les rééditions en photos anglaises restent avec leur extension, les autres cartes anglaises à part', () => {
+    const en = (x: SetInfo & { from?: string }) => ({ ...x, lang: 'en' })
+    const out = nestPokeSets([en(S('tcg-24837', 'EN', undefined, '30th-c')), S('30th', 'ME'), en(S('tcg-999', 'EN')), S('me01', 'ME')], true)
+    expect(out.find(x => x.id === 'tcg-24837')!.parent).toBe('30th')
+    expect(out.find(x => x.id === '30th')!.subs?.map(x => x.id)).toEqual(['tcg-24837'])
+    expect(out.find(x => x.id === 'tcg-999')!.parent).toBeUndefined()
+  })
   it('sans logo : jamais celui d’une autre extension, sauf une sous-série (avec son nom dessous)', () => {
     const out = nestPokeSets([S('x', 'ME'), S('me02', 'ME', 'L2'), S('me01', 'ME', 'L1'), S('mee', 'ME')])
     expect(out.find(x => x.id === 'x')!.badge).toBeUndefined()
