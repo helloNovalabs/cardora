@@ -1655,6 +1655,6 @@ const d: Record<string, string> = {
   "Catalogue : 81 extensions en plus, celles qui manquaient en Lorcana (Illumineer’s Quest, promos, le prochain chapitre) et en Yu-Gi-Oh! (Speed Duel récents, éditions spéciales, promos), avec leurs cartes et leurs prix.": "Catálogo: 81 expansiones más, las que faltaban en Lorcana (Illumineer’s Quest, promos, el próximo capítulo) y en Yu-Gi-Oh! (Speed Duel recientes, ediciones especiales, promos), con sus cartas y precios.",
   "Ajouter : la recherche à la main est dans un bloc noir comme sur le Marché, et le + pour ajouter une carte trouvée se voit mieux.": "Añadir: la búsqueda manual está en un bloque negro como en el Mercado, y el + para añadir una carta encontrada se ve mejor.",
   "21 décembre 2026": "21 de diciembre de 2026",
-  "Catalogue : les extensions One Piece et Lorcana ont leur vrai logo quand il existe (27 en One Piece, 9 en Lorcana, en français pour Lorcana), et Naruto Card Game a le sien.": "Catálogo: las expansiones de One Piece y Lorcana tienen su logo real cuando existe (27 en One Piece, 9 en Lorcana, en francés para Lorcana), y Naruto Card Game tiene el suyo.",
+  "Catalogue : les extensions One Piece et Lorcana ont leur vrai logo quand il existe (27 en One Piece, 11 en Lorcana, en français pour Lorcana), et Naruto Card Game a le sien.": "Catálogo: las expansiones de One Piece y Lorcana tienen su logo real cuando existe (27 en One Piece, 11 en Lorcana, en francés para Lorcana), y Naruto Card Game tiene el suyo.",
 }
 export default d

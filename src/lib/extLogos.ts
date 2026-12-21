@@ -1,7 +1,7 @@
 import { isFr } from './frNames'
 import type { GameId, SetInfo } from './types'
 
-/* Les vrais logos des extensions One Piece et Lorcana, pris sur les sites officiels et gardés chez nous
+/* Les vrais logos des extensions One Piece et Lorcana, pris sur les sites officiels (Lorcana 4 et 9 : wiki Lorcana) et gardés chez nous
    (public/logos/ext). Une extension sans logo ici garde son code écrit en grand : jamais une carte, jamais un booster,
    jamais le même logo sur deux tuiles (les cartes d'événement « RE », « PRE », « ANN » n'ont pas celui du booster). */
 
@@ -12,7 +12,7 @@ const ONE_PIECE = new Set([
 ])
 
 /** Lorcana : code du chapitre (ou de l'Illumineer's Quest) et s'il existe une version française du logo. */
-const LORCANA: Record<string, boolean> = { '5': true, '6': true, '7': false, '10': true, '11': true, '12': true, '13': true, '14': false, Q2: true }
+const LORCANA: Record<string, boolean> = { '4': false, '5': true, '6': true, '7': false, '9': false, '10': true, '11': true, '12': true, '13': true, '14': false, Q2: true }
 
 /** Le logo officiel d'une extension, dans la langue de l'appli quand il existe ; sinon rien. */
 export function extLogo(game: GameId, code?: string, fr = isFr()): string | undefined {
