@@ -1,0 +1,30 @@
+import { createRequire } from 'module'; import fs from 'fs'
+const { chromium } = createRequire('/Users/julianveluire/.npm/_npx/9833c18b2d85bc59/node_modules/')('playwright')
+const S='/private/tmp/claude-501/s/853427741889/scratchpad/', seed=fs.readFileSync(S+'seed.json','utf8'), B=process.env.BASE??'http://localhost:5191'
+const b=await chromium.launch({channel:'chrome'})
+async function ctx(w,theme='light',guest=true){const c=await b.newContext({viewport:{width:w,height:w<500?844:900},hasTouch:w<500,isMobile:w<500,locale:'fr-FR',serviceWorkers:'block',acceptDownloads:true,permissions:['clipboard-read','clipboard-write']})
+ await c.addInitScript(([s,d,g])=>{if(g&&!localStorage.getItem('cardora-collection-v1')){localStorage.setItem('cardora-collection-v1',s);localStorage.setItem('cardora-guest','1');localStorage.setItem('cardora-decouvert','1')}localStorage.setItem('cardora-langue','fr');localStorage.setItem('cardora-theme',d);sessionStorage.setItem('cardora-wish-check','1')},[seed,theme,guest])
+ const p=await c.newPage();p.on('pageerror',e=>console.log('ERREUR',w,e.message));p.on('dialog',d=>d.accept());return p}
+const wide=async(p,n)=>console.log(n,'débord',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth))
+const click=(p,t)=>p.getByRole('button',{name:t,exact:true}).first().click()
+await Promise.all([(async()=>{ // échange complet
+ const p=await ctx(1440);await p.goto(B+'/echange');await p.waitForTimeout(1200);await p.screenshot({path:S+'e0.jpg',quality:80,type:'jpeg'})
+ await click(p,'Ajouter ce que je donne');await p.waitForTimeout(400)
+ for(const i of [3,5,8])await p.locator('.ec-side').nth(0).locator('.ec-grid button').nth(i).click()
+ await click(p,'Fermer');await click(p,'Ajouter ce que je reçois');await click(p,'Toutes les cartes');await p.locator('.ec-find select').selectOption('pokemon')
+ await p.locator('.ec-find input').fill('dracaufeu');await p.waitForSelector('.ec-grid button',{timeout:15000});await p.waitForTimeout(1500)
+ await p.screenshot({path:S+'e1.jpg',quality:80,type:'jpeg',fullPage:true})
+ await p.locator('.ec-grid button').nth(0).click();await p.locator('.ec-grid button').nth(1).click();await p.waitForFunction(()=>document.querySelectorAll('.ec-side')[1].querySelectorAll('.ec-row').length===2&&![...document.querySelectorAll('.ec-price input')].some(i=>!i.value),null,{timeout:15000});await click(p,'Fermer')
+ await p.evaluate(()=>scrollTo(0,0));await p.waitForTimeout(900);await p.screenshot({path:S+'e2.jpg',quality:80,type:'jpeg'});await wide(p,'echange');console.log('verdict',await p.locator('.ec-word').innerText())
+ await click(p,"Envoyer l’échange");await p.waitForTimeout(500);const url=await p.evaluate(()=>navigator.clipboard.readText());console.log('lien',url.length,url.slice(0,60))
+ const q=await ctx(390,'light',false);await q.goto(url);await q.waitForFunction(()=>document.querySelectorAll('.ec-row').length>=4,null,{timeout:20000});await q.waitForTimeout(1500);await wide(q,'recu');console.log('recu',await q.locator('h1').first().innerText(),'|',await q.locator('.ec-word').innerText());await q.screenshot({path:S+'e3.jpg',quality:80,type:'jpeg'});await q.screenshot({path:S+'e3f.jpg',quality:80,type:'jpeg',fullPage:true})
+ const n=()=>p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('cardora-collection-v1')).owned).reduce((n,o)=>n+o.qty,0));const a=await n();await click(p,'Échange fait');await p.waitForTimeout(400);const m=await n();await click(p,'Annuler');await p.waitForTimeout(300);await q.locator('.ec-fix .btn').click();await q.waitForTimeout(900);console.log('equilibre',await q.locator('.ec-word').innerText());await q.evaluate(()=>document.documentElement.dataset.theme='dark');await q.screenshot({path:S+'e4.jpg',quality:80,type:'jpeg'});console.log('collection avant/après/annulé',a,m,await n())
+})().catch(e=>console.log('ECH',e.message)),(async()=>{ // vitrine
+ const p=await ctx(1440);await p.goto(B+'/vitrine');await p.waitForTimeout(2500);await p.screenshot({path:S+'f0.jpg',quality:80,type:'jpeg'});await wide(p,'vitrine')
+ await p.getByText('Montrer les prix').click()
+ const [d]=await Promise.all([p.waitForEvent('download',{timeout:30000}),click(p,'Garder en image')]);await d.saveAs(S+'vit.jpg')
+ await click(p,'Envoyer le lien');await p.waitForTimeout(400);const url=await p.evaluate(()=>navigator.clipboard.readText());console.log('vitrine lien',url.length)
+ const q=await ctx(390,'dark',false);await q.goto(url);await q.waitForSelector('.vi-wall',{timeout:20000});await q.waitForTimeout(2000);await wide(q,'vit recue');await q.screenshot({path:S+'f1.jpg',quality:80,type:'jpeg'})
+})().catch(e=>console.log('VIT',e.message)),(async()=>{const p=await ctx(1440);await p.goto(B+'/');await p.waitForSelector('.st-two');await p.locator('.st-two').scrollIntoViewIfNeeded();await p.waitForTimeout(1500);await p.screenshot({path:S+'g0.jpg',quality:80,type:'jpeg'})
+})().catch(e=>console.log('HOME',e.message))])
+await b.close()

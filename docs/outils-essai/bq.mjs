@@ -1,0 +1,10 @@
+import { createRequire } from 'module'; import fs from 'fs'
+const { chromium } = createRequire('/Users/julianveluire/.npm/_npx/9833c18b2d85bc59/node_modules/')('playwright')
+const S='/private/tmp/claude-501/s/853427741889/scratchpad/', seed=fs.readFileSync(S+'seed.json','utf8'), b=await chromium.launch({channel:'chrome'})
+await Promise.all([[1440,'light','?jeu=pokemon'],[390,'light','?jeu=pokemon'],[1440,'dark','?jeu=onepiece&type=display']].map(async([w,t,q],i)=>{const c=await b.newContext({viewport:{width:w,height:w<500?844:1000},isMobile:w<500,locale:'fr-FR',serviceWorkers:'block'})
+ await c.addInitScript(([s,d])=>{localStorage.setItem('cardora-collection-v1',s);localStorage.setItem('cardora-guest','1');localStorage.setItem('cardora-decouvert','1');localStorage.setItem('cardora-langue','fr');localStorage.setItem('cardora-theme',d)},[seed,t])
+ const p=await c.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://localhost:5191/boutique/rayons'+q);await p.waitForSelector('.bq-grid article');await p.waitForTimeout(4500)
+ await p.screenshot({path:S+`b${i}.jpg`,type:'jpeg',quality:80});console.log(i,await p.locator('.bq-bar p').innerText(),'débord',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth))
+ if(i===0){for(let k=0;k<6;k++){await p.mouse.wheel(0,3000);await p.waitForTimeout(500)}console.log('après défilement',await p.locator('.bq-grid article').count(),'produits affichés');await p.getByRole('button',{name:'Moins chers'}).click();await p.waitForTimeout(500);console.log('moins chers',(await p.locator('.bq-p b').allInnerTexts()).slice(0,6).join(' '))
+ await p.locator('.bq-a .btn.primary').first().click();await p.waitForTimeout(900);await p.screenshot({path:S+'b3.jpg',type:'jpeg',quality:80})}}))
+await b.close()
