@@ -48,6 +48,8 @@ export function useGraded(tp: number | undefined) {
 
 const ORDER = ['PSA 10', 'PSA 9', 'PSA 8', 'PSA 7', 'CGC 10', 'CGC 9.5', 'CGC 9', 'BGS 10', 'BGS 9.5', 'BGS 9', 'SGC 10', 'SGC 9.5', 'SGC 9', 'TAG 10', 'ACE 10']
 const rank = (k: string) => { const i = ORDER.indexOf(k); return i < 0 ? 100 : i }
+/** Les ventes terminées de la carte sur eBay (non gradée : on écarte les annonces PSA, CGC, BGS…). */
+export const ebayRawSold = (card: Card) => `https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent(`${card.name} ${card.number} -psa -cgc -bgs -sgc`)}&LH_Sold=1&LH_Complete=1`
 const ebaySold = (card: Card, grade: string) => `https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent(`${card.name} ${card.number} ${grade}`)}&LH_Sold=1&LH_Complete=1`
 
 /** Combien elle vaut gradée : la médiane des ventes eBay pour chaque note. */

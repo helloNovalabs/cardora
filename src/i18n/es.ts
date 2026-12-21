@@ -1303,6 +1303,8 @@ const d: Record<string, string> = {
   "Plus haut 1 an": "Máximo 1 año",
   "Plus bas 1 an": "Mínimo 1 año",
   "Variations du prix": "Variaciones del precio",
+  "Voir les ventes sur eBay": "Ver las ventas en eBay",
+  "Les ventes terminées de cette carte, sans les cartes gradées.": "Las ventas terminadas de esta carta, sin las cartas graduadas.",
   "Le prix sur chaque site": "El precio en cada web",
   "Prix du marché": "Precio de mercado",
   "Prix moyen": "Precio medio",

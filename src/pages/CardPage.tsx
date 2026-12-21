@@ -14,7 +14,7 @@ import { currentMode } from '../lib/mode'
 import { PriceHistory, useHistory } from '../components/PriceHistory'
 import { SiteTable, StockHead } from '../components/StockHead'
 import { CardMarket } from '../components/CardMarket'
-import { GradedPrices, Variants, useGraded, type Graded } from '../components/PriceMore'
+import { GradedPrices, Variants, ebayRawSold, useGraded, type Graded } from '../components/PriceMore'
 import { PriceVerdict } from '../components/PriceVerdict'
 import { BoughtButton } from '../components/PurchaseSheet'
 import { annualize, pctTxt, since } from '../lib/portfolio'
@@ -241,6 +241,7 @@ export default function CardPage() {
                 <p className="muted tiny">{tr('Prix de la carte sans boîtier de gradation, en bon état. Source : {s}.', { s: price.source ?? '' })}{price.updated && !Number.isNaN(Date.parse(price.updated)) ? ' ' + tr('Mis à jour le {d}.', { d: new Date(price.updated).toLocaleDateString(loc(), { day: 'numeric', month: 'long' }) }) : ''}</p>
                 {detail && <Variants list={detail.variants} />}
                 <SiteTable price={price} market={detail?.market} />
+                <p className="small"><a className="link" href={ebayRawSold(card)} target="_blank" rel="noreferrer">{tr('Voir les ventes sur eBay')}</a> <span className="muted tiny">{tr('Les ventes terminées de cette carte, sans les cartes gradées.')}</span></p>
                 <GradedPrices card={card} data={graded} mine={grade ? `${grade.by} ${grade.g}` : undefined} />
               </>
             ))}
