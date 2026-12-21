@@ -325,7 +325,7 @@ export default function SetPage() {
             <h3>{tr('Pour avancer pas cher')}</h3>{rail(stats.cheapest, 'cheap')}
             <h3>{tr('Les plus chères qui te manquent')}</h3>{rail(stats.dearest, 'hot')}
           </div>
-          <p className="muted tiny">{tr(usd ? 'Prix TCGplayer convertis depuis le dollar.' : 'Prix Cardmarket du moment.')}</p>
+          <p className="muted tiny">{tr(usd ? 'Prix TCGplayer convertis depuis le dollar.' : game === 'pokemon' ? 'Prix Cardmarket : moyenne des ventes, moyenne 30 jours et tendance.' : 'Prix Cardmarket du moment.')}</p>
         </section>)}
 
       {sealedList.length > 0 && (

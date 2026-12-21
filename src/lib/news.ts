@@ -4,7 +4,7 @@ export const UPDATES: Update[] = [
   {
     id: '2026-12-21',
     date: '21 décembre 2026',
-    parts: [{ title: 'Tes classeurs comme en vrai', items: ['Catalogue : les extensions One Piece et Lorcana ont leur vrai logo quand il existe (27 en One Piece, 15 en Lorcana, en français pour Lorcana), et Naruto Card Game a le sien.'] }],
+    parts: [{ title: 'Tes classeurs comme en vrai', items: ['Pokémon : chaque extension a toutes ses cartes, comme sur Pokécardex. Les Galeries (Zénith Suprême, Tempête Argentée, Origine Perdue, Astres Radieux, Stars Étincelantes), les Coffres chromatiques (Destinées Radieuses, Destinées Occultes), les Collections Classiques et les Énergies sont à la suite de leur extension, avec leurs photos en français quand elles existent.', "Prix Pokémon : le prix d'une carte est la moyenne de trois chiffres Cardmarket (moyenne des ventes, moyenne 30 jours, tendance), plus juste qu'un seul chiffre.", 'Catalogue : les extensions One Piece et Lorcana ont leur vrai logo quand il existe (27 en One Piece, 15 en Lorcana, en français pour Lorcana), et Naruto Card Game a le sien.'] }],
   },
   {
     id: '2026-12-20',

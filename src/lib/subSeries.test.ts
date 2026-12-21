@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest'
+import { SUBS, isSubSeries, officialPic, matchTcg } from './subSeries'
+
+describe('séries spéciales rangées dans leur extension', () => {
+  it('chaque extension connaît ses séries spéciales', () => {
+    expect(SUBS['swsh12.5']).toEqual(['swsh12.5gg'])
+    expect(SUBS['swsh4.5']).toEqual(['swsh4.5sv'])
+    expect(SUBS.swsh12).toEqual(['swsh12tg'])
+    expect(isSubSeries('swsh12.5gg')).toBe(true)
+    expect(isSubSeries('swsh12.5')).toBe(false)
+  })
+  it('photo officielle dans la bonne langue', () => {
+    expect(officialPic('swsh12.5gg-GG01', 'fr')).toBe('https://assets.pokemon.com/assets/cms2-fr-fr/img/cards/web/SWSH12PT5GG/SWSH12PT5GG_FR_GG01.png')
+    expect(officialPic('swsh4.5sv-SV122', 'fr')).toMatch(/SWSH45SV_FR_SV122\.png$/)
+    expect(officialPic('sma-SV1', 'en')).toBe('https://assets.pokemon.com/assets/cms2/img/cards/web/SMA/SMA_EN_SV1.png')
+    expect(officialPic('sv01-001', 'fr')).toBeUndefined()
+    expect(officialPic('swsh12tg-TG01', 'ja')).toBeUndefined()
+  })
+  it('photo TCGplayer : par numéro, sinon par nom anglais, sinon par place', () => {
+    const tcg = [{ number: 'GG02/GG70', name: 'Toxtricity', image: 'b' }, { number: 'GG01/GG70', name: 'Hisuian Voltorb', image: 'a' }]
+    expect(matchTcg({ localId: 'GG01', en: 'Hisuian Voltorb' }, 0, tcg)).toBe('a')
+    const old = [{ number: '4/102', name: 'Charizard', image: 'c' }, { number: '5/109', name: 'Delcatty', image: 'd' }]
+    expect(matchTcg({ localId: '002', en: 'Delcatty' }, 1, old)).toBe('d')
+    expect(matchTcg({ localId: '001', en: 'Dracaufeu?' }, 0, old)).toBe('c')
+  })
+})

@@ -12,6 +12,7 @@ import { cardsToFr, lorcanaEnNames, magicFrSearch } from './frNames'
 import { pokeBadge, pokeLogo } from './pokeLogos'
 import { withExtLogo } from './extLogos'
 import { avgPrice } from './priceAvg'
+import { SUBS, isSubSeries, matchTcg, officialPic } from './subSeries'
 import { sortJp, sortZh } from './pokeRegions'
 
 export interface GameMeta {
@@ -362,6 +363,16 @@ async function listSetsRaw(game: GameId): Promise<SetInfo[]> {
       list.splice(at < 0 ? list.length : at + 1, 0, item)
     }
     list.reverse()
+    // Les séries spéciales (Galerie, Coffre chromatique…) sont dans la page de leur extension, comme sur Pokécardex :
+    // plus de tuile à part, et leurs cartes comptent dans le total de l'extension
+    for (let i = list.length - 1; i >= 0; i--) {
+      const x = list[i]
+      if (!isSubSeries(x.id)) continue
+      const p = list.find(y => SUBS[y.id]?.includes(x.id))
+      if (!p) continue
+      p.last = (p.last ?? p.total) + x.total
+      list.splice(i, 1)
+    }
     // Sans photo chez TCGdex : la même extension chez TCGplayer, ou rien
     const used = new Set<number>()
     for (let i = list.length - 1; i >= 0; i--) {
@@ -501,6 +512,28 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
       const pid = Object.values(d?.pricing?.tcgplayer ?? {}).find((v): v is V => typeof v === 'object' && !!v?.productId)?.productId
       if (pid) { c.image = tcgImage(pid); if (got.lang !== 'en') enPic.add(c.id) }
     })
+    // Les séries spéciales de l'extension à la suite (GG01…, TG01…, SV001…), comme sur Pokécardex :
+    // noms dans la langue choisie, photo officielle dans cette langue, sinon photo anglaise (marquée EN)
+    const lang = getPokeLang()
+    for (const sub of SUBS[s.id] ?? []) {
+      const sg = await pokeJsonLang<S>(`/sets/${encodeURIComponent(sub)}`, 72).catch(() => null)
+      if (!sg?.data.cards?.length) continue
+      const en = sg.lang === 'en' ? sg.data : await cachedJson<S>(`${tcgdexAt('en')}/sets/${encodeURIComponent(sub)}`, 72).catch(() => null)
+      const enOf = new Map((en?.cards ?? []).map(c => [c.localId, c]))
+      const grp = POKE_SWAP[sub]?.[0]
+      let tcg: { number: string; name: string; image: string }[] | null = null
+      for (const [i, c] of sg.data.cards.entries()) {
+        let image = (c.image && sg.lang === lang ? `${c.image}/low.webp` : '') || officialPic(c.id, lang) || ''
+        const inLang = !!image
+        if (!image) image = officialPic(c.id, 'en') ?? (enOf.get(c.localId)?.image ? `${enOf.get(c.localId)!.image}/low.webp` : '')
+        if (!image && grp) {
+          tcg ??= (await tcgSet('pokemon', 3, String(grp)).catch(() => null))?.cards.map(x => ({ number: x.number, name: x.name, image: x.image })) ?? []
+          image = matchTcg({ localId: c.localId, en: enOf.get(c.localId)?.name }, i, tcg) ?? ''
+        }
+        if (!inLang && lang !== 'en') enPic.add(c.id)
+        cards.push({ key: `pokemon:${c.id}`, game, id: c.id, setId: s.id, setName: s.name, number: c.localId, name: c.name, image })
+      }
+    }
     // Les cartes sorties seulement en anglais : à part, sous le classeur (pas comptées dans l'extension française)
     const own = cards.filter(c => !c.langs), other = cards.filter(c => c.langs)
     return { set: { id: s.id, name: s.name, total: s.cardCount.official || own.length, logo: pokeLogo(s.id, s.name, got.lang, s.logo ? s.logo + '.webp' : undefined), symbol: s.symbol ? s.symbol + '.webp' : undefined, date: s.releaseDate, ...(got.lang === 'en' && getPokeLang() !== 'en' ? { lang: 'en' } : {}) }, cards: own, prices: {},
@@ -750,6 +783,10 @@ export async function priceFor(c: Card): Promise<Price | null> {
 const picMem = new Map<string, Promise<string>>()
 /** Une photo Pokémon dont l'adresse ne marche pas (TCGdex l'annonce mais ne l'a pas) : la même carte en anglais, sinon celle de TCGplayer. '' si rien. */
 export function picFallback(c: Card): Promise<string> {
+  // Photo officielle absente dans cette langue : la même en anglais
+  if (c.game === 'pokemon' && c.image.includes('assets.pokemon.com') && !c.image.includes('/cms2/')) {
+    return Promise.resolve(officialPic(c.id, 'en') ?? '')
+  }
   if (c.game !== 'pokemon' || !c.image.includes('assets.tcgdex.net')) return Promise.resolve('')
   let p = picMem.get(c.image)
   if (!p) {
@@ -772,7 +809,10 @@ export async function loadCard(game: GameId, setId: string, id: string): Promise
     const got = await pokeJsonLang<{ id: string; localId: string; name: string; image?: string; rarity?: string; set: { id: string; name: string } }>(`/cards/${encodeURIComponent(id)}`, 12)
     const d = got.data
     let tcgPic = ''
-    if (!d.image) {
+    // Carte d'une série spéciale (Galerie, Coffre chromatique…) : la photo officielle dans la langue choisie
+    const off = !d.image ? officialPic(id, getPokeLang()) : undefined
+    if (off) tcgPic = off
+    else if (!d.image) {
       type V = { productId?: number }
       const en = await cachedJson<{ image?: string; pricing?: { tcgplayer?: Record<string, V | string> } }>(`${tcgdexAt('en')}/cards/${encodeURIComponent(id)}`, 12).catch(() => null)
       d.image = en?.image
