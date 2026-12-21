@@ -146,12 +146,16 @@ export function tcgCover(cat: number, group: string): Promise<string> {
   return coverWait.get(k)!
 }
 
-/** Toutes les cartes d'une extension TCGplayer retrouvée par son nom, avec numéro, rareté et prix (pour Yu-Gi-Oh!). */
-export async function tcgRowsByName(cat: number, setName: string): Promise<{ num: string; r?: string; price: Price }[]> {
+/** Une extension TCGplayer retrouvée par son nom (cartes, photos, prix), ou null (pour Yu-Gi-Oh!). */
+export async function tcgSetByName(game: GameId, cat: number, setName: string) {
   const groups = await cachedMap<{ results: G[] }, { id: number; name: string }[]>(`${BASE}/${cat}/groups`, 24, d => d.results.map(g => ({ id: g.groupId, name: g.name })))
   const n = setName.trim().toLowerCase()
   const g = groups.find(x => x.name.toLowerCase() === n) ?? groups.find(x => x.name.toLowerCase().replace(/^the /, '') === n.replace(/^the /, ''))
-  if (!g) return []
-  const [list, pr] = await Promise.all([products(cat, String(g.id)), tcgPrices(cat, String(g.id))])
-  return list.flatMap(p => { const price = priceOf(pr[p.id]); return p.num && price ? [{ num: p.num, r: p.r, price }] : [] })
+  return g ? tcgSet(game, cat, String(g.id)) : null
+}
+
+/** Toutes les cartes d'une extension TCGplayer retrouvée par son nom, avec numéro, rareté et prix (pour Yu-Gi-Oh!). */
+export async function tcgRowsByName(cat: number, setName: string): Promise<{ num: string; r?: string; price: Price }[]> {
+  const r = await tcgSetByName('x', cat, setName)
+  return (r?.cards ?? []).flatMap(c => { const price = r!.prices[c.key]; return c.number && price ? [{ num: c.number, r: c.rarity, price }] : [] })
 }

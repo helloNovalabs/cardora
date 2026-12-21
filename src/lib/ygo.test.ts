@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { tpFor, ygoPrintPrice } from './ygo'
+import { tpFor, ygoMissing, ygoPrintPrice } from './ygo'
 
 const dm = {
   card_sets: [
@@ -29,4 +29,15 @@ describe('prix TCGplayer d’une édition Yu-Gi-Oh!', () => {
   it('numéro en français (FR) : retrouvé par sa version EN', () => expect(tpFor(tp, 'GFTP-FR001', 'Ultra Rare')?.value).toBe(2))
   it('rareté inconnue : le moins cher du numéro', () => expect(tpFor(tp, 'GFTP-EN129', 'Secret Rare')?.value).toBe(9))
   it('numéro absent : rien', () => expect(tpFor(tp, 'LOB-EN001', 'Ultra Rare')).toBeNull())
+})
+
+describe('cartes Yu-Gi-Oh! que YGOPRODeck n’a pas encore', () => {
+  const c = (number: string, rarity?: string) => ({ key: 'yugioh:' + number + rarity, game: 'yugioh', id: number, setId: 's', number, name: 'x', rarity, image: '' })
+  it('garde seulement les numéros absents, même si on a la carte en français', () => {
+    const got = ygoMissing(['BLZD-FR001', 'BLZD-EN002'], [c('BLZD-EN001'), c('BLZD-EN002'), c('BLZD-EN003', 'Ultra Rare'), c('BLZD-EN003', 'Secret Rare')])
+    expect(got.map(x => x.number + x.rarity)).toEqual(['BLZD-EN003Ultra Rare', 'BLZD-EN003Secret Rare'])
+  })
+  it('ignore les produits sans numéro', () => {
+    expect(ygoMissing([], [c('')])).toEqual([])
+  })
 })

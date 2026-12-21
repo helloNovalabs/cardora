@@ -1,10 +1,10 @@
 import { getPokeLang } from './pokeLang'
-import { passcodeOf, tpFor, ygoId, ygoKey, ygoPrintPrice } from './ygo'
+import { passcodeOf, tpFor, ygoId, ygoKey, ygoMissing, ygoPrintPrice } from './ygo'
 import { versionsOf, type TcgdexVariants } from './versions'
 import { allStamped, byVersion, masterVersions, tpVersion, type MasterInfo } from './master'
 import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
-import { tcgImage, tcgSet, tcgSets, type TcgSealed, tcgRowsByName } from './tcg'
+import { tcgImage, tcgSet, tcgSetByName, tcgSets, type TcgSealed } from './tcg'
 import { sportSet, SPORT_SETS } from './sport'
 import { sortByShelf } from './shelves'
 import { t } from './i18n'
@@ -564,7 +564,8 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
     return { set: { ...info, total: cards.length }, cards, prices }
   }
   if (game === 'yugioh') {
-    const [d, tp] = await Promise.all([ygoSet(setId), tcgRowsByName(2, setId).catch(() => [])])
+    const [d, ts] = await Promise.all([ygoSet(setId).catch(() => []), tcgSetByName('yugioh', 2, setId).catch(() => null)])
+    const tp = (ts?.cards ?? []).flatMap(c => { const price = ts!.prices[c.key]; return c.number && price ? [{ num: c.number, r: c.rarity, price }] : [] })
     const prices: Record<string, Price> = {}
     const seen = new Set<string>()
     const cards: Card[] = []
@@ -576,6 +577,13 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
       if (own) prices[r.card.key] = own
       cards.push(r.card)
     }
+    // Extension récente encore incomplète chez YGOPRODeck : les cartes qui manquent, prises chez TCGplayer (photo et prix)
+    for (const c of ygoMissing(cards.map(x => x.number), ts?.cards ?? [])) {
+      const key = `yugioh:tcg-${c.id}`
+      if (ts!.prices[c.key]) prices[key] = ts!.prices[c.key]
+      cards.push({ ...c, key, id: `tcg-${c.id}`, setId, setName: setId, name: c.name.replace(/\s*\([^)]*\)\s*$/, '') || c.name })
+    }
+    if (!cards.length) throw new Error('Extension vide')
     cards.sort((a, b) => a.number.localeCompare(b.number, 'en', { numeric: true }))
     for (const c of cards) c.number = c.number.replace(/^[A-Z0-9]+-[A-Z]*/, '') || c.number
     return { set: { id: setId, name: setId, total: cards.length }, cards, prices }

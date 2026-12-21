@@ -26,6 +26,12 @@ export function tpFor(rows: TpRow[], number: string, rarity?: string): Price | n
   return hit?.price ?? [...same].sort((a, b) => (a.price.value ?? 0) - (b.price.value ?? 0))[0].price
 }
 
+/** Les cartes TCGplayer d'une extension dont le numéro manque chez YGOPRODeck (extensions récentes encore incomplètes là-bas). */
+export function ygoMissing<C extends { number: string }>(have: string[], tcg: C[]): C[] {
+  const known = new Set(have.map(en))
+  return tcg.filter(c => c.number && !known.has(en(c.number)))
+}
+
 // ---------- Une carte Yu-Gi-Oh! = une impression (extension + rareté) ----------
 // Avant le 13/12/2026, la clé était « yugioh:<code de la carte> » : la même carte dans deux extensions
 // (ou deux raretés) était confondue. Maintenant : id « <code>~<rareté> », clé « yugioh:<id>@<extension> ».
