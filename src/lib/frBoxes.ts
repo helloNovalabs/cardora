@@ -21,3 +21,11 @@ export function boxSoon(d: string, now = new Date()): boolean {
   const m = d.match(/^(\d)\S* trimestre (\d{4})/)
   return !!m && new Date(Number(m[2]), (Number(m[1]) - 1) * 3, 1) > now
 }
+
+let bySrc: Map<string, FrBox> | null = null
+/** L'emballage français d'un produit suivi chez TCGplayer (« 3/groupe/produit »), quand pokemon.com le montre. */
+export async function frPicOf(src: string): Promise<string> {
+  bySrc ??= new Map((await frBoxes()).filter(b => b.src).map(b => [b.src, b]))
+  const b = bySrc.get(src)
+  return b ? boxPic(b) : ''
+}

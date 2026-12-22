@@ -119,6 +119,17 @@ export function patternPrices(cards: Card[], prices: Record<string, Price>): Rec
   }
   return out
 }
+/** Et leur photo : « Exeggcute (Poke Ball Pattern) » a la sienne, avec le motif. */
+export function patternPics(cards: Card[]): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const c of cards) {
+    const tag = c.name.match(/\(([^()]*)\)\s*$/)?.[1]
+    const v = tag && PATTERNS.find(([re]) => re.test(tag))?.[1], n = parseInt(c.number, 10)
+    if (v && n && c.image) out[`${n}|${v}`] ??= c.image
+  }
+  return out
+}
+export const patternKey = (c: Card, v: string) => `${parseInt(c.number, 10)}|${v}`
 /** Ajoute ces prix aux cartes de l'extension. */
 export function withPatternPrices(cards: Card[], infos: Record<string, MasterInfo>, pat: Record<string, Price>): Record<string, MasterInfo> {
   const out = { ...infos }

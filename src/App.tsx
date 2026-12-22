@@ -32,6 +32,7 @@ const Shop = lazy(() => import('./pages/Shop'))
 const Collection = lazy(() => import('./pages/Collection'))
 const Binders = lazy(() => import('./pages/Binders'))
 const News = lazy(() => import('./pages/News'))
+const Accessories = lazy(() => import('./pages/Accessories'))
 const Boutique = lazy(() => import('./pages/Boutique'))
 const Exchange = lazy(() => import('./pages/Exchange'))
 const Vitrine = lazy(() => import('./pages/Vitrine'))
@@ -68,9 +69,9 @@ const FRIEND_TABS: Tab[] = [
 const COL_PATHS = ['/classeurs', '/collection', '/envies', '/stats']
 const INV_TABS: Tab[] = [
   { to: '/investir', label: 'Portefeuille', short: 'Portefeuille', icon: <IChart />, match: p => p === '/investir' },
-  { to: '/investir/positions', label: 'Positions', short: 'Positions', icon: <IList />, match: p => p.startsWith('/investir/positions') },
+  { to: '/investir/positions', label: 'Mes objets', short: 'Objets', icon: <IList />, match: p => p.startsWith('/investir/positions') },
   { to: '/investir/scelle', label: 'Scellé', short: 'Scellé', icon: <IBox />, match: p => p.startsWith('/investir/scelle') },
-  { to: '/investir/journal', label: 'Achats et ventes', short: 'Journal', icon: <IReceipt />, match: p => p.startsWith('/investir/journal') },
+  { to: '/investir/journal', label: 'Achats et ventes', short: 'Ventes', icon: <IReceipt />, match: p => p.startsWith('/investir/journal') },
 ]
 
 /** La pastille : combien de choses attendent chez mes amis (demandes, échanges, réponses). */
@@ -89,7 +90,7 @@ function SubTabs({ path, tabs, label }: { path: string; tabs: Tab[]; label: stri
   }, [path, news])
   return (
     <nav ref={nav} className="inv-tabs" aria-label={tr(label)}>
-      {tabs.map(x => <Link key={x.to} to={x.to} className={x.match(path) ? 'on' : ''} aria-current={x.match(path) ? 'page' : undefined}>{tr(x.label)}<NewsDot at={x.to} /></Link>)}
+      {tabs.map(x => <Link key={x.to} to={x.to} className={x.match(path) ? 'on' : ''} aria-current={x.match(path) ? 'page' : undefined}>{x.short === x.label ? tr(x.label) : <><span className="st-l">{tr(x.label)}</span><span className="st-s">{tr(x.short)}</span></>}<NewsDot at={x.to} /></Link>)}
     </nav>
   )
 }
@@ -149,6 +150,11 @@ export default function App() {
   useMode(pathname, search)
   // Une photo de la valeur par jour, pour la courbe de la page Investir
   useEffect(() => { const id = window.setTimeout(snapshot, 1500); return () => window.clearTimeout(id) }, [value])
+  // Le scellé suivi : tout de suite et sur toutes les pages, pour que le total soit le même partout
+  useEffect(() => { import('./lib/refresh').then(m => m.refreshSealed()).catch(() => {}) }, [])
+  // Les noms anglais passent en français, au démarrage et après chaque ajout de scellé ou chaque vente
+  const nSealed = useCollection().sealed?.length ?? 0, nSales = useCollection().sales?.length ?? 0
+  useEffect(() => { const id = window.setTimeout(() => { import('./lib/refresh').then(m => m.frenchNames()).catch(() => {}) }, 600); return () => window.clearTimeout(id) }, [nSealed, nSales])
   // Les prix de toutes les cartes, remis à jour une fois par jour
   useEffect(() => { const id = window.setTimeout(() => { import('./lib/refresh').then(m => m.refreshPrices()).catch(() => {}) }, 4000); return () => window.clearTimeout(id) }, [])
   const active = MENU.findIndex(x => x.match(pathname))
@@ -199,6 +205,7 @@ export default function App() {
           <Route path="/boutique" element={<Shop />} />
           <Route path="/compte" element={<Account />} />
           <Route path="/nouveautes" element={<News />} />
+          <Route path="/boutique/accessoires" element={<Accessories />} />
           <Route path="/boutique/rayons" element={<Boutique />} />
           <Route path="/echange" element={<Exchange />} />
           <Route path="/vitrine" element={<Vitrine />} />

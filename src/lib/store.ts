@@ -148,15 +148,20 @@ export function restoreCards(before: Record<string, Owned | undefined>) {
   save({ ...state, owned })
 }
 
-/** Nom et photo français posés sur des cartes déjà rangées (le prix et les exemplaires ne changent pas). */
+/** Nom, extension et photo en français posés sur des cartes déjà rangées ou vendues (le prix et les exemplaires ne changent pas). */
 export function relabel(cards: Card[]) {
   const owned = { ...state.owned }, wish = { ...(state.wish ?? {}) }
-  let changed = false
+  const by = new Map(cards.map(c => [c.key, c]))
+  const put = (o: Card): Card => { const c = by.get(o.key); return c ? { ...o, name: c.name, en: c.en, image: c.image, setName: c.setName } : o }
   for (const c of cards) {
-    if (owned[c.key]) { owned[c.key] = { ...owned[c.key], card: { ...owned[c.key].card, name: c.name, en: c.en, image: c.image } }; changed = true }
-    if (wish[c.key]) { wish[c.key] = { ...wish[c.key], card: { ...wish[c.key].card, name: c.name, en: c.en, image: c.image } }; changed = true }
+    if (owned[c.key]) owned[c.key] = { ...owned[c.key], card: put(owned[c.key].card) }
+    if (wish[c.key]) wish[c.key] = { ...wish[c.key], card: put(wish[c.key].card) }
   }
-  if (changed) save({ ...state, owned, wish })
+  if (cards.length) save({ ...state, owned, wish, sales: state.sales?.map(x => (by.has(x.card.key) ? { ...x, card: put(x.card) } : x)) })
+}
+/** Pareil pour le scellé rangé avec son nom américain. */
+export function relabelSealed(names: Record<string, { name: string; setName: string }>) {
+  if (Object.keys(names).length) save({ ...state, sealed: (state.sealed ?? []).map(x => (names[x.id] ? { ...x, ...names[x.id] } : x)) })
 }
 
 export function updatePrices(prices: Record<string, Price>) {
@@ -168,6 +173,13 @@ export function updatePrices(prices: Record<string, Price>) {
     if (o && (n?.value !== c?.value || n?.avg30 !== c?.avg30 || n?.avg7 !== c?.avg7 || JSON.stringify(n?.by) !== JSON.stringify(c?.by))) { owned[k] = { ...o, price: n }; changed = true }
   }
   if (changed) save({ ...state, owned })
+}
+
+/** Prix du jour du scellé suivi (en euros), tous d'un coup : le total ne bouge qu'une fois. */
+export function updateSealedPrices(found: Record<string, number>) {
+  if (!Object.keys(found).length) return
+  const now = Date.now()
+  save({ ...state, sealed: (state.sealed ?? []).map(x => (found[x.id] == null ? x : { ...x, value: round(found[x.id]), valueAt: now })) })
 }
 
 /** Moyennes 7 et 30 jours du scellé suivi, tirées des relevés du matin de Cardora (en euros). */

@@ -1,0 +1,56 @@
+/* =========================================================
+   Versions d'une carte (22/12/2026) : Normale, Reverse, Reverse à motif… une image chacune.
+   ========================================================= */
+.vp { position: relative; display: block; width: 100%; height: 100%; }
+.vp > :is(img, .sc) { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Le reflet d'une Reverse : partout sauf sur l'illustration, comme sur la carte imprimée */
+.vp.rev::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; mix-blend-mode: hard-light; opacity: .72;
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .5) 0 2%, rgba(190, 215, 255, .4) 5%, rgba(255, 225, 190, .4) 9%, rgba(200, 255, 225, .4) 13%, rgba(255, 255, 255, .5) 17%);
+  clip-path: polygon(evenodd, 4% 3%, 96% 3%, 96% 97%, 4% 97%, 4% 3%, 9% 11%, 91% 11%, 91% 47.5%, 9% 47.5%, 9% 11%); }
+
+/* Une tuile par version */
+.ms-cards.one { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 24px 16px; }
+.ms-cards.one li { gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; contain-intrinsic-size: auto 320px; }
+.ms-cards.one .ms-pic { margin-bottom: 8px; box-shadow: 0 3px 10px rgba(17, 20, 28, .14); }
+.ms-cards.one .ms-name { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.ms-cards.one .ms-meta { font-size: 13.5px; }
+.ms-buy { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; } .ms-buy b { font-size: 17px; font-weight: 800; letter-spacing: -.02em; } .ms-buy em { font-style: normal; font-size: 13.5px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.shell .ms-buy .ms-tick { flex: none; display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; background: var(--act-soft); color: var(--act); font-size: 14px; font-weight: 800; }
+.shell .ms-buy .ms-tick[aria-checked='true'] { background: var(--act); color: var(--act-ink); } :root[data-theme='dark'] .ms-buy .ms-tick { color: #B9C8FF; }
+.ms-buy .ms-tick svg { width: 18px; height: 18px; }
+
+/* La rangée des versions, sur la fiche */
+.cv { display: grid; gap: 14px; min-width: 0; } .cv h2 { font-size: 20px; line-height: 1.2; letter-spacing: -.02em; }
+.cv-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 18px 14px; margin: 0; padding: 0; list-style: none; }
+.cv-list li { display: grid; align-content: start; gap: 2px; min-width: 0; max-width: 150px; } .cv-list b { font-size: 14.5px; line-height: 1.25; }
+.cv-pic { display: block; width: 100%; aspect-ratio: 63 / 88; margin-bottom: 7px; padding: 0; border: 0; border-radius: 4.6% / 3.3%; background: none; cursor: pointer; overflow: hidden; outline: 2px solid transparent; outline-offset: 3px; }
+.cv-pic img { display: block; width: 100%; height: 100%; object-fit: cover; } .cv-pic[aria-pressed='true'] { outline-color: var(--act); }
+.cv-p { color: var(--muted); font-size: 14px; font-weight: 600; }
+.cv-q { display: flex; align-items: center; gap: 6px; margin-top: 6px; } .cv-q button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--act-soft); color: var(--act); font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; } :root[data-theme='dark'] .cv-q button { color: #B9C8FF; } .cv-q svg { width: 17px; height: 17px; }
+.cv-q i { min-width: 18px; text-align: center; font-style: normal; font-weight: 800; color: var(--act); }
+.cv-now { margin: 10px 0 0; text-align: center; font-weight: 700; }
+@media (max-width: 760px) { .ms-cards.one { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; } .cv-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; } }
+
+/* =========================================================
+   Accessoires : bande d'images qui avance, rayons en photo, grille (22/12/2026)
+   ========================================================= */
+.mv { position: relative; min-width: 0; } .mv-w { overflow: hidden; border-radius: var(--r-lg); }
+.mv-l { display: flex; width: max-content; animation: mv linear infinite; } .mv-l > div { display: flex; gap: 14px; padding-right: 14px; }
+.mv-l a { display: block; width: 172px; height: 172px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: #fff; } .mv-l img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.mv-w:hover .mv-l, .mv-w:focus-within .mv-l, .mv.stop .mv-l { animation-play-state: paused; }
+@keyframes mv { to { transform: translateX(-50%); } }
+.mv-b { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--text); cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .mv-l { animation: none; } .mv-w { overflow-x: auto; } .mv-l > div + div, .mv-b { display: none; } }
+.ac-types { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.ac-types button { display: grid; justify-items: start; align-content: start; gap: 2px; padding: 12px 14px 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ac-types span { display: block; width: 100%; height: 104px; margin-bottom: 8px; border-radius: 12px; background: #fff; } .ac-types img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ac-types b { font-size: 15.5px; line-height: 1.2; } .ac-types small { color: var(--muted); font-size: 13px; line-height: 1.3; } .ac-types button:hover { border-color: var(--line-2); } .ac-types button[aria-pressed='true'] { border-color: var(--act); box-shadow: 0 0 0 1px var(--act); }
+.ac-games { display: flex; flex-wrap: wrap; gap: 8px; } .ac-games button { display: grid; place-items: center; min-height: 46px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--text); font: 650 14.5px var(--font); cursor: pointer; }
+.ac-games img { display: block; width: auto; max-width: 84px; height: 26px; object-fit: contain; } .ac-games button[aria-pressed='true'] { border-color: var(--act); box-shadow: 0 0 0 1px var(--act); }
+.ac-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; } .ac-bar p { display: flex; gap: 14px; margin: 0; font-weight: 700; } .ac-bar > div { display: flex; flex-wrap: wrap; gap: 8px; } .ac-bar select { width: auto; min-height: 44px; }
+.ac-grid { grid-template-columns: repeat(auto-fill, minmax(226px, 1fr)); } .ac-grid .bq-pic { aspect-ratio: 1; } .ac-grid .bq-pic img { padding: 6px; }
+@media (max-width: 960px) { .ac-types { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .ac-types { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .ac-types span { height: 86px; } .ac-games { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 2px 16px; scrollbar-width: none; } .ac-games button { flex: none; } .ac-bar > div { width: 100%; } .ac-bar select { flex: 1 1 0; min-width: 0; padding-inline: 12px 26px; font-size: 14px; } .ac-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mv-l a { width: 132px; height: 132px; padding: 10px; } .mv-l > div { gap: 10px; padding-right: 10px; } }
+.cv-now span { margin-left: 10px; color: var(--muted); }
+.ac-grid .bq-a { grid-template-columns: minmax(0, 1fr); } .ac-grid .bq-a .btn { width: 100%; }
+@media (max-width: 560px) { .ac-bar select:first-child { flex-basis: 100%; } }

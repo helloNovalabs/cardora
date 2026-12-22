@@ -1,4 +1,5 @@
 import { Deals } from '../components/Deals'
+import { AccessoriesBand } from './Accessories'
 import { FrBoxes } from '../components/FrBoxes'
 import { dayMonth, getAppLang, t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
@@ -253,7 +254,7 @@ export default function Shop() {
 
   return (
     <div className="stack fade-in shop" style={{ gap: 18, '--gc': gameColor(game) } as CSSProperties}>
-      <div className="row between wrap" style={{ gap: 12 }}><h1>{tr('Marché')}</h1><Link to={`/boutique/rayons?jeu=${game}`} className="btn">{tr('Voir toute la boutique')}</Link></div>
+      <div className="row between wrap" style={{ gap: 12 }}><h1>{tr('Marché')}</h1><div className="row wrap" style={{ gap: 8 }}><Link to="/boutique/accessoires" className="btn">{tr('Sleeves et accessoires')}</Link><Link to={`/boutique/rayons?jeu=${game}`} className="btn">{tr('Voir toute la boutique')}</Link></div></div>
 
       <section className="cs-sum mk-hero">
       <p className="mk-lead">{tr('Cherche une carte, un booster ou un coffret : Cardora te donne le prix et tous les sites où l’acheter.')}</p>
@@ -285,6 +286,7 @@ export default function Shop() {
       )}
       </section>
       {q.trim().length < 2 && wishes.length > 0 && <WishShelf wishes={wishes} budget={col.budget ?? null} />}
+      {!asking && <AccessoriesBand game={game} />}
       {!asking && <Deals wishes={wishes} />}
       {!asking && frenchBoxes && <FrBoxes />}
       {!asking && !frenchBoxes && <h2 style={{ marginTop: 8 }}>{tr('Les dernières sorties')}</h2>}

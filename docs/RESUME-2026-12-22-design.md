@@ -22,8 +22,17 @@ boutons bleus, « Ajouter » jaune, une couleur par partie du menu (src/color.cs
 bas de page chargé plus tard (src/components/Later.tsx) ; cadres à 24 px, boutons, champs, onglets et menu tout ronds.
 L'utilisateur n'a PAS encore donné son avis sur la version arrondie : il l'a jugée en même temps que le reste, « pas à la hauteur ».
 
+## État au 22/12 soir (sur l'ordinateur, PAS dans git ni publié)
+L'utilisateur a refusé la version colorée d'Investissement (« enfantin », « parti trop loin »). Style retenu : fond blanc, encre noire, un seul bleu d'accent (`--act`), vert et rouge seulement pour gains et pertes, vraies photos en grand.
+- Investissement : blanc, cartes entières, « Où est ton argent » = six plus grosses lignes (`src/components/Money.tsx`, `src/money.css`). Portefeuille et Positions donnent le même total.
+- Français : cartes, extensions et scellé déjà rangés reprennent leur nom français au démarrage (`src/lib/refresh.ts`, `frNames.ts`). One Piece : noms officiels à partir de OP09. Emballage français quand le produit exact est dans `coffrets-fr.json` ; displays et boosters gardent la photo américaine. Photos One Piece « SAMPLE » : pas d'autre source utilisable.
+- Versions : `src/components/Versions.tsx`, `src/versions.css`. Une tuile par version sur la page d'une extension Pokémon (par défaut), rangée des versions sur la fiche. Motifs Pokéball / Masterball = photo TCGplayer (carte anglaise) ; Reverse simple = reflet dessiné sur la carte française.
+- Accessoires : `/boutique/accessoires` (`src/pages/Accessories.tsx`), 5 978 produits dans `public/data/accessoires.json`, fait par `scripts/accessoires.py` (à relancer pour rafraîchir les prix, venus des États-Unis). Bande d'images qui défile (`Moving.tsx`), idée prise sur insyder.io, aussi au Marché.
+- Vérifié : 257 tests, construction, clair, sombre, téléphone.
+
 ## À faire, dans cet ordre
-1. **Investissement** (src/pages/Invest.tsx, Positions.tsx, SealedPage.tsx, Journal.tsx ; composants Trade.tsx et InvestPlus.tsx ; src/invest.css).
+(Investissement est fait ; suivent les autres pages, en blanc sobre. Idée à proposer : page d'accueil publique blanche avec images qui bougent, comme insyder.io, seulement avec accord.)
+1. **Investissement** : FAIT, avis attendu (src/pages/Invest.tsx, Positions.tsx, SealedPage.tsx, Journal.tsx ; composants Trade.tsx et InvestPlus.tsx ; src/invest.css).
    Repenser les écrans, pas seulement les couleurs. Défauts vus :
    - Portefeuille affichait 8 113 € et Positions 7 622 € avec la même collection d'essai, à quelques instants d'écart.
      Cause non cherchée (mise à jour des prix en cours, ou vraie différence de calcul) : à éclaircir en PREMIER.

@@ -1,14 +1,13 @@
 import { getPokeLang } from '../lib/pokeLang'
+import { loadPatterns, NO_PATTERNS, type Patterns } from '../components/Versions'
 import { t as tr, tn } from '../lib/i18n'
 import { VersionTags } from '../components/CopiesBox'
 import { ScanBadge } from '../components/ScanBadge'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { fillPrices, gameColor, listSets, loadSet, type SetData } from '../lib/games'
-import { masterStats, patternPrices, withPatternPrices, type MasterInfo } from '../lib/master'
-import { tcgSet } from '../lib/tcg'
+import { fillPrices, gameColor, loadSet, type SetData } from '../lib/games'
+import { masterStats, withPatternPrices, type MasterInfo } from '../lib/master'
 import { MasterSet } from '../components/MasterSet'
-import { groupFor } from '../components/SetCover'
 import { addCard, fmt, follow, refreshFollowed, removeCard, saveSealed, toEur, unfollow, updatePrices, useCollection, ownedInSet, USD_TO_EUR, guessKind, defaultLang } from '../lib/store'
 import { CardFace } from '../components/CardFace'
 import { LangTag } from '../components/Lang'
@@ -37,7 +36,7 @@ const ORDERS: [Order, string][] = [['num', 'N°'], ['down', 'Prix ↓'], ['up', 
 const PER_PAGE = 9
 /** Le choix « Une de chaque » / « Master set » est gardé d'une extension à l'autre. */
 const MASTER = 'cardora-master'
-const wantsMaster = () => { try { return localStorage.getItem(MASTER) === '1' } catch { return false } }
+const wantsMaster = () => { try { return localStorage.getItem(MASTER) !== '0' } catch { return true } }
 /** « Classeur » (9 par page) ou « Tout voir » (toutes les cartes d'un coup), gardé d'une extension à l'autre. */
 const VIEW = 'cardora-set-view'
 const savedView = (): View => { try { return localStorage.getItem(VIEW) === 'all' ? 'all' : 'pages' } catch { return 'pages' } }
@@ -66,14 +65,14 @@ export default function SetPage() {
   const touchX = useRef(0)
   const [master, setMaster] = useState(wantsMaster)
   const [infos, setInfos] = useState<Record<string, MasterInfo>>({})
-  const [patterns, setPatterns] = useState<Record<string, Price>>({})
+  const [patterns, setPatterns] = useState<Patterns>(NO_PATTERNS)
 
   const fr = useSetNames(game)
   const [named, setNamed] = useState<Namer | null>(null)
   useEffect(() => { let live = true; setNamed(null); namer(game, isFr()).then(n => { if (live) setNamed(n) }).catch(() => {}); return () => { live = false } }, [game])
   useEffect(() => {
     let alive = true
-    setData(null); setErr(false); setInfos({}); setPatterns({}); setPage(0); setRar(''); setOrder('num')
+    setData(null); setErr(false); setInfos({}); setPatterns(NO_PATTERNS); setPage(0); setRar(''); setOrder('num')
     loadSet(game, setId).then(d => {
       if (!alive) return
       setData(d); setPrices(d.prices); updatePrices(d.prices)
@@ -98,16 +97,10 @@ export default function SetPage() {
   useEffect(() => {
     if (!hasPatterns || !data) return
     let alive = true
-    ;(async () => {
-      const info = (await listSets('pokemon')).find(x => x.id === data.set.id) ?? data.set
-      const g = await groupFor('pokemon', info)
-      if (!g) return
-      const r = await tcgSet('pokemon', 3, g)
-      if (alive) setPatterns(patternPrices(r.cards, r.prices))
-    })().catch(() => { /* sans ces prix, les cases restent à cocher */ })
+    loadPatterns(data.set.id).then(p => { if (alive) setPatterns(p) })
     return () => { alive = false }
   }, [hasPatterns, data])
-  const full = useMemo(() => (data ? withPatternPrices(data.cards, infos, patterns) : infos), [data, infos, patterns])
+  const full = useMemo(() => (data ? withPatternPrices(data.cards, infos, patterns.prices) : infos), [data, infos, patterns])
   // TCGdex ne donne la rareté que dans la fiche de chaque carte : elle arrive avec les prix
   const cards = useMemo(() => (data?.cards ?? []).map(c => (c.rarity || !infos[c.key]?.rarity ? c : { ...c, rarity: infos[c.key].rarity })), [data, infos])
   const ms = useMemo(() => (inMaster ? masterStats(cards, full, col.owned, defaultLang(game), toEur) : null), [inMaster, cards, full, col.owned, game])
@@ -229,7 +222,7 @@ export default function SetPage() {
                 {isFollowed ? <><ICheck />{tr('Dans mes classeurs')}</> : tr('Suivre ce classeur')}
               </button>
             )}
-            {canMaster && <Seg value={master ? 'master' : 'one'} onChange={v => pickMaster(v === 'master')} options={[['one', tr('Une de chaque')], ['master', tr('Master set')]]} />}
+            {canMaster && <Seg value={master ? 'master' : 'one'} onChange={v => pickMaster(v === 'master')} options={[['master', tr('Toutes les versions')], ['one', tr('Une de chaque')]]} />}
           </div>
         </div>
         {priced && (
@@ -264,7 +257,7 @@ export default function SetPage() {
       <SubSets game={game} setId={data.set.id} />
 
       {party && <Confetti />}
-      {ms && <MasterSet key={data.set.id} cards={cards} infos={full} stats={ms} loading={loadingPrices} set={followedInfo ?? undefined} url={cardUrl} />}
+      {ms && <MasterSet key={data.set.id} pics={patterns.pics} cards={cards} infos={full} stats={ms} loading={loadingPrices} set={followedInfo ?? undefined} url={cardUrl} />}
       {!ms && <>
       {data.cards.length === 0 ? (
         <section className="panel"><p className="small">{tr('La liste des cartes de cette extension n’est pas encore publiée. Elle apparaîtra ici dès qu’elle le sera.')}</p></section>

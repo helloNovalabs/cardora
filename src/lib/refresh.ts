@@ -1,6 +1,7 @@
 import { isSport } from './sport'
 import { loadSet, pokemonDetail } from './games'
-import { getState, relabel, updatePrices } from './store'
+import { getState, relabel, relabelSealed, toEur, updatePrices, updateSealedPrices, type Sealed } from './store'
+import { tcgSealedPrice } from './tcg'
 import type { Price } from './types'
 
 /** Remet à jour le prix de TOUTES les cartes de la collection (avant, seulement en ouvrant leur extension).
@@ -9,20 +10,49 @@ const KEY = 'cardora-prices-at-2'
 const DAY = 20 * 3600 * 1000
 export const pricesAt = () => Number(localStorage.getItem(KEY) || 0)
 
-/** Les cartes rangées avant d'avoir leur nom français (Magic, Lorcana, One Piece) : on le pose une fois, sans toucher au reste. */
+/** Ce qui est rangé avec un nom anglais (cartes Magic, Lorcana, One Piece, cartes vendues, extensions, scellé) prend son nom français. */
 export async function frenchNames() {
-  const { isFr } = await import('./frNames')
+  const { cardsToFr, frSets, hasFr, isFr, loadMons, setToFr, storedSealedFr } = await import('./frNames')
   if (!isFr()) return
-  const { cardsToFr, hasFr } = await import('./frNames')
-  const s = getState(), all = [...Object.values(s.owned), ...Object.values(s.wish ?? {})].map(x => x.card).filter(c => hasFr(c.game) && !c.en)
+  const none = new Map<string, string>()
+  const s = getState(), all = [...Object.values(s.owned), ...Object.values(s.wish ?? {}), ...(s.sales ?? [])].map(x => x.card).filter(c => hasFr(c.game))
   for (const game of new Set(all.map(c => c.game))) {
-    const list = all.filter(c => c.game === game)
+    const sets = await frSets(game).catch(() => none)
+    const list = [...new Map(all.filter(c => c.game === game && (!c.en || (c.setName && sets.size && setToFr(c.setName, sets) !== c.setName))).map(c => [c.key, c])).values()]
+    const done: typeof list = []
     for (let i = 0; i < Math.min(list.length, 120); i += 12) {
-      const part = list.slice(i, i + 12)
-      const fr = await cardsToFr(part).catch(() => [])
-      relabel(fr.filter(c => c.en))
+      const part = list.slice(i, i + 12), fr = await cardsToFr(part).catch(() => part)
+      fr.forEach((c, k) => { if (c.name !== part[k].name || c.setName !== part[k].setName || c.image !== part[k].image) done.push(c) })
     }
+    relabel(done)
   }
+  const names: Record<string, { name: string; setName: string }> = {}
+  for (const x of s.sealed ?? []) {
+    if (x.game === 'pokemon') await loadMons().catch(() => {})
+    const n = storedSealedFr(x.name, x.setName, await frSets(x.game).catch(() => none), x.game)
+    if (n) names[x.id] = n
+  }
+  relabelSealed(names)
+}
+
+/** Le scellé suivi dont le prix a plus de 20 heures. */
+export const sealedDue = (list: Sealed[], now = Date.now()) => list.filter(x => x.src && !(x.valueAt && now - x.valueAt < DAY))
+let sealedJob: Promise<void> | null = null
+/** Remet à jour le prix du scellé suivi, dès l'ouverture de l'appli et sur toutes les pages :
+ *  avant, seul le Portefeuille le faisait, et les autres pages gardaient l'ancien total. */
+export function refreshSealed(): Promise<void> {
+  if (sealedJob) return sealedJob
+  const due = sealedDue(getState().sealed ?? [])
+  if (!due.length) return Promise.resolve()
+  sealedJob = (async () => {
+    const found: Record<string, number> = {}
+    await Promise.all(due.map(async x => {
+      const v = toEur(await tcgSealedPrice(x.src!).catch(() => null))
+      if (v != null) found[x.id] = v
+    }))
+    updateSealedPrices(found)
+  })().finally(() => { sealedJob = null })
+  return sealedJob
 }
 
 let job: Promise<void> | null = null
@@ -35,7 +65,6 @@ export function refreshPrices(force = false): Promise<void> {
   if (job) return job
   if (!force && Date.now() - pricesAt() < DAY) return Promise.resolve()
   job = (async () => {
-    await frenchNames().catch(() => {})
     const owned = Object.values(getState().owned).filter(o => !isSport(o.card.game))
     const tcgPoke = (o: { card: { game: string; id: string } }) => o.card.game === 'pokemon' && /^\d+$/.test(o.card.id) // promos venues de TCGplayer
     const poke = owned.filter(o => o.card.game === 'pokemon' && !tcgPoke(o))

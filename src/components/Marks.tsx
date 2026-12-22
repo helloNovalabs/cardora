@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { frPicOf } from '../lib/frBoxes'
+import { isFr } from '../lib/frNames'
 import { gameColor, gameMeta, listSets, tcgdexAt } from '../lib/games'
 import { cachedJson } from '../lib/cache'
 import { tcgCover, tcgSealed, tcgSets } from '../lib/tcg'
@@ -134,7 +136,17 @@ export function SealedPic({ x, size = 44, label }: { x: Sealed; size?: number; l
     findPic(x).then(u => live && setAuto(u))
     return () => { live = false }
   }, [x.image, x.game, x.setName, x.kind])
+  // En français : l'emballage français officiel, quand il existe pour ce produit précis
+  const [fr, setFr] = useState({ of: '', pic: '' })
+  useEffect(() => {
+    if (!isFr() || !x.src?.startsWith('3/')) return
+    let live = true
+    const of = x.src
+    frPicOf(of).then(pic => { if (live && pic) setFr({ of, pic }) }).catch(() => {})
+    return () => { live = false }
+  }, [x.src])
+  if (fr.pic && fr.of === x.src) return <img className="sealed-photo fr" src={fr.pic} alt="" loading="lazy" onError={() => setFr({ of: '', pic: '' })} />
   const src = x.image || auto
-  if (src && !bad) return <img className="sealed-photo" src={src} alt="" loading="lazy" onError={() => setBad(true)} />
+  if (src && !bad) return <img className={'sealed-photo' + (src.includes('pokemon.com') ? ' fr' : '')} src={src} alt="" loading="lazy" onError={() => setBad(true)} />
   return <SealedArt kind={x.kind} color={gameColor(x.game)} logo={x.logo} label={label ?? ''} size={size} invert={x.game === 'magic'} />
 }

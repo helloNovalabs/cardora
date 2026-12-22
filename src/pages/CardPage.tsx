@@ -1,7 +1,8 @@
 import { WishBox } from '../components/InvestTools'
+import { loadPatterns, VersionPic, VersionStrip } from '../components/Versions'
 import { CopiesBox } from '../components/CopiesBox'
 import { copiesOf, nextToRemove } from '../lib/copies'
-import { versionsForGame } from '../lib/versions'
+import { versionLabel, versionsForGame } from '../lib/versions'
 import { estimateGraded, type GradedEstimate } from '../lib/graded'
 import { ScanBadge } from '../components/ScanBadge'
 import { t as tr, loc } from '../lib/i18n'
@@ -48,6 +49,20 @@ export default function CardPage() {
   const [selling, setSelling] = useState(false)
   const [detail, setDetail] = useState<PokeDetail | null>(null)
   const [around, setAround] = useState<{ prev?: Card; next?: Card; idx: number; count: number; set: SetInfo } | null>(null)
+
+  // La version montrée en grand (« ?v=reverse-pokeball » depuis une extension) ; un motif a sa propre photo
+  const [ver, setVer] = useState<{ v: string; pic?: string }>({ v: '' })
+  useEffect(() => {
+    const v = new URLSearchParams(location.search).get('v') ?? ''
+    setVer({ v: /^[a-z0-9-]*$/.test(v) && v !== 'normal' ? v : '' })
+  }, [game, setId, id])
+  useEffect(() => {
+    const v = ver.v, n = decodeURIComponent(id).match(/-0*(\d+)$/)?.[1]
+    if (!v.startsWith('reverse-') || !n) return
+    let live = true
+    loadPatterns(setId).then(p => { const pic = p.pics[`${n}|${v}`]; if (live && pic) setVer(x => (x.v === v && x.pic !== pic ? { v, pic } : x)) })
+    return () => { live = false }
+  }, [ver.v, setId, id])
 
   useEffect(() => {
     setCard(null); setErr(false); setDetail(null)
@@ -106,7 +121,9 @@ export default function CardPage() {
   const grade = col.owned[card.key]?.grade ?? null
   const add = () => { addCard(card, price); setBump(b => b + 1); if (navigator.vibrate) navigator.vibrate(12); toast(q > 0 ? tr('Un exemplaire de plus') : tr('Ajoutée à ta collection'), { img: card.image }) }
 
-  const face = <HoloCard src={card.image ? imgLarge(card) : ''} backup={() => picFallback({ ...card, image: imgLarge(card) })} face={card.image ? undefined : <CardFace card={card} big />} alt={card.name} rare={!/^(common|commune|c)$/i.test(card.rarity ?? '')} className={grade ? undefined : 'card-big'} />
+  // Une version à motif (Reverse Pokéball…) a sa propre photo
+  const vpic = ver.pic?.replace('_400w', '_in_1000x1000')
+  const face = vpic ? <HoloCard key={vpic} src={vpic} backup={async () => ver.pic ?? ''} alt={`${card.name}, ${tr(versionLabel(ver.v))}`} rare className="card-big" /> : ver.v.startsWith('reverse') && card.image ? <HoloCard src="" alt={`${card.name}, ${tr(versionLabel(ver.v))}`} className="card-big" face={<VersionPic card={{ ...card, image: imgLarge(card) }} v={ver.v} />} /> : <HoloCard src={card.image ? imgLarge(card) : ''} backup={() => picFallback({ ...card, image: imgLarge(card) })} face={card.image ? undefined : <CardFace card={card} big />} alt={card.name} rare={!/^(common|commune|c)$/i.test(card.rarity ?? '')} className={grade ? undefined : 'card-big'} />
   const invFirst = currentMode() === 'inv' && q > 0
   const pane = (tab === 'mine' || tab === 'inv') && q === 0 ? 'price' : tab
   const invTab: [Tab, string][] = q > 0 ? [['inv', tr('Investissement')]] : []
@@ -165,6 +182,7 @@ export default function CardPage() {
             </div>
           ) : face}
         </div>
+        {ver.v && <p className="cv-now">{tr(versionLabel(ver.v))}{detail?.master?.prices[ver.v] ? <span className="num">{fmt(toEur(detail.master.prices[ver.v]))}</span> : null}</p>}
         {!card.image && <PortraitCredit card={card} />}
         {facts.length > 0 && (
           <dl className="cp-facts">
@@ -226,6 +244,8 @@ export default function CardPage() {
               {mine && <Link to={'/echange?je=' + encodeURIComponent(card.key)} className="wish-btn cp-share">{tr('Échanger')}</Link>}
             </div>
           </div>
+
+          {detail?.master && <VersionStrip card={card} info={detail.master} price={price} now={ver.v || detail.master.versions[0]} onPick={(v, pic) => setVer({ v: v === detail.master!.versions[0] ? '' : v, pic })} />}
 
           <div className={'cp-tabs' + (tabs.length > 4 ? ' many' : '')} role="tablist" aria-label={tr('Détails de la carte')}>
             {tabs.map(([k, label]) => <button key={k} role="tab" aria-selected={pane === k} onClick={() => setTab(k)}>{label}</button>)}

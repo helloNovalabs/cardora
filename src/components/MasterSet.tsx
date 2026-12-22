@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { plain } from '../lib/cardSearch'
 import { copiesOf } from '../lib/copies'
 import { t as tr } from '../lib/i18n'
-import { copyToRemove, familyOf, heldBySlot, infoOf, SOLO, type MasterInfo, type masterStats } from '../lib/master'
+import { copyToRemove, familyOf, heldBySlot, infoOf, patternKey, SOLO, type MasterInfo, type masterStats } from '../lib/master'
 import { addCard, defaultLang, fmt, removeCard, restoreCard, toEur, useCollection, type Followed } from '../lib/store'
 import { toast } from '../lib/toast'
 import type { Card } from '../lib/types'
@@ -11,6 +11,7 @@ import { versionLabel } from '../lib/versions'
 import { CardFace } from './CardFace'
 import { ICards, ICheck, IList, IPlus, ISearch } from './Icons'
 import { RarityMark, rarityName, rarityRank, VersionMark } from './Rarity'
+import { VersionPic } from './Versions'
 import { Seg } from './Visuals'
 
 type Show = 'all' | 'todo' | 'done'
@@ -18,9 +19,9 @@ type Order = 'num' | 'down' | 'up' | 'name'
 const VIEW = 'cardora-master-view'
 const wantsList = () => { try { return localStorage.getItem(VIEW) === 'list' } catch { return false } }
 
-/** Le master set d'une extension Pokémon : chaque carte en grand, avec une ligne par version à avoir. */
-export function MasterSet({ cards, infos, stats, loading, set, url }: {
-  cards: Card[]; infos: Record<string, MasterInfo>; stats: ReturnType<typeof masterStats>; loading: boolean; set?: Followed; url: (c: Card) => string
+/** Le master set d'une extension Pokémon : une image par version (Normale, Reverse, Reverse Pokéball…), ou une liste avec une ligne par version. */
+export function MasterSet({ pics, cards, infos, stats, loading, set, url }: {
+  pics: Record<string, string>; cards: Card[]; infos: Record<string, MasterInfo>; stats: ReturnType<typeof masterStats>; loading: boolean; set?: Followed; url: (c: Card) => string
 }) {
   const col = useCollection()
   const [show, setShow] = useState<Show>('all')
@@ -110,8 +111,25 @@ export function MasterSet({ cards, infos, stats, loading, set, url }: {
       {rows.length === 0 ? (
         <p className="muted small empty">{tr("Aucune carte ici pour l'instant.")} {filtered && <button className="link" onClick={() => { setOnly(''); setRar(''); setQ(''); setShow('all') }}>{tr('Tout afficher')}</button>}</p>
       ) : (
-        <ul className={list ? 'ms-cards list' : 'ms-cards'}>
-          {rows.map(c => {
+        <ul className={list ? 'ms-cards list' : 'ms-cards one'}>
+          {!list && rows.flatMap(c => {
+            const info = infoOf(infos, c.key), held = heldOf(c)
+            return shown(c).filter(v => show === 'all' || (show === 'done') === !!held[v]).map(v => {
+              const n = (held[v] ?? []).reduce((k, x) => k + x.qty, 0), p = toEur(info.prices[v]), solo = info.versions.length === 1
+              return (
+                <li key={c.key + v} className={n ? 'have' : ''}>
+                  <Link to={url(c) + (solo ? '' : `?v=${v}`)} className="ms-pic" tabIndex={-1} aria-hidden><VersionPic card={c} v={v} pic={pics[patternKey(c, v)]} /></Link>
+                  <Link to={url(c) + (solo ? '' : `?v=${v}`)} className="ms-name"><b>{c.name}</b></Link>
+                  <span className="ms-meta"><span className="num">{c.number}</span>{!solo ? <span className="ms-rn">{tr(versionLabel(v))}</span> : c.rarity && <><RarityMark r={c.rarity} /><span className="ms-rn">{rarityName(c.rarity)}</span></>}</span>
+                  <span className="ms-buy">
+                    <b className="num">{p != null ? fmt(p) : <em>{!infos[c.key] && loading ? tr('Prix…') : tr('Pas de prix')}</em>}</b>
+                    <button className="ms-tick" role="checkbox" aria-checked={n > 0} aria-label={nameOf(c, v)} onClick={() => tap(c, v)}>{n > 1 ? `×${n}` : n ? <ICheck /> : <IPlus />}</button>
+                  </span>
+                </li>
+              )
+            })
+          })}
+          {list && rows.map(c => {
             const info = infoOf(infos, c.key)
             const held = heldOf(c)
             const solo = info.versions.length === 1

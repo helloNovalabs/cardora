@@ -62,6 +62,22 @@ const clean = (s: string) => low(s).replace(/^[a-z0-9&.-]{1,9}:\s*/i, '').replac
 /** Le nom sans le code de TCGplayer devant (« ME05: Pitch Black » → « Pitch Black »). */
 export const bareSet = (s: string) => s.replace(/^(?:[A-Z]{2,4}[0-9.]*|[A-Z]+-?\d+):\s*/, '')
 
+/** One Piece : les noms officiels du site français, à partir de OP09 (aucun nom français trouvé pour celles d'avant). Clé : le code. */
+const OP_FR: Record<string, string> = {
+  OP09: 'Les Nouveaux Empereurs', OP10: 'Sang Royal', OP11: 'Des Poings vifs comme l’Éclair', OP12: 'L’Héritage du Maître', OP13: 'Successeurs', 'OP14-EB04': 'Les Sept de la Mer d’Azur', 'OP15-EB04': 'Aventure sur l’Île de Dieu',
+  OP16: 'L’Heure de la Bataille décisive', OP17: 'Les Guerriers les plus puissants au monde', OP18: 'La Domination de Dieu', OP19: 'Allô le monde, vous m’entendez ?', EB06: 'Extra Booster East Blue',
+  'ST-15': 'Deck de démarrage 15 : Edward Newgate (rouge)', 'ST-16': 'Deck de démarrage 16 : Uta (vert)', 'ST-17': 'Deck de démarrage 17 : Don Quijote Doflamingo (bleu)', 'ST-18': 'Deck de démarrage 18 : Monkey D. Luffy (violet)', 'ST-19': 'Deck de démarrage 19 : Smoker (noir)', 'ST-20': 'Deck de démarrage 20 : Charlotte Katakuri (jaune)',
+  'ST-22': 'Deck de démarrage 22 : Ace et Newgate', 'ST-23': 'Deck de démarrage 23 : Shanks (rouge)', 'ST-24': 'Deck de démarrage 24 : Jewelry Bonney (vert)', 'ST-25': 'Deck de démarrage 25 : Baggy (bleu)', 'ST-26': 'Deck de démarrage 26 : Monkey D. Luffy (violet et noir)', 'ST-27': 'Deck de démarrage 27 : Marshall D. Teach (noir)', 'ST-28': 'Deck de démarrage 28 : Yamato (vert et jaune)',
+  'ST-30': 'Deck de démarrage 30 : Luffy et Ace', 'ST-31': 'Deck de démarrage 31 : Monkey D. Luffy (rouge)', 'ST-32': 'Deck de démarrage 32 : Roronoa Zoro (vert)', 'ST-33': 'Deck de démarrage 33 : Kuzan (bleu)', 'ST-34': 'Deck de démarrage 34 : Charlotte Katakuri (violet)', 'ST-35': 'Deck de démarrage 35 : Sabo (rouge et noir)', 'ST-36': 'Deck de démarrage 36 : Eustass « Captain » Kidd (jaune)',
+  'ST-37': 'Deck de démarrage 37 : Les Pirates et la Princesse du Désert', 'ST-38': 'Deck de démarrage 38 : Baroque Works',
+}
+const EVENT = / Release Event Cards( \([^)]*\))?$/i
+/** « OP14-EB04: The Azure Sea's Seven » → « Les Sept de la Mer d’Azur » (rien si l'extension n'existe pas en français). */
+export function opSetFr(name: string): string | undefined {
+  const code = name.match(/^([A-Z0-9-]+):/)?.[1], fr = code && OP_FR[code]
+  return fr ? fr + (EVENT.test(name) ? ' (cartes d’avant-première)' : '') : undefined
+}
+
 /** Les extensions d'un jeu, anglais → français (vide si on ne connaît pas de nom français). */
 export async function frSets(game: GameId): Promise<Map<string, string>> {
   const out = new Map<string, string>()
@@ -72,6 +88,7 @@ export async function frSets(game: GameId): Promise<Map<string, string>> {
     // Les codes avec une majuscule (A1, B2…) : Pokémon Pocket, pas de vraies cartes
     for (const s of en) if (by.has(s.id) && !/^[A-Z]/.test(s.id)) out.set(clean(s.name), by.get(s.id)!)
   } else if (game === 'lorcana') for (const [e, f] of Object.entries((await lorcana()).sets)) out.set(clean(e), f)
+  else if (game === 'onepiece') for (const s of await tcgSets(68)) { const f = opSetFr(s.name); if (f) out.set(clean(s.name), f) }
   return out
 }
 const SET_WORDS: [RegExp, string][] = [
@@ -202,6 +219,16 @@ export function sealedToFr(name: string, setName: string, sets: Map<string, stri
   return { name: full + (notes.length ? ` (${notes.join(', ')})` : ''), q: hit || rest ? words : `${t[2]} ${set}` }
 }
 
+/** Un objet scellé rangé avec son nom américain : « Surging Sparks Elite Trainer Box » → « Coffret Dresseur d’élite Étincelles Déferlantes ». Rien si le nom est déjà bon. */
+export function storedSealedFr(name: string, setName: string | undefined, sets: Map<string, string>, game: GameId): { name: string; setName: string } | null {
+  if (!setName) return null
+  const en = sets.has(clean(setName)) ? setName : [...sets].find(([, f]) => f === setName)?.[0] ?? setName
+  const set = setToFr(setName, sets)
+  const english = /\b(booster (box|pack|bundle)|trainer box|premium collection|build (&|and) battle|(starter|structure) deck|gift set|illumineer's trove)\b/i.test(name) || (clean(en) !== low(set) && low(name).includes(clean(en)))
+  const out = english ? sealedToFr(name, en, sets, game).name : name
+  return out !== name || set !== setName ? { name: out, setName: set } : null
+}
+
 // ---------- Raretés ----------
 
 const RARITY: Record<string, string> = {
@@ -253,6 +280,9 @@ const tcgTail = (n: string) => n.slice(tcgBase(n).length)
 export const hasFr = (g: GameId) => g === 'magic' || g === 'lorcana' || g === 'onepiece'
 /** One Piece : le nom français officiel d'après le code imprimé (« OP18-001 »). La variante entre parenthèses est gardée. */
 export function onePieceFr(c: Card, names: Record<string, string>): Card {
+  const set = c.setName && opSetFr(c.setName)
+  if (set) c = { ...c, setName: set }
+  if (/^DON!! Card\b/.test(c.name)) return { ...c, en: c.en ?? c.name, name: variantFr(c.name.replace(/^DON!! Card/, 'Carte DON!!')).replace('Double Pack Set', 'Double pack') }
   const code = `${c.id} ${c.setId}-${c.number} ${c.number}`.match(/\b(?:[A-Z]{2,3}\d{2}|P)-\d{3}/g)?.find(k => names[k])
   if (!code) return c
   const tail = tcgTail(c.name).replace(/\s*\(\d+\)/g, '')

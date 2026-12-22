@@ -1,25 +1,22 @@
 /* =========================================================
    Couleurs de l'appli (22/12/2026)
-   Fond gris-bleu clair, cadres blancs, bleu pour agir, jaune pour ajouter.
-   Chaque partie du menu a sa couleur. Pas de dégradé, pas de halo.
+   Blanc partout, encre noire, une seule couleur d'accent : le bleu, pour agir.
+   Vert et rouge seulement pour les gains et les pertes. Pas de dégradé, pas de halo.
    ========================================================= */
 :root {
   --act: #1F4FE0;
   --act-ink: #FFFFFF;
-  --act-soft: #E3EAFD;
-  --add: #FFC629;
-  --add-ink: #1B1500;
-  --bg: #EDF1F7;
-  --bg-2: #E3E9F2;
-  --card-2: #F2F5FA;
-  --line: rgba(22, 34, 66, .13);
-  --line-2: rgba(22, 34, 66, .24);
+  --act-soft: #EDF2FE;
+  --bg: #FFFFFF;
+  --bg-2: #EEF0F3;
+  --card-2: #F5F6F8;
+  --line: rgba(17, 20, 28, .12);
+  --line-2: rgba(17, 20, 28, .22);
 }
 :root[data-theme='dark'] {
   --act: #4B74FF;
   --act-ink: #FFFFFF;
   --act-soft: rgba(75, 116, 255, .2);
-  --add: #FFC629;
   --bg: #0B0E14;
   --bg-2: #141924;
   --card: #131823;
@@ -44,18 +41,11 @@ html { accent-color: var(--act); }
 :root[data-theme='dark'] .shell :is(.link, .sec-h > a) { color: #A9BCFF; }
 
 /* Menu */
-.topbar .tb-add, .dock .fab { background: var(--add); border-color: var(--add); color: var(--add-ink); }
-[data-part='accueil'] { --part: #1F4FE0; }
-[data-part='classeurs'] { --part: #D6362F; }
-[data-part='jeux'] { --part: #0E8A5F; }
-[data-part='boutique'] { --part: #C75A00; }
-[data-part='investir'] { --part: #0B7A99; }
-:root[data-theme='dark'] [data-part='accueil'] { --part: #7F9CFF; }
-:root[data-theme='dark'] [data-part='classeurs'] { --part: #FF7F78; }
-:root[data-theme='dark'] [data-part='jeux'] { --part: #45CF9C; }
-:root[data-theme='dark'] [data-part='boutique'] { --part: #FFA04D; }
-:root[data-theme='dark'] [data-part='investir'] { --part: #4FC6E6; }
-.topbar .tb-link svg { width: 18px; height: 18px; color: var(--part); }
+.topbar .tb-add, .dock .fab { background: var(--act); border-color: var(--act); color: var(--act-ink); }
+[data-part] { --part: var(--act); }
+:root[data-theme='dark'] [data-part] { --part: #A9BCFF; }
+.topbar .tb-link svg { width: 18px; height: 18px; color: var(--muted); }
+.topbar .tb-link.on svg { color: var(--part); }
 .topbar .tb-link.on { color: var(--text); border-bottom-color: var(--part); }
 .dock .tab.on { color: var(--part) !important; }
 .inv-tabs a.on { color: var(--act); border-bottom-color: var(--act); }
@@ -70,7 +60,7 @@ html { accent-color: var(--act); }
 
 /* Accueil : un seul jeu, la valeur par extension */
 .hh-g.sets a { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 84px; }
-.unsure { padding: 10px 12px; border-radius: 8px; background: #FFF1C9; color: #4A3700; }
+.unsure { padding: 10px 14px; border-radius: 14px; background: var(--card-2); color: var(--text-2); }
 .copies-eur { margin-left: auto; padding-right: 12px; white-space: nowrap; }
 .box > .btn { justify-self: start; }
 .shell .wl .box > .btn { width: auto; }
@@ -91,7 +81,7 @@ html { accent-color: var(--act); }
 .topbar .tb-link:hover { background: rgba(var(--ink), .05); }
 .topbar .tb-link.on { background: color-mix(in srgb, var(--part) 13%, transparent); }
 .shell .inv-tabs { gap: 6px; border-bottom: 0; }
-.shell .inv-tabs a { height: 42px; padding: 0 18px; border: 0; border-radius: 99px; background: var(--card); }
+.shell .inv-tabs a { height: 42px; padding: 0 18px; border: 0; border-radius: 99px; background: var(--card-2); }
 .shell .inv-tabs a.on { background: var(--act); color: var(--act-ink); }
 :root[data-theme='dark'] .shell .inv-tabs a.on { color: var(--act-ink); }
 @media (max-width: 999px) {

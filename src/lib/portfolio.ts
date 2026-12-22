@@ -55,18 +55,38 @@ export function positions(s: State): Position[] {
   return out
 }
 
-/** Ce que le portefeuille a gagné ou perdu sur une période, d'après les photos de chaque jour. */
-export function perf(hist: Snap[], now: number, days: number | null) {
-  if (!hist.length) return null
+const isoDay = (t: number) => new Date(t).toLocaleDateString('sv-SE')
+/**
+ * Ce que le portefeuille a gagné ou perdu sur une période, d'après les photos de chaque jour.
+ * Une carte ajoutée n'est pas un gain : on retire ce qu'elle a coûté si elle a été achetée pendant la période,
+ * sinon ce qu'elle vaut (elle était déjà à la personne). Une vente n'est pas une perte : l'argent reçu compte.
+ */
+export function perf(s: State, pos: Position[], days: number | null) {
+  const hist = s.history ?? [], today = isoDay(Date.now())
   let base: Snap | undefined
   if (days == null) base = hist[0]
   else {
-    const from = new Date(Date.now() - days * 864e5).toLocaleDateString('sv-SE')
+    const from = isoDay(Date.now() - days * 864e5)
     for (const h of hist) { if (h.d <= from) base = h; else break }
   }
-  if (!base || base.d === new Date().toLocaleDateString('sv-SE')) return null
-  const ch = now - base.v
-  return { ch, pct: base.v > 0 ? (ch / base.v) * 100 : null, since: base.d }
+  if (!base || base.d === today) return null
+  const since = base.d
+  let put = 0, out = 0
+  for (const p of pos) if (isoDay(p.addedAt) > since) put += isoDay(p.bought) > since ? p.cost ?? p.value : p.value
+  for (const x of s.sales ?? []) if (isoDay(x.at) > since) {
+    out += saleNet(x)
+    if (x.boughtAt != null && isoDay(x.boughtAt) > since) put += x.buy != null ? x.buy * x.qty : saleNet(x)
+  }
+  const ch = pos.reduce((n, p) => n + p.value, 0) + out - base.v - put
+  return { ch, pct: base.v + put > 0 ? (ch / (base.v + put)) * 100 : null, since }
+}
+
+/** L'argent mis dans ce que la personne avait à cette date (cartes et scellé rangés, et cartes vendues depuis). */
+export function paidAt(s: State, pos: Position[], d: string) {
+  let n = 0
+  for (const p of pos) if (p.cost != null && isoDay(p.addedAt) <= d) n += p.cost
+  for (const x of s.sales ?? []) if (x.buy != null && isoDay(x.at) > d && x.boughtAt != null && isoDay(x.boughtAt) <= d) n += x.buy * x.qty
+  return n
 }
 
 /** Les chiffres du portefeuille : valeur, investi, latent, réalisé, rendement total. */
