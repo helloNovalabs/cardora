@@ -11,8 +11,8 @@ export interface Mine { pseudo: string | null; photo: string | null; show: boole
 export interface Circle { me: Mine | null; friends: Friend[]; asked: Person[]; sent: Person[]; trades: FriendTrade[] }
 export const NOBODY: Circle = { me: null, friends: [], asked: [], sent: [], trades: [] }
 /** Un groupe : ses membres (leurs id), celui qui le gère, si j'y montre mes échanges, les invitations sans réponse. */
-export interface Group { id: string; name: string; boss: string; show: boolean; members: string[]; waiting: number }
-export interface GroupAsk { id: string; name: string; by: string; n: number }
+export interface Group { id: string; name: string; boss: string; show: boolean; members: string[]; waiting: number; pic?: string }
+export interface GroupAsk { id: string; name: string; by: string; n: number; pic?: string }
 /** mates : tous les autres membres de mes groupes, amis ou non. */
 export interface Bands { groups: Group[]; invites: GroupAsk[]; mates: Friend[] }
 export const NO_BANDS: Bands = { groups: [], invites: [], mates: [] }
@@ -55,11 +55,27 @@ export function readCircle(v: unknown, mates: Person[] = []): Circle {
   }
 }
 
-export function readBands(v: unknown): Bands {
+/** Le parrainage : mes scans bonus, combien d'amis sont venus grâce à moi, combien attendent encore d'être mes amis. */
+export interface Bonus { n: number; friends: number; wait: number; mine: 'wait' | 'done' | null }
+export const GIFT = 50, GIFT_FRIENDS = 10
+export function readBonus(v: unknown): Bonus | null {
+  if (!v || typeof v !== 'object') return null
+  const x = bag(v), n = (y: unknown) => Math.floor(num(y) ?? 0)
+  return { n: n(x.n), friends: n(x.friends), wait: n(x.wait), mine: x.mine === 'wait' || x.mine === 'done' ? x.mine : null }
+}
+/** Ce qu'on voit d'un groupe en ouvrant son lien, avant de le rejoindre. */
+export interface Peek { id: string; name: string; n: number; inside: boolean; pic: string }
+export function readPeek(v: unknown): Peek | null {
+  const x = bag(v), name = text(x.name, 40)
+  return isUuid(x.id) && name ? { id: x.id, name, n: Math.max(1, Math.floor(num(x.n) ?? 1)), inside: x.in === true, pic: safePic(x.pic) } : null
+}
+
+export function readBands(v: unknown, pics?: unknown): Bands {
+  const pic = (id: string) => { const u = safePic(bag(pics)[id]); return u ? { pic: u } : {} }
   const x = bag(v), count = (n: unknown) => (typeof n === 'number' && n > 0 ? Math.min(99, Math.floor(n)) : 0)
   return {
-    groups: some(list(x.groups, 20).map((g): Group | null => { const r = bag(g), name = text(r.name, 40); return isUuid(r.id) && name ? { id: r.id, name, boss: isUuid(r.boss) ? r.boss : '', show: r.show === true, members: list(r.members, 60).filter(isUuid), waiting: count(r.waiting) } : null })),
-    invites: some(list(x.asked, 50).map((g): GroupAsk | null => { const r = bag(g), name = text(r.name, 40); return isUuid(r.id) && name ? { id: r.id, name, by: text(r.by, 20), n: Math.max(1, count(r.n)) } : null })),
+    groups: some(list(x.groups, 20).map((g): Group | null => { const r = bag(g), name = text(r.name, 40); return isUuid(r.id) && name ? { id: r.id, name, boss: isUuid(r.boss) ? r.boss : '', show: r.show === true, members: list(r.members, 60).filter(isUuid), waiting: count(r.waiting), ...pic(r.id) } : null })),
+    invites: some(list(x.asked, 50).map((g): GroupAsk | null => { const r = bag(g), name = text(r.name, 40); return isUuid(r.id) && name ? { id: r.id, name, by: text(r.by, 20), n: Math.max(1, count(r.n)), ...pic(r.id) } : null })),
     mates: some(list(x.people, 700).map(f => { const p = person(f); return p && { ...p, show: bag(f).show === true } })),
   }
 }

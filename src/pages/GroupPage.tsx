@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { loc, t as tr, tn } from '../lib/i18n'
 import { friendValue, tradeOf, type GroupCard, type GroupData, type GroupTrade, type Person } from '../lib/friendData'
-import { editGroup, findInGroup, groupPage, inviteGroup, leaveGroup, showInGroup, useFreshFriends, useFriends } from '../lib/friends'
+import { editGroup, findInGroup, groupLink, groupPage, inviteGroup, leaveGroup, setGroupPic, showInGroup, useFreshFriends, useFriends } from '../lib/friends'
 import { openCard } from '../lib/openLink'
 import { isSealed, type LinkCard, type LinkItem } from '../lib/share'
 import { fmt } from '../lib/store'
@@ -11,8 +11,9 @@ import { toast } from '../lib/toast'
 import { CardFace } from '../components/CardFace'
 import { Face } from '../components/Face'
 import { Go } from '../components/Go'
-import { Faces, PickFriends, useMembers } from '../components/Groups'
-import { IBack, IChevron, ISearch, ISwap } from '../components/Icons'
+import { Cover, Faces, PickCover, PickFriends, shareGroup, useMembers } from '../components/Groups'
+import { IBack, IChevron, ISearch, IShare, ISwap } from '../components/Icons'
+import { Sheet } from '../components/Sheet'
 
 /** Une carte et la personne à qui elle est (ou qui la cherche) : toucher la pose sur la balance avec elle. */
 function Tile({ x, who, to }: { x: GroupCard; who?: Person; to: string }) {
@@ -82,9 +83,9 @@ export default function GroupPage() {
   const g = s.groups.find(x => x.id === id), others = useMembers(g)
   const [d, setD] = useState<GroupData | 'error' | null>(null)
   const [again, setAgain] = useState(0)
-  const [mode, setMode] = useState<'invite' | 'name' | null>(null)
+  const [mode, setMode] = useState<'invite' | 'edit' | null>(null)
   const [on, setOn] = useState<Set<string>>(new Set())
-  const [name, setName] = useState('')
+  const [name, setName] = useState(''), [pic, setPic] = useState('')
   useFreshFriends()
   const size = g?.members.length
   useEffect(() => {
@@ -108,19 +109,19 @@ export default function GroupPage() {
   return (
     <div className="stack fade-in am">
       <Link to="/amis" className="back link"><IBack />{tr('Mes amis')}</Link>
-      <section className="af-top gr-top">
-        <Faces people={[me, ...others]} size={64} max={5} />
+      <section className={'af-top gr-top' + (g.pic ? ' pic' : '')}>
+        {g.pic && <Cover pic={g.pic} />}
+        <Faces people={[me, ...others]} size={52} max={5} />
         <div className="am-id"><h1>{g.name}</h1><p>{tn(others.length + 1, '{n} membre', '{n} membres')}{g.waiting > 0 && ', ' + tn(g.waiting, '{n} invitation en attente', '{n} invitations en attente')}</p></div>
-        <button className="btn primary" onClick={() => setMode(mode === 'invite' ? null : 'invite')} aria-expanded={mode === 'invite'}>{tr('Inviter des amis')}</button>
+        <button className="btn primary" onClick={() => setMode('invite')}>{tr('Inviter')}</button>
       </section>
 
-      {mode === 'invite' && <section className="box gr-new">
-        {free.length > 0 ? <><p>{tr('Qui veux-tu inviter ?')}</p><PickFriends list={free} on={on} set={setOn} />
-          <div className="row wrap" style={{ gap: 10 }}>{on.size > 0 && <Go className="btn primary" run={async () => { const e = await inviteGroup(g.id, [...on]); if (!e) close(); return e }} ok={tr('Invitation envoyée')}>{tr('Envoyer l’invitation')}</Go>}<button className="btn" onClick={close}>{tr('Fermer')}</button></div></>
-          : <><p>{s.friends.length ? tr('Tous tes amis sont déjà dans ce groupe.') : tr('Ajoute d’abord des amis, tu pourras ensuite les inviter ici.')}</p><div><button className="btn" onClick={close}>{tr('Fermer')}</button></div></>}
-      </section>}
+      {mode === 'invite' && <Sheet title={tr('Inviter dans le groupe')} onClose={close} foot={on.size > 0 && <Go className="btn primary" run={async () => { const e = await inviteGroup(g.id, [...on]); if (!e) close(); return e }} ok={tr('Invitation envoyée')}>{tn(on.size, 'Inviter {n} ami', 'Inviter {n} amis')}</Go>}>
+        {s.bonus && <div className="gr-link"><p>{tr('Celui qui ouvre ce lien rejoint directement, même s’il n’a pas encore de compte.')}</p><Go className={'btn' + (on.size ? '' : ' primary')} run={() => shareGroup(g, s.me!.code)}><IShare />{tr('Envoyer le lien du groupe')}</Go></div>}
+        <section><h3>{tr('Mes amis')}</h3>{free.length > 0 ? <PickFriends list={free} on={on} set={setOn} /> : <p className="muted">{s.friends.length ? tr('Tous tes amis sont déjà dans ce groupe.') : tr('Tu n’as pas encore d’ami dans Cardora.')}</p>}</section>
+      </Sheet>}
 
-      {others.length === 0 && <section className="box am-hello"><h2>{tr('Tu es encore seul ici')}</h2><p>{tr('Invite tes amis : dès qu’ils acceptent, tu vois ce qu’ils ont et ce qu’ils cherchent.')}</p></section>}
+      {others.length === 0 && <section className="box am-hello"><h2>{tr('Tu es encore seul ici')}</h2><p>{tr('Invite tes amis : dès qu’ils acceptent, tu vois ce qu’ils ont et ce qu’ils cherchent.')}</p>{s.bonus && <div><Go className="btn primary" run={() => shareGroup(g, s.me!.code)}><IShare />{tr('Envoyer le lien du groupe')}</Go></div>}</section>}
       {others.length > 0 && d === null && <div className="skel" style={{ height: 220 }} role="status" aria-label={tr('Chargement…')} />}
       {d === 'error' && <section className="box am-hello"><h2>{tr('Pas de connexion')}</h2><p>{tr('Vérifie ton réseau, puis réessaie.')}</p><div><button className="btn" onClick={() => setAgain(a => a + 1)}>{tr('Réessayer')}</button></div></section>}
 
@@ -150,11 +151,18 @@ export default function GroupPage() {
 
       <label className="am-show gr-show"><input type="checkbox" checked={g.show} onChange={e => showInGroup(g.id, e.target.checked).then(x => { if (x) toast(tr(x), { tone: 'down' }) })} /><span>{tr('Le groupe voit mes échanges acceptés')}<small>{tr('Seulement ceux faits avec un membre, si vous avez tous les deux coché cette case.')}</small></span></label>
 
-      {mode === 'name' && <form className="box gr-new" onSubmit={e => { e.preventDefault(); editGroup(g.id, { name }).then(x => { if (x) toast(tr(x), { tone: 'down' }); else setMode(null) }) }}>
-        <label>{tr('Nom du groupe')}<input className="field" autoFocus value={name} maxLength={40} onChange={e => setName(e.target.value)} /></label>
-        <div className="row wrap" style={{ gap: 10 }}><button className="btn primary" disabled={name.trim().length < 2}>{tr('Enregistrer')}</button><button type="button" className="btn" onClick={close}>{tr('Annuler')}</button></div></form>}
+      {mode === 'edit' && <Sheet title={tr('Modifier le groupe')} onClose={close} foot={<Go className="btn primary" run={async () => {
+        if (name.trim().length < 2) return 'Le nom du groupe fait 2 à 40 lettres.'
+        const e = (name.trim() !== g.name ? await editGroup(g.id, { name }) : null) ?? (pic !== (g.pic ?? '') ? await setGroupPic(g.id, pic) : null)
+        if (!e) close()
+        return e
+      }}>{tr('Enregistrer')}</Go>}>
+        <div className="gr-face"><Cover pic={pic} /><label><span>{tr('Nom du groupe')}</span><input className="field" value={name} maxLength={40} onChange={e => setName(e.target.value)} /></label></div>
+        {s.bonus && <section><h3>{tr('Son image')}</h3><PickCover value={pic} set={setPic} /></section>}
+      </Sheet>}
       <footer className="af-end">
-        {boss && mode !== 'name' && <button className="link" onClick={() => { setName(g.name); setMode('name') }}>{tr('Renommer')}</button>}
+        {boss && <button className="link" onClick={() => { setName(g.name); setPic(g.pic ?? ''); setMode('edit') }}>{s.bonus ? tr('Changer le nom ou l’image') : tr('Renommer')}</button>}
+        {boss && s.bonus && <Go className="link" run={async () => { if (!confirm(tr('Faire un nouveau lien ? L’ancien ne marchera plus.'))) return null; if (!(await groupLink(g.id, true))) return 'Pas pu préparer le lien. Vérifie ta connexion internet et réessaie.'; toast(tr('Nouveau lien prêt. Touche « Inviter » pour l’envoyer.')); return null }}>{tr('Changer le lien')}</Go>}
         <Go className="link" run={async () => (confirm(tr('Quitter « {g} » ?', { g: g.name })) ? out(leaveGroup(g.id), tr('Tu as quitté le groupe')) : null)}>{tr('Quitter le groupe')}</Go>
         {boss && <Go className="link" run={async () => (confirm(tr('Supprimer « {g} » pour tout le monde ? On ne peut pas revenir en arrière.', { g: g.name })) ? out(editGroup(g.id, { del: true }), tr('Groupe supprimé')) : null)}>{tr('Supprimer le groupe')}</Go>}
       </footer>

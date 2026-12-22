@@ -128,7 +128,7 @@ export default function SealedPage() {
           {list.map(x => <Tile key={x.id} x={x} onOpen={() => setEdit(x)} />)}
           {!kind && (
             <div className="sk-add">
-              <b>{tr('Un booster, un display ou un coffret de plus ?')}</b>
+              <b>{tr('Un booster, un display ou un coffret de plus ?').replace(' ?', '\u00a0?')}</b>
               <Link to="/boutique" className="btn sm primary">{tr('Choisir dans le Marché')}</Link>
               <button className="btn sm" onClick={() => setEdit('new')}>{tr('Ajouter à la main')}</button>
             </div>

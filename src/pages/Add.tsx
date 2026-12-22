@@ -1,8 +1,10 @@
 import { t as tr } from '../lib/i18n'
 import { CardFace } from '../components/CardFace'
 import { Scanner } from '../components/Scanner'
+import { Scans } from '../components/Scans'
+import type { ScanMode } from '../lib/scanTypes'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { canSearch, priceFor, searchCards } from '../lib/games'
 import { addCard, fmt, unitValue, useCollection } from '../lib/store'
 import { MiniPage } from '../components/MiniPage'
@@ -28,6 +30,9 @@ const OPTIONS: { id: GameId; name: string }[] = [
 /** La carte montrée dans le viseur tant qu'on n'a encore rien ajouté. */
 const DEMO = 'https://assets.tcgdex.net/fr/sv/sv03.5/199/high.webp'
 
+/** Un vrai coffret, dans le viseur du scellé (Évolutions Prismatiques). */
+const BOX = 'https://tcgplayer-cdn.tcgplayer.com/product/593355_in_1000x1000.jpg'
+
 export default function Add() {
   const col = useCollection()
   const favs = useFavGames()
@@ -48,7 +53,10 @@ export default function Add() {
     }, 350)
   }, [q, game])
 
-  const [scanning, setScanning] = useState<'card' | 'page' | null>(null)
+  const [scanning, setScanning] = useState<ScanMode | null>(null)
+  // « Mes scans » touché dans la caméra : on descend jusqu'à la liste
+  const { hash } = useLocation()
+  useEffect(() => { if (hash === '#scans' && !scanning) window.setTimeout(() => document.getElementById('scans')?.scrollIntoView({ block: 'center' }), 60) }, [hash, scanning])
 
   const add = async (c: Card) => {
     toast(tr('{c} ajoutée', { c: c.name }), { img: c.image })
@@ -59,7 +67,7 @@ export default function Add() {
     <div className="stack fade-in" style={{ gap: 16 }}>
       <div className="stack" style={{ gap: 6 }}>
         <h1>{tr('Ajouter une carte')}</h1>
-        <p className="muted small">{tr('Scanne ta carte, ou tape son nom et touche-la.')} <Link to="/investir/scelle?voir=nouveau" className="link">{tr('Un booster, un display, un coffret ? Ajoute-le au scellé.')}</Link></p>
+        <p className="muted small">{tr('Scanne ta carte, ou tape son nom et touche-la.')}</p>
       </div>
 
       <div className="sc-two">
@@ -71,8 +79,12 @@ export default function Add() {
           <span className="sc-stage" aria-hidden><MiniPage mine={last.slice(0, 9)} /></span>
           <b>{tr('Scanner une page')}</b><span>{tr('9 cartes d’un coup, en une photo de ton classeur.')}</span>
         </button>
+        <button type="button" className="sc-big box" onClick={() => setScanning('sealed')}>
+          <span className="sc-stage" aria-hidden><img src={BOX} alt="" /></span>
+          <span className="sc-tx"><b>{tr('Scanner du scellé')}</b><span>{tr('Booster, display, coffret : vise la face avant.')}</span></span>
+        </button>
       </div>
-      <p className="small muted" style={{ marginTop: -6 }}>{tr('Les cartes scannées reçoivent le badge « Scannée ».')}</p>
+      <Scans />
 
       <section className="cs-sum mk-hero ad-hand">
         <h2>{tr('Chercher à la main')}</h2>

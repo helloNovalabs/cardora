@@ -29,11 +29,16 @@ export function mergeStates(a: State, b: State): State {
   for (const h of [...(b.history ?? []), ...(a.history ?? [])]) days.set(h.d, h)
   const history = [...days.values()].sort((x, y) => x.d.localeCompare(y.d))
 
+  // Les scans des deux côtés ; un scan déjà rangé d'un côté l'est partout
+  const scans = new Map([...(b.scans ?? []), ...(a.scans ?? [])].map(x => [x.id, x]))
+  for (const x of b.scans ?? []) if (x.done && !scans.get(x.id)!.done) scans.set(x.id, x)
+  const log = [...scans.values()].sort((x, y) => y.at - x.at).slice(0, 60)
+
   const wish = { ...b.wish, ...a.wish }
   const alerts = a.alerts ?? b.alerts
   const budget = a.budget ?? b.budget ?? null
   const sales: Sale[] = [...(a.sales ?? [])]
   for (const x of b.sales ?? []) if (!sales.some(y => y.id === x.id)) sales.push(x)
   sales.sort((x, y) => y.at - x.at)
-  return { owned, followed, sealed, history, ...(Object.keys(wish).length ? { wish } : {}), ...(alerts ? { alerts } : {}), ...(sales.length ? { sales } : {}), ...(budget != null ? { budget } : {}) }
+  return { owned, followed, sealed, history, ...(Object.keys(wish).length ? { wish } : {}), ...(alerts ? { alerts } : {}), ...(sales.length ? { sales } : {}), ...(budget != null ? { budget } : {}), ...(log.length ? { scans: log } : {}) }
 }

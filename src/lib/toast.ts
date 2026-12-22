@@ -8,7 +8,8 @@ const subs = new Set<() => void>()
 const emit = () => subs.forEach(f => f())
 
 export function toast(text: string, opts: Omit<Toast, 'id' | 'text'> = {}) {
-  cur = { id: Date.now(), text, ...opts }
+  // « Nom » ne se coupe jamais juste avant le guillemet
+  cur = { id: Date.now(), text: text.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»'), ...opts }
   window.clearTimeout(timer)
   timer = window.setTimeout(() => { cur = null; emit() }, opts.action ? 5000 : 2400)
   emit()

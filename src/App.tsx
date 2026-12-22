@@ -7,7 +7,7 @@ import { Brand } from './components/Brand'
 import { snapshot, totals, useCollection } from './lib/store'
 import { CardFace } from './components/CardFace'
 import { useAccount } from './lib/sync'
-import { pendingInvite, useFriendNews, useFriends } from './lib/friends'
+import { pendingBand, pendingInvite, useFriendNews, useFriends } from './lib/friends'
 import { t as tr, tn, useAppLang } from './lib/i18n'
 import { useMode } from './lib/mode'
 import Home from './pages/Home'
@@ -148,7 +148,7 @@ export default function App() {
   const { pathname, search } = useLocation()
   const nav = useNavigate(), email = useAccount().email
   // Un lien d'invitation ouvert avant de se connecter : une fois dans l'appli, on y revient
-  useEffect(() => { if (email && pathname === '/compte' && pendingInvite()) nav('/amis', { replace: true }) }, [email])
+  useEffect(() => { if (email && pathname === '/compte' && (pendingInvite() || pendingBand())) nav('/amis', { replace: true }) }, [email])
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   const col = useCollection()
   const value = totals(col).total

@@ -45,6 +45,8 @@ export default function Privacy() {
           <div><dt>{tr('Ta photo de profil')}</dt><dd>{tr('Seulement si tu en mets une. Elle est recadrée sur ton appareil, et seul le petit carré est envoyé.')}</dd></div>
           <div><dt>{tr('Tes amis et tes échanges')}</dt><dd>{tr('Tes demandes d’ami, tes amis, tes groupes, les échanges proposés et leur réponse, les personnes que tu as bloquées ou signalées.')}</dd></div>
           <div><dt>{tr('Des compteurs')}</dt><dd>{tr('Le nombre de demandes faites à l’IA chaque jour, pour appliquer la limite, et les alertes déjà envoyées, pour ne pas te les renvoyer.')}</dd></div>
+          <div><dt>{tr('Tes derniers scans')}</dt><dd>{tr('Les 60 dernières cartes et produits reconnus, pour les enregistrer plus tard. Les photos prises pour scanner ne sont pas gardées par Cardora.')}</dd></div>
+          <div><dt>{tr('Le parrainage')}</dt><dd>{tr('Qui a invité qui, et les scans bonus qui restent à chacun, pour donner le cadeau une seule fois.')}</dd></div>
         </dl>
         <p>{tr('Ces données servent à faire marcher Cardora. La photo, les amis et les e-mails d’alerte dépendent de ton choix : tu peux revenir dessus quand tu veux.')}</p>
       </section>
@@ -59,7 +61,7 @@ export default function Privacy() {
         <h2>{tr('Qui peut voir quoi')}</h2>
         <dl className="cf-list">
           <div><dt>{tr('Tes amis')}</dt><dd>{tr('Ton pseudo et ta photo. Si tu laisses la case cochée dans Mes amis, ils voient aussi tes cartes, leur nombre, leur note, leur prix du marché et tes envies. La page d’un ami ne montre jamais ton nom, ton e-mail, ce que tu as payé, tes ventes ni ton budget.')}</dd></div>
-          <div><dt>{tr('Les membres de tes groupes')}</dt><dd>{tr('La même chose que tes amis, même si vous n’êtes pas amis. Ils voient aussi tes échanges acceptés avec un membre, avec les prix notés, sauf si l’un de vous a décoché la case dans le groupe.')}</dd></div>
+          <div><dt>{tr('Les membres de tes groupes')}</dt><dd>{tr('La même chose que tes amis, même si vous n’êtes pas amis. Ils voient aussi tes échanges acceptés avec un membre, avec les prix notés, sauf si l’un de vous a décoché la case dans le groupe.')} {tr('Toute personne connectée qui a le lien du groupe voit son nom, son image et le nombre de membres, et peut le rejoindre. Celui qui gère le groupe peut changer ce lien.')}</dd></div>
           <div><dt>{tr('Quelqu’un à qui tu demandes d’être ami')}</dt><dd>{tr('Ton pseudo et ta photo, pour savoir qui demande.')}</dd></div>
           <div><dt>{tr('Quelqu’un qui a ton pseudo ou ton lien d’invitation')}</dt><dd>{tr('Il peut t’envoyer une demande et voir ton pseudo. Il ne voit ni ta photo ni tes cartes tant que tu n’as pas accepté.')}</dd></div>
           <div><dt>{tr('Quelqu’un à qui tu envoies un échange ou ta vitrine')}</dt><dd>{tr('Ce que tu y as mis, avec les prix montrés. Toute personne qui a le lien peut l’ouvrir.')}</dd></div>

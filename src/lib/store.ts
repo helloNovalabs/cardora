@@ -49,7 +49,13 @@ export interface Sealed {
 export interface Snap { d: string; v: number; cards: number; sealed: number }
 export interface State { owned: Record<string, Owned>; followed: Followed[]; sealed?: Sealed[]; history?: Snap[]; wish?: Record<string, Wish>; alerts?: Alerts; sales?: Sale[]
   /** Budget pour la liste « À acheter » (en euros), gardé dans la collection pour suivre sur tous les appareils. */
-  budget?: number | null }
+  budget?: number | null
+  /** Les derniers scans, rangés ou non : rien de ce qu'on scanne n'est perdu. */
+  scans?: ScanLog[] }
+/** Un produit scellé reconnu par un scan. */
+export interface ScanItem { game: GameId; setName: string; name: string; kind: SealedKind; image?: string; src: string }
+/** Un scan : la carte ou le produit reconnu, et où il a été rangé (rien : il attend). */
+export interface ScanLog { id: string; at: number; card?: Card; item?: ScanItem; price?: Price | null; lang?: string; done?: 'owned' | 'wish' | 'sealed' }
 /** Une vente : combien de cartes, à quel prix (pour une), les frais (en tout) et ce qu'elles avaient coûté (pour une, si noté). */
 export interface Sale { id: string; card: Card; qty: number; price: number; fees: number; buy: number | null; at: number; grade?: Grade | null; lang?: string; boughtAt?: number
   /** Les exemplaires vendus (version, langue…), remis tels quels si on annule la vente. */
@@ -240,6 +246,33 @@ export function saveSealed(x: Sealed) {
 export function deleteSealed(id: string) {
   save({ ...state, sealed: (state.sealed ?? []).filter(s => s.id !== id) })
 }
+/** Range un produit scanné. Le même produit au même prix payé : la quantité augmente. Renvoie son id. */
+export function addSealedItem(x: ScanItem, price: Price | null | undefined, qty: number, buy: number | null): string {
+  const same = (state.sealed ?? []).find(s => s.src === x.src && (s.buy ?? null) === buy)
+  if (same) { saveSealed({ ...same, qty: same.qty + qty }); return same.id }
+  const id = freshId(), eur = toEur(price), now = Date.now()
+  saveSealed({ id, game: x.game, kind: x.kind, name: x.name, setName: x.setName || undefined, image: x.image || undefined, src: x.src, qty, buy, value: eur == null ? null : round(eur), valueAt: eur == null ? null : now, addedAt: now })
+  return id
+}
+
+// ----- Mes scans -----
+export const MAX_SCANS = 60
+const freshId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
+/** Note ce qui vient d'être scanné (le plus récent en premier). */
+export function logScans(list: Omit<ScanLog, 'id' | 'at'>[]): string[] {
+  if (!list.length) return []
+  const at = Date.now(), add = list.map(x => ({ ...x, id: freshId(), at }))
+  save({ ...state, scans: [...add, ...(state.scans ?? [])].slice(0, MAX_SCANS) })
+  return add.map(x => x.id)
+}
+export function editScan(id: string | undefined, patch: Partial<ScanLog>) {
+  if (!id || !state.scans?.some(x => x.id === id)) return
+  save({ ...state, scans: state.scans.map(x => (x.id === id ? { ...x, ...patch } : x)) })
+}
+export function dropScans(ids: string[]) {
+  save({ ...state, scans: (state.scans ?? []).filter(x => !ids.includes(x.id)) })
+}
+
 /** Valeur d'un objet scellé : le prix saisi, sinon le prix payé (on le dit dans l'interface). */
 export const sealedUnit = (x: Sealed) => x.value ?? x.buy ?? 0
 

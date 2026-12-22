@@ -3,12 +3,13 @@ import { priceFor, searchCards } from '../lib/games'
 import { t as tr } from '../lib/i18n'
 import type { PageCard } from '../lib/identify'
 import type { ScanRead } from '../lib/scanTypes'
-import { addCard, fmt, restoreCards, toEur, useCollection } from '../lib/store'
+import { editScan, fmt, logScans, restoreCards, toEur, useCollection } from '../lib/store'
 import { toast } from '../lib/toast'
 import type { Card, Price } from '../lib/types'
 import { CardFace } from './CardFace'
 import { ICheck } from './Icons'
 import { langOf } from './Lang'
+import { keepCard } from './Scans'
 
 /** La langue lue sur la carte, si elle existe dans cette langue. */
 export const langRead = (c: Card, read: ScanRead | null) => (langOf(read?.lang) && (!c.langs?.length || c.langs.includes(read!.lang!)) ? read!.lang : undefined)
@@ -19,7 +20,7 @@ function Crop({ shot, box }: { shot: string; box: NonNullable<PageCard['box']> }
 }
 
 /** Le résultat d'une page de classeur : les cartes reconnues, à leur place. On corrige celles qui ne vont pas, puis on ajoute tout. */
-export function PageResult({ cards, shot, game, onNext }: { cards: PageCard[]; shot: string; game: string; onNext: () => void }) {
+export function PageResult({ cards, logs, shot, game, onKept, onNext }: { cards: PageCard[]; logs: (string | undefined)[]; shot: string; game: string; onKept: (n: number) => void; onNext: () => void }) {
   const col = useCollection()
   // Seules les cartes sûres sont cochées d'avance : une mauvaise carte dans la collection se voit trop tard
   const [rows, setRows] = useState<{ card: Card | null; on: boolean }[]>(() => cards.map(c => ({ card: c.sure ?? c.top[0] ?? null, on: !!c.sure })))
@@ -30,21 +31,25 @@ export function PageResult({ cards, shot, game, onNext }: { cards: PageCard[]; s
   useEffect(() => {
     let alive = true
     for (const c of new Map(rows.flatMap(r => (r.card && !(r.card.key in prices) ? [[r.card.key, r.card] as const] : []))).values())
-      priceFor(c).catch(() => null).then(p => { if (alive) setPrices(x => ({ ...x, [c.key]: p ?? null })) })
+      priceFor(c).catch(() => null).then(p => { if (!alive) return; setPrices(x => ({ ...x, [c.key]: p ?? null })); rows.forEach((r, i) => { if (r.card?.key === c.key) editScan(logs[i], { price: p ?? null }) }) })
     return () => { alive = false }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keys])
 
   const set = (i: number, r: { card?: Card | null; on: boolean }) => setRows(x => x.map((y, k) => (k === i ? { ...y, ...r } : y)))
-  const picked = rows.flatMap((r, i) => (r.on && r.card ? [{ card: r.card, read: cards[i].read }] : []))
+  const picked = rows.flatMap((r, i) => (r.on && r.card ? [{ card: r.card, read: cards[i].read, log: logs[i] }] : []))
   const total = picked.reduce((n, x) => n + (toEur(prices[x.card.key]) ?? 0), 0)
   const check = rows.filter((r, i) => !r.on && !cards[i].sure).length
 
   const addAll = () => {
     const before = Object.fromEntries(picked.map(x => [x.card.key, col.owned[x.card.key]]))
-    for (const x of picked) addCard(x.card, prices[x.card.key] ?? null, undefined, { scanned: true, lang: langRead(x.card, x.read) })
+    for (const x of picked) keepCard(x.card, prices[x.card.key], langRead(x.card, x.read))
+    for (const x of picked) if (x.log) editScan(x.log, { card: x.card, price: prices[x.card.key], done: 'owned' })
+    const made = logScans(picked.filter(x => !x.log).map(x => ({ card: x.card, price: prices[x.card.key], done: 'owned' as const })))
+    const ids = [...made, ...picked.flatMap(x => (x.log ? [x.log] : []))]
+    onKept(picked.length)
     navigator.vibrate?.(25)
-    toast(picked.length > 1 ? tr('{n} cartes ajoutées', { n: picked.length }) : tr('{c} ajoutée', { c: picked[0].card.name }), { img: picked[0].card.image, action: { label: tr('Annuler'), run: () => restoreCards(before) } })
+    toast(picked.length > 1 ? tr('{n} cartes ajoutées', { n: picked.length }) : tr('{c} ajoutée', { c: picked[0].card.name }), { img: picked[0].card.image, action: { label: tr('Annuler'), run: () => { restoreCards(before); ids.forEach(id => editScan(id, { done: undefined })); onKept(-picked.length) } } })
     onNext()
   }
 

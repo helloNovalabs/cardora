@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { NOBODY, NO_BANDS, newsCount, okPhoto, readBands, readCircle, readFriendCards, readGroup, readGroupCards, type Bands, type Circle, type FriendCards, type GroupCard, type GroupData } from './friendData'
+import { NOBODY, NO_BANDS, newsCount, okPhoto, readBonus, readPeek, readBands, readCircle, readFriendCards, readGroup, readGroupCards, type Bands, type Bonus, type Circle, type FriendCards, type GroupCard, type GroupData, type Peek } from './friendData'
 import { getAccount, onAccount } from './sync'
 
 /**
@@ -8,14 +8,16 @@ import { getAccount, onAccount } from './sync'
  */
 export type FriendStatus = 'off' | 'load' | 'ok' | 'absent' | 'error'
 /** hasGroups : la base connaît les groupes (supabase/008_groupes.sql est lancé). */
-interface State extends Circle, Bands { status: FriendStatus; seen: Set<string>; hasGroups: boolean }
+interface State extends Circle, Bands { status: FriendStatus; seen: Set<string>; hasGroups: boolean
+  /** null : la base ne connaît pas encore le parrainage ni les liens de groupe (supabase/009_parrainage.sql). */
+  bonus: Bonus | null }
 
-const PHOTO = 'cardora-photo', SEEN = 'cardora-echanges-vus', INVITE = 'cardora-invitation', DONE = 'cardora-echanges-faits'
+const PHOTO = 'cardora-photo', SEEN = 'cardora-echanges-vus', INVITE = 'cardora-invitation', BAND = 'cardora-invitation-groupe', DONE = 'cardora-echanges-faits'
 const read = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
 const write = (k: string, v: string | null) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v) } catch { /* navigation privée */ } }
 const readList = (k: string): string[] => { try { const l = JSON.parse(read(k) ?? '[]'); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : [] } catch { return [] } }
 
-let state: State = { ...NOBODY, ...NO_BANDS, hasGroups: false, status: 'off', seen: new Set(readList(SEEN)) }
+let state: State = { ...NOBODY, ...NO_BANDS, hasGroups: false, bonus: null, status: 'off', seen: new Set(readList(SEEN)) }
 const subs = new Set<() => void>()
 const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach(f => f()) }
 const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
@@ -38,15 +40,15 @@ export async function loadFriends() {
   const me = ++turn
   last = Date.now()
   if (state.status === 'off') set({ status: 'load' })
-  const [r, b] = await Promise.all([rpc('my_friends'), rpc('my_groups')])
+  const [r, b, g, i] = await Promise.all([rpc('my_friends'), rpc('my_groups'), rpc('my_bonus'), rpc('my_group_pics')])
   if (me !== turn) return
   // Sans réseau, on garde ce qui est déjà à l'écran
   if (r.bad) { if (state.status !== 'ok' || r.bad === 'absent') set({ status: r.bad }); return }
   // Les groupes n'ont pas répondu : on garde ceux qu'on a
-  const bands: Bands & { hasGroups: boolean } = b.bad === 'error' ? state : b.bad ? { ...NO_BANDS, hasGroups: false } : { ...readBands(b.data), hasGroups: true }
+  const bands: Bands & { hasGroups: boolean } = b.bad === 'error' ? state : b.bad ? { ...NO_BANDS, hasGroups: false } : { ...readBands(b.data, i.data), hasGroups: true }
   const c = readCircle(r.data, bands.mates)
   write(PHOTO, c.me?.photo ? JSON.stringify([email, c.me.photo]) : null)
-  set({ ...c, groups: bands.groups, invites: bands.invites, mates: bands.mates, hasGroups: bands.hasGroups, status: 'ok' })
+  set({ ...c, groups: bands.groups, invites: bands.invites, mates: bands.mates, hasGroups: bands.hasGroups, bonus: g.bad === 'error' ? state.bonus : readBonus(g.data), status: 'ok' })
 }
 /** La photo gardée sur l'appareil, pour l'afficher tout de suite (seulement celle de ce compte). */
 function savedPhoto(who: string) {
@@ -64,7 +66,7 @@ export function startFriends() {
     email = e
     const photo = e ? savedPhoto(e) : null
     if (!e) write(PHOTO, null)
-    set({ ...NOBODY, ...NO_BANDS, hasGroups: false, status: e ? 'load' : 'off', me: photo ? { pseudo: null, photo, show: true, code: '' } : null })
+    set({ ...NOBODY, ...NO_BANDS, hasGroups: false, bonus: null, status: e ? 'load' : 'off', me: photo ? { pseudo: null, photo, show: true, code: '' } : null })
     // Après l'affichage de la page
     if (e) window.setTimeout(loadFriends, 600)
   }
@@ -104,7 +106,9 @@ export async function knownPseudo() {
 
 /** Demande quelqu'un en ami. ok : c'est parti ; sinon le message dit pourquoi. */
 export async function askFriend(by: { pseudo: string } | { code: string }): Promise<{ ok: boolean; text: string }> {
-  const r = await rpc('ask_friend', 'code' in by ? { p_code: by.code } : { p_pseudo: by.pseudo.trim().replace(/^@/, '') })
+  // Par un lien : la demande part, et le parrainage est noté (ancienne base : la demande seule)
+  let r = 'code' in by ? await rpc('claim_invite', { p_code: by.code }) : await rpc('ask_friend', { p_pseudo: by.pseudo.trim().replace(/^@/, '') })
+  if (r.bad === 'absent' && 'code' in by) r = await rpc('ask_friend', { p_code: by.code })
   if (r.bad) return { ok: false, text: oops(r.bad) }
   const say: Record<string, [boolean, string]> = {
     envoye: [true, 'Demande envoyée. Il ne reste plus qu’à attendre sa réponse.'],
@@ -139,9 +143,15 @@ export async function friendCards(id: string): Promise<FriendCards | 'ferme' | '
 }
 
 /** Mes groupes. Chaque action renvoie un message d'erreur, ou null. */
-export async function newGroup(name: string, ids: string[]): Promise<string | null> {
+/** Crée un groupe, avec son image si on en a choisi une. id : pour l'ouvrir tout de suite. */
+export async function newGroup(name: string, ids: string[], pic = ''): Promise<{ err: string } | { id?: string }> {
+  const had = new Set(state.groups.map(g => g.id))
   const r = await act('new_group', { p_name: name, p_ids: ids })
-  return r.bad ?? (r.data === 'ok' ? null : r.data === 'trop' ? 'Tu es déjà dans 20 groupes, c’est le maximum.' : r.data === 'nom' ? 'Le nom du groupe fait 2 à 40 lettres.' : 'Choisis d’abord ton pseudo.')
+  const err = r.bad ?? (r.data === 'ok' ? null : r.data === 'trop' ? 'Tu es déjà dans 20 groupes, c’est le maximum.' : r.data === 'nom' ? 'Le nom du groupe fait 2 à 40 lettres.' : 'Choisis d’abord ton pseudo.')
+  if (err) return { err }
+  const id = state.groups.find(g => !had.has(g.id))?.id
+  if (id && pic) await setGroupPic(id, pic)
+  return { id }
 }
 const LATE = 'Ce groupe a changé entre-temps. Recharge la page.'
 export async function answerGroup(id: string, yes: boolean): Promise<string | null> {
@@ -152,6 +162,15 @@ export async function inviteGroup(id: string, ids: string[]): Promise<string | n
 export async function editGroup(id: string, o: { name?: string; out?: string; del?: boolean }): Promise<string | null> {
   const r = await act('edit_group', { p_group: id, p_name: o.name ?? null, p_out: o.out ?? null, p_delete: !!o.del })
   return r.bad ?? (r.data === true ? null : LATE)
+}
+/** L'image d'un groupe ('' la retire). */
+export async function setGroupPic(id: string, pic: string): Promise<string | null> { const r = await act('group_pic', { p_group: id, p_pic: pic }); return r.bad ?? (r.data === true ? null : LATE) }
+/** Le code du lien d'un groupe ; fresh : en faire un nouveau, l'ancien ne marche plus. */
+export async function groupLink(id: string, fresh = false): Promise<string | null> { const r = await rpc('group_link', { p_group: id, p_new: fresh }); return typeof r.data === 'string' ? r.data : null }
+export async function peekGroup(code: string): Promise<Peek | 'error' | null> { const r = await rpc('group_peek', { p_code: code }); return r.bad ? 'error' : readPeek(r.data) }
+export async function joinGroup(code: string): Promise<string | null> {
+  const r = await act('join_group', { p_code: code })
+  return r.bad ?? (r.data === 'ok' ? null : r.data === 'trop' ? 'Tu es déjà dans 20 groupes, c’est le maximum.' : r.data === 'plein' ? 'Ce groupe est complet : 30 personnes au plus.' : r.data === 'pseudo' ? 'Choisis d’abord ton pseudo.' : 'Ce lien ne marche plus. Demande le nouveau à ton ami.')
 }
 export const leaveGroup = async (id: string) => (await act('leave_group', { p_group: id })).bad ?? null
 export const showInGroup = async (id: string, on: boolean) => (await act('show_group', { p_group: id, p_show: on })).bad ?? null
@@ -173,3 +192,5 @@ export const markDone = (id: string, on: boolean) => write(DONE, JSON.stringify(
 /** Un lien d'invitation ouvert avant d'avoir un compte : gardé sur l'appareil jusqu'à la connexion. */
 export const pendingInvite = () => read(INVITE)
 export const keepInvite = (code: string | null) => write(INVITE, code)
+export const pendingBand = () => read(BAND)
+export const keepBand = (code: string | null) => write(BAND, code)

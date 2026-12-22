@@ -2,6 +2,34 @@
 type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-22-scans',
+    date: '22 décembre 2026, le soir',
+    parts: [
+      {
+        title: 'Tout ce que tu scannes s’enregistre',
+        items: [
+          'Un booster, un display ou un coffret se scanne depuis Ajouter, et s’enregistre dans ton scellé avec sa quantité et le prix payé.',
+          'Une carte scannée va dans ta collection ou dans tes envies, au choix.',
+          'Mes scans garde les 60 derniers : si tu fermes la caméra trop vite, tu les retrouves dans Ajouter.',
+        ],
+      },
+      {
+        title: 'Invite un ami, gagnez 50 scans chacun',
+        items: [
+          'Ton ami crée son compte avec ton lien. Dès que vous êtes amis, vous recevez chacun 50 scans, jusqu’à 10 amis.',
+          'Ils servent après tes 30 scans du jour, et n’ont pas de date limite.',
+        ],
+      },
+      {
+        title: 'Des groupes plus simples à créer',
+        items: [
+          'Choisis le nom, une image parmi tes cartes et les amis à inviter, sur un seul écran.',
+          'Envoie le lien du groupe : la personne le rejoint directement, même si elle n’avait pas de compte.',
+        ],
+      },
+    ],
+  },
+  {
     id: '2026-12-22',
     date: '22 décembre 2026',
     parts: [
