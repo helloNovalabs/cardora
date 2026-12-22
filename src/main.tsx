@@ -1,39 +1,28 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
-import './index.css'
-import './invest.css'
-import './cards.css'
-import './theme.css'
-import './glow.css'
-import './scanner.css'
-import './vivid.css'
-import './share.css'
-import './social.css'
-import './color.css'
-import './money.css'
-import './people.css'
-import './versions.css'
-import App from './App.tsx'
-import { startSync } from './lib/sync'
-import { startFriends } from './lib/friends'
-import { startChat } from './lib/chat'
-import { startCalls } from './lib/call'
-import { startTilt } from './lib/tilt'
+import { Gate } from './components/Gate'
+import { gateAtStart } from './lib/gateState'
+import { langReady } from './lib/i18n'
 
-startSync()
-startFriends()
-startChat()
-startCalls()
-startTilt()
+const root = createRoot(document.getElementById('root')!)
+const full = () => import('./full')
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </StrictMode>,
-)
+/** L'écran d'entrée s'affiche seul et tout de suite ; l'appli entière arrive derrière, pendant qu'on le regarde. */
+function gate() {
+  const go = (to: string) => {
+    history.pushState(null, '', to)
+    full().then(m => { document.documentElement.classList.remove('gate-boot'); m.mount(root) }).catch(() => location.assign(to))
+  }
+  root.render(<StrictMode><Gate go={go} /></StrictMode>)
+  window.setTimeout(() => { full().catch(() => {}) }, 1200)
+}
+
+const atGate = gateAtStart()
+if (atGate) langReady.then(gate)
+else {
+  document.documentElement.classList.remove('gate-boot')
+  Promise.all([full(), langReady]).then(([m]) => m.mount(root))
+}
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}) })

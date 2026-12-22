@@ -154,3 +154,4 @@ body:has(.scn) :is(.toaster, .toast) button { background: rgba(0, 0, 0, .1); col
 @media (max-width: 380px) { .scn-how { gap: 12px; } .scn-how .qty-mini .btn { width: 40px; } .scn-pic { padding: 0 12px; font-size: 13px; } .scn-frame.card { width: min(62vw, 230px); } }
 
 .scn p.scn-hint { color: #fff; opacity: 1; }
+.scn-x.lit { background: #fff; color: #111; }

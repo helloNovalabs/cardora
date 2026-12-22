@@ -8,7 +8,7 @@ import { toast } from '../lib/toast'
 import { CardFace } from './CardFace'
 import { GradeTag, SealedPic } from './Marks'
 import { Sheet } from './Sheet'
-import { CountUp } from './Brand'
+import { CountUp } from './CountUp'
 
 /* Les briques d'Investissement : la valeur et sa courbe, la barre « payé + gagné »,
    les plus grosses cartes, la tuile d'un objet, les pastilles. Styles dans src/money.css. */

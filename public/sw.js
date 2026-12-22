@@ -10,11 +10,13 @@ self.addEventListener('fetch', e => {
   const url = new URL(r.url)
   if (r.method !== 'GET' || url.origin !== location.origin) return
   if (r.mode === 'navigate') {
-    // Toujours la dernière version en ligne ; la copie gardée sert seulement hors connexion
-    e.respondWith(fetch(r).then(res => { const copy = res.clone(); caches.open(C).then(c => c.put('/', copy)); return res }).catch(() => caches.match('/')))
+    // La dernière version en ligne ; si le réseau met plus d'une seconde (ou manque), la copie gardée ouvre l'appli tout de suite
+    const net = fetch(r).then(res => { if (res.ok) { const copy = res.clone(); caches.open(C).then(c => c.put('/', copy)) } return res })
+    const slow = new Promise(ok => setTimeout(ok, 1000)).then(() => caches.match('/')).then(hit => hit || net)
+    e.respondWith(Promise.race([net, slow]).catch(() => caches.match('/')))
     return
   }
-  if (url.pathname.startsWith('/assets/')) {
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/etoiles/')) {
     // Une erreur gardée par le navigateur (publication en cours) ne doit jamais bloquer l'appli : on redemande au serveur
     e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => res.ok ? res : fetch(url.href, { cache: 'reload' })).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(C).then(c => c.put(r, copy)) }

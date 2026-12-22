@@ -3,7 +3,8 @@ import { Showcase } from '../components/Showcase'
 import { t } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Brand, CountUp } from '../components/Brand'
+import { Brand } from '../components/Brand'
+import { CountUp } from '../components/CountUp'
 import { AppLangPicker } from '../components/AppLang'
 import { CardFace } from '../components/CardFace'
 import { GameLogo, GameMark, LogoMarquee, LogoRow } from '../components/Logos'
@@ -12,8 +13,7 @@ import { Tour } from '../components/Tour'
 import { GAMES as ALL_GAMES, PICK_GAMES, listSets } from '../lib/games'
 import { marketCards, type MarketCard } from '../lib/market'
 import { fmt } from '../lib/store'
-import { markSeen } from '../lib/seen'
-import { enterAsGuest } from '../components/Gate'
+import { enterAsGuest } from '../lib/gateState'
 import type { GameId, SetInfo } from '../lib/types'
 import { CardFlow } from '../components/CardFlow'
 import { Socials } from '../components/Socials'
@@ -21,9 +21,7 @@ import '../landing.css'
 import '../gate.css'
 import '../landing-tel.css'
 
-const pct = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(Math.abs(n) < 10 ? 1 : 0)} %`
 const TD = (p: string, q = 'high') => `https://assets.tcgdex.net/fr/${p}/${q}.webp`
-const HERO = TD('sv/sv08.5/156')
 const POKE = ['sv/sv03.5/199', 'sv/sv08.5/166', 'me/me01/161', 'sv/sv10/214', 'sv/sv06/214', 'sv/sv04.5/232', 'sv/sv07/175', 'sv/sv09/184']
 const GAMES = PICK_GAMES.filter(g => g.ready && g.shelf !== 'sport')
 const SHOWN: GameId[] = ['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'riftbound', 'dbfw', 'swu', 'digimon', 'fab', 'gundam', 'unionarena']
@@ -49,36 +47,6 @@ function Wall() {
           </div>
         ))}
       </div>
-    </div>
-  )
-}
-
-/** La carte holographique du haut : elle se penche vers la souris et son reflet bouge avec. */
-function HoloCard({ tag }: { tag: MarketCard | null }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const move = (e: React.PointerEvent) => {
-    if (still() || !ref.current) return
-    const r = ref.current.getBoundingClientRect()
-    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
-    ref.current.style.setProperty('--rx', `${(0.5 - y) * 18}deg`)
-    ref.current.style.setProperty('--ry', `${(x - 0.5) * 22}deg`)
-    ref.current.style.setProperty('--mx', `${x * 100}%`)
-    ref.current.style.setProperty('--my', `${y * 100}%`)
-  }
-  const leave = () => { ref.current?.style.removeProperty('--rx'); ref.current?.style.removeProperty('--ry') }
-  return (
-    <div className="wl-holo-zone" onPointerMove={move} onPointerLeave={leave}>
-      <div className="wl-holo" ref={ref}>
-        <img src={tag?.card.image?.replace('/low.', '/high.') ?? HERO} alt={tag?.card.name ?? ''} draggable={false} />
-        <i className="wl-shine" aria-hidden />
-      </div>
-      {tag && (
-        <div className="wl-tag">
-          <span><b>{tag.card.name}</b><small>{tag.card.setName}</small></span>
-          <strong className="num">{fmt(tag.price.value)}</strong>
-          {tag.trend != null && <em className={tag.trend >= 0 ? 'up' : 'down'}>{t('{p} en une semaine', { p: pct(tag.trend) })}</em>}
-        </div>
-      )}
     </div>
   )
 }
@@ -219,9 +187,8 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
   }, [])
   useEffect(() => { let live = true; marketCards().then(l => { if (live) setMarket(l) }).catch(() => {}); return () => { live = false } }, [])
 
-  const go = (to: string) => { markSeen(); onPass?.(); nav(to) }
-  const guest = () => { markSeen(); enterAsGuest(); onPass?.(); nav('/') }
-  const star = useMemo(() => [...market].filter(m => (m.price.value ?? 0) >= 60 && (m.price.value ?? 0) <= 600 && m.card.image).sort((a, b) => (b.trend ?? -99) - (a.trend ?? -99))[0] ?? null, [market])
+  const go = (to: string) => { onPass?.(); nav(to) }
+  const guest = () => { enterAsGuest(); onPass?.(); nav('/') }
 
   useEffect(() => { document.documentElement.style.overflow = menu && small ? 'hidden' : ''; return () => { document.documentElement.style.overflow = '' } }, [menu, small])
 
@@ -279,7 +246,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
             </div>
             <button className="wl-skip" onClick={guest}>{t('Essayer sans compte')}</button>
           </div>
-          {!small && <HoloCard tag={star} />}
+          {!small && <CardFlow />}
         </div>
       </section>
 

@@ -765,7 +765,7 @@ export async function fillPrices(cards: Card[], prices: Record<string, Price>, o
 
 // ---------- Recherche ----------
 
-/** `number` (Pokémon) : seulement les cartes qui portent ce numéro. */
+/** `number` (Pokémon, Yu-Gi-Oh!) : seulement les cartes qui portent ce numéro. */
 export async function searchCards(game: GameId, q: string, number?: string, fr = false): Promise<Card[]> {
   q = q.trim()
   if (q.length < 2) return []
@@ -818,14 +818,21 @@ export async function searchCards(game: GameId, q: string, number?: string, fr =
   }
   if (game === 'yugioh') {
     try {
-      const d = await cachedJson<{ data: YCard[] }>(`${YGO}/cardinfo.php?fname=${encodeURIComponent(q)}&language=fr&num=40&offset=0`, 6)
+      const url = (l: string) => `${YGO}/cardinfo.php?fname=${encodeURIComponent(q)}${l}&num=40&offset=0`
+      const d = await cachedJson<{ data: YCard[] }>(url('&language=fr'), 6).catch(() => cachedJson<{ data: YCard[] }>(url(''), 6))
+      // Scan : l'impression qui porte ce numéro, même si la carte est sortie dans des dizaines d'extensions
+      if (number) {
+        const { sameNumber } = await import('./identify')
+        const hit = d.data.flatMap(c => ygoPrints(c).map(r => r.card)).filter(c => sameNumber(number, c.number))
+        if (hit.length) return hit
+      }
       // Chaque impression à part (on choisit son édition), les cartes les plus proches du nom d'abord
       return d.data.flatMap(c => ygoPrints(c).slice(0, 40).map(r => r.card)).slice(0, 80)
     } catch { return [] }
   }
   if (game === 'lorcana') {
     try {
-      const d = await cachedJson<{ results: LCard[] }>(`${LOR}/cards/search?q=${encodeURIComponent(q)}`, 6)
+      const d = await cachedJson<{ results: LCard[] }>(`${LOR}/cards/search?q=${encodeURIComponent(q)}&unique=prints`, 6)
       return d.results.slice(0, 40).map(c => lorCard(c).card)
     } catch { return [] }
   }

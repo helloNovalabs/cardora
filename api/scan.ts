@@ -13,7 +13,8 @@
 export const maxDuration = 60
 
 const SB = 'https://rjnodshmmhdkfskmqwbf.supabase.co'
-const MODEL = 'gemini-3.8-flash'
+/** Le meilleur d'abord ; s'il est saturé, trop lent ou ne lit rien, le suivant prend la suite (un seul scan compté). */
+const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
 const PER_DAY = 30
 const MAX_IMAGE = 4_000_000
 const MAX_CARDS = 12
@@ -24,7 +25,18 @@ const PATIENCE = 50_000
 import type { AskMode, DealRead, PageRead, ProductType, ScanKind, ScanRead, ScanReply } from '../src/lib/scanTypes'
 export type { ProductType, ScanKind, ScanRead, ScanReply }
 
-const GAMES = ['pokemon', 'onepiece', 'magic', 'yugioh', 'lorcana']
+/** Les jeux que l'appli sait retrouver (mêmes codes que src/lib/games.ts), avec ce qui aide l'IA à les reconnaître */
+const GAME_NAMES: Record<string, string> = {
+  pokemon: 'Pokémon', onepiece: 'One Piece', magic: 'Magic: The Gathering', yugioh: 'Yu-Gi-Oh!', lorcana: 'Disney Lorcana',
+  dbfw: 'Dragon Ball Super Fusion World (numéros FB, FS, SB, ST)', dbs: 'Dragon Ball Super Masters (numéros BT, EX, SD)', swu: 'Star Wars Unlimited', riftbound: 'Riftbound (League of Legends)',
+  digimon: 'Digimon', gundam: 'Gundam', unionarena: 'Union Arena', fab: 'Flesh and Blood', weiss: 'Weiss Schwarz', vanguard: 'Cardfight!! Vanguard', fftcg: 'Final Fantasy',
+  sorcery: 'Sorcery', grandarchive: 'Grand Archive', shadowverse: 'Shadowverse Evolve', hololive: 'hololive', godzilla: 'Godzilla', palworld: 'Palworld', cookierun: 'CookieRun Braverse',
+  battlespirits: 'Battle Spirits Saga', wixoss: 'WIXOSS', forceofwill: 'Force of Will', metazoo: 'MetaZoo', elestrals: 'Elestrals', universus: 'UniVersus', swdestiny: 'Star Wars Destiny',
+}
+const GAMES = Object.keys(GAME_NAMES)
+const GAME_HELP = `un de ces codes : ${Object.entries(GAME_NAMES).map(([k, v]) => `"${k}" (${v})`).join(', ')}, ou "autre"`
+/** Ce que l'IA doit lire sur une carte, pareil pour une carte seule et pour une page */
+const CARD_HELP = `"name" (le nom tel qu'il est imprimé), "name_en" (son nom anglais si tu le connais avec certitude), "number" (le numéro imprimé en petit, en bas ou sur le côté, recopié en entier, par exemple "199/165", "OP05-119", "FB09-025", "LOB-FR001", "GD04-001"), "set_name" (le nom de l'extension si tu le connais avec certitude), "set_code" (le petit code de l'extension imprimé sur la carte, par exemple "MEW", "sv2a", "BLB", "UNL" ; pour Lorcana, le chiffre écrit après la langue), "lang" (code de la langue de la carte : fr, en, ja, de, es, it, pt, ko, zh), "special" (true si l'illustration couvre toute la carte ou si c'est une version alternative, parallèle, manga ou dorée ; false si c'est la version ordinaire)`
 const TYPES: ProductType[] = ['booster', 'display', 'etb', 'coffret', 'tin', 'deck']
 
 /** Lit la réponse de Gemini (JSON, parfois entouré de texte) et la remet au propre. null si rien d'utile. */
@@ -47,7 +59,7 @@ function cleanScan(raw: Record<string, unknown>): ScanRead | null {
   const out: ScanRead = {
     kind, game: game && GAMES.includes(game) ? game : 'autre',
     name: str('name'), nameEn: str('name_en'), number: str('number'), setName: str('set_name'), setCode: str('set_code'),
-    lang: str('lang')?.toLowerCase(), rarity: str('rarity'),
+    lang: str('lang')?.toLowerCase(), rarity: str('rarity'), special: typeof raw.special === 'boolean' ? raw.special : undefined,
     productType: type && TYPES.includes(type) ? type : undefined,
     confidence: Number.isFinite(c) ? Math.min(1, Math.max(0, c)) : 0,
   }
@@ -97,8 +109,8 @@ ${game && game !== 'autre' ? `Le jeu est probablement : ${game}.` : ''}
 Réponds uniquement avec un objet JSON, sans texte autour : {"cards": [...]}, une entrée par carte visible (${MAX_CARDS} au plus), de gauche à droite puis de haut en bas. Saute les pochettes vides et les cartes vues de dos. Deux cartes identiques font deux entrées.
 Chaque entrée a ces champs :
 - "box_2d" : la place de la carte sur la photo, [haut, gauche, bas, droite], en nombres de 0 à 1000.
-- "game" : "pokemon", "onepiece", "magic", "yugioh", "lorcana" ou "autre".
-- "name" (le nom tel qu'il est imprimé), "name_en" (son nom anglais si tu le connais avec certitude), "number" (le numéro imprimé, par exemple "199/165", "OP05-119", "LOB-FR001"), "set_name" (le nom de l'extension), "set_code" (le code ou sigle de l'extension), "lang" (code de la langue de la carte : fr, en, ja, de, es, it, pt, ko, zh).
+- "game" : ${GAME_HELP}.
+- ${CARD_HELP}.
 - "confidence" : un nombre de 0 à 1, ta certitude pour cette carte.
 Lis le numéro de chaque carte avec soin, en petit en bas de la carte : c'est lui qui permet de retrouver la bonne. Ne devine pas et ne recopie pas le numéro d'une voisine : laisse vide ("") ce que tu ne lis pas. Si la photo ne montre aucune carte, réponds {"cards": []}.`
 
@@ -135,7 +147,7 @@ Chaque entrée a ces champs :
 - "title" : le titre de l'annonce tel qu'il est écrit. "price" : le prix demandé en euros, en nombre, sans les frais de port.
 - "lot" : true si l'annonce vend plusieurs cartes ou un lot, sinon false.
 - "kind" : "card" pour une carte seule, "sealed" pour un produit fermé, "none" sinon.
-- "game" : "pokemon", "onepiece", "magic", "yugioh", "lorcana" ou "autre".
+- "game" : ${GAME_HELP}.
 - Pour une carte : "name" (le nom), "name_en" (son nom anglais si tu le connais avec certitude), "number" (le numéro s'il est écrit ou lisible sur la photo, par exemple "199/165"), "set_name", "set_code", "lang" (fr, en, ja, de, es, it, pt, ko, zh).
 - Pour un produit fermé : "product_type" ("booster", "display", "etb", "coffret", "tin" ou "deck"), "set_name", "lang".
 - "graded" : la société et la note si la carte est gradée (par exemple "PSA 10"), sinon "". "condition" : l'état annoncé, sinon "".
@@ -152,11 +164,11 @@ const PROMPT = (mode: ScanKind, game?: string) => `Tu regardes la photo d'${mode
 ${game && game !== 'autre' ? `Le jeu est probablement : ${game}.` : ''}
 Réponds uniquement avec un objet JSON, sans texte autour, avec ces champs :
 - "kind" : "card" pour une carte seule, "sealed" pour un produit fermé.
-- "game" : "pokemon", "onepiece", "magic", "yugioh", "lorcana" ou "autre".
-- Pour une carte : "name" (le nom tel qu'il est imprimé), "name_en" (son nom anglais si tu le connais avec certitude), "number" (le numéro imprimé, par exemple "199/165", "OP05-119", "LOB-FR001"), "set_name" (le nom de l'extension), "set_code" (le code ou sigle de l'extension), "lang" (code de la langue de la carte : fr, en, ja, de, es, it, pt, ko, zh), "rarity".
+- "game" : ${GAME_HELP}.
+- Pour une carte : ${CARD_HELP}.
 - Pour un produit scellé : "product_type" ("booster" pour un paquet seul, "display" pour une boîte de boosters, "etb" pour un coffret dresseur d'élite, "coffret" pour les autres coffrets, "tin" pour une boîte en métal, "deck" pour un deck), "set_name" (le nom de l'extension tel qu'écrit), "lang".
 - "confidence" : un nombre de 0 à 1, ta certitude d'avoir reconnu le bon objet.
-Ne devine pas : laisse vide ("") ce que tu ne lis pas. Si la photo ne montre ni carte ni produit, réponds {"kind":"none","confidence":0}.`
+La photo peut être un peu floue, penchée ou prise sous plastique : donne quand même ce que tu lis, avec une certitude plus basse. Lis le numéro avec soin, c'est lui qui permet de retrouver la bonne carte. Ne devine pas : laisse vide ("") ce que tu ne lis pas. Si la photo ne montre ni carte ni produit, réponds {"kind":"none","confidence":0}.`
 
 export async function POST(req: Request): Promise<Response> {
   const key = process.env.SUPABASE_SECRET_KEY, gem = process.env.GEMINI_API_KEY
@@ -187,23 +199,34 @@ export async function POST(req: Request): Promise<Response> {
   if (left == null) return reply({ read: null, left: 0, error: 'limit' }, 429)
   const giveBack = () => fetch(`${SB}/rest/v1/rpc/give_back_scan`, { method: 'POST', headers: h, body: JSON.stringify({ p_user: user.id }) }).catch(() => {})
 
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gem },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: mode === 'advice' ? [{ text: ADVICE_PROMPT(question, facts) }]
-        : [{ inline_data: { mime_type: 'image/jpeg', data: image } }, { text: mode === 'page' ? PAGE_PROMPT(game) : mode === 'deals' ? DEALS_PROMPT(game) : PROMPT(mode, game) }] }],
-      generationConfig: mode === 'advice' ? { temperature: 0.4 } : { responseMimeType: 'application/json', temperature: 0 },
-    }),
-    signal: AbortSignal.timeout(PATIENCE),
-  }).catch(() => null)
-  if (!r?.ok) {
-    console.log('Cardora scan : Gemini a répondu', r?.status)
+  const payload = JSON.stringify({
+    contents: [{ role: 'user', parts: mode === 'advice' ? [{ text: ADVICE_PROMPT(question, facts) }]
+      : [{ inline_data: { mime_type: 'image/jpeg', data: image } }, { text: mode === 'page' ? PAGE_PROMPT(game) : mode === 'deals' ? DEALS_PROMPT(game) : PROMPT(mode, game) }] }],
+    generationConfig: mode === 'advice' ? { temperature: 0.4 } : { responseMimeType: 'application/json', temperature: 0 },
+  })
+  const useful = (t: string) => (mode === 'advice' ? !!t.trim() : mode === 'deals' ? parseDeals(t).length > 0 : mode === 'page' ? parsePage(t).length > 0 : !!parseScan(t))
+  const until = Date.now() + PATIENCE, big = mode === 'page' || mode === 'deals'
+  let text = '', answered = false
+  for (const model of MODELS) {
+    const rest = until - Date.now()
+    if (rest < 4000) break
+    // Une carte seule se lit en quelques secondes : au-delà de 15, on passe au modèle suivant au lieu de faire attendre
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gem }, body: payload,
+      signal: AbortSignal.timeout(Math.min(rest, big ? 32_000 : 15_000)),
+    }).catch(() => null)
+    if (!r?.ok) { console.log('Cardora scan :', model, 'a répondu', r?.status ?? 'trop tard'); continue }
+    const data = (await r.json().catch(() => null)) as { candidates?: { content?: { parts?: { text?: string }[] } }[] } | null
+    text = data?.candidates?.[0]?.content?.parts?.map(p => p.text ?? '').join('') ?? ''
+    const again = answered
+    answered = true
+    // Rien de lisible : un deuxième avis, pas plus
+    if (useful(text) || again) break
+  }
+  if (!answered) {
     await giveBack()
     return reply({ read: null, left: left + 1, error: 'source' })
   }
-  const data = (await r.json().catch(() => null)) as { candidates?: { content?: { parts?: { text?: string }[] } }[] } | null
-  const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text ?? '').join('') ?? ''
   if (mode === 'advice') {
     const advice = text.trim().slice(0, 1500)
     if (!advice) { await giveBack(); return reply({ read: null, left: left + 1, error: 'source' }) }

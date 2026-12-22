@@ -1,6 +1,4 @@
 import { useSyncExternalStore } from 'react'
-import en from '../i18n/en'
-import es from '../i18n/es'
 
 /** Langue de l'appli. Le texte français sert de clé : t('Ma collection') → « My collection » en anglais. */
 export const APP_LANGS = [
@@ -10,7 +8,10 @@ export const APP_LANGS = [
 ] as const
 export type AppLang = (typeof APP_LANGS)[number]['code']
 
-const DICT: Record<string, Record<string, string>> = { en, es }
+/** L'anglais et l'espagnol pèsent lourd : ils ne sont chargés que si on s'en sert (en français, rien à télécharger). */
+const DICT: Record<string, Record<string, string>> = {}
+const LOAD: Record<string, () => Promise<{ default: Record<string, string> }>> = { en: () => import('../i18n/en'), es: () => import('../i18n/es') }
+const load = async (l: string) => { if (LOAD[l] && !DICT[l]) DICT[l] = (await LOAD[l]()).default }
 const KEY = 'cardora-langue'
 
 function first(): AppLang {
@@ -24,8 +25,11 @@ function first(): AppLang {
 let lang: AppLang = first()
 if (typeof document !== 'undefined') document.documentElement.lang = lang
 const subs = new Set<() => void>()
+/** À attendre avant le premier affichage : la langue de l'appareil est chargée (sans réseau, on affiche en français). */
+export const langReady = load(lang).catch(() => {})
 
-export function setAppLang(l: AppLang) {
+export async function setAppLang(l: AppLang) {
+  try { await load(l) } catch { return }
   lang = l
   try { localStorage.setItem(KEY, l) } catch { /* rien */ }
   document.documentElement.lang = l

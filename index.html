@@ -31,7 +31,14 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#F3F3F0" />
-    <script>try{if(localStorage.getItem('cardora-theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=theme-color]').content='#000000'}}catch(e){}</script>
+    <script>try{if(localStorage.getItem('cardora-theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=theme-color]').content='#000000'}}catch(e){}
+      /* Premier écran, avant même le code : noir si l'écran d'entrée va suivre (même règle que src/lib/gateState.ts), sinon la couleur de l'appli. */
+      try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||(matchMedia('(max-width: 767px)').matches&&matchMedia('(pointer: coarse)').matches))&&!localStorage.getItem('cardora-guest')&&!Object.keys(localStorage).some(function(k){return/^sb-.*-auth-token$/.test(k)})&&!/^\/(compte|decouvrir|confidentialite)/.test(location.pathname)){document.documentElement.classList.add('gate-boot')}}catch(e){}</script>
+    <style>
+      html{background:#F3F3F0}html[data-theme=dark]{background:#000}html.gate-boot,html.gate-boot body{background:#08080A}
+      #boot{position:fixed;inset:0;display:grid;place-items:center;color:#0B0B0C;animation:boot .3s .15s both}
+      [data-theme=dark] #boot,.gate-boot #boot{color:#fff}@keyframes boot{from{opacity:0}}
+    </style>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -42,7 +49,7 @@
     <title>Cardora</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="boot"><svg width="72" height="72" viewBox="0 0 32 32" role="img" aria-label="Cardora"><rect x="4.5" y="6" width="14" height="20" rx="3" transform="rotate(-14 11.5 16)" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="5" width="14" height="20" rx="3" transform="rotate(9 19 15)" fill="currentColor"/></svg></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

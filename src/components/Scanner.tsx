@@ -40,6 +40,9 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
   const frame = useRef<HTMLDivElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const stream = useRef<MediaStream | null>(null)
+  /** La lampe du téléphone, quand le navigateur la donne */
+  const [torch, setTorch] = useState<boolean | null>(null)
+  const shooting = useRef(false)
 
   // Caméra arrière ; refusée ou absente : on propose de déposer une photo
   useEffect(() => {
@@ -51,6 +54,10 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
         stream.current = s
         if (video.current) { video.current.srcObject = s; void video.current.play().catch(() => {}) }
         setCam('on')
+        // Mise au point en continu (une carte est tout près) et lampe, si le téléphone les propose
+        const track = s.getVideoTracks()[0], can = (track?.getCapabilities?.() ?? {}) as { focusMode?: string[]; torch?: boolean }
+        if (can.focusMode?.includes('continuous')) track.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => {})
+        if (can.torch) setTorch(false)
       })
       .catch(() => { if (!dead) setCam('off') })
     return () => { dead = true; stream.current?.getTracks().forEach(t => t.stop()); stream.current = null }
@@ -101,9 +108,11 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
   }, [mode, game, onSealed])
 
   // Photo de la vidéo, recadrée sur le cadre (la vidéo remplit l'écran en « cover »)
-  const shoot = () => {
+  const light = () => { const on = !torch; stream.current?.getVideoTracks()[0]?.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] }).then(() => setTorch(on)).catch(() => setTorch(null)) }
+  const shoot = async () => {
     const v = video.current, f = frame.current
-    if (!v || !f || !v.videoWidth) return
+    if (!v || !f || !v.videoWidth || shooting.current) return
+    shooting.current = true
     const vr = v.getBoundingClientRect(), fr = f.getBoundingClientRect()
     const scale = Math.max(vr.width / v.videoWidth, vr.height / v.videoHeight)
     const ox = (vr.width - v.videoWidth * scale) / 2, oy = (vr.height - v.videoHeight * scale) / 2
@@ -112,10 +121,19 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     let sw = fr.width / scale, sh = fr.height / scale
     sx -= sw * pad; sy -= sh * pad; sw *= 1 + 2 * pad; sh *= 1 + 2 * pad
     sx = Math.max(0, sx); sy = Math.max(0, sy); sw = Math.min(v.videoWidth - sx, sw); sh = Math.min(v.videoHeight - sy, sh)
-    const c = document.createElement('canvas')
-    c.width = Math.round(sw); c.height = Math.round(sh)
-    c.getContext('2d')!.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height)
-    c.toBlob(b => { if (b) void run(b) }, 'image/jpeg', 0.92)
+    // La main bouge en touchant le bouton : quatre images de suite, on garde la plus nette
+    let best: HTMLCanvasElement | null = null, top = -1
+    for (let i = 0; i < 4; i++) {
+      if (i) await new Promise(r => window.setTimeout(r, 80))
+      if (!stream.current) { shooting.current = false; return }
+      const c = document.createElement('canvas')
+      c.width = Math.round(sw); c.height = Math.round(sh)
+      c.getContext('2d')!.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height)
+      const n = sharpness(c)
+      if (n > top) { top = n; best = c }
+    }
+    shooting.current = false
+    best!.toBlob(b => { if (b) void run(b) }, 'image/jpeg', 0.92)
   }
 
   const again = () => setPhase(p => { if ('shot' in p && p.shot) URL.revokeObjectURL(p.shot); return { at: 'live' } })
@@ -137,6 +155,9 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
             </button>
           ))}
         </div>
+        {torch != null && !('shot' in phase) && <button type="button" className={'scn-x' + (torch ? ' lit' : '')} onClick={light} aria-pressed={torch} aria-label={tr('Lampe')}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z" /></svg>
+        </button>}
         <span className="scn-left">{left != null ? tn(left, '{n} scan restant', '{n} scans restants') : ''}</span>
       </div>
 
@@ -166,7 +187,7 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
       {cam === 'on' && (phase.at === 'live' || busy) && (
         <div className="scn-bottom">
           <button type="button" className="scn-pic" onClick={() => file.current?.click()} disabled={busy}>{tr('Photo')}</button>
-          <button type="button" className={'scn-shoot' + (busy ? ' busy' : '')} onClick={shoot} disabled={busy} aria-label={tr('Scanner')}><span /></button>
+          <button type="button" className={'scn-shoot' + (busy ? ' busy' : '')} onClick={() => { void shoot() }} disabled={busy} aria-label={tr('Scanner')}><span /></button>
           {onSealed ? <span aria-hidden /> : <button type="button" className="scn-pic end" onClick={() => leave('/ajouter#scans')} disabled={busy}>{kept ? tn(kept, '{n} enregistré', '{n} enregistrés') : tr('Mes scans')}</button>}
         </div>
       )}
@@ -188,6 +209,19 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     </div>,
     document.body,
   )
+}
+
+/** La netteté d'une image : à quel point les détails voisins contrastent (sur une copie de 320 px, pour aller vite). */
+function sharpness(c: HTMLCanvasElement): number {
+  const w = 320, h = Math.max(1, Math.round((c.height / c.width) * w)), s = document.createElement('canvas')
+  s.width = w; s.height = h
+  const x = s.getContext('2d', { willReadFrequently: true })
+  if (!x) return 0
+  x.drawImage(c, 0, 0, w, h)
+  const d = x.getImageData(0, 0, w, h).data
+  let sum = 0
+  for (let i = 4 * (w + 1) + 1; i < d.length - 4 * (w + 1); i += 4) { const l = 4 * d[i] - d[i - 4] - d[i + 4] - d[i - 4 * w] - d[i + 4 * w]; sum += l * l }
+  return sum
 }
 
 function CardResult({ found, log, onKept, onNext, onSearch }: { found: Extract<Found, { kind: 'card' }>; log?: string; onKept: () => void; onNext: () => void; onSearch: (name: string) => void }) {

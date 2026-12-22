@@ -1,186 +1,73 @@
 /* ==========================================================================
-   Connexion / création de compte : la cote du matin sur un panneau noir d'un côté
-   (21/12/2026, à la place de la page de classeur jugée « trop IA »), le formulaire
-   de l'autre, clair ou sombre comme le reste de l'appli.
+   Connexion et création de compte (refaites le 22/12/2026) : une seule scène noire, comme l'écran d'entrée.
+   À gauche (en haut au téléphone) une main de cartes de plusieurs jeux, à droite le formulaire. Pas de panneau, pas de tableau de prix.
    ========================================================================== */
 html.au-open, html.au-open body { overflow: hidden; }
-.au { position: fixed; inset: 0; z-index: 950; display: grid; grid-template-columns: minmax(0, 1fr) minmax(460px, 1fr); background: var(--bg); color: rgb(var(--ink)); overflow: auto; }
-:root[data-theme='dark'] .au { background: #000; }
-.au :focus-visible { outline: 2px solid rgb(var(--ink)); outline-offset: 3px; }
+.au { --ink: 255, 255, 255; --paper: 8, 8, 10; --muted: rgba(255, 255, 255, .64); --down: #FF9A9A; color-scheme: dark;
+  position: fixed; inset: 0; z-index: 950; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.25fr) minmax(420px, 1fr); background: #08080A; color: #fff; overflow: auto; }
+.au :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
-/* La cote du matin : un panneau noir, une liste de prix à filets fins, chiffres alignés */
-.au-art { position: sticky; top: 16px; display: grid; align-items: center; height: calc(100vh - 32px); margin: 16px 0 16px 16px; padding: clamp(28px, 4vw, 56px); border-radius: 10px; background: #17171A; color: #fff; overflow: hidden; }
-.au-board { width: min(100%, 520px); justify-self: center; }
-.au-board h2 { margin: 0; font-family: var(--display); font-size: clamp(30px, 3vw, 44px); font-weight: 800; line-height: 1.04; letter-spacing: -.04em; }
-.au-board-src { margin: 8px 0 22px; color: rgba(255, 255, 255, .62); font-size: 15px; }
-.au-board-src::first-letter { text-transform: uppercase; }
-.au-board ol { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid rgba(255, 255, 255, .14); }
-.au-board li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 72px; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, .14); }
-.au-board li img { width: 40px; aspect-ratio: 63 / 88; border-radius: 4px; object-fit: cover; background: #232327; }
-.au-board-n, .au-board-p { display: grid; gap: 3px; min-width: 0; }
-.au-board-n b { overflow: hidden; font-size: 15.5px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
-.au-board-n small { overflow: hidden; color: rgba(255, 255, 255, .6); font-size: 13.5px; white-space: nowrap; text-overflow: ellipsis; }
-.au-board-p { justify-items: end; text-align: right; }
-.au-board-p b { font-size: 17px; font-weight: 750; font-variant-numeric: tabular-nums; }
-.au-board-p small { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.au-board-p .up { color: #7EE2A8; }
-.au-board-p .down { color: #FF9A9A; }
-.au-board-foot { margin: 22px 0 0; color: rgba(255, 255, 255, .72); font-size: 15px; line-height: 1.45; }
-.au-board-skel i, .au-board-skel span { display: block; height: 14px; border-radius: 6px; background: rgba(255, 255, 255, .08); }
-.au-board-skel i { width: 40px; height: 56px; border-radius: 4px; }
-.au-board-skel span:last-child { width: 64px; }
+.au-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 24px clamp(24px, 3.4vw, 52px) 0; }
+.au-top .brand { margin-right: auto; color: #fff; font-size: 28px; }
+.au-back, .au-top .lm-btn { height: 42px; padding: 0 17px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 99px; background: none; color: #fff; font: 650 14px var(--font); cursor: pointer; }
+.au-back:hover, .au-top .lm-btn:hover { border-color: #fff; }
+
+/* La main : les cartes tournent autour d'un point sous elles ; celle qu'on touche monte et passe devant */
+.au-art { display: grid; place-items: center; min-width: 0; min-height: 0; container-type: size; }
+.eve { --h: min((100cqh - 60px) / 1.5, 48cqw); --fan: 5.6deg; display: grid; justify-items: center; gap: 14px; }
+.eve-fan { position: relative; width: calc(var(--h) * 1.86); height: calc(var(--h) * 1.2); margin-bottom: calc(var(--h) * .18); }
+.eve-c { position: absolute; left: 50%; bottom: 0; height: var(--h); aspect-ratio: 63 / 88; margin: 0 0 0 calc(var(--h) * -.358); padding: 0; border: 0; border-radius: 4.6% / 3.3%; background: #1A1A1E; cursor: pointer; transform-origin: 50% 165%; transform: rotate(calc(var(--k) * .6deg)); transition: transform .55s cubic-bezier(.2, .9, .25, 1.08); -webkit-tap-highlight-color: transparent; }
+.eve-c img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; box-shadow: -10px 0 22px -8px rgba(0, 0, 0, .65); filter: brightness(.62); transition: filter .3s; }
+.eve-fan.open .eve-c { transform: rotate(calc(var(--k) * var(--fan))); }
+.eve-fan.open .eve-c.on { z-index: 20 !important; transform: rotate(calc(var(--k) * var(--fan))) translateY(-13%) scale(1.06); }
+.eve-c.on img { filter: none; }
+.eve-cap { display: flex; align-items: baseline; justify-content: center; gap: 16px; min-height: 36px; margin: 0; color: var(--muted); font-size: 16px; animation: eve-cap .3s both; } .eve-cap b { margin-right: 6px; color: #fff; font-weight: 700; } .eve-cap strong { color: #fff; font-size: 28px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@keyframes eve-cap { from { opacity: 0; } }
 
 /* Le formulaire */
-.au-side { display: grid; grid-template-rows: auto 1fr auto; min-height: 100vh; padding: 26px clamp(24px, 4vw, 56px) 22px; }
-.au-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
-.au-top .brand { justify-self: center; }
-.au-top .lm { grid-column: 3; justify-self: end; }
-.au-back { justify-self: start; height: 40px; padding: 0 16px; border: 1px solid rgba(var(--ink), .18); border-radius: 8px; background: none; color: inherit; font: 650 14px var(--font); cursor: pointer; }
-.au-back:hover { border-color: rgb(var(--ink)); }
-.au-form-wrap { display: grid; place-items: center; padding: 32px 0; }
-.au-form { display: grid; gap: 16px; width: min(420px, 100%); }
-.au-seg { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 18px; border-bottom: 1px solid rgba(var(--ink), .14); }
-.au-seg button { height: 46px; margin-bottom: -1px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: 700 16px var(--font); cursor: pointer; transition: color .2s, border-color .2s; }
-.au-seg button.on { color: rgb(var(--ink)); border-color: rgb(var(--ink)); }
-.au-form h1 { margin: 0; font-family: var(--display); font-size: clamp(36px, 3.6vw, 52px); font-weight: 800; line-height: 1.02; letter-spacing: -.045em; text-wrap: balance; }
-.au-sub { margin: 0 0 8px; color: var(--muted); font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
-.au-sub b { color: rgb(var(--ink)); }
+.au-side { display: grid; grid-template-rows: 1fr auto; min-width: 0; padding: 0 clamp(24px, 5vw, 84px) 22px clamp(12px, 2vw, 32px); }
+.au-form-wrap { display: grid; align-items: center; padding: 24px 0; }
+.au-form { display: grid; gap: 16px; width: min(430px, 100%); }
+.au-form h1 { margin: 0; font-family: var(--display); font-size: clamp(34px, 3.4vw, 46px); font-weight: 750; line-height: 1.04; letter-spacing: -.035em; text-transform: none; text-wrap: balance; }
+.au-sub { margin: 0 0 8px; color: var(--muted); font-size: 16.5px; line-height: 1.45; overflow-wrap: anywhere; } .au-sub b { color: #fff; }
 .au-one, .au-two > div { display: grid; gap: 7px; min-width: 0; align-content: start; }
 .au-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.au-label { font-size: 14px; font-weight: 650; }
-.au-opt { font-weight: 500; color: var(--muted); }
-.au-field { width: 100%; height: 56px; padding: 0 18px; border: 1px solid rgba(var(--ink), .18); border-radius: 10px; background: var(--card); color: rgb(var(--ink)); font: 550 16px var(--font); transition: border-color .2s, box-shadow .2s; }
-.au-field::placeholder { color: rgba(var(--ink), .42); }
-.au-field:hover { border-color: rgba(var(--ink), .4); }
-.au-field:focus { outline: none; border-color: rgb(var(--ink)); box-shadow: 0 0 0 1px rgb(var(--ink)); }
+.au-label { font-size: 14px; font-weight: 650; } .au-opt { color: var(--muted); font-weight: 500; }
+.au-field { width: 100%; height: 56px; padding: 0 18px; border: 1.5px solid rgba(255, 255, 255, .2); border-radius: 14px; background: #16161A; color: #fff; font: 550 16.5px var(--font); transition: border-color .2s; }
+.au-field::placeholder { color: rgba(255, 255, 255, .42); } .au-field:hover { border-color: rgba(255, 255, 255, .42); } .au-field:focus { outline: none; border-color: #fff; }
+.au-field:-webkit-autofill { -webkit-text-fill-color: #fff; box-shadow: 0 0 0 60px #16161A inset; caret-color: #fff; }
 select.au-field { appearance: none; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
-select.au-field option { color: #111; background: #fff; }
-.au-go { height: 58px; margin-top: 4px; border: 0; border-radius: 8px; background: rgb(var(--ink)); color: rgb(var(--paper)); font: 750 17px var(--font); cursor: pointer; transition: opacity .2s, transform .15s; }
-.au-go:active:not(:disabled) { transform: scale(.985); }
-.au-go:disabled { background: rgba(var(--ink), .1); color: var(--muted); cursor: default; }
-.au-mailbox { display: grid; place-items: center; height: 54px; border: 1.5px solid rgba(var(--ink), .3); border-radius: 8px; color: inherit; font: 700 16px var(--font); text-decoration: none; }
-.au-mailbox:hover { border-color: rgb(var(--ink)); }
-.au-err { margin: 0; padding: 12px 16px; border-radius: 12px; background: color-mix(in srgb, var(--down) 12%, transparent); color: var(--down); font-size: 14.5px; font-weight: 600; }
-.au-note { margin: 0; font-size: 14.5px; line-height: 1.45; }
-.au-fine { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
-.au-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; }
-.au-links button { min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font: 650 14.5px var(--font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-.au-links button:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+select.au-field option { background: #fff; color: #111; }
+.au-go { height: 58px; margin-top: 4px; border: 0; border-radius: 99px; background: #fff; color: #08080A; font: 750 17px var(--font); cursor: pointer; transition: opacity .2s, transform .15s; } .au-go:active:not(:disabled) { transform: scale(.985); } .au-go:disabled { background: rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .7); cursor: default; }
+.au-mailbox { display: grid; place-items: center; height: 54px; border: 1.5px solid rgba(255, 255, 255, .28); border-radius: 99px; color: #fff; font: 700 16px var(--font); text-decoration: none; } .au-mailbox:hover { border-color: #fff; }
+.au-err { margin: 0; color: var(--down); font-size: 15px; font-weight: 600; line-height: 1.4; }
+.au-note { margin: 0; font-size: 14.5px; line-height: 1.45; } .au-fine { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; } .au-fine a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.au-switch { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
+.au-switch button, .au-links button { min-height: 44px; padding: 0; border: 0; background: none; color: #fff; font: 650 15px var(--font); text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .4); text-underline-offset: 4px; cursor: pointer; }
+.au-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; } .au-links button:disabled { color: var(--muted); text-decoration: none; cursor: default; }
 
-/* Les 6 cases du code, en forme de petites pochettes */
-.au-code { position: relative; display: grid; grid-template-columns: repeat(var(--n, 6), 1fr); gap: 8px; margin: 4px 0; cursor: text; }
+/* Les 8 cases du code reçu par e-mail */
+.au-code { position: relative; display: grid; grid-template-columns: repeat(var(--n, 8), 1fr); gap: 7px; margin: 4px 0; cursor: text; }
 .au-code input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; caret-color: transparent; }
-.au-box { display: grid; place-items: center; height: 76px; border: 1px solid rgba(var(--ink), .18); border-radius: 12px; background: var(--card); font-family: var(--display); font-size: 32px; font-weight: 800; transition: background .2s, border-color .2s; }
-.au-box.full { border-color: #17171A; background: #17171A; color: #fff; }
-:root[data-theme='dark'] .au-box.full { border-color: rgba(255, 255, 255, .5); }
-.au-box.on { border-color: rgb(var(--ink)); box-shadow: 0 0 0 1px rgb(var(--ink)); }
-.au-box.on:empty::after { content: ''; width: 2px; height: 28px; background: rgb(var(--ink)); animation: au-blink 1s steps(1) infinite; }
-@keyframes au-blink { 50% { opacity: 0; } }
+.au-box { display: grid; place-items: center; height: 66px; border: 1.5px solid rgba(255, 255, 255, .2); border-radius: 11px; background: #16161A; font-size: 28px; font-weight: 750; transition: background .2s, border-color .2s; }
+.au-box.full { border-color: #fff; background: #fff; color: #08080A; } .au-box.on { border-color: #fff; }
+.au-box.on:empty::after { content: ''; width: 2px; height: 26px; background: #fff; animation: au-blink 1s steps(1) infinite; } @keyframes au-blink { 50% { opacity: 0; } }
 
-.au-foot { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); font-size: 13px; }
-.au-foot img { height: 30px; width: auto; }
-.au-foot .d, :root[data-theme='dark'] .au-foot .l { display: none; }
-:root[data-theme='dark'] .au-foot .d { display: block; }
+.au-foot a { display: inline-flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13.5px; text-decoration: none; } .au-foot a:hover { color: #fff; } .au-foot img { width: auto; height: 50px; }
 
-/* Téléphone et petit écran : une rangée de 6 pochettes en haut, le formulaire tient dans l'écran */
+/* Téléphone et tablette debout : la main en haut, le formulaire dessous, tout au milieu */
 @media (max-width: 900px) {
-  .au { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .au-art { position: relative; top: 0; display: block; height: auto; margin: 0; padding: calc(max(12px, env(safe-area-inset-top)) + 64px) 20px 18px; border-radius: 0 0 24px 24px; }
-  .au-board { width: 100%; }
-  .au-board h2 { font-size: 26px; }
-  .au-board-src { margin: 4px 0 12px; font-size: 14px; }
-  .au-board li { min-height: 58px; padding: 7px 0; }
-  .au-board li:nth-child(n + 4), .au-board-foot { display: none; }
-  .au-side { min-height: 0; padding: 0 20px max(18px, env(safe-area-inset-bottom)); }
-  .au-top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 16px; right: 16px; color: #fff; }
-  .au-top .brand { color: #fff; }
-  .au-top .au-back, .au-top .lm-btn { border-color: rgba(255, 255, 255, .28); background: transparent; color: #fff; }
-  .au-form-wrap { padding: 18px 0 24px; align-items: start; }
-  .au-form { gap: 14px; width: min(460px, 100%); }
-  .au-seg { margin-bottom: 10px; }
+  .au { display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 14px); }
+  .au-top { flex: none; padding: 0; } .au-top .brand { font-size: 24px; } .au-back, .au-top .lm-btn { height: 40px; padding: 0 14px; }
+  .au-art { flex: 1 1 0; min-height: 218px; max-height: 420px; margin: auto -20px 0; } .eve { --h: min((100cqh - 46px) / 1.54, 51cqw); gap: 6px; }
+  .eve-cap { min-height: 30px; font-size: 14.5px; gap: 12px; } .eve-cap strong { font-size: 21px; }
+  .au-side { flex: none; margin-bottom: auto; display: flex; flex-direction: column; align-items: center; padding: 0; } .au-form-wrap { width: 100%; justify-items: center; padding: 12px 0; } .au-form { gap: 12px; width: min(460px, 100%); }
+  .au-form h1 { font-size: 32px; text-align: center; } .au-sub { margin: 0 0 4px; font-size: 15.5px; text-align: center; text-wrap: balance; } .au-switch, .au-fine { text-align: center; } .au-field { height: 54px; } .au-foot img { height: 40px; }
+  .au.new .au-art { min-height: 190px; max-height: 260px; } .au.new .au-foot { display: none; }
 }
-/* Bascule Connexion / Créer un compte : une pastille, comme les onglets de l'appli */
-.au .au-seg { padding: 4px; margin-bottom: 14px; border: 0; border-radius: 8px; background: rgba(var(--ink), .07); }
-.au .au-seg button { height: 44px; margin: 0; border: 0; border-radius: 8px; font-size: 15px; }
-.au .au-seg button.on { background: rgb(var(--ink)); color: rgb(var(--paper)); }
-/* Ce que le compte apporte */
-.au-perks { display: grid; gap: 10px; margin: 4px 0 0; padding: 16px 0 0; border-top: 1px solid rgba(var(--ink), .1); list-style: none; }
-.au-perks li { display: flex; align-items: center; gap: 12px; font-size: 14.5px; font-weight: 600; line-height: 1.35; }
-.au-perks svg { flex: none; width: 34px; height: 34px; padding: 8px; border-radius: 10px; background: #17171A; color: #fff; }
-:root[data-theme='dark'] .au-perks svg { background: rgba(255, 255, 255, .1); }
-@media (max-width: 480px) { .au-code { gap: 6px; } .au-box { height: 62px; font-size: 26px; } }
-@media (max-width: 350px) { .au-two { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .au-box.on:empty::after { animation: none; } }
-/* 8 cases : un peu moins hautes pour garder des cases à peu près carrées */
-.au-code { gap: 7px; } .au-box { height: 68px; font-size: 30px; }
-@media (max-width: 480px) { .au-code { gap: 5px; } .au-box { height: 54px; font-size: 24px; border-radius: 10px; } }
-
-/* 21/12 : le panneau noir faisait « trop IA ». Les prix du matin sur une feuille claire, comme une liste de prix en boutique */
-.au-art { background: var(--card); color: rgb(var(--ink)); border: 1px solid var(--line); }
-.au-board-src, .au-board-n small { color: var(--muted); }
-.au-board-foot { color: var(--muted); }
-.au-board ol, .au-board li { border-color: var(--line); }
-.au-board li img { background: rgba(var(--ink), .06); box-shadow: 0 0 0 1px rgba(var(--ink), .08); }
-.au-board-p .up { color: var(--up); }
-.au-board-p .down { color: var(--down); }
-.au-board-skel i, .au-board-skel span { background: rgba(var(--ink), .07); }
-@media (max-width: 900px) {
-  .au-art { border-width: 0 0 1px; border-radius: 0; }
-  .au-top, .au-top .brand { color: rgb(var(--ink)); }
-  .au-top .au-back, .au-top .lm-btn { border-color: var(--line); background: transparent; color: rgb(var(--ink)); }
-}
-/* 21/12 soir : moins de mise en scène. Titre à taille normale, lien simple au lieu de la pastille, prix sans grand titre */
-.au-form h1 { font-size: 30px; font-weight: 750; letter-spacing: -.025em; line-height: 1.15; }
-.au-switch { margin: 6px 0 0; color: var(--muted); font-size: 14.5px; }
-.au-switch button { padding: 0; border: 0; background: none; color: rgb(var(--ink)); font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.au-art { border-radius: 10px; }
-.au-board h2 { margin-bottom: 14px; font-family: var(--font); font-size: 15px; font-weight: 650; letter-spacing: 0; color: var(--muted); }
-.au-board h2::first-letter { text-transform: uppercase; }
-@media (max-width: 900px) { .au-form h1 { font-size: 26px; } .au-board h2 { font-size: 14px; margin-bottom: 8px; } }
-
-/* 21/12 nuit : la cote du matin devient une vitrine. La carte choisie en grand, qui s'incline sous la souris et prend
-   la lumière ; la liste des prix à côté, une ligne survolée ou touchée change la carte. Pas de points, pas de défilement. */
-.au-art { container-type: inline-size; align-items: center; }
-.au-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; width: min(100%, 860px); }
-.au-show { display: grid; justify-items: center; gap: 14px; perspective: 1100px; }
-.au-card { --rx: 0deg; --ry: 0deg; --gx: 50%; --gy: 30%; position: relative; width: min(260px, 60vw); aspect-ratio: 63 / 88; border-radius: 4.5% / 3.2%; overflow: hidden;
-  background: rgba(var(--ink), .06); box-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 18px 40px -18px rgba(0, 0, 0, .45);
-  transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .5s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
-.au-card.lit { transition: transform .08s linear; }
-.au-card img { display: block; width: 100%; height: 100%; object-fit: cover; animation: au-in .35s ease-out; }
-.au-card i { display: block; width: 100%; height: 100%; }
-.au-glare { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
-  background: radial-gradient(circle at var(--gx) var(--gy), rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 55%); mix-blend-mode: soft-light; }
-.au-card.lit .au-glare { opacity: 1; }
-@keyframes au-in { from { opacity: 0; transform: scale(.985); } }
-.au-show-cap { display: grid; justify-items: center; gap: 2px; margin: 0; text-align: center; }
-.au-show-cap b { font-size: 16px; font-weight: 750; }
-.au-show-cap span { color: var(--muted); font-size: 13.5px; }
-.au-list { min-width: 0; }
-.au-board li { display: block; min-height: 0; padding: 0; }
-.au-board li button { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 7px 10px; margin: 0 -10px; width: calc(100% + 20px);
-  border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background .15s; }
-.au-board li button:hover, .au-board li button.on { background: rgba(var(--ink), .05); }
-.au-board li button.on .au-board-n b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
-.au-board li img { width: 34px; }
-.au-board-skel { display: grid !important; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 58px !important; }
-.au-board-skel i { width: 34px; height: 48px; }
-/* Assez de place : la carte à gauche, la liste à droite */
-/* Empilées (écran moyen) : une carte moins haute et 5 lignes, pour que tout tienne sans faire défiler */
-.au-board { gap: 22px; }
-.au-card { width: clamp(150px, calc((100vh - 600px) / 1.4), 200px); }
-.au-board li button { min-height: 54px; }
-.au-board li:nth-child(n + 6) { display: none; }
-@container (min-width: 580px) {
-  .au-board { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); align-items: center; gap: clamp(28px, 5cqi, 56px); }
-  .au-card { width: 100%; max-width: 300px; }
-  .au-board li:nth-child(n + 6) { display: block; }
-}
-@media (max-width: 900px) { .au-show { display: none; } .au-board li button { min-height: 52px; } }
-@media (prefers-reduced-motion: reduce) { .au-card, .au-card.lit { transform: none; transition: none; } .au-card img { animation: none; } }
-
-/* Signature BRILVA Labs : assez grande pour qu'on lise le logo (ses traits fins disparaissaient à 30 px) */
-.au-foot a { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13.5px; text-decoration: none; }
-.au-foot a:hover { color: rgb(var(--ink)); }
-.au-foot img { height: 54px; width: auto; }
-@media (max-width: 900px) { .au-foot img { height: 46px; } }
+@media (max-width: 480px) { .au-code { gap: 5px; } .au-box { height: 52px; font-size: 23px; border-radius: 10px; } }
+@media (max-width: 350px) { .au-top .brand { font-size: 20px; } .au-back, .au-top .lm-btn { padding: 0 11px; } .eve-cap b { margin-right: 3px; } }
+/* Petit écran ou clavier ouvert : la place va au formulaire */
+@media (max-width: 900px) and (max-height: 760px) { .au.new .au-art { display: none; } }
+@media (max-width: 900px) and (max-height: 600px) { .au-art { display: none; } .au-form-wrap { padding-top: 22px; } }
+@media (prefers-reduced-motion: reduce) { .eve-c, .eve-cap, .au-box.on:empty::after { transition: none; animation: none; } }

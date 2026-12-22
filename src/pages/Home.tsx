@@ -1,15 +1,14 @@
 import { hasUnseenNews, SEEN, UPDATES } from '../lib/news'
 import { useState } from 'react'
 import { t as tr } from '../lib/i18n'
-import { Link, Navigate } from 'react-router-dom'
-import { wasSeen } from '../lib/seen'
+import { Link } from 'react-router-dom'
 import { fmt, unitValue, useCollection } from '../lib/store'
 import { BinderTiles } from '../components/Binders'
 import { CardFace } from '../components/CardFace'
 import { MarketTop, pctText, url as mUrl, useMarket } from '../components/Market'
 import { GAMES, PICK_GAMES } from '../lib/games'
 import { IPlus } from '../components/Icons'
-import { CountUp } from '../components/Brand'
+import { CountUp } from '../components/CountUp'
 import { WishAlert } from '../components/InvestTools'
 import { Deck, type DeckCard } from '../components/Deck'
 import { GameMark, TrustStrip } from '../components/Logos'
@@ -32,7 +31,7 @@ export default function Home() {
   const s = useCollection()
   const [pick, setPick] = useState<number | null>(null)
   const owned = Object.values(s.owned)
-  if (owned.length === 0 && s.followed.length === 0) return wasSeen() || (s.sealed ?? []).length ? <Welcome /> : <Navigate to="/decouvrir" replace />
+  if (owned.length === 0 && s.followed.length === 0) return <Welcome />
 
   const count = owned.reduce((n, o) => n + o.qty, 0)
   const value = owned.reduce((n, o) => n + (unitValue(o) ?? 0) * o.qty, 0)

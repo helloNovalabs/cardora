@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
-import { Gate, useGate, useWelcome } from './components/Gate'
+import { Gate } from './components/Gate'
+import { useGate, useWelcome } from './lib/useGate'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { IBag, IBinder, IBox, ICards, IChart, IHeart, IHome, IList, IPie, IPlus, IReceipt, ISearch, IUser, IUsers } from './components/Icons'
 import { ThemeToggle } from './components/ThemeToggle'
@@ -164,7 +165,7 @@ export default function App() {
 
   const gate = useGate(pathname)
   const welcome = useWelcome(pathname)
-  if (gate.show) return <Gate onPass={gate.pass} />
+  if (gate) return <Gate go={to => nav(to)} />
 
   if (welcome.show) return <Suspense fallback={null}><Landing key={appLang} onPass={welcome.pass} /></Suspense>
 

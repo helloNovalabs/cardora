@@ -10,12 +10,36 @@ import { byDeal, judge, type Deal } from './deals.ts'
 
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
 
+/** Un numéro sans ce qui change d'une photo à l'autre : majuscules, total imprimé (« 199/165 » → « 199 »),
+ *  zéros devant, rareté écrite derrière (« EX12-047 SR »), langue des cartes Yu-Gi-Oh! (« LOB-FR001 » et « LOB-EN001 » sont la même carte). */
+function plainNumber(n: string): string {
+  let x = n.toUpperCase().trim().replace(/(\d)\s+[A-Z]{1,4}$/, '$1').replace(/[\s\u2010-\u2015]/g, m => (m.trim() ? '-' : ''))
+  const cut = x.match(/^([^/]+)\/[A-Z]*\d+$/)
+  if (cut) x = cut[1]
+  const ygo = x.match(/^([A-Z0-9]{2,5})-(?:EN|FR|DE|IT|SP|PT|JP|KR|AE|[EFGISP])(\d{3})$/)
+  if (ygo) return `${ygo[1]}-${ygo[2]}`
+  return x.replace(/^0+(?=\d)/, '')
+}
 /** Même numéro de carte, écrit ou non de la même façon (« 004/165 » = « 4 », « op05-119 » = « OP05-119 »). */
-export function sameNumber(a: string | undefined, b: string | undefined): boolean {
-  if (!a || !b) return false
-  const x = a.toUpperCase().replace(/\s/g, '').split('/')[0], y = b.toUpperCase().replace(/\s/g, '').split('/')[0]
-  if (/^\d+$/.test(x) && /^\d+$/.test(y)) return Number(x) === Number(y)
-  return x === y
+export const sameNumber = (a: string | undefined, b: string | undefined): boolean => !!a && !!b && plainNumber(a) === plainNumber(b)
+
+/** L'extension écrite dans le numéro : « OP05-119 » → OP05, « UE27BT/UMA-1-001 » → UE27BT. null pour « 199/165 ». */
+export function numberCode(n: string | undefined): string | null {
+  const m = n?.toUpperCase().replace(/\s/g, '').match(/^([A-Z]{1,5}\d{0,3}[A-Z]{0,3})[-/](?=.*\d)/)
+  return m && !/^[A-Z]+\d+\/[A-Z]+\d+$/.test(n!.toUpperCase().replace(/\s/g, '')) ? m[1] : null
+}
+
+/** À quel point deux noms se ressemblent, de 0 à 1 : une lettre mal lue ne doit pas faire perdre la carte. */
+export function alike(a: string, b: string): number {
+  const x = norm(a), y = norm(b)
+  if (!x || !y) return 0
+  if (x === y) return 1
+  const row = Array.from({ length: y.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= x.length; i++) {
+    let diag = row[0]; row[0] = i
+    for (let j = 1; j <= y.length; j++) { const up = row[j]; row[j] = Math.min(up + 1, row[j - 1] + 1, diag + (x[i - 1] === y[j - 1] ? 0 : 1)); diag = up }
+  }
+  return 1 - row[y.length] / Math.max(x.length, y.length)
 }
 
 const sameSet = (read: ScanRead, c: Card) => {
@@ -42,13 +66,15 @@ export function rankCards(read: ScanRead, list: Card[], totals?: Map<string, num
     if (total && totals?.get(c.setId) === total) s += 2
     const n = norm(c.name)
     if (names.includes(n)) s += 2
-    else if (names.some(w => w && (n.includes(w) || w.includes(n)))) s += 1
+    else if (names.some(w => w && (n.includes(w) || w.includes(n) || alike(w, n) >= 0.7))) s += 1
+    // Même numéro, plusieurs illustrations : « (Alternate Art) » est écrit dans le nom du catalogue
+    if (read.special != null && read.special === /[([](?!\d+[)\]]|[A-Z0-9]+-\d+[)\]])/.test(c.name)) s += 1
     return s
   }
   const ranked = list.map(c => ({ c, s: score(c) })).sort((a, b) => b.s - a.s)
   const first = ranked[0]
   const sure = first && read.confidence >= 0.7 && sameNumber(read.number, first.c.number) && ranked[1]?.s !== first.s ? first.c : null
-  return { sure, top: ranked.slice(0, 6).map(x => x.c) }
+  return { sure, top: ranked.slice(0, 12).map(x => x.c) }
 }
 
 /** L'extension lue : par son code, puis par son nom (ou son nom anglais). Le nom le plus court gagne. */
@@ -65,6 +91,20 @@ export function findSet<T extends { id: string; name: string; code?: string }>(r
   return null
 }
 
+/** Les extensions où chercher la carte, la plus probable d'abord : le code écrit dans son numéro, le code lu, puis le nom.
+ *  Les cartes d'événement de la même extension (« OP05_RE »…) viennent après. */
+export function setsToTry<T extends { id: string; name: string; code?: string }>(read: ScanRead, sets: T[]): T[] {
+  const bare = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  for (const code of [numberCode(read.number), read.setCode].filter(Boolean).map(v => bare(v!))) {
+    if (code === 'P') { const promo = sets.filter(s => /promo/i.test(s.name)); if (promo.length) return promo.slice(0, 4); continue }
+    const main = sets.filter(s => bare(s.code ?? '') === code || bare(s.name.split(':')[0]) === code)
+    const near = sets.filter(s => !main.includes(s) && new RegExp(`^${code}[^A-Z0-9]`, 'i').test((s.code ?? '').replace(/^([A-Z]+)-(?=\d)/i, '$1')))
+    if (main.length) return [...main, ...near].slice(0, 4)
+  }
+  const byName = findSet({ ...read, setCode: undefined }, sets)
+  return byName ? [byName] : []
+}
+
 /** Les produits d'une extension, ceux du type lu d'abord ; jamais de caisses ni de lots. */
 export function rankSealed(read: ScanRead, items: TcgSealed[]): TcgSealed[] {
   const ok = items.filter(p => !/\bcase\b|bundle of|\blot\b/i.test(p.name))
@@ -72,7 +112,7 @@ export function rankSealed(read: ScanRead, items: TcgSealed[]): TcgSealed[] {
   return [...ok.filter(p => guessKind(p.name) === read.productType), ...ok.filter(p => guessKind(p.name) !== read.productType)]
 }
 
-/** Réduit la photo (1 024 px au plus, 2 400 pour une page entière, JPEG 0,85) et la renvoie en base64 sans préfixe. */
+/** Réduit la photo (1 600 px au plus, 2 400 pour une page entière, JPEG 0,85) et la renvoie en base64 sans préfixe. */
 export async function shrinkPhoto(file: Blob, max = 1024): Promise<string> {
   const bmp = await createImageBitmap(file)
   const scale = Math.min(1, max / Math.max(bmp.width, bmp.height))
@@ -89,7 +129,7 @@ export async function scanPhoto(file: Blob, mode: AskMode, game?: string): Promi
   const token = (await supabase.auth.getSession()).data.session?.access_token
   if (!token) return { read: null, left: 0, error: 'login' }
   try {
-    const image = await shrinkPhoto(file, mode === 'page' || mode === 'deals' ? 2400 : 1024)
+    const image = await shrinkPhoto(file, mode === 'page' || mode === 'deals' ? 2400 : 1600)
     const r = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ image, mode, game }) })
     const j = (await r.json().catch(() => null)) as ScanReply | null
     return j ?? { read: null, left: 0, error: 'source' }
@@ -140,7 +180,7 @@ export type Found =
 /** Cherche dans les catalogues la carte ou le produit que l'IA a lu. */
 export async function identify(read: ScanRead): Promise<Found> {
   const [{ canSearch, searchCards, gameMeta }, tcg] = await Promise.all([import('./games'), import('./tcg')])
-  const game = read.game === 'autre' ? 'pokemon' : read.game
+  const game = read.game === 'autre' && numberCode(read.number) == null ? 'pokemon' : read.game
   const cat = gameMeta(game)?.tcg
 
   if (read.kind === 'sealed') {
@@ -151,39 +191,84 @@ export async function identify(read: ScanRead): Promise<Found> {
     return { kind: 'sealed', read, game, set, items }
   }
 
-  let list: Card[] = []
-  if (game === 'pokemon') return { kind: 'card', read, ...(await findPokemon(read)) }
-  if (canSearch(game)) {
-    for (const q of [...new Set([read.nameEn, read.name].filter(Boolean) as string[])]) {
-      list = await searchCards(game, q).catch(() => [])
-      if (list.length) break
-    }
-  } else if (cat) {
-    const set = findSet(read, await tcg.tcgSets(cat).catch(() => [] as SetInfo[]))
-    if (set) list = (await tcg.tcgSet(game, cat, set.id).catch(() => null))?.cards ?? []
+  if (game === 'pokemon') {
+    // Une carte japonaise n'a pas le même numéro qu'en français : on cherche dans le catalogue japonais d'abord
+    if (read.lang === 'ja') { const jp = await inCatalogue(read, 'pokemonjp', gameMeta('pokemonjp')!.tcg!); if (jp.top.length) return { kind: 'card', read, ...jp } }
+    return { kind: 'card', read, ...(await findPokemon(read)) }
   }
-  return { kind: 'card', read, ...rankCards(read, list) }
+  if (canSearch(game)) {
+    const num = read.number?.replace(/\s/g, '').split('/')[0].replace(/^0+(?=\d)/, ''), set = read.setCode?.replace(/[^A-Za-z0-9]/g, '')
+    // Extension et numéro lus : la carte exacte, quelle que soit la langue du nom
+    const exact = !num || !set ? null : game === 'magic' ? `set:${set} number:${num}` : game === 'lorcana' ? `set:${set} number:${num}` : null
+    let list: Card[] = []
+    for (const q of [...new Set([exact, read.nameEn, read.name].filter(Boolean) as string[])]) {
+      const got = await searchCards(game, q, read.number).catch(() => [])
+      // Un code mal lu donne une carte sans rapport : on ne s'y arrête que si le nom ressemble un peu
+      const fits = q !== exact || got.some(c => ![read.name, read.nameEn].some(Boolean) || read.lang === 'fr' || [read.name, read.nameEn].some(n => n && (alike(n, c.name) > 0.4 || norm(c.name).includes(norm(n)))))
+      if (!fits) continue
+      list = [...list, ...got.filter(c => !list.some(x => x.key === c.key))]
+      if (list.some(c => sameNumber(read.number, c.number))) break
+    }
+    return { kind: 'card', read, ...rankCards(read, list) }
+  }
+  if (cat) return { kind: 'card', read, ...(await inCatalogue(read, game, cat)) }
+  // Jeu non reconnu, mais le numéro porte le code d'une extension (« FB09-025 ») : on regarde chez qui elle existe
+  for (const g of ['onepiece', 'dbfw', 'gundam', 'digimon', 'unionarena']) {
+    const n = gameMeta(g)!.tcg!, l = setsToTry({ ...read, setName: undefined }, await tcg.tcgSets(n).catch(() => [] as SetInfo[]))
+    const hit = l.length ? await inCatalogue(read, g, n) : null
+    if (hit?.top.length && [read.name, read.nameEn].some(x => x && norm(hit.top[0].name).includes(norm(x)))) return { kind: 'card', read, ...hit }
+  }
+  return { kind: 'card', read, sure: null, top: [] }
 }
 
-/** Pokémon : on cherche le nom avec le numéro (« Pikachu » seul donne plus de 200 cartes), puis le nom seul.
- *  Le nom de l'extension et le total imprimé départagent les cartes de même numéro. */
+/** Les jeux rangés par extension (One Piece, Dragon Ball, Star Wars…) : on ouvre l'extension écrite sur la carte. */
+async function inCatalogue(read: ScanRead, game: string, cat: number): Promise<{ sure: Card | null; top: Card[] }> {
+  const { tcgSets, tcgSet } = await import('./tcg')
+  const sets = await tcgSets(cat).catch(() => [] as SetInfo[])
+  const load = async (l: SetInfo[]) => (await Promise.all(l.map(s => tcgSet(game, cat, s.id).then(d => d.cards).catch(() => [] as Card[])))).flat()
+  const near = (c: Card) => sameNumber(read.number, c.number) || [read.name, read.nameEn].some(n => n && (alike(n, c.name.replace(/\s*[([].*$/, '')) >= 0.6 || norm(c.name).includes(norm(n))))
+  const want = setsToTry(read, sets)
+  let list = (await load(want)).filter(near)
+  // Extension inconnue ou carte absente : les dernières sorties, seulement si le numéro et le nom vont ensemble
+  if (!list.length) list = (await load(sets.filter(s => !s.soon && !want.includes(s) && !/event|promo|deck/i.test(s.name)).slice(0, 8))).filter(c => near(c) && (!read.number || sameNumber(read.number, c.number)))
+  // Le bon numéro est là : pas la peine de proposer les autres
+  if (list.some(c => sameNumber(read.number, c.number))) list = list.filter(c => sameNumber(read.number, c.number))
+  return rankCards(read, list)
+}
+
+/** Pokémon : on cherche le nom avec le numéro (« Pikachu » seul donne plus de 200 cartes) ; nom mal lu : le numéro dans
+ *  les extensions qui ont ce total (« 199/165 ») ou ce code ; le nom seul en dernier. */
 async function findPokemon(read: ScanRead): Promise<{ sure: Card | null; top: Card[] }> {
-  const { listSets, searchCards } = await import('./games')
+  const { listSets, searchCards, pokeJson } = await import('./games')
   const names = [...new Set([read.name, read.nameEn].filter(Boolean) as string[])]
   const sets = await listSets('pokemon').catch(() => [] as SetInfo[])
   const byId = new Map(sets.map(s => [s.id, s]))
   const totals = new Map(sets.map(s => [s.id, s.total]))
-  const num = read.number?.replace(/\s/g, '').split('/')[0]
-  let list: Card[] = []
-  for (const number of num ? [num, undefined] : [undefined]) {
+  const num = read.number?.replace(/\s/g, '').split('/')[0], bare = num?.replace(/^0+(?=\d)/, '')
+  // Les cartes du jeu sur téléphone (Pokémon Pocket) n'existent pas en vrai
+  const real = (l: Card[]) => (byId.size ? l.filter(c => byId.has(c.setId)) : l).map(c => ({ ...c, setName: c.setName ?? byId.get(c.setId)?.name }))
+  if (num) {
     for (const q of names) {
-      const found = await searchCards('pokemon', q, number).catch(() => [] as Card[])
-      // Les cartes du jeu sur téléphone (Pokémon Pocket) n'existent pas en vrai
-      const real = byId.size ? found.filter(c => byId.has(c.setId)) : found
-      list = real.map(c => ({ ...c, setName: c.setName ?? byId.get(c.setId)?.name }))
-      if (number) list = list.filter(c => sameNumber(number, c.number))
+      const list = real(await searchCards('pokemon', q, num).catch(() => [] as Card[])).filter(c => sameNumber(num, c.number))
       if (list.length) return rankCards(read, list, totals)
     }
+    const total = printedTotal(read.number), named = findSet(read, sets)
+    const where = [...new Set([...(named ? [named] : []), ...(total ? sets.filter(s => s.total === total) : [])])].slice(0, 6)
+    type D = { id: string; localId: string; name: string; image?: string; rarity?: string }
+    const got = (await Promise.all(where.map(async s => {
+      for (const n of [...new Set([num, bare!, bare!.padStart(3, '0'), bare!.padStart(2, '0')])]) {
+        const d = await pokeJson<D>(`/cards/${encodeURIComponent(`${s.id}-${n}`)}`, 12).catch(() => null)
+        if (d?.name) return [{ key: `pokemon:${d.id}`, game: 'pokemon', id: d.id, setId: s.id, setName: s.name, number: d.localId, name: d.name, rarity: d.rarity, image: d.image ? `${d.image}/low.webp` : '' } as Card]
+      }
+      return []
+    }))).flat()
+    // Un nom a été lu : il doit ressembler, sinon c'est une autre carte qui porte le même numéro
+    const fit = names.length ? got.filter(c => names.some(n => alike(n, c.name) >= 0.55)) : got
+    if (fit.length) return rankCards(read, fit, totals)
+  }
+  for (const q of names) {
+    const list = real(await searchCards('pokemon', q).catch(() => [] as Card[]))
+    if (list.length) return rankCards(read, list, totals)
   }
   return { sure: null, top: [] }
 }

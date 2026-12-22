@@ -6,7 +6,11 @@ assert.deepEqual(parseScan('{"kind":"card","game":"pokemon","name":"Dracaufeu ex
 // texte et balises autour du JSON
 assert.equal(parseScan('Voici :\n```json\n{"kind":"sealed","game":"pokemon","product_type":"etb","set_name":"Évolutions Prismatiques","confidence":0.8}\n```')?.productType, 'etb')
 // jeu inconnu → 'autre' ; confiance hors bornes → ramenée entre 0 et 1
-assert.equal(parseScan('{"kind":"card","game":"digimon","name":"Agumon","confidence":3}')?.game, 'autre')
+assert.equal(parseScan('{"kind":"card","game":"tarot","name":"Le Fou","confidence":3}')?.game, 'autre')
+// 22/12 : tous les jeux de l'appli sont acceptés, plus seulement 5
+for (const g of ['digimon', 'dbfw', 'swu', 'riftbound', 'gundam', 'fab', 'unionarena']) assert.equal(parseScan(`{"kind":"card","game":"${g}","name":"X","confidence":1}`)?.game, g)
+assert.equal(parseScan('{"kind":"card","game":"dbfw","name":"X","special":false,"confidence":1}')?.special, false)
+assert.equal(parseScan('{"kind":"card","game":"dbfw","name":"X","special":"","confidence":1}')?.special, undefined)
 assert.equal(parseScan('{"kind":"card","game":"digimon","name":"Agumon","confidence":3}')?.confidence, 1)
 // type de produit inconnu → absent
 assert.equal(parseScan('{"kind":"sealed","game":"pokemon","product_type":"poster","set_name":"151","confidence":0.5}')?.productType, undefined)
@@ -55,3 +59,32 @@ assert.equal(ads[1].read, null)
 assert.equal(ads[2].read, null)
 assert.deepEqual(parseDeals('rien'), [])
 console.log('annonces : ok')
+
+// 22/12 : le premier modèle saturé, le deuxième répond ; un seul scan compté, rien de rendu
+{
+  process.env.SUPABASE_SECRET_KEY = 'essai'; process.env.GEMINI_API_KEY = 'essai'
+  const { POST } = await import('../api/scan.ts')
+  const asked: string[] = [], real = globalThis.fetch
+  const play = async (answers: (string | number)[]) => {
+    asked.length = 0
+    let i = 0
+    globalThis.fetch = (async (u: string | URL | Request) => {
+      const url = String(u)
+      if (url.includes('/auth/')) return Response.json({ id: 'moi' })
+      if (url.includes('take_scan')) return Response.json(29)
+      if (url.includes('give_back')) { asked.push('rendu'); return Response.json(null) }
+      asked.push(url.match(/models\/([^:]+)/)![1])
+      const a = answers[i++]
+      return typeof a === 'number' ? new Response('', { status: a }) : Response.json({ candidates: [{ content: { parts: [{ text: a }] } }] })
+    }) as typeof fetch
+    const r = await POST(new Request('https://x/api/scan', { method: 'POST', headers: { authorization: 'Bearer x' }, body: JSON.stringify({ image: 'AAAA', mode: 'card' }) }))
+    return r.json()
+  }
+  const good = '{"kind":"card","game":"dbfw","name":"Son Goku","number":"FB09-025","confidence":0.9}', none = '{"kind":"none","confidence":0}'
+  assert.equal((await play([503, good])).read.name, 'Son Goku'); assert.equal(asked.length, 2)
+  assert.equal((await play([none, good])).read.name, 'Son Goku'); assert.ok(!asked.includes('rendu'))
+  assert.equal((await play([none, none, good])).error, 'unreadable'); assert.equal(asked.length, 3); assert.ok(asked.includes('rendu'))
+  const down = await play([503, 503, 503, 503]); assert.equal(down.error, 'source'); assert.equal(down.left, 30)
+  globalThis.fetch = real
+  console.log('secours : ok')
+}

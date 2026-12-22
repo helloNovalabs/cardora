@@ -11,6 +11,8 @@ export interface ScanRead {
   kind: ScanKind; game: string; confidence: number
   name?: string; nameEn?: string; number?: string; setName?: string; setCode?: string
   lang?: string; rarity?: string; productType?: ProductType
+  /** Illustration alternative, sans bord, dorée… (plusieurs cartes portent alors le même numéro). Absent : l'IA ne sait pas. */
+  special?: boolean
 }
 /** Une carte lue sur une page, avec sa place sur la photo (en fractions de 0 à 1 : gauche, haut, largeur, hauteur). */
 export interface PageRead { read: ScanRead | null; box?: { x: number; y: number; w: number; h: number } }

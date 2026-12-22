@@ -32,7 +32,7 @@
 @keyframes wl-up { to { transform: translateY(-50%); } }
 .wl-veil { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 80% at 30% 50%, rgba(8, 8, 10, .92) 20%, rgba(8, 8, 10, .55) 60%, rgba(8, 8, 10, .25)), linear-gradient(transparent 70%, var(--bg)); }
 .wl-hero-in { position: relative; z-index: 2; width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 120px 0 80px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 40px; align-items: center; }
-.wl-copy h1 { display: grid; margin: 0; font-family: var(--display); font-size: clamp(40px, 7.4vw, 120px); font-weight: 800; line-height: .98; letter-spacing: -.045em; }
+.wl-copy h1 { display: grid; margin: 0; font-family: var(--display); font-size: clamp(40px, 7.4vw, 98px); font-weight: 800; line-height: .98; letter-spacing: -.045em; }
 .wl-copy h1 span { display: block; animation: wl-rise .9s cubic-bezier(.2, .8, .2, 1) both; }
 .wl-copy h1 span:nth-child(2) { animation-delay: .08s; }
 .wl-copy h1 span:nth-child(3) { animation-delay: .16s; }
@@ -299,3 +299,8 @@
 /* Mode clair : les tuiles des jeux sont blanches, il leur faut les logos foncés */
 :root:not([data-theme='dark']) .wl .gt .glogo.two .d { display: none; }
 :root:not([data-theme='dark']) .wl .gt .glogo.two .c { display: block; }
+
+/* 22/12 : en haut de la page, le booster qui s'ouvre et des cartes de plusieurs jeux (CardFlow), à la place d'une seule carte. Les voisines s'effacent avant de toucher le titre. */
+.wl-hero-in > .flow { --cap: 58px; height: min(66vh, 620px); min-height: 380px; margin-inline: -40px; -webkit-mask: linear-gradient(90deg, transparent, #000 16% 84%, transparent); mask: linear-gradient(90deg, transparent, #000 16% 84%, transparent); }
+.wl-hero-in > .flow .flow-c { box-shadow: 0 30px 70px rgba(0, 0, 0, .6); }
+.wl-hero-in > .flow .flow-cap { max-width: none; font-size: 17px; line-height: 32px; } .wl-hero-in > .flow .flow-cap b { font-size: 28px; }
