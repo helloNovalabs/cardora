@@ -82,7 +82,8 @@ export function readBands(v: unknown, pics?: unknown): Bands {
 
 /** Les sites d'où viennent les photos de cartes. Une autre adresse n'est jamais ouverte : elle dirait à quelqu'un qui regarde, et d'où. */
 const PICS = ['tcgdex.net', 'tcgplayer.com', 'pokemon.com', 'asia.pokemon-card.com', 'ygoprodeck.com', 'scryfall.io', 'lorcast.io', 'optcgapi.com', 'laststicker.com', 'ravensburger.com', 'd1i787aglh9bmb.cloudfront.net',
-  'www.pokemon-card.com', 'static.wikia.nocookie.net', 'uvsultra.online', 'db.swdrenewedhope.com', 'en.ws-tcg.com', 'api.gatcg.com', 'fowtcg.com', 'upload.wikimedia.org', 'commons.wikimedia.org']
+  'www.pokemon-card.com', 'static.wikia.nocookie.net', 'uvsultra.online', 'db.swdrenewedhope.com', 'api.gatcg.com', 'fowtcg.com', 'fowsim.s3.amazonaws.com', 'ws-tcg.com', 'www.dbs-cardgame.com', 'world.digimoncard.com', 'en.shadowverse-evolve.com', 'img.yugipedia.com', 'cmsassets.rgpub.io', 'www.takaratomy.co.jp',
+  'upload.wikimedia.org', 'commons.wikimedia.org']
 export function safePic(v: unknown) {
   if (typeof v !== 'string' || v.length > 400) return ''
   try {

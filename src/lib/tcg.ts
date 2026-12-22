@@ -2,6 +2,7 @@ import { saneMarket } from './priceAvg'
 import { cachedMap } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
 import { groupDate } from './tcgDate'
+import SEALED_PICS from '../data/sealedPics.json'
 
 /** Données TCGplayer (via TCGCSV, mis à jour chaque jour) pour tous les jeux qui n'ont pas d'API à eux.
  *  Le site passe par /tcg/… (renvoyé vers tcgcsv.com par Vercel, et par Vite en local). */
@@ -92,6 +93,7 @@ export async function tcgSet(game: GameId, cat: number, group: string) {
     if (twin) borrowImages(cards, await products(cat, twin.id).catch(() => [] as Lite[]))
   }
   cards.sort((a, b) => (a.number ? 0 : 1) - (b.number ? 0 : 1) || a.number.localeCompare(b.number, 'en', { numeric: true }) || a.name.localeCompare(b.name))
+  sealedPictures(sealed)
   sealed.sort((a, b) => (b.price?.value ?? 0) - (a.price?.value ?? 0))
   return { set: { ...info, total: cards.length }, cards, prices, sealed }
 }
@@ -108,6 +110,30 @@ export function borrowImages(cards: Card[], donors: { id: number; name: string; 
   const pic = new Map<string, number>()
   for (const d of donors) if (d.img && d.num) { const k = d.num + '|' + baseName(d.name); if (!pic.has(k)) pic.set(k, d.id) }
   for (const c of cards) if (!c.image && c.number) { const id = pic.get(c.number + '|' + baseName(c.name)); if (id) c.image = tcgImage(id) }
+}
+
+/** Nom d'un produit scellé pour comparer ; `loose` oublie aussi la variante entre crochets (« [Tyranitar] »). */
+const boxName = (n: string, loose = false) => n.toLowerCase()
+  .replace(/[[(][^\])]*\b(set of \d+|\d+ ?ct|edition|print(ing)?|unlimited)\b[^\])]*[\])]/g, ' ')
+  .replace(loose ? /[[(][^\])]*[\])]/g : /[[(\])]/g, ' ')
+  .replace(/[^a-z0-9]+/g, ' ').trim()
+/** Le produit que contient une caisse, un présentoir ou un lot, du plus proche au plus lointain. */
+const CONTAINS: [RegExp, string][] = [
+  [/ case$/, ''], [/ display case$/, ''], [/ booster (display )?case$/, ' booster box'], [/ booster (display )?case$/, ' booster display'], [/ display$/, ''],
+  [/ packs? art bundle$/, ' pack'], [/ sleeved booster (packs?( art bundle)?|pack case|case)$/, ' booster pack'], [/ packs$/, ' pack'], [/ art bundle$/, ''],
+]
+/** Scellé sans photo : celle retrouvée sur un site officiel, sinon celle du produit contenu (la caisse montre sa boîte, le lot son booster). */
+export function sealedPictures(list: Pick<TcgSealed, 'id' | 'name' | 'image'>[], found: Record<string, string | number> = SEALED_PICS) {
+  const strict = new Map<string, string>(), loose = new Map<string, string>()
+  const known = (x: { id: number }) => { const v = found[x.id]; return typeof v === 'number' ? tcgImage(v) : v ?? '' }
+  for (const x of list) if (x.image) for (const [m, k] of [[strict, boxName(x.name)], [loose, boxName(x.name, true)]] as const) if (!m.has(k)) m.set(k, x.image)
+  for (const x of list) {
+    if (x.image) continue
+    x.image = known(x)
+    if (x.image) continue
+    const n = boxName(x.name), forms = CONTAINS.filter(([re]) => re.test(n)).map(([re, to]) => n.replace(re, to))
+    x.image = strict.get(n) ?? forms.map(f => strict.get(f)).find(Boolean) ?? forms.map(f => loose.get(f)).find(Boolean) ?? ''
+  }
 }
 
 /** Produits scellés d'une extension (displays, boosters, coffrets…) avec leur photo et leur prix. */
