@@ -13,8 +13,12 @@
 export const maxDuration = 60
 
 const SB = 'https://rjnodshmmhdkfskmqwbf.supabase.co'
-/** Le meilleur d'abord ; s'il est saturé, trop lent ou ne lit rien, le suivant prend la suite (un seul scan compté). */
+/** Page de classeur, annonces, conseil : le meilleur d'abord. S'il est saturé, trop lent ou ne lit rien, le suivant prend la suite. */
 const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
+/** Une carte ou une boîte : le plus rapide d'abord ; un modèle plus fin part en renfort sans attendre qu'il échoue. */
+const FAST = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-flash-lite']
+/** Le moins de réflexion possible (sinon l'IA réfléchit plusieurs secondes avant de lire un numéro) */
+const thinking = (model: string) => (model === 'gemini-3.8-flash' ? 'low' : 'minimal')
 const PER_DAY = 30
 const MAX_IMAGE = 4_000_000
 const MAX_CARDS = 12
@@ -22,7 +26,7 @@ const MAX_DEALS = 30
 /** Au-delà, on arrête d'attendre Gemini : il reste le temps de rendre le scan. */
 const PATIENCE = 50_000
 
-import type { AskMode, DealRead, PageRead, ProductType, ScanKind, ScanRead, ScanReply } from '../src/lib/scanTypes'
+import type { AskMode, DealRead, PackType, PageRead, ProductType, ScanKind, ScanRead, ScanReply } from '../src/lib/scanTypes'
 export type { ProductType, ScanKind, ScanRead, ScanReply }
 
 /** Les jeux que l'appli sait retrouver (mêmes codes que src/lib/games.ts), avec ce qui aide l'IA à les reconnaître */
@@ -37,6 +41,7 @@ const GAMES = Object.keys(GAME_NAMES)
 const GAME_HELP = `un de ces codes : ${Object.entries(GAME_NAMES).map(([k, v]) => `"${k}" (${v})`).join(', ')}, ou "autre"`
 /** Ce que l'IA doit lire sur une carte, pareil pour une carte seule et pour une page */
 const CARD_HELP = `"name" (le nom tel qu'il est imprimé), "name_en" (son nom anglais si tu le connais avec certitude), "number" (le numéro imprimé en petit, en bas ou sur le côté, recopié en entier, par exemple "199/165", "OP05-119", "FB09-025", "LOB-FR001", "GD04-001"), "set_name" (le nom de l'extension si tu le connais avec certitude), "set_code" (le petit code de l'extension imprimé sur la carte, par exemple "MEW", "sv2a", "BLB", "UNL" ; pour Lorcana, le chiffre écrit après la langue), "lang" (code de la langue de la carte : fr, en, ja, de, es, it, pt, ko, zh), "special" (true si l'illustration couvre toute la carte ou si c'est une version alternative, parallèle, manga ou dorée ; false si c'est la version ordinaire)`
+const PACKS: PackType[] = ['loose', 'sleeved', 'blister', 'tripack']
 const TYPES: ProductType[] = ['booster', 'display', 'etb', 'coffret', 'tin', 'deck']
 
 /** Lit la réponse de Gemini (JSON, parfois entouré de texte) et la remet au propre. null si rien d'utile. */
@@ -56,11 +61,13 @@ function cleanScan(raw: Record<string, unknown>): ScanRead | null {
   const c = Number(raw.confidence)
   const game = str('game')?.toLowerCase()
   const type = str('product_type')?.toLowerCase() as ProductType | undefined
+  const pack = str('pack')?.toLowerCase() as PackType | undefined
   const out: ScanRead = {
     kind, game: game && GAMES.includes(game) ? game : 'autre',
     name: str('name'), nameEn: str('name_en'), number: str('number'), setName: str('set_name'), setCode: str('set_code'),
     lang: str('lang')?.toLowerCase(), rarity: str('rarity'), special: typeof raw.special === 'boolean' ? raw.special : undefined,
-    productType: type && TYPES.includes(type) ? type : undefined,
+    productType: type && TYPES.includes(type) ? type : pack && PACKS.includes(pack) ? 'booster' : undefined,
+    pack: pack && PACKS.includes(pack) ? pack : undefined, setNameEn: str('set_name_en'), promo: str('promo'),
     confidence: Number.isFinite(c) ? Math.min(1, Math.max(0, c)) : 0,
   }
   if (kind === 'card' && !out.name && !out.number) return null
@@ -160,15 +167,51 @@ Sa collection (données de l'application) :
 ${facts}
 Sa question : ${question}`
 
-const PROMPT = (mode: ScanKind, game?: string) => `Tu regardes la photo d'${mode === 'card' ? 'une carte à collectionner' : 'un produit scellé de cartes à collectionner (booster, display, coffret…)'}.
+const PROMPT = (mode: ScanKind, game?: string) => `Tu regardes la photo d'${mode === 'card' ? 'une carte à collectionner, ou parfois un produit fermé (booster, blister, coffret…)' : 'un produit fermé de cartes à collectionner (booster, blister, display, coffret…)'}.
 ${game && game !== 'autre' ? `Le jeu est probablement : ${game}.` : ''}
 Réponds uniquement avec un objet JSON, sans texte autour, avec ces champs :
-- "kind" : "card" pour une carte seule, "sealed" pour un produit fermé.
+- "kind" : "card" pour une carte seule, "sealed" pour un produit fermé. Un blister montre souvent une carte promo à côté du booster : c'est quand même "sealed".
 - "game" : ${GAME_HELP}.
 - Pour une carte : ${CARD_HELP}.
-- Pour un produit scellé : "product_type" ("booster" pour un paquet seul, "display" pour une boîte de boosters, "etb" pour un coffret dresseur d'élite, "coffret" pour les autres coffrets, "tin" pour une boîte en métal, "deck" pour un deck), "set_name" (le nom de l'extension tel qu'écrit), "lang".
+- Pour un produit scellé : "product_type" ("booster" pour un ou trois boosters, nus ou sous emballage, "display" pour une boîte de boosters, "etb" pour un coffret dresseur d'élite, "coffret" pour les autres coffrets, "tin" pour une boîte en métal, "deck" pour un deck), "set_name" (le nom de l'extension tel qu'écrit, par exemple "Étincelles Déferlantes", sans le nom de la série comme "Écarlate et Violet"), "set_name_en" (son nom anglais, par exemple "Surging Sparks"), "lang".
+- Pour un booster, "pack", l'emballage : "loose" (le sachet nu, rien autour), "sleeved" (un booster dans un étui en carton à accrocher, sans carte promo), "blister" (un booster sous une coque en plastique transparent sur un carton, avec une carte promo ou une pièce), "tripack" (trois boosters dans le même emballage). Et "promo" : le nom anglais du personnage de la carte promo visible, sinon "".
 - "confidence" : un nombre de 0 à 1, ta certitude d'avoir reconnu le bon objet.
 La photo peut être un peu floue, penchée ou prise sous plastique : donne quand même ce que tu lis, avec une certitude plus basse. Lis le numéro avec soin, c'est lui qui permet de retrouver la bonne carte. Ne devine pas : laisse vide ("") ce que tu ne lis pas. Si la photo ne montre ni carte ni produit, réponds {"kind":"none","confidence":0}.`
+
+/** Assez complet pour s'arrêter là : le nom et le numéro d'une carte, ou l'extension et le type d'un produit. */
+export function isSolid(text: string): boolean {
+  const r = parseScan(text)
+  return !!r && r.confidence >= 0.6 && (r.kind === 'card' ? !!r.name && !!r.number : !!(r.setName || r.setNameEn) && !!r.productType)
+}
+
+/** Fait lire la photo : un modèle part, un autre le rejoint s'il échoue, hésite ou tarde (`every` ms). La première bonne réponse gagne.
+ *  Deux réponses illisibles, ou deux réponses incomplètes, et on s'arrête. null : aucun modèle n'a répondu. */
+export function race(models: string[], ask: (model: string) => Promise<string | null>, o: { useful: (t: string) => boolean; solid: (t: string) => boolean; every: number; patience: number }): Promise<string | null> {
+  return new Promise(done => {
+    let i = 0, running = 0, weak = 0, blank = 0, over = false, best: string | null = null, last: string | null = null
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const end = (t: string | null) => { if (over) return; over = true; clearTimeout(timer); clearTimeout(limit); done(t) }
+    const limit = setTimeout(() => end(best ?? last), o.patience)
+    const next = () => {
+      if (over) return
+      clearTimeout(timer)
+      if (i >= models.length) { if (!running) end(best ?? last); return }
+      running++
+      void ask(models[i++]).catch(() => null).then(t => {
+        running--
+        if (over) return
+        if (t != null) {
+          last = t
+          if (o.solid(t)) return end(t)
+          if (o.useful(t)) { best ??= t; if (++weak >= 2) return end(best) } else if (++blank >= 2) return end(best ?? t)
+        }
+        next()
+      })
+      timer = setTimeout(next, o.every)
+    }
+    next()
+  })
+}
 
 export async function POST(req: Request): Promise<Response> {
   const key = process.env.SUPABASE_SECRET_KEY, gem = process.env.GEMINI_API_KEY
@@ -190,39 +233,39 @@ export async function POST(req: Request): Promise<Response> {
   const game = typeof body?.game === 'string' ? body.game : undefined
   if (mode === 'advice' ? !question : !image || image.length > MAX_IMAGE || !/^[A-Za-z0-9+/=]+$/.test(image.slice(0, 200))) return reply({ read: null, left: 0, error: 'unreadable' }, 400)
 
-  // Un scan de moins pour aujourd'hui (null : plus aucun)
-  const h: Record<string, string> = { apikey: key, 'Content-Type': 'application/json' }
-  if (key.startsWith('eyJ')) h.Authorization = `Bearer ${key}`
-  const took = await fetch(`${SB}/rest/v1/rpc/take_scan`, { method: 'POST', headers: h, body: JSON.stringify({ p_user: user.id, p_limit: PER_DAY }) }).catch(() => null)
-  if (!took?.ok) { console.log('Cardora scan : compteur indisponible', took?.status); return reply({ read: null, left: 0, error: 'source' }) }
-  const left = (await took.json()) as number | null
-  if (left == null) return reply({ read: null, left: 0, error: 'limit' }, 429)
-  const giveBack = () => fetch(`${SB}/rest/v1/rpc/give_back_scan`, { method: 'POST', headers: h, body: JSON.stringify({ p_user: user.id }) }).catch(() => {})
-
-  const payload = JSON.stringify({
+  const single = mode === 'card' || mode === 'sealed'
+  const payload = (model: string) => JSON.stringify({
     contents: [{ role: 'user', parts: mode === 'advice' ? [{ text: ADVICE_PROMPT(question, facts) }]
       : [{ inline_data: { mime_type: 'image/jpeg', data: image } }, { text: mode === 'page' ? PAGE_PROMPT(game) : mode === 'deals' ? DEALS_PROMPT(game) : PROMPT(mode, game) }] }],
-    generationConfig: mode === 'advice' ? { temperature: 0.4 } : { responseMimeType: 'application/json', temperature: 0 },
+    generationConfig: mode === 'advice' ? { temperature: 0.4 } : { responseMimeType: 'application/json', temperature: 0, ...(single ? { thinkingConfig: { thinkingLevel: thinking(model) } } : {}) },
   })
   const useful = (t: string) => (mode === 'advice' ? !!t.trim() : mode === 'deals' ? parseDeals(t).length > 0 : mode === 'page' ? parsePage(t).length > 0 : !!parseScan(t))
-  const until = Date.now() + PATIENCE, big = mode === 'page' || mode === 'deals'
-  let text = '', answered = false
-  for (const model of MODELS) {
-    const rest = until - Date.now()
-    if (rest < 4000) break
-    // Une carte seule se lit en quelques secondes : au-delà de 15, on passe au modèle suivant au lieu de faire attendre
+  const began = Date.now(), stop = new AbortController()
+  const ask = async (model: string): Promise<string | null> => {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gem }, body: payload,
-      signal: AbortSignal.timeout(Math.min(rest, big ? 32_000 : 15_000)),
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gem }, body: payload(model),
+      signal: AbortSignal.any([stop.signal, AbortSignal.timeout(single ? 15_000 : 32_000)]),
     }).catch(() => null)
-    if (!r?.ok) { console.log('Cardora scan :', model, 'a répondu', r?.status ?? 'trop tard'); continue }
+    if (stop.signal.aborted) return null
+    if (!r?.ok) { console.log('Cardora scan :', model, 'a répondu', r?.status ?? 'trop tard'); return null }
     const data = (await r.json().catch(() => null)) as { candidates?: { content?: { parts?: { text?: string }[] } }[] } | null
-    text = data?.candidates?.[0]?.content?.parts?.map(p => p.text ?? '').join('') ?? ''
-    const again = answered
-    answered = true
-    // Rien de lisible : un deuxième avis, pas plus
-    if (useful(text) || again) break
+    if (!stop.signal.aborted) console.log('Cardora scan :', model, 'en', Date.now() - began, 'ms')
+    return data?.candidates?.[0]?.content?.parts?.map(p => p.text ?? '').join('') ?? ''
   }
+  // Un scan de moins pour aujourd'hui (null : plus aucun). La lecture part en même temps, pour ne pas attendre le compteur
+  const h: Record<string, string> = { apikey: key, 'Content-Type': 'application/json' }
+  if (key.startsWith('eyJ')) h.Authorization = `Bearer ${key}`
+  const counting = fetch(`${SB}/rest/v1/rpc/take_scan`, { method: 'POST', headers: h, body: JSON.stringify({ p_user: user.id, p_limit: PER_DAY }) }).catch(() => null)
+  const reading = race(single ? FAST : MODELS, ask, { useful, solid: single ? isSolid : useful, every: single ? 1500 : 20_000, patience: PATIENCE })
+  const took = await counting
+  if (!took?.ok) { stop.abort(); console.log('Cardora scan : compteur indisponible', took?.status); return reply({ read: null, left: 0, error: 'source' }) }
+  const left = (await took.json()) as number | null
+  if (left == null) { stop.abort(); return reply({ read: null, left: 0, error: 'limit' }, 429) }
+  const giveBack = () => fetch(`${SB}/rest/v1/rpc/give_back_scan`, { method: 'POST', headers: h, body: JSON.stringify({ p_user: user.id }) }).catch(() => {})
+
+  const got = await reading
+  stop.abort()
+  const answered = got != null, text = got ?? ''
   if (!answered) {
     await giveBack()
     return reply({ read: null, left: left + 1, error: 'source' })

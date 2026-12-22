@@ -88,3 +88,21 @@ console.log('annonces : ok')
   globalThis.fetch = real
   console.log('secours : ok')
 }
+
+// 22/12 : le blister est reconnu, et la première bonne réponse gagne sans attendre les autres
+{
+  const { isSolid, race } = await import('../api/scan.ts')
+  const b = parseScan('{"kind":"sealed","game":"pokemon","product_type":"booster","pack":"tripack","promo":"Zapdos","set_name":"Étincelles Déferlantes","set_name_en":"Surging Sparks","confidence":0.9}')
+  assert.equal(b?.pack, 'tripack'); assert.equal(b?.promo, 'Zapdos'); assert.equal(b?.setNameEn, 'Surging Sparks')
+  assert.equal(parseScan('{"kind":"sealed","game":"pokemon","product_type":"booster","pack":"sac","set_name":"151","confidence":0.9}')?.pack, undefined)
+  assert.ok(isSolid('{"kind":"card","game":"pokemon","name":"X","number":"1/2","confidence":0.9}')); assert.ok(!isSolid('{"kind":"card","game":"pokemon","name":"X","confidence":0.9}'))
+  const o = { useful: (t: string) => t !== 'rien', solid: (t: string) => t === 'bon', every: 30, patience: 400 }
+  const say = (m: Record<string, [string | null, number]>) => (k: string) => new Promise<string | null>(r => setTimeout(() => r(m[k][0]), m[k][1]))
+  const at = async (m: Record<string, [string | null, number]>) => { const t = Date.now(); return [await race(Object.keys(m), say(m), o), Date.now() - t] as const }
+  let [r, ms] = await at({ a: ['bon', 300], b: ['bon', 10] }); assert.equal(r, 'bon'); assert.ok(ms < 150, 'le renfort double le modèle lent')
+  ;[r] = await at({ a: ['moyen', 5], b: ['bon', 5] }); assert.equal(r, 'bon')
+  ;[r] = await at({ a: ['moyen', 5], b: [null, 5] }); assert.equal(r, 'moyen')
+  ;[r] = await at({ a: [null, 5], b: [null, 5] }); assert.equal(r, null)
+  ;[r, ms] = await at({ a: ['moyen', 5], b: ['bon', 5000] }); assert.equal(r, 'moyen'); assert.ok(ms < 700)
+  console.log('course : ok')
+}

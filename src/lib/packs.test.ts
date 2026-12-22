@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest'
+import { bestPack, byPack, packOf } from './packs'
+import type { ScanRead } from './scanTypes'
+
+const x = (id: number, name: string, value: number | null) => ({ id, name, price: { value } })
+const list = [
+  x(1, 'Surging Sparks Booster Pack', 8.99), x(2, 'Surging Sparks Sleeved Booster Pack', 11.43), x(3, 'Surging Sparks 3 Pack Blisters [Zapdos]', 43.37), x(4, 'Surging Sparks 3 Pack Blisters [Quagsire]', 44.16),
+  x(5, 'Surging Sparks Single Pack Blister [Wooper]', 13.47), x(6, 'Surging Sparks Premium Checklane Blister [Alakazam]', 33.14), x(7, 'Surging Sparks Booster Box', 303), x(8, 'Surging Sparks Sleeved Booster Pack Bundle [Set of 4]', 45),
+  x(9, 'Code Card - Surging Sparks Booster Pack', 0.03), x(10, 'Surging Sparks 3 Pack Blisters Case', 1500), x(11, 'Surging Sparks Booster Pack Art Bundle [Set of 4]', 36),
+]
+const read = (o: Partial<ScanRead>): ScanRead => ({ kind: 'sealed', game: 'pokemon', confidence: 0.9, productType: 'booster', ...o })
+
+describe('emballage des boosters', () => {
+  it('ne mélange jamais booster seul, étui, blister et tripack', () => {
+    expect(byPack(list).map(g => [g.pack, g.items.map(i => i.id)])).toEqual([['loose', [1]], ['sleeved', [2]], ['blister', [5, 6]], ['tripack', [3, 4]]])
+  })
+  it('laisse de côté displays, lots, cartons et codes', () => {
+    for (const i of [7, 8, 9, 10, 11]) expect(packOf(list.find(y => y.id === i)!.name)).toBeNull()
+  })
+  it('choisit le bon emballage et la bonne carte promo', () => {
+    expect(bestPack(read({ pack: 'loose' }), list)).toMatchObject({ item: { id: 1 }, sure: true })
+    expect(bestPack(read({ pack: 'blister', promo: 'Alakazam' }), list)).toMatchObject({ item: { id: 6 }, sure: true })
+    expect(bestPack(read({ pack: 'blister' }), list)).toMatchObject({ item: { id: 5 }, sure: false })
+    expect(bestPack(read({ pack: 'tripack', promo: 'Quagsire' }), list)).toMatchObject({ item: { id: 4 }, sure: true })
+  })
+  it('emballage absent du catalogue ou produit autre qu’un booster : ne devine pas', () => {
+    expect(bestPack(read({ pack: 'tripack' }), list.slice(0, 2))).toBeNull()
+    expect(bestPack(read({ productType: 'etb' }), list)).toBeNull()
+  })
+})

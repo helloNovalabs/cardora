@@ -1,18 +1,21 @@
-import { t as tr, tn } from '../lib/i18n'
+import { getAppLang, t as tr, tn } from '../lib/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
-import { identify, identifyPage, scanPhoto, type Found, type PageCard } from '../lib/identify'
-import type { ScanMode, ScanReply } from '../lib/scanTypes'
+import { identify, identifyPage, scanPhoto, warmScan, type Found, type PageCard } from '../lib/identify'
+import type { PackType, ScanMode, ScanReply } from '../lib/scanTypes'
+import { AutoShutter, LOOK_W, toGray } from '../lib/autoScan'
+import { bestPack, byPack, packOf } from '../lib/packs'
 import { priceFor } from '../lib/games'
 import { addSealedItem, dropScans, editScan, fmt, logScans, toEur, useCollection, type ScanItem, type SealedKind } from '../lib/store'
 import { guessKind } from '../lib/sealedKind'
 import type { TcgSealed } from '../lib/tcg'
 import type { Card, Price } from '../lib/types'
 import { CardFace } from './CardFace'
-import { ICheck } from './Icons'
+import { ICheck, IHeart } from './Icons'
 import { langRead, PageResult } from './PageResult'
 import { keepCard, keepWish } from './Scans'
+import { variantFr } from '../lib/frNames'
 
 type Err = NonNullable<ScanReply['error']> | 'nothing'
 type Phase = { at: 'live' } | { at: 'busy'; shot: string } | { at: 'found'; shot: string; found: Found; log?: string } | { at: 'page'; shot: string; cards: PageCard[]; logs: (string | undefined)[] } | { at: 'error'; shot?: string; err: Err }
@@ -34,6 +37,11 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
   const [blurry, setBlurry] = useState(false)
   /** Enregistrés depuis l'ouverture de la caméra */
   const [kept, setKept] = useState(0)
+  /** Leur valeur ; null : on ne la connaît pas en entier (page de classeur, prix inconnu) */
+  const [worth, setWorth] = useState<number | null>(0)
+  const keep = (n: number, value: number | null) => { setKept(k => k + n); setWorth(w => (w == null || value == null ? null : w + value)) }
+  const last = useCollection().scans?.[0], lastPic = last?.card?.image || last?.item?.image
+  const ring = useRef<SVGRectElement>(null)
   const go = useNavigate()
   const leave = (to: string) => { onClose(); go(to) }
   const video = useRef<HTMLVideoElement>(null)
@@ -43,6 +51,10 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
   /** La lampe du téléphone, quand le navigateur la donne */
   const [torch, setTorch] = useState<boolean | null>(null)
   const shooting = useRef(false)
+  /** Le scan automatique : la photo part dès que la carte est dans le cadre et ne bouge plus */
+  const shutter = useRef(new AutoShutter())
+  const misses = useRef(0)
+  const [hint, setHint] = useState('')
 
   // Caméra arrière ; refusée ou absente : on propose de déposer une photo
   useEffect(() => {
@@ -84,7 +96,9 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     return () => { window.removeEventListener('keydown', k); document.body.style.overflow = prev }
   }, [onClose])
 
-  const run = useCallback(async (blob: Blob) => {
+  useEffect(() => { warmScan(game, mode === 'sealed') }, [game, mode])
+
+  const run = useCallback(async (blob: Blob, auto = false) => {
     const shot = URL.createObjectURL(blob)
     setPhase({ at: 'busy', shot })
     const r = await scanPhoto(blob, mode, game)
@@ -98,6 +112,13 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
       setPhase({ at: 'page', shot, cards, logs: ids })
       return
     }
+    // Parti tout seul et rien de lisible : on ne dérange pas avec un message, la caméra reprend (trois fois au plus)
+    if (!r.read && auto && r.error === 'unreadable' && ++misses.current < 3) {
+      URL.revokeObjectURL(shot); setHint(tr('Pas assez net. Rapproche-toi un peu, sans reflet.')); shutter.current.keep(null); setPhase({ at: 'live' })
+      return
+    }
+    misses.current = 0
+    setHint('')
     if (!r.read) { setPhase({ at: 'error', shot, err: r.error ?? 'unreadable' }); return }
     const found = await identify(r.read).catch(() => null)
     const empty = !found || (found.kind === 'card' ? found.top.length === 0 : found.items.length === 0)
@@ -109,22 +130,31 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
 
   // Photo de la vidéo, recadrée sur le cadre (la vidéo remplit l'écran en « cover »)
   const light = () => { const on = !torch; stream.current?.getVideoTracks()[0]?.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] }).then(() => setTorch(on)).catch(() => setTorch(null)) }
-  const shoot = async () => {
+  /** La partie de la vidéo qui est dans le cadre */
+  const crop = (pad: number) => {
     const v = video.current, f = frame.current
-    if (!v || !f || !v.videoWidth || shooting.current) return
-    shooting.current = true
+    if (!v || !f || !v.videoWidth) return null
     const vr = v.getBoundingClientRect(), fr = f.getBoundingClientRect()
     const scale = Math.max(vr.width / v.videoWidth, vr.height / v.videoHeight)
     const ox = (vr.width - v.videoWidth * scale) / 2, oy = (vr.height - v.videoHeight * scale) / 2
-    const pad = mode === 'page' ? 0.04 : 0.08
     let sx = (fr.left - vr.left - ox) / scale, sy = (fr.top - vr.top - oy) / scale
     let sw = fr.width / scale, sh = fr.height / scale
     sx -= sw * pad; sy -= sh * pad; sw *= 1 + 2 * pad; sh *= 1 + 2 * pad
     sx = Math.max(0, sx); sy = Math.max(0, sy); sw = Math.min(v.videoWidth - sx, sw); sh = Math.min(v.videoHeight - sy, sh)
-    // La main bouge en touchant le bouton : quatre images de suite, on garde la plus nette
+    return { v, sx, sy, sw, sh }
+  }
+  const shoot = async (auto = false) => {
+    if (shooting.current) return
+    const box = crop(mode === 'page' ? 0.04 : 0.08)
+    if (!box) return
+    const { v, sx, sy, sw, sh } = box
+    shooting.current = true
+    shutter.current.keep(shutter.current.last())
+    if (auto) navigator.vibrate?.(15)
+    // La main bouge en touchant le bouton : quatre images de suite, on garde la plus nette (deux suffisent quand la carte est déjà immobile)
     let best: HTMLCanvasElement | null = null, top = -1
-    for (let i = 0; i < 4; i++) {
-      if (i) await new Promise(r => window.setTimeout(r, 80))
+    for (let i = 0; i < (auto ? 2 : 4); i++) {
+      if (i) await new Promise(r => window.setTimeout(r, 60))
       if (!stream.current) { shooting.current = false; return }
       const c = document.createElement('canvas')
       c.width = Math.round(sw); c.height = Math.round(sh)
@@ -133,43 +163,69 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
       if (n > top) { top = n; best = c }
     }
     shooting.current = false
-    best!.toBlob(b => { if (b) void run(b) }, 'image/jpeg', 0.92)
+    best!.toBlob(b => { if (b) void run(b, auto) }, 'image/jpeg', 0.92)
   }
 
-  const again = () => setPhase(p => { if ('shot' in p && p.shot) URL.revokeObjectURL(p.shot); return { at: 'live' } })
+  // On regarde la caméra environ 11 fois par seconde, sur une toute petite image : rien ne quitte le téléphone avant la photo
+  const fire = useRef(shoot)
+  useEffect(() => { fire.current = shoot })
+  const eye = useRef(crop)
+  useEffect(() => { eye.current = crop })
+  useEffect(() => {
+    if (cam !== 'on' || phase.at !== 'live' || mode === 'page') return
+    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })
+    if (!x) return
+    let ticks = 0
+    const id = window.setInterval(() => {
+      const b = eye.current(0.14)
+      // Les premières images d'une caméra sont noires ou floues
+      if (!b || b.v.readyState < 2 || ++ticks < 5 || document.hidden) return
+      const w = LOOK_W, h = Math.round((b.sh / b.sw) * w)
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h }
+      x.drawImage(b.v, b.sx, b.sy, b.sw, b.sh, 0, 0, w, h)
+      const state = shutter.current.see(toGray(x.getImageData(0, 0, w, h).data), w, h)
+      frame.current?.parentElement?.classList.toggle('seen', state !== 'none')
+      if (ring.current) ring.current.style.strokeDashoffset = String(1 - shutter.current.progress)
+      if (state === 'shoot') { window.clearInterval(id); void fire.current(true) }
+    }, 90)
+    return () => window.clearInterval(id)
+  }, [cam, phase.at, mode])
+
+  /** `same` : reprendre la photo de la même carte (sinon on attend qu'elle change) */
+  const again = (same = false) => { if (same) shutter.current.keep(null); setPhase(p => { if ('shot' in p && p.shot) URL.revokeObjectURL(p.shot); return { at: 'live' } }) }
   const busy = phase.at === 'busy'
 
   return createPortal(
     <div className="scn" role="dialog" aria-modal="true" aria-label={tr('Scanner')} onClick={e => { if ((e.target as HTMLElement).closest('[data-close]')) onClose() }}>
       <video ref={video} className="scn-video" playsInline muted aria-hidden />
-      {'shot' in phase && phase.shot && <img className="scn-freeze" src={phase.shot} alt="" />}
+      {'shot' in phase && phase.shot && <img className="scn-amb" src={phase.shot} alt="" />}
 
       <div className="scn-top">
         <button type="button" className="scn-x" onClick={onClose} aria-label={tr('Fermer')}>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
-        <div className="scn-seg" role="tablist">
-          {(['card', 'page', 'sealed'] as const).map(m => (
-            <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} disabled={busy} onClick={() => { setMode(m); again() }}>
-              {m === 'card' ? tr('Carte') : m === 'page' ? tr('Page') : tr('Scellé')}
-            </button>
-          ))}
-        </div>
-        {torch != null && !('shot' in phase) && <button type="button" className={'scn-x' + (torch ? ' lit' : '')} onClick={light} aria-pressed={torch} aria-label={tr('Lampe')}>
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z" /></svg>
-        </button>}
-        <span className="scn-left">{left != null ? tn(left, '{n} scan restant', '{n} scans restants') : ''}</span>
+        <span className="scn-left" aria-live="polite">{kept > 0 && (left == null || left > 5)
+          ? <><b>{tn(kept, '{n} enregistré', '{n} enregistrés')}</b>{worth ? <b>{fmt(worth)}</b> : null}</>
+          : left != null ? tn(left, '{n} scan restant', '{n} scans restants') : ''}</span>
+        {torch != null && phase.at === 'live' ? <button type="button" className={'scn-x' + (torch ? ' lit' : '')} onClick={light} aria-pressed={torch} aria-label={tr('Lampe')}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z" /></svg>
+        </button> : <span />}
       </div>
 
-      {cam !== 'off' && phase.at !== 'found' && phase.at !== 'page' && (
-        <div className="scn-stage">
-          <div ref={frame} className={'scn-frame ' + mode + (busy ? ' busy' : '')}><i /><i /><i /><i /></div>
-          <p className="scn-hint">
+      {(busy || (cam !== 'off' && phase.at === 'live')) && (
+        <div className={'scn-stage' + (busy ? ' busy' : '')}>
+          <div ref={frame} className={'scn-frame ' + mode}>
+            {phase.at === 'busy' ? <img className={cam === 'off' ? 'whole' : ''} src={phase.shot} alt="" />
+              : <svg className="scn-ring" aria-hidden><rect width="100%" height="100%" rx="16" /><rect ref={ring} className="go" width="100%" height="100%" rx="16" pathLength={1} /></svg>}
+          </div>
+          <p className="scn-hint" role="status">
             {busy ? (mode === 'page' ? tr('Je regarde toute la page, ça peut prendre 30 secondes…') : mode === 'card' ? tr('Je regarde ta carte…') : tr('Je regarde ton objet…'))
-              : cam === 'wait' ? tr('J’ouvre la caméra…')
-              : mode === 'page' && blurry ? tr('Pour lire les petits numéros, touche « Photo » en bas et prends la page entière, bien à plat.')
-              : mode === 'page' ? tr('Mets la page entière dans le cadre, bien à plat. Évite les reflets sur le plastique.')
-              : mode === 'card' ? tr('Mets la carte dans le cadre, à plat et sans reflet.') : tr('Mets la face avant de la boîte ou du booster dans le cadre.')}
+              : <><span className="wait">{cam === 'wait' ? tr('J’ouvre la caméra…')
+                : hint ? hint
+                : mode === 'page' && blurry ? tr('Pour lire les petits numéros, touche « Photo » en bas et prends la page entière, bien à plat.')
+                : mode === 'page' ? tr('Mets la page entière dans le cadre, bien à plat. Évite les reflets sur le plastique.')
+                : mode === 'card' ? tr('Mets la carte dans le cadre. La photo part toute seule.') : tr('Mets la face avant dans le cadre. La photo part toute seule.')}</span>
+                <span className="hold">{tr('Ne bouge plus')}</span></>}
           </p>
         </div>
       )}
@@ -184,26 +240,39 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
         </div>
       )}
 
-      {cam === 'on' && (phase.at === 'live' || busy) && (
+      {phase.at === 'live' && (
         <div className="scn-bottom">
-          <button type="button" className="scn-pic" onClick={() => file.current?.click()} disabled={busy}>{tr('Photo')}</button>
-          <button type="button" className={'scn-shoot' + (busy ? ' busy' : '')} onClick={() => { void shoot() }} disabled={busy} aria-label={tr('Scanner')}><span /></button>
-          {onSealed ? <span aria-hidden /> : <button type="button" className="scn-pic end" onClick={() => leave('/ajouter#scans')} disabled={busy}>{kept ? tn(kept, '{n} enregistré', '{n} enregistrés') : tr('Mes scans')}</button>}
+          <div className="scn-modes" role="tablist">
+            {(['card', 'page', 'sealed'] as const).map(m => (
+              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setHint(''); again(true) }}>
+                {m === 'card' ? tr('Carte') : m === 'page' ? tr('Page') : tr('Scellé')}
+              </button>
+            ))}
+          </div>
+          {cam !== 'off' && <>
+            <button type="button" className="scn-side" onClick={() => file.current?.click()}>
+              <span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17 4.6-4 3.4 2.8 3.4-3.4 4.6 4" /></svg></span>{tr('Photo')}
+            </button>
+            <button type="button" className="scn-shoot" onClick={() => { void shoot() }} disabled={cam !== 'on'} aria-label={tr('Scanner')}><span /></button>
+            {onSealed ? <span aria-hidden /> : <button type="button" className="scn-side" onClick={() => leave('/ajouter#scans')}><span>{lastPic ? <img src={lastPic} alt="" /> : <i />}</span>{tr('Mes scans')}</button>}
+          </>}
         </div>
       )}
 
       {phase.at === 'found' && phase.found.kind === 'card' && (
-        <CardResult found={phase.found} log={phase.log} onKept={() => setKept(k => k + 1)} onNext={again} onSearch={name => { onSearch?.(name); onClose() }} />
+        <CardResult found={phase.found} shot={phase.shot} log={phase.log} onKept={v => keep(1, v)} onNext={() => again()} onRetry={() => again(true)} onSearch={name => { onSearch?.(name); onClose() }} />
       )}
       {phase.at === 'found' && phase.found.kind === 'sealed' && (
-        <SealedResult found={phase.found} log={phase.log} onKept={() => setKept(k => k + 1)} onNext={again} onHand={() => leave('/investir/scelle?voir=nouveau')} onPick={onSealed ? item => {
+        <SealedResult found={phase.found} shot={phase.shot} log={phase.log} onKept={(v, n) => keep(n, v)} onNext={() => again()} onRetry={() => again(true)} onHand={() => leave('/investir/scelle?voir=nouveau')} onPick={onSealed ? item => {
           const f = phase.found as Extract<Found, { kind: 'sealed' }>
-          onSealed(f.game, f.set?.name ?? '', item, guessKind(item.name)); onClose()
+          onSealed(f.game, f.setLabel || f.set?.name || '', { ...item, name: f.labels[item.id] ?? item.name }, guessKind(item.name)); onClose()
         } : undefined} />
       )}
-      {phase.at === 'page' && <PageResult cards={phase.cards} logs={phase.logs} onKept={n => setKept(k => k + n)} shot={phase.shot} game={game ?? phase.cards.find(c => c.read && c.read.game !== 'autre')?.read?.game ?? 'pokemon'} onNext={again} />}
-      {busy && cam === 'off' && <p className="scn-hint scn-wait">{mode === 'page' ? tr('Je regarde toute la page, ça peut prendre 30 secondes…') : mode === 'card' ? tr('Je regarde ta carte…') : tr('Je regarde ton objet…')}</p>}
-      {phase.at === 'error' && <ErrorSheet err={phase.err} onNext={again} onClose={onClose} onHand={mode === 'sealed' ? (onSealed ? onClose : () => leave('/investir/scelle?voir=nouveau')) : onSearch ? () => { onSearch(''); onClose() } : undefined} />}
+      {phase.at === 'page' && <PageResult cards={phase.cards} logs={phase.logs} onKept={n => keep(n, null)} shot={phase.shot} game={game ?? phase.cards.find(c => c.read && c.read.game !== 'autre')?.read?.game ?? 'pokemon'} onNext={() => again()} />}
+      {phase.at === 'error' && <div className="scn-res">
+        <div className="scn-hero">{phase.shot && <img className="scn-obj" src={phase.shot} alt={tr('Ta photo')} />}</div>
+        <ErrorSheet err={phase.err} onNext={() => again(true)} onClose={onClose} onHand={mode === 'sealed' ? (onSealed ? onClose : () => leave('/investir/scelle?voir=nouveau')) : onSearch ? () => { onSearch(''); onClose() } : undefined} />
+      </div>}
 
       <input ref={file} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(f) }} />
     </div>,
@@ -224,7 +293,7 @@ function sharpness(c: HTMLCanvasElement): number {
   return sum
 }
 
-function CardResult({ found, log, onKept, onNext, onSearch }: { found: Extract<Found, { kind: 'card' }>; log?: string; onKept: () => void; onNext: () => void; onSearch: (name: string) => void }) {
+function CardResult({ found, shot, log, onKept, onNext, onRetry, onSearch }: { found: Extract<Found, { kind: 'card' }>; shot: string; log?: string; onKept: (value: number | null) => void; onNext: () => void; onRetry: () => void; onSearch: (name: string) => void }) {
   const col = useCollection()
   const [card, setCard] = useState<Card>(found.sure ?? found.top[0])
   const [others, setOthers] = useState(!found.sure)
@@ -236,73 +305,116 @@ function CardResult({ found, log, onKept, onNext, onSearch }: { found: Extract<F
   const have = col.owned[card.key]?.qty ?? 0, wished = !!col.wish?.[card.key]
   const eur = toEur(price), lang = langRead(card, found.read)
   const pick = (c: Card) => { setCard(c); setDone(null); editScan(log, { card: c, price: undefined, lang: langRead(c, found.read), done: undefined }); box.current?.scrollTo({ top: 0 }) }
-  const add = () => { keepCard(card, price, lang); editScan(log, { done: 'owned' }); setDone('owned'); setOthers(false); onKept(); navigator.vibrate?.(25) }
-  const wish = () => { keepWish(card, price); editScan(log, { done: 'wish' }); setDone('wish'); setOthers(false); onKept(); navigator.vibrate?.(25) }
+  const add = () => { keepCard(card, price, lang); editScan(log, { done: 'owned' }); setDone('owned'); setOthers(false); onKept(eur ?? null); navigator.vibrate?.(25) }
+  const wish = () => { keepWish(card, price); editScan(log, { done: 'wish' }); setDone('wish'); setOthers(false); onKept(0); navigator.vibrate?.(25) }
   return (
+    <div className="scn-res">
+    <div className="scn-hero">
+      <div className={'scn-flip' + (done ? ' in' : '')}>
+        <div className="scn-face" key={card.key}><CardFace card={card} big /></div>
+        <img className="scn-back" src={shot} alt="" />
+      </div>
+    </div>
     <div className="scn-sheet" ref={box}>
-      {!done && !found.sure && <p className="scn-note">{tr('Je ne suis pas sûr. Vérifie que c’est la bonne, ou choisis-la plus bas.')}</p>}
-      <div className="scn-card">
-        <div className="scn-face"><CardFace card={card} big /></div>
-        <div className="scn-info">
-          <h2>{card.name}</h2>
-          <p className="muted">{[card.setName, card.number && `n° ${card.number}`].filter(Boolean).join(', ')}</p>
-          <p className="scn-price">{price === undefined ? '…' : eur != null ? fmt(eur) : tr('Prix inconnu')}</p>
-          {have > 0 && !done && <p className="small muted">{tr('Tu en as déjà {n}', { n: have })}</p>}
-        </div>
+      <div className="scn-info">
+        <h2>{card.name}</h2>
+        <p className="scn-price">{price === undefined ? '…' : eur != null ? fmt(eur) : tr('Prix inconnu')}</p>
+        <p className="scn-sub">{[card.setName, card.number && `n° ${card.number}`, have > 0 && !done && tr('Tu en as déjà {n}', { n: have })].filter(Boolean).join(', ')}</p>
       </div>
       {done && <p className="scn-done" role="status"><ICheck />{done === 'wish' ? tr('Enregistrée dans tes envies') : have > 1 ? tr('Enregistrée, tu en as {n}', { n: have }) : tr('Enregistrée dans ta collection')}</p>}
-      <div className="scn-acts">
+      {others && !done && (
+        <div className="scn-packs">
+          <p>{found.top.length > 1 ? tr('Laquelle est la tienne ?') : tr('Vérifie que c’est la bonne')}</p>
+          {found.top.length > 1 && <div className="scn-rail">
+            {found.top.map(c => (
+              <button key={c.key} type="button" className={'scn-mini' + (c.key === card.key ? ' on' : '')} aria-pressed={c.key === card.key} onClick={() => pick(c)} aria-label={[c.name, c.setName, c.number].filter(Boolean).join(', ')}>
+                <CardFace card={c} /><small>{variant(c, found.top)}</small>
+              </button>
+            ))}
+          </div>}
+        </div>
+      )}
+      {!done && <div className="scn-links">
+        {others ? <button type="button" className="link" onClick={() => onSearch(found.read.name ?? found.read.nameEn ?? '')}>{tr('Chercher à la main')}</button>
+          : <button type="button" className="link" onClick={() => setOthers(true)}>{tr('Ce n’est pas ça')}</button>}
+        <button type="button" className="link" onClick={() => { if (log && !found.sure) dropScans([log]); onRetry() }}>{tr('Reprendre la photo')}</button>
+      </div>}
+      <div className={'scn-acts stick' + (done || wished ? '' : ' duo')}>
         {done ? <>
           <button type="button" className="btn primary" onClick={onNext}>{tr('Scanner la suivante')}</button>
           {done === 'owned' && <button type="button" className="btn" onClick={add}>{tr('Ajouter un autre exemplaire')}</button>}
         </> : <>
           <button type="button" className="btn primary" onClick={add}>{tr('Enregistrer dans ma collection')}</button>
-          {!wished && <button type="button" className="btn" onClick={wish}>{tr('Mettre dans mes envies')}</button>}
-          <button type="button" className="btn" onClick={() => { if (log && !found.sure) dropScans([log]); onNext() }}>{tr('Reprendre la photo')}</button>
+          {!wished && <button type="button" className="btn wish" onClick={wish} aria-label={tr('Mettre dans mes envies')} title={tr('Mettre dans mes envies')}><IHeart /></button>}
         </>}
       </div>
-      {!others && !done && <button type="button" className="link scn-other" onClick={() => setOthers(true)}>{tr('Ce n’est pas ça')}</button>}
-      {others && (
-        <div className="scn-others">
-          <p className="small muted">{tr('D’autres cartes possibles')}</p>
-          <div className="scn-rail">
-            {found.top.map(c => (
-              <button key={c.key} type="button" className={'scn-mini' + (c.key === card.key ? ' on' : '')} aria-pressed={c.key === card.key} onClick={() => pick(c)} aria-label={[c.name, c.setName, c.number].filter(Boolean).join(', ')}>
-                <CardFace card={c} /><small className="ellipsis">{c.setName ?? c.setId}</small>
-              </button>
-            ))}
-          </div>
-          <button type="button" className="link" onClick={() => onSearch(found.read.name ?? found.read.nameEn ?? '')}>{tr('Aucune ne va : chercher à la main')}</button>
-        </div>
-      )}
+    </div>
     </div>
   )
 }
 
-/** Le produit scellé reconnu : on touche le bon, on dit combien, c'est rangé. `onPick` : la fiche « Ajouter un objet scellé » prend la suite. */
-function SealedResult({ found, log, onKept, onNext, onPick, onHand }: { found: Extract<Found, { kind: 'sealed' }>; log?: string; onKept: () => void; onNext: () => void; onPick?: (x: TcgSealed) => void; onHand: () => void }) {
-  const [item, setItem] = useState<TcgSealed | null>(null)
+/** Ce qui distingue une carte des autres proposées : sa version si elles sont de la même extension, sinon son extension. */
+function variant(c: Card, all: Card[]): string {
+  if (all.some(x => x.setId !== c.setId)) return c.setName ?? c.setId
+  const v = [...c.name.matchAll(/[([]([^)\]]*[a-z][^)\]]*)[)\]]/g)].map(m => m[0]).join(' ')
+  return v ? (getAppLang() === 'fr' ? variantFr(v) : v).replace(/[()[\]]/g, '') : all.some(x => x.number !== c.number) ? `n° ${c.number}` : tr('Version normale')
+}
+
+const PACK_LABEL: Record<PackType, () => string> = {
+  loose: () => tr('Booster seul'), sleeved: () => tr('Sous étui carton'), blister: () => tr('Sous blister'), tripack: () => tr('Blister 3 boosters'),
+}
+/** Le produit scellé reconnu : le bon est déjà choisi, on dit combien, c'est rangé. Un booster montre un prix par emballage.
+ *  `onPick` : la fiche « Ajouter un objet scellé » prend la suite. */
+function SealedResult({ found, shot, log, onKept, onNext, onRetry, onPick, onHand }: { found: Extract<Found, { kind: 'sealed' }>; shot: string; log?: string; onKept: (value: number | null, n: number) => void; onNext: () => void; onRetry: () => void; onPick?: (x: TcgSealed) => void; onHand: () => void }) {
+  const best = bestPack(found.read, found.items)
+  const [item, setItem] = useState<TcgSealed | null>(best?.item ?? null)
   const [qty, setQty] = useState(1), [buy, setBuy] = useState(''), [done, setDone] = useState(false)
-  const setName = found.set?.name ?? ''
-  const open = (x: TcgSealed) => { if (onPick) { onPick(x); return } setItem(x); editScan(log, { item: itemOf(found, x), price: x.price }) }
+  const setName = found.setLabel || (found.set?.name ?? ''), label = (x: TcgSealed) => found.labels[x.id] ?? x.name
+  const show = (x: TcgSealed) => { const e = toEur(x.price); return e != null ? fmt(e) : tr('Prix inconnu') }
+  const open = (x: TcgSealed) => { setItem(x); editScan(log, { item: itemOf(found, x), price: x.price }) }
   if (item) {
-    const eur = toEur(item.price), n = parseFloat(buy.replace(',', '.')), paid = Number.isFinite(n) && n >= 0 ? n : null
-    const save = () => { addSealedItem(itemOf(found, item), item.price, qty, paid); editScan(log, { done: 'sealed' }); setDone(true); onKept(); navigator.vibrate?.(25) }
+    const n = parseFloat(buy.replace(',', '.')), paid = Number.isFinite(n) && n >= 0 ? n : null
+    const save = () => { if (onPick) { onPick(item); return } addSealedItem(itemOf(found, item), item.price, qty, paid); editScan(log, { done: 'sealed' }); setDone(true); const v = toEur(item.price); onKept(v == null ? null : v * qty, qty); navigator.vibrate?.(25) }
+    const packs = packOf(item.name) ? byPack(found.items) : [], pack = packs.find(g => g.items.some(x => x.id === item.id))
     return (
+      <div className="scn-res">
+      <div className="scn-hero"><img className="scn-obj" src={shot} alt={tr('Ta photo')} /></div>
       <div className="scn-sheet">
-        <div className="scn-card">
-          <div className="scn-box">{item.image ? <img src={item.image} alt="" /> : <span className="scn-noimg" />}</div>
-          <div className="scn-info"><h2 className="long">{item.name}</h2><p className="muted">{setName}</p><p className="scn-price">{eur != null ? fmt(eur) : tr('Prix inconnu')}</p></div>
-        </div>
-        {done ? <p className="scn-done" role="status"><ICheck />{tr('Enregistré dans ton scellé')}</p> : (
+        <div className="scn-info"><h2 className="long">{label(item)}</h2><p className="scn-price">{show(item)}</p>{!label(item).includes(setName) && <p className="scn-sub">{setName}</p>}</div>
+        {!done && packs.length > 1 && (
+          <div className="scn-packs" role="radiogroup" aria-label={tr('Comment il est emballé')}>
+            <p>{best?.sure || !found.read.pack ? tr('Comment il est emballé') : tr('Vérifie l’emballage, le prix change')}</p>
+            <div>
+              {packs.map(g => {
+                const on = g === pack, x = on ? item : g.items[0]
+                return <button key={g.pack} type="button" role="radio" aria-checked={on} className={on ? 'on' : ''} onClick={() => { if (!on) open(x) }}><span>{PACK_LABEL[g.pack]()}</span><b>{!on && g.items.length > 1 ? tr('dès {p}', { p: show(x) }) : show(x)}</b></button>
+              })}
+            </div>
+          </div>
+        )}
+        {!done && pack && pack.items.length > 1 && (
+          <div className="scn-packs">
+            <p>{tr('Quelle carte promo ?')}</p>
+            <div className="scn-rail">
+              {pack.items.map(x => (
+                <button key={x.id} type="button" aria-pressed={x.id === item.id} className={'scn-mini' + (x.id === item.id ? ' on' : '')} onClick={() => open(x)}>
+                  {x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="scn-noimg" />}<small>{label(x).match(/\(([^()]+)\)\s*$/)?.[1] ?? label(x)}</small><b>{show(x)}</b>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {done ? <p className="scn-done" role="status"><ICheck />{tr('Enregistré dans ton scellé')}</p> : !onPick && (
           <div className="scn-how">
             <div><span>{tr('Combien')}</span><div className="qty-mini"><button type="button" className="btn" aria-label={tr('Un de moins')} disabled={qty < 2} onClick={() => setQty(q => q - 1)}>−</button><b className="num" aria-live="polite">{qty}</b><button type="button" className="btn" aria-label={tr('Un de plus')} disabled={qty > 98} onClick={() => setQty(q => q + 1)}>+</button></div></div>
             <label><span>{tr('J’ai payé (pour un)')}</span><input className="field" inputMode="decimal" placeholder={tr('Facultatif')} value={buy} onChange={e => setBuy(e.target.value)} /></label>
           </div>)}
-        <div className="scn-acts">
+        {!done && <div className="scn-links"><button type="button" className="link" onClick={() => setItem(null)}>{tr('Ce n’est pas celui-là')}</button><button type="button" className="link" onClick={onRetry}>{tr('Reprendre la photo')}</button></div>}
+        <div className="scn-acts stick">
           {done ? <><button type="button" className="btn primary" onClick={onNext}>{tr('Scanner le suivant')}</button><Link to="/investir/scelle" className="btn" data-close>{tr('Voir mon scellé')}</Link></>
-            : <><button type="button" className="btn primary" onClick={save}>{tr('Enregistrer dans mon scellé')}</button><button type="button" className="btn" onClick={() => setItem(null)}>{tr('Ce n’est pas celui-là')}</button></>}
+            : <button type="button" className="btn primary" onClick={save}>{onPick ? tr('Choisir') : tr('Enregistrer dans mon scellé')}</button>}
         </div>
+      </div>
       </div>
     )
   }
@@ -311,22 +423,19 @@ function SealedResult({ found, log, onKept, onNext, onPick, onHand }: { found: E
       <div><h2 className="scn-sealed-title">{setName || tr('Objet scellé')}</h2>
         <p className="small muted" style={{ margin: '4px 0 0' }}>{tr('Touche le bon produit pour l’enregistrer.')}</p></div>
       <div className="scn-grid">
-        {found.items.slice(0, 24).map(x => {
-          const eur = toEur(x.price)
-          return (
-            <button key={x.id} type="button" className="scn-prod" onClick={() => open(x)}>
-              {x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="scn-noimg" />}
-              <b>{x.name}</b>
-              <span>{eur != null ? fmt(eur) : tr('Prix inconnu')}</span>
-            </button>
-          )
-        })}
+        {found.items.slice(0, 24).map(x => (
+          <button key={x.id} type="button" className="scn-prod" onClick={() => (onPick ? onPick(x) : open(x))}>
+            {x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="scn-noimg" />}
+            <b>{label(x)}</b>
+            <span>{show(x)}</span>
+          </button>
+        ))}
       </div>
-      <div className="pg-foot"><button type="button" className="btn" onClick={onNext}>{tr('Reprendre')}</button>{!onPick && <button type="button" className="btn grow" onClick={onHand}>{tr('Il n’y est pas')}</button>}</div>
+      <div className="pg-foot"><button type="button" className="btn" onClick={onRetry}>{tr('Reprendre')}</button>{!onPick && <button type="button" className="btn grow" onClick={onHand}>{tr('Il n’y est pas')}</button>}</div>
     </div>
   )
 }
-const itemOf = (f: Extract<Found, { kind: 'sealed' }>, x: TcgSealed): ScanItem => ({ game: f.game, setName: f.set?.name ?? '', name: x.name, kind: guessKind(x.name), image: x.image || undefined, src: x.src })
+const itemOf = (f: Extract<Found, { kind: 'sealed' }>, x: TcgSealed): ScanItem => ({ game: f.game, setName: f.setLabel || f.set?.name || '', name: f.labels[x.id] ?? x.name, kind: guessKind(x.name), image: x.image || undefined, src: x.src })
 
 function ErrorSheet({ err, onNext, onClose, onHand }: { err: Err; onNext: () => void; onClose: () => void; onHand?: () => void }) {
   const go = useNavigate()

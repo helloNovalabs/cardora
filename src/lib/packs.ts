@@ -1,0 +1,30 @@
+import type { PackType, ScanRead } from './scanTypes'
+
+/** Comment un booster est emballé, d'après son nom TCGplayer. null : autre chose qu'un booster à l'unité (display, lot, carton…). */
+export function packOf(name: string): PackType | null {
+  const n = name.toLowerCase()
+  if (/^code card|\bcase\b|display|bundle|set of|\bart\b|fun pack|\bbox\b|\bdeck\b/.test(n)) return null
+  if (/(3|three)[- ]pack blister/.test(n)) return 'tripack'
+  if (/(2|two)[- ]pack blister|(\d+)[- ]pack blister/.test(n) && !/\b1[- ]pack/.test(n)) return null
+  if (/blister/.test(n)) return 'blister'
+  if (/sleeved booster/.test(n)) return 'sleeved'
+  return /booster( pack)?\s*([[(].*)?$/.test(n) ? 'loose' : null
+}
+export const PACKS: PackType[] = ['loose', 'sleeved', 'blister', 'tripack']
+
+type Named = { id: number; name: string; price: { value: number | null } | null }
+/** Les boosters de l'extension, rangés par emballage ; dans chacun, le moins cher d'abord (jamais le prix d'un autre emballage). */
+export function byPack<T extends Named>(items: T[]): { pack: PackType; items: T[] }[] {
+  const cost = (x: T) => x.price?.value ?? Infinity
+  return PACKS.map(pack => ({ pack, items: items.filter(x => packOf(x.name) === pack).sort((a, b) => cost(a) - cost(b) || 0) })).filter(g => g.items.length)
+}
+const flat = (t: string) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
+/** Le booster photographié : le bon emballage, puis la carte promo lue sur le blister. null si l'IA n'a pas vu un booster. */
+export function bestPack<T extends Named>(read: ScanRead, items: T[]): { item: T; sure: boolean } | null {
+  if (read.productType !== 'booster' && !read.pack) return null
+  const all = byPack(items), g = all.find(x => x.pack === (read.pack ?? 'loose')) ?? (read.pack ? null : all[0])
+  if (!g) return null
+  const promo = read.promo ? flat(read.promo) : ''
+  const hit = promo.length > 2 ? g.items.find(x => flat(x.name.match(/[[(](.+?)[\])]/)?.[1] ?? '').includes(promo)) : undefined
+  return { item: hit ?? g.items[0], sure: !!read.pack && (!!hit || g.items.length === 1) }
+}

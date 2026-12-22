@@ -7,10 +7,14 @@ export type AskMode = ScanMode | 'deals' | 'advice'
 /** Une annonce lue sur une capture d'écran. */
 export interface DealRead { title: string; price: number; lot?: boolean; graded?: string; condition?: string; read: ScanRead | null }
 export type ProductType = 'booster' | 'display' | 'etb' | 'coffret' | 'tin' | 'deck'
+/** Un booster à l'unité : nu, sous étui carton à accrocher, sous blister plastique avec une carte promo, ou par 3 sous blister. Pas le même prix. */
+export type PackType = 'loose' | 'sleeved' | 'blister' | 'tripack'
 export interface ScanRead {
   kind: ScanKind; game: string; confidence: number
   name?: string; nameEn?: string; number?: string; setName?: string; setCode?: string
-  lang?: string; rarity?: string; productType?: ProductType
+  lang?: string; rarity?: string; productType?: ProductType; pack?: PackType
+  /** Le nom anglais de l'extension, et le personnage de la carte promo visible dans le blister (en anglais) */
+  setNameEn?: string; promo?: string
   /** Illustration alternative, sans bord, dorée… (plusieurs cartes portent alors le même numéro). Absent : l'IA ne sait pas. */
   special?: boolean
 }

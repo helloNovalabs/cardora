@@ -1,4 +1,11 @@
 {
+  "functions": {
+    "api/scan.ts": {
+      "regions": [
+        "cdg1"
+      ]
+    }
+  },
   "rewrites": [
     {
       "source": "/photo/lorcast/:path*",

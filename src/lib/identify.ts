@@ -2,6 +2,7 @@ import type { AskMode, DealRead, PageRead, ScanRead, ScanReply } from './scanTyp
 import type { Card, SetInfo } from './types'
 import type { TcgSealed } from './tcg'
 import { guessKind } from './sealedKind.ts'
+import { bestPack } from './packs.ts'
 import { byDeal, judge, type Deal } from './deals.ts'
 
 /** Du scan de l'IA à la vraie carte ou au vrai produit.
@@ -83,7 +84,7 @@ export function findSet<T extends { id: string; name: string; code?: string }>(r
     const hit = sets.find(s => s.code && s.code.toLowerCase() === read.setCode!.toLowerCase())
     if (hit) return hit
   }
-  for (const want of [read.setName, englishName].filter(Boolean).map(v => norm(v!))) {
+  for (const want of [englishName, read.setNameEn, read.setName].filter(Boolean).map(v => norm(v!))) {
     if (!want) continue
     const fit = sets.filter(s => { const n = norm(s.name); return n === want || n.includes(want) || (n.length > 3 && want.includes(n)) })
     if (fit.length) return fit.sort((a, b) => a.name.length - b.name.length)[0]
@@ -105,14 +106,28 @@ export function setsToTry<T extends { id: string; name: string; code?: string }>
   return byName ? [byName] : []
 }
 
+/** L'extension dont le nom ressemble le plus à ce qui est écrit sur l'emballage (majuscules, accents oubliés, une lettre mal lue). */
+export function closestSet<T extends { name: string }>(name: string | undefined, sets: T[]): T | null {
+  if (!name) return null
+  let best: T | null = null, top = 0.72
+  for (const s of sets) {
+    const n = norm(s.name), w = norm(name)
+    const v = n === w ? 2 : n.length > 5 && w.includes(n) ? 1.5 : alike(s.name, name)
+    if (v > top) { top = v; best = s }
+  }
+  return best
+}
+
 /** Les produits d'une extension, ceux du type lu d'abord ; jamais de caisses ni de lots. */
 export function rankSealed(read: ScanRead, items: TcgSealed[]): TcgSealed[] {
-  const ok = items.filter(p => !/\bcase\b|bundle of|\blot\b/i.test(p.name))
+  const ok = items.filter(p => !/^code card/i.test(p.name) && !/\bcase\b|bundle of|\blot\b/i.test(p.name))
+  const pack = bestPack(read, ok)?.item
+  if (pack) return [pack, ...ok.filter(p => p !== pack && guessKind(p.name) === 'booster'), ...ok.filter(p => p !== pack && guessKind(p.name) !== 'booster')]
   if (!read.productType) return ok
   return [...ok.filter(p => guessKind(p.name) === read.productType), ...ok.filter(p => guessKind(p.name) !== read.productType)]
 }
 
-/** Réduit la photo (1 600 px au plus, 2 400 pour une page entière, JPEG 0,85) et la renvoie en base64 sans préfixe. */
+/** Réduit la photo (1 280 px au plus, 2 400 pour une page entière, JPEG 0,85) et la renvoie en base64 sans préfixe. */
 export async function shrinkPhoto(file: Blob, max = 1024): Promise<string> {
   const bmp = await createImageBitmap(file)
   const scale = Math.min(1, max / Math.max(bmp.width, bmp.height))
@@ -129,7 +144,7 @@ export async function scanPhoto(file: Blob, mode: AskMode, game?: string): Promi
   const token = (await supabase.auth.getSession()).data.session?.access_token
   if (!token) return { read: null, left: 0, error: 'login' }
   try {
-    const image = await shrinkPhoto(file, mode === 'page' || mode === 'deals' ? 2400 : 1600)
+    const image = await shrinkPhoto(file, mode === 'page' || mode === 'deals' ? 2400 : mode === 'card' ? 1280 : 1100)
     const r = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ image, mode, game }) })
     const j = (await r.json().catch(() => null)) as ScanReply | null
     return j ?? { read: null, left: 0, error: 'source' }
@@ -175,7 +190,9 @@ export async function judgeDeals(ads: DealRead[]): Promise<Deal[]> {
 
 export type Found =
   | { kind: 'card'; read: ScanRead; sure: Card | null; top: Card[] }
-  | { kind: 'sealed'; read: ScanRead; game: string; set: SetInfo | null; items: TcgSealed[] }
+  | { kind: 'sealed'; read: ScanRead; game: string; set: SetInfo | null; items: TcgSealed[]
+      /** Les noms à montrer (en français si l'appli l'est) : l'extension et chaque produit */
+      setLabel: string; labels: Record<number, string> }
 
 /** Cherche dans les catalogues la carte ou le produit que l'IA a lu. */
 export async function identify(read: ScanRead): Promise<Found> {
@@ -184,11 +201,15 @@ export async function identify(read: ScanRead): Promise<Found> {
   const cat = gameMeta(game)?.tcg
 
   if (read.kind === 'sealed') {
-    if (!cat) return { kind: 'sealed', read, game, set: null, items: [] }
-    const englishName = game === 'pokemon' && read.setName ? await import('../components/Marks').then(m => m.englishPokemon(read.setName!)).catch(() => undefined) : undefined
-    const set = findSet(read, await tcg.tcgSets(cat).catch(() => [] as SetInfo[]), englishName)
+    if (!cat) return { kind: 'sealed', read, game, set: null, items: [], setLabel: read.setName ?? '', labels: {} }
+    const { isFr } = await import('./frNames'), { namer } = await import('./sealedSearch')
+    const [sets, names, englishName] = await Promise.all([
+      tcg.tcgSets(cat).catch(() => [] as SetInfo[]), namer(game, isFr()),
+      game === 'pokemon' ? englishSet(read.setName) : undefined,
+    ])
+    const set = findSet(read, sets.filter(s => !/^code card/i.test(s.name)), englishName) ?? closestSet(read.setNameEn, sets) ?? closestSet(read.setName, sets)
     const items = set ? rankSealed(read, await tcg.tcgSealed(cat, set.id).catch(() => [] as TcgSealed[])) : []
-    return { kind: 'sealed', read, game, set, items }
+    return { kind: 'sealed', read, game, set, items, setLabel: set ? names.set(set.name) : read.setName ?? '', labels: set ? Object.fromEntries(items.map(x => [x.id, names.item(x, set).name])) : {} }
   }
 
   if (game === 'pokemon') {
@@ -219,6 +240,25 @@ export async function identify(read: ScanRead): Promise<Found> {
     if (hit?.top.length && [read.name, read.nameEn].some(x => x && norm(hit.top[0].name).includes(norm(x)))) return { kind: 'card', read, ...hit }
   }
   return { kind: 'card', read, sure: null, top: [] }
+}
+
+/** « ÉTINCELLES DÉFERLANTES » → « Surging Sparks » : le nom imprimé sur l'emballage français, même sans la bonne casse. */
+async function englishSet(name?: string): Promise<string | undefined> {
+  if (!name) return undefined
+  const { listSets } = await import('./games')
+  const fr = closestSet(name, await listSets('pokemon').catch(() => [] as SetInfo[]))
+  return fr ? import('../components/Marks').then(m => m.englishPokemon(fr.name)).catch(() => undefined) : undefined
+}
+
+/** Tout ce que le scan ira chercher, chargé dès l'ouverture de la caméra : la réponse s'affiche alors sans attendre. */
+export function warmScan(game = 'pokemon', sealed = false) {
+  void import('./supabase').then(m => m.supabase.auth.getSession()).catch(() => {})
+  void Promise.all([import('./games'), import('./tcg')]).then(([g, tcg]) => {
+    const cat = g.gameMeta(game)?.tcg
+    void g.listSets(game).catch(() => {})
+    if (cat) void tcg.tcgSets(cat).catch(() => {})
+    if (sealed && game === 'pokemon') { void englishSet('Étincelles Déferlantes'); void import('./sealedSearch').then(async m => m.namer(game, (await import('./frNames')).isFr())).catch(() => {}) }
+  }).catch(() => {})
 }
 
 /** Les jeux rangés par extension (One Piece, Dragon Ball, Star Wars…) : on ouvre l'extension écrite sur la carte. */
