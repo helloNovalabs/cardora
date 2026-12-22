@@ -24,6 +24,7 @@ import { VendorList } from '../components/Vendors'
 import { GradeCalc } from '../components/GradeCalc'
 import { Ambient } from '../components/Ambient'
 import { cardsToFr, hasFr, isFr, loadMons, numberIn, rarityLabel } from '../lib/frNames'
+import { fromTwin } from '../lib/twins'
 import { CardFace } from '../components/CardFace'
 import type { Card, GameId, Price, SetInfo } from '../lib/types'
 import { IBack, IGrade, ILeft, IPlus, IRight, IShare } from '../components/Icons'
@@ -177,6 +178,7 @@ export default function CardPage() {
             <Link to={`/jeux/${game}/${encodeURIComponent(card.setId)}`} className="cp-set"><SetMark game={game} setId={card.setId} name={card.setName} big /><span>{card.setName ?? card.setId}</span></Link>
             <span>n° {card.number}</span>
             {card.rarity && <span>{rarityLabel(card.rarity)}</span>}
+            {fromTwin(card) && <span>{!card.extra?.tw ? tr('Photo d’une autre édition') : card.extra.tw.startsWith('*') ? tr('Photo du joueur sur une autre carte') : tr('Photo d’une autre version')}</span>}
           </p>
 
           {price?.value != null && (

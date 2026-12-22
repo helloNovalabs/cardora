@@ -1,5 +1,5 @@
 import { getPokeLang } from '../lib/pokeLang'
-import { t as tr } from '../lib/i18n'
+import { t as tr, tn } from '../lib/i18n'
 import { VersionTags } from '../components/CopiesBox'
 import { ScanBadge } from '../components/ScanBadge'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
@@ -258,6 +258,9 @@ export default function SetPage() {
           ? tr('Pas encore de photos françaises pour cette extension : les cartes sont montrées avec leur photo anglaise.')
           : tr(data.enPics > 1 ? '{n} cartes n’ont pas encore de photo française : elles sont montrées avec leur photo anglaise.' : '{n} carte n’a pas encore de photo française : elle est montrée avec sa photo anglaise.', { n: data.enPics })}</p>
       )}
+      {!!data.twinPics && <p className="lang-note small">{sport
+        ? tn(data.twinPics, '{n} carte n’a pas encore sa photo : tu vois le même joueur sur une autre carte.', '{n} cartes n’ont pas encore leur photo : tu vois le même joueur sur une autre carte.')
+        : tn(data.twinPics, '{n} carte n’a pas sa propre photo : tu vois la même carte dans une autre édition.', '{n} cartes n’ont pas leur propre photo : tu vois la même carte dans une autre édition.')}</p>}
       <SubSets game={game} setId={data.set.id} />
 
       {party && <Confetti />}
@@ -275,7 +278,7 @@ export default function SetPage() {
             <a className="btn sm" href={`https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent(data.set.name)}&LH_Sold=1&LH_Complete=1`} target="_blank" rel="noreferrer">{tr('Ventes eBay de cette collection')}</a>
             {(game === 'f1' || data.set.region === 'us') && <a className="btn sm" href={`https://www.sportscardspro.com/search-products?q=${encodeURIComponent(data.set.name)}&type=prices`} target="_blank" rel="noreferrer">{tr('Prix sur SportsCardsPro')}</a>}
           </div>
-          <p className="credit" style={{ marginTop: 10 }}>{tr('Photos des vignettes :')} <a href="https://www.laststicker.com/" target="_blank" rel="noreferrer">laststicker.com</a>. {tr('Quand une photo manque, tu vois la boîte de la collection, avec le nom et le numéro de la carte.')}</p>
+          <p className="credit" style={{ marginTop: 10 }}>{tr('Photos des vignettes :')} <a href="https://www.laststicker.com/" target="_blank" rel="noreferrer">laststicker.com</a>. {tr('Quand une photo manque, tu vois le même joueur sur une autre carte, ou la boîte de la collection.')}</p>
         </section>
       ) : null}
 

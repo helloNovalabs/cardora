@@ -6,6 +6,7 @@ import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
 import { tcgImage, tcgSet, tcgSetByName, tcgSets, type TcgSealed } from './tcg'
 import { sportSet, sportSets, SPORT_SETS } from './sport'
+import { fillPics } from './twins'
 import { sortByShelf } from './shelves'
 import { t } from './i18n'
 import { cardsToFr, lorcanaEnNames, magicFrSearch } from './frNames'
@@ -455,11 +456,14 @@ export interface SetData {
   otherLang?: { lang: string; cards: Card[] }
   /** Cartes montrées avec leur photo anglaise, faute de photo dans la langue choisie */
   enPics?: number
+  /** Cartes montrées avec l'image d'une autre édition (ou du même joueur, pour le sport), faute de la leur */
+  twinPics?: number
 }
 
 export async function loadSet(game: GameId, setId: string): Promise<SetData> {
   const d = await loadSetRaw(game, setId)
-  return { ...d, set: withExtLogo(game, d.set) }
+  const twinPics = SPORT_SETS[game] ? d.cards.filter(c => c.extra?.tw).length : await fillPics(game, d.cards)
+  return { ...d, set: withExtLogo(game, d.set), ...(twinPics ? { twinPics } : {}) }
 }
 
 async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {

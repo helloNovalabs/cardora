@@ -2,6 +2,27 @@
 type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-22',
+    date: '22 décembre 2026',
+    parts: [
+      {
+        title: 'Des groupes d’amis',
+        items: [
+          'Dans Amis, crée un groupe et invite tes amis. Vous voyez qui a la carte que tu cherches et qui veut les tiennes.',
+          'Touche une carte du groupe : elle se pose sur la balance, avec la bonne personne.',
+          'Les échanges acceptés entre membres s’affichent dans le groupe. Tu peux cacher les tiens.',
+        ],
+      },
+      {
+        title: 'Presque toutes les cartes ont leur image',
+        items: [
+          '7 760 cartes à jouer de plus ont une image : rééditions, versions tamponnées et extensions Pokémon chinoises.',
+          'Dans le sport, 21 380 cartes sans photo montrent maintenant le joueur, pris sur une autre de ses cartes.',
+        ],
+      },
+    ],
+  },
+  {
     id: '2026-12-21-amis',
     date: '21 décembre 2026, tard le soir',
     parts: [

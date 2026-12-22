@@ -9,13 +9,14 @@
 .sk { display: grid; grid-template-rows: 60% minmax(0, 1fr); background: #fff; color: #111113; font-family: var(--font); border-radius: inherit; }
 .sk-art { position: relative; overflow: hidden; background: linear-gradient(160deg, color-mix(in srgb, var(--team) 62%, #fff), var(--team)); }
 .sk .sk-art img { position: absolute; left: 14%; top: 13%; width: 72%; height: 80%; object-fit: contain; aspect-ratio: auto; filter: drop-shadow(0 1.5cqw 3cqw rgba(0, 0, 0, .3)); }
+.sk.who .sk-art { border-bottom: 1.8cqw solid var(--team); } .sk.who .sk-art img { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; filter: none; }
 .sk-no { position: absolute; left: 4cqw; top: 4cqw; z-index: 1; max-width: 60%; padding: 1.4cqw 3.4cqw; border-radius: 99px; background: #fff; color: #111113; font-size: 8cqw; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .sk-rc { position: absolute; right: 4cqw; top: 4cqw; z-index: 1; padding: 1.4cqw 3cqw; border-radius: 2cqw; background: #FDE047; color: #111113; font-size: 7cqw; font-weight: 800; line-height: 1.2; }
 .sk-txt { min-width: 0; padding: 4cqw 5cqw 0; text-align: left; } .sk-txt b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: #111113; font-size: 9.6cqw; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .sk .sk-txt small { max-width: 72%; margin-top: 1.6cqw; color: #5b5b62; font-family: inherit; font-size: 6cqw; }
 .sk .glogo { --gs: 17cqw; position: absolute; right: 4.5cqw; bottom: 4cqw; } .sk .glogo img { width: 100%; height: 100%; object-fit: contain; }
 .sk .glogo.two img.d { display: none !important; } .sk .glogo.two img.c { display: block !important; }
-.slot.miss .sk.sc { filter: none; opacity: .72; } .slot.miss .sk.sc img { opacity: 1; } .slot.miss .sk.sc .sk-art img { filter: drop-shadow(0 1.5cqw 3cqw rgba(0, 0, 0, .3)); }
+.slot.miss .sk.sc { filter: none; opacity: .72; } .slot.miss .sk.sc img { opacity: 1; } .slot.miss .sk.sc:not(.who) .sk-art img { filter: drop-shadow(0 1.5cqw 3cqw rgba(0, 0, 0, .3)); }
 .sk.bare { grid-template-rows: 1fr; align-items: center; border-top: 5cqw solid var(--team); }
 
 /* Manquante dans le classeur : en gris comme les photos */

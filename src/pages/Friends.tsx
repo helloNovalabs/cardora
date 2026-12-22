@@ -2,11 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { t as tr, tn } from '../lib/i18n'
 import { isUuid, okPseudo, suggestPseudo, tradeOf, type FriendTrade } from '../lib/friendData'
-import { answerFriend, askFriend, keepInvite, loadFriends, pendingInvite, removeFriend, savePerson, seeTrades, useFreshFriends, useFriends } from '../lib/friends'
+import { answerFriend, askFriend, keepInvite, loadFriends, pendingInvite, personOf, removeFriend, savePerson, seeTrades, useFreshFriends, useFriends } from '../lib/friends'
 import { saveProfile, useAccount } from '../lib/sync'
 import { shareUrl } from '../lib/share'
 import { toast } from '../lib/toast'
 import { Face } from '../components/Face'
+import { Go } from '../components/Go'
+import { Groups } from '../components/Groups'
 import { IChevron, IShare } from '../components/Icons'
 
 const say = (e: string | null, ok?: string) => { if (e) toast(tr(e), { tone: 'down' }); else if (ok) toast(ok) }
@@ -45,7 +47,7 @@ export default function Friends() {
   if (s.status === 'error') return page(<section className="box am-hello"><h2>{tr('Pas de connexion')}</h2><p>{tr('Vérifie ton réseau, puis réessaie.')}</p><div><button className="btn primary" onClick={() => loadFriends()}>{tr('Réessayer')}</button></div></section>)
   if (!s.me?.pseudo) return page(<Pseudo first={suggestPseudo(acc.profile.pseudo) || suggestPseudo(acc.profile.first)} invited={!!code} />)
 
-  const me = s.me, whoOf = (t: FriendTrade) => s.friends.find(f => f.id === t.who)!
+  const me = s.me, whoOf = (t: FriendTrade) => personOf(s, t.who)!
   return page(
     <>
       {code && code !== me.code && <Invited code={code} done={forget} />}
@@ -76,6 +78,8 @@ export default function Friends() {
             <IChevron /></Link></li>)
       })}</ul></section>}
 
+      <Groups />
+
       <section>
         <h2>{s.friends.length > 0 ? tn(s.friends.length, '{n} ami', '{n} amis') : tr('Pas encore d’ami ici')}</h2>
         {s.friends.length > 0
@@ -86,12 +90,6 @@ export default function Friends() {
       {s.sent.length > 0 && <section><h2>{tr('Demandes envoyées')}</h2><ul className="am-list">{s.sent.map(p => (
         <li key={p.id}><Face photo={null} name={p.pseudo} /><span className="am-tx"><b className="ellipsis">{p.pseudo}</b><small>{tr('En attente de sa réponse')}</small></span><Go className="btn sm" run={() => removeFriend(p.id)}>{tr('Annuler')}</Go></li>))}</ul></section>}
     </>)
-}
-
-/** Un bouton qui attend la réponse de la base : pas de double clic. */
-export function Go({ run, ok, children, className }: { run: () => Promise<string | null>; ok?: string; children: ReactNode; className: string }) {
-  const [busy, setBusy] = useState(false)
-  return <button className={className} disabled={busy} onClick={async () => { setBusy(true); const e = await run(); setBusy(false); say(e, ok) }}>{children}</button>
 }
 
 /** La première fois : choisir le pseudo que ses amis écriront. */
@@ -133,11 +131,12 @@ function Invited({ code, done }: { code: string; done: () => void }) {
 
 /** La case répond tout de suite, et revient en arrière si l'enregistrement rate. */
 function Show({ on }: { on: boolean }) {
+  const { hasGroups } = useFriends()
   const [v, setV] = useState(on)
   useEffect(() => setV(on), [on])
   const flip = async (to: boolean) => { setV(to); const e = await savePerson({ show: to }); if (e) { setV(!to); say(e) } }
   return (
-    <label className="am-show"><input type="checkbox" checked={v} onChange={e => flip(e.target.checked)} /><span>{tr('Mes amis voient mes cartes et mes envies')}<small>{tr('Jamais ce que tu as payé, tes ventes ni ton budget.')}</small></span></label>
+    <label className="am-show"><input type="checkbox" checked={v} onChange={e => flip(e.target.checked)} /><span>{hasGroups ? tr('Mes amis et mes groupes voient mes cartes et mes envies') : tr('Mes amis voient mes cartes et mes envies')}<small>{tr('Jamais ce que tu as payé, tes ventes ni ton budget.')}</small></span></label>
   )
 }
 

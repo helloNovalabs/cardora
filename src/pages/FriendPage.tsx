@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { t as tr, tn } from '../lib/i18n'
 import { arrange, friendValue, type FriendCard, type FriendCards } from '../lib/friendData'
-import { friendCards, removeFriend, useFreshFriends, useFriends } from '../lib/friends'
+import { askFriend, friendCards, personOf, removeFriend, useFreshFriends, useFriends } from '../lib/friends'
 import { fmt, unitValue, useCollection, type Owned } from '../lib/store'
 import type { Card } from '../lib/types'
 import { toast } from '../lib/toast'
@@ -11,7 +11,7 @@ import { CardFace } from '../components/CardFace'
 import { Face } from '../components/Face'
 import { GradeTag } from '../components/Marks'
 import { ISearch, IBack } from '../components/Icons'
-import { Go } from './Friends'
+import { Go } from '../components/Go'
 
 const STEP = 60
 const url = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
@@ -30,7 +30,7 @@ function Tile({ card, value, qty = 1, tag }: { card: Card; value: number | null;
 export default function FriendPage() {
   const { id = '' } = useParams()
   const s = useFriends(), col = useCollection(), nav = useNavigate()
-  const f = s.friends.find(x => x.id === id)
+  const f = personOf(s, id), friend = s.friends.some(x => x.id === id)
   const [his, setHis] = useState<FriendCards | 'ferme' | 'error' | null>(null)
   const [tab, setTab] = useState<'cards' | 'wish'>('cards')
   const [q, setQ] = useState('')
@@ -98,7 +98,8 @@ export default function FriendPage() {
       )}
 
       <footer className="af-end">
-        <Go className="link" run={leave({}, tr('Retirer {p} de tes amis ? Vos échanges en cours sont effacés.', { p }), tr('{p} n’est plus dans tes amis', { p }))}>{tr('Retirer de mes amis')}</Go>
+        {!friend && (s.sent.some(x => x.id === f.id) ? <span className="muted">{tr('Demande envoyée')}</span> : <Go className="link" run={async () => { const r = await askFriend({ pseudo: p }); if (r.ok) toast(tr(r.text)); return r.ok ? null : r.text }}>{tr('Demander en ami')}</Go>)}
+        {friend && <Go className="link" run={leave({}, tr('Retirer {p} de tes amis ? Vos échanges en cours sont effacés.', { p }), tr('{p} n’est plus dans tes amis', { p }))}>{tr('Retirer de mes amis')}</Go>}
         <Go className="link" run={leave({ block: true }, tr('Bloquer {p} ? Cette personne ne pourra plus te demander en ami.', { p }), tr('{p} ne peut plus te joindre', { p }))}>{tr('Bloquer')}</Go>
         <Go className="link" run={leave({ report: true }, tr('Signaler {p} pour sa photo, son pseudo ou son comportement ? Cette personne sera aussi bloquée.', { p }), tr('Merci, c’est signalé. Cette personne ne peut plus te joindre.'))}>{tr('Signaler')}</Go>
       </footer>

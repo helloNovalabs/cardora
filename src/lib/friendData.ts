@@ -10,6 +10,12 @@ export interface FriendTrade { id: string; mine: boolean; who: string; link: str
 export interface Mine { pseudo: string | null; photo: string | null; show: boolean; code: string }
 export interface Circle { me: Mine | null; friends: Friend[]; asked: Person[]; sent: Person[]; trades: FriendTrade[] }
 export const NOBODY: Circle = { me: null, friends: [], asked: [], sent: [], trades: [] }
+/** Un groupe : ses membres (leurs id), celui qui le gère, si j'y montre mes échanges, les invitations sans réponse. */
+export interface Group { id: string; name: string; boss: string; show: boolean; members: string[]; waiting: number }
+export interface GroupAsk { id: string; name: string; by: string; n: number }
+/** mates : tous les autres membres de mes groupes, amis ou non. */
+export interface Bands { groups: Group[]; invites: GroupAsk[]; mates: Friend[] }
+export const NO_BANDS: Bands = { groups: [], invites: [], mates: [] }
 
 type Bag = Record<string, unknown>
 const bag = (v: unknown): Bag => (v && typeof v === 'object' && !Array.isArray(v) ? v as Bag : {})
@@ -35,7 +41,7 @@ const person = (v: unknown): Person | null => {
 }
 const some = <T>(l: (T | null)[]) => l.filter((x): x is T => x !== null)
 
-export function readCircle(v: unknown): Circle {
+export function readCircle(v: unknown, mates: Person[] = []): Circle {
   const x = bag(v), me = bag(x.me)
   const friends = some(list(x.friends, 500).map(f => { const p = person(f); return p && { ...p, show: bag(f).show === true } }))
   return {
@@ -43,14 +49,23 @@ export function readCircle(v: unknown): Circle {
     friends, asked: some(list(x.asked, 500).map(person)), sent: some(list(x.sent, 500).map(person)),
     trades: some(list(x.trades, 30).map((t): FriendTrade | null => {
       const r = bag(t), at = Date.parse(String(r.at))
-      return isUuid(r.id) && friends.some(f => f.id === r.who) && typeof r.link === 'string' && readTrade(r.link) && (r.status === 'new' || r.status === 'yes' || r.status === 'no')
+      return isUuid(r.id) && (friends.some(f => f.id === r.who) || mates.some(f => f.id === r.who)) && typeof r.link === 'string' && readTrade(r.link) && (r.status === 'new' || r.status === 'yes' || r.status === 'no')
         ? { id: r.id, mine: r.mine === true, who: r.who as string, link: r.link, status: r.status, at: Number.isFinite(at) ? at : 0 } : null
     })),
   }
 }
 
+export function readBands(v: unknown): Bands {
+  const x = bag(v), count = (n: unknown) => (typeof n === 'number' && n > 0 ? Math.min(99, Math.floor(n)) : 0)
+  return {
+    groups: some(list(x.groups, 20).map((g): Group | null => { const r = bag(g), name = text(r.name, 40); return isUuid(r.id) && name ? { id: r.id, name, boss: isUuid(r.boss) ? r.boss : '', show: r.show === true, members: list(r.members, 60).filter(isUuid), waiting: count(r.waiting) } : null })),
+    invites: some(list(x.asked, 50).map((g): GroupAsk | null => { const r = bag(g), name = text(r.name, 40); return isUuid(r.id) && name ? { id: r.id, name, by: text(r.by, 20), n: Math.max(1, count(r.n)) } : null })),
+    mates: some(list(x.people, 700).map(f => { const p = person(f); return p && { ...p, show: bag(f).show === true } })),
+  }
+}
+
 /** Les sites d'où viennent les photos de cartes. Une autre adresse n'est jamais ouverte : elle dirait à quelqu'un qui regarde, et d'où. */
-const PICS = ['tcgdex.net', 'tcgplayer.com', 'pokemon.com', 'ygoprodeck.com', 'scryfall.io', 'lorcast.io', 'optcgapi.com', 'laststicker.com', 'ravensburger.com', 'd1i787aglh9bmb.cloudfront.net']
+const PICS = ['tcgdex.net', 'tcgplayer.com', 'pokemon.com', 'asia.pokemon-card.com', 'ygoprodeck.com', 'scryfall.io', 'lorcast.io', 'optcgapi.com', 'laststicker.com', 'ravensburger.com', 'd1i787aglh9bmb.cloudfront.net']
 export function safePic(v: unknown) {
   if (typeof v !== 'string' || v.length > 400) return ''
   try {
@@ -63,13 +78,13 @@ const ref = (v: unknown) => { const s = text(v, 120); return s && !s.includes('.
 export function readCard(v: unknown): Card | null {
   const c = bag(v), game = text(c.game, 40), id = ref(c.id), setId = ref(c.setId), name = text(c.name, 120), key = text(c.key, 260)
   if (!GAMES.some(g => g.id === game) || !id || !setId || !name || !key.startsWith(game + ':')) return null
-  const e = bag(c.extra), ph = text(e.ph, 80), k = text(e.k, 20)
+  const e = bag(c.extra), ph = text(e.ph, 80), tw = text(e.tw, 90), k = text(e.k, 20)
   const setName = text(c.setName, 120), en = text(c.en, 120), rarity = text(c.rarity, 60)
   const langs = list(c.langs, 20).filter((l): l is string => typeof l === 'string' && /^[a-z-]{2,7}$/i.test(l))
   return {
     key, game, id, setId, number: text(c.number, 30) || (typeof c.number === 'number' ? String(c.number) : ''), name, image: safePic(c.image),
     ...(setName ? { setName } : {}), ...(en ? { en } : {}), ...(rarity ? { rarity } : {}), ...(langs.length ? { langs } : {}),
-    ...(c.extra ? { extra: { team: text(e.team, 60), sub: text(e.sub, 80), rc: e.rc === true, code: text(e.code, 12), ...(/^[a-z]+$/.test(k) ? { k } : {}), ...(typeof e.was === 'string' ? { was: text(e.was, 60) } : {}), ...(/^[\w./-]+$/.test(ph) && !ph.includes('..') ? { ph } : {}) } } : {}),
+    ...(c.extra ? { extra: { team: text(e.team, 60), sub: text(e.sub, 80), rc: e.rc === true, code: text(e.code, 12), ...(/^[a-z]+$/.test(k) ? { k } : {}), ...(typeof e.was === 'string' ? { was: text(e.was, 60) } : {}), ...(/^[\w./-]+$/.test(ph) && !ph.includes('..') ? { ph } : {}), ...(/^\*?\d+\/[\w. -]+$/.test(tw) && !tw.includes('..') ? { tw } : {}) } } : {}),
   }
 }
 function readPrice(v: unknown): Price | null {
@@ -80,19 +95,32 @@ function readPrice(v: unknown): Price | null {
 /** Une carte d'un ami : combien il en a, son prix du jour, et sa note si elle est gradée. */
 export interface FriendCard { card: Card; qty: number; price: Price | null; tag?: string }
 export interface FriendCards { cards: FriendCard[]; wish: FriendCard[] }
-/** null : ce n'est pas (ou plus) un ami, ou il garde ses cartes pour lui. */
-export function readFriendCards(v: unknown): FriendCards | null {
-  if (!v || typeof v !== 'object') return null
-  const one = (x: unknown): FriendCard | null => {
+const one = (x: unknown): FriendCard | null => {
     const o = bag(x), card = readCard(o.card)
     if (!card) return null
     const by = text(o.by, 12), g = text(typeof o.g === 'number' ? String(o.g) : o.g, 6)
     return { card, qty: typeof o.qty === 'number' && Number.isInteger(o.qty) ? Math.min(999, Math.max(1, o.qty)) : 1, price: readPrice(o.price), ...(by && g ? { tag: `${by} ${g}` } : {}) }
-  }
+}
+/** null : ce n'est pas (ou plus) un ami, ou il garde ses cartes pour lui. */
+export function readFriendCards(v: unknown): FriendCards | null {
+  if (!v || typeof v !== 'object') return null
   // Une carte gradée n'a pas de prix ici (celui de la carte nue tromperait) : elle passe d'après son prix nu, mais il n'est pas affiché
   const worth = (x: FriendCard) => toEur(x.price) ?? 0
   const sorted = (l: unknown, n: number) => some(list(l, n).map(one)).sort((a, b) => worth(b) - worth(a))
   return { cards: sorted(bag(v).cards, 5000), wish: sorted(bag(v).wish, 1000) }
+}
+/** Une carte dans un groupe, et la personne à qui elle est (ou qui la cherche). */
+export interface GroupCard extends FriendCard { who: string }
+export interface GroupTrade { id: string; from: string; to: string; link: string; at: number }
+export interface GroupData { get: GroupCard[]; give: GroupCard[]; trades: GroupTrade[] }
+export const readGroupCards = (v: unknown): GroupCard[] => some(list(v, 200).map((x): GroupCard | null => { const c = one(x), who = bag(x).who; return c && isUuid(who) ? { ...c, who } : null })).sort((a, b) => (toEur(b.price) ?? 0) - (toEur(a.price) ?? 0))
+export function readGroup(v: unknown): GroupData | null {
+  if (!v || typeof v !== 'object') return null
+  const x = bag(v)
+  return { get: readGroupCards(x.get), give: readGroupCards(x.give), trades: some(list(x.trades, 30).map((t): GroupTrade | null => {
+    const r = bag(t), at = Date.parse(String(r.at))
+    return isUuid(r.id) && isUuid(r.from) && isUuid(r.to) && typeof r.link === 'string' && readTrade(r.link) && Number.isFinite(at) ? { id: r.id, from: r.from, to: r.to, link: r.link, at } : null
+  })) }
 }
 /** Son prix, sauf pour une carte gradée : seul son propriétaire sait ce qu'elle vaut. */
 export const friendValue = (x: FriendCard) => (x.tag ? null : toEur(x.price))

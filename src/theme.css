@@ -804,7 +804,7 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 .set-mark.big { width: auto; height: 48px; max-width: 150px; }
 .set-mark.big img { max-height: 48px; max-width: 150px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .18)); }
 .set-mark.big.icon { height: 22px; }
-.set-mark.big.pic { height: 40px; width: 30px; }
+.set-mark.big.pic { height: 40px; width: auto; max-width: 84px; } .set-mark.big.pic img { max-height: 40px; max-width: 84px; }
 :root[data-theme='dark'] .set-mark.inv-dark img { filter: invert(1); }
 .set-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
 .set-dot.big { width: 10px; height: 10px; }

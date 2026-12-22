@@ -35,6 +35,7 @@ const Exchange = lazy(() => import('./pages/Exchange'))
 const Vitrine = lazy(() => import('./pages/Vitrine'))
 const Friends = lazy(() => import('./pages/Friends'))
 const FriendPage = lazy(() => import('./pages/FriendPage'))
+const GroupPage = lazy(() => import('./pages/GroupPage'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 
 type Tab = { to: string; label: string; short: string; icon: ReactNode; match: (p: string) => boolean }
@@ -208,6 +209,7 @@ export default function App() {
           <Route path="/echange" element={<Exchange />} />
           <Route path="/vitrine" element={<Vitrine />} />
           <Route path="/amis" element={<Friends />} />
+          <Route path="/amis/groupe/:id" element={<GroupPage />} />
           <Route path="/amis/:id" element={<FriendPage />} />
           <Route path="/confidentialite" element={<Privacy />} />
           <Route path="*" element={<Home />} />

@@ -8,7 +8,7 @@ import { fmt, getState, toEur, unitValue, useCollection, type Owned } from '../l
 import { applyTrade, fairness, fromSealed, hidePaid, toBalance, toLink, total, unit, type Item } from '../lib/trade'
 import { isSealed, packTrade, readTrade, shareUrl, type LinkItem } from '../lib/share'
 import { openCard } from '../lib/openLink'
-import { answerTrade, friendCards, isDone, markDone, seeTrades, sendTrade, useFreshFriends, useFriends } from '../lib/friends'
+import { answerTrade, friendCards, isDone, markDone, personOf, seeTrades, sendTrade, useFreshFriends, useFriends } from '../lib/friends'
 import { arrange, friendValue, tradeOf, type FriendCard, type FriendCards } from '../lib/friendData'
 import { Face } from '../components/Face'
 import type { Card, Price } from '../lib/types'
@@ -147,7 +147,7 @@ export default function Exchange() {
   const [params, setParams] = useSearchParams()
   // Avec un ami : ?ami=<id>, et ?recu=<id de l'échange> pour ouvrir celui qu'on s'est envoyé
   const circle = useFriends(), ami = params.get('ami'), recu = params.get('recu')
-  const friend = circle.friends.find(f => f.id === ami), trade = friend && circle.trades.find(t => t.id === recu && t.who === friend.id)
+  const friend = personOf(circle, ami), trade = friend && circle.trades.find(t => t.id === recu && t.who === friend.id)
   const key = ami ? `${DRAFT}-${ami}` : DRAFT, link = hash || trade?.link
   const [his, setHis] = useState<FriendCards | null>(null)
   const [orig, setOrig] = useState<string | null>(null)
@@ -164,6 +164,9 @@ export default function Exchange() {
     friendCards(friend.id).then(r => {
       if (!live || typeof r === 'string') return
       setHis(r)
+      // Ouvert depuis un groupe : la carte que je veux est déjà posée
+      const want = params.get('prend'), one = want && r.cards.find(c => c.card.key === want)
+      if (want) { if (one) change('get', l => (l.some(y => y.key === want) ? l : [...l, fromFriend(one)])); setParams({ ami: friend.id }, { replace: true }) }
       // « Poser ces cartes sur la balance » : ce que chacun veut chez l'autre
       if (params.has('arranger')) {
         const c = getState(), d = arrange(r, Object.values(c.owned), new Set(Object.keys(c.wish ?? {})))

@@ -57,11 +57,15 @@ for (const list of Object.values(SPORT_SETS)) for (const s of list) {
   const id = LS[s.id === 'wc2026-maj' ? 'wc2026' : s.id]
   if (id) s.logo = `${LS_IMG}album/${id}.jpg`
 }
+const cardPic = (v: string) => { const i = v.indexOf('/'); return `${LS_IMG}cards/${v.slice(0, i)}/${encodeURIComponent(v.slice(i + 1))}.jpg` }
+/** Le même joueur sur une carte d'une autre collection ('' si aucune) */
+export const sportPlayer = (c: Card) => (c.extra?.tw?.startsWith('*') ? cardPic(c.extra.tw.slice(1)) : '')
 /** La photo d'une vignette (pas toutes sont photographiées : sinon on garde le dessin). */
 export function sportPhoto(c: Card): string {
   const id = LS[c.setId]
   if (!id) return ''
-  if (c.extra?.ph === '-') return '' // le site n'a pas la photo de celle-ci
+  // Le site n'a pas la photo de celle-ci : une autre version de la même carte, dans la même collection
+  if (c.extra?.ph === '-') return c.extra.tw && !c.extra.tw.startsWith('*') ? cardPic(c.extra.tw) : ''
   if (c.extra?.ph) return `${LS_IMG}cards/${id}/${encodeURIComponent(String(c.extra.ph))}.jpg`
   const n = c.setId === 'wc2026' ? c.number.toLowerCase().replace(/\s+/g, '') : c.number
   return `${LS_IMG}cards/${id}/${encodeURIComponent(n)}.jpg`
@@ -95,14 +99,14 @@ export async function sportSet(game: GameId, setId: string): Promise<{ set: SetI
   const file = ALBUMS[`../data/albums/${setId}.json`]
   if (file) {
     const rows = (await file()).default
-    cards = rows.map(([n, raw, team, type, ph]) => {
+    cards = rows.map(([n, raw, team, type, ph, tw]) => {
       const id = slug(n), name = titled(raw)
       return game === 'f1'
-        ? { key: `f1:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Base', image: '', extra: { team, sub: type || team, rc: false, ph } }
+        ? { key: `f1:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Base', image: '', extra: { team, sub: type || team, rc: false, ph, tw } }
         : info.region !== 'fr' && game !== 'foot'
-        ? { key: `${game}:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Base', image: '', extra: { team, sub: type && type !== 'Base' ? type : team, rc: false, ph } }
+        ? { key: `${game}:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Base', image: '', extra: { team, sub: type && type !== 'Base' ? type : team, rc: false, ph, tw } }
         : { key: `${game}:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Normale', image: '',
-          extra: { team, code: NATION_OF[team] ?? short(team || info.code || 'FOOT'), k: kindOf(name), ph } }
+          extra: { team, code: NATION_OF[team] ?? short(team || info.code || 'FOOT'), k: kindOf(name), ph, tw } }
     })
   } else if (game === 'foot') {
     const d = (await import('../data/wc2026.json')).default as { cards: WC[]; update: WC[] }
