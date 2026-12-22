@@ -119,8 +119,8 @@ export default function Home() {
         <section className="stack" style={{ gap: 6 }}>
           <div className="sec-h"><h2>{tr('Ce qui bouge dans tes cartes')}</h2><span className="muted small">{tr('sur 30 jours')}</span></div>
           <div className="hm-moves">
-            <div className="panel"><h3>{tr('En hausse')}{ups.length > 0 && <b className="num up">+{fmt(sumUp(ups))}</b>}</h3>{ups.length ? ups.slice(0, 4).map(p => <TradeRow key={p.id} p={p} />) : <p className="muted small">{tr('Rien en hausse pour l’instant.')}</p>}</div>
-            <div className="panel"><h3>{tr('En baisse')}{downs.length > 0 && <b className="num down">−{fmt(-sumUp(downs))}</b>}</h3>{downs.length ? downs.slice(0, 4).map(p => <TradeRow key={p.id} p={p} />) : <p className="muted small">{tr('Rien en baisse pour l’instant.')}</p>}</div>
+            {ups.length > 0 && <div className="panel"><h3>{tr('En hausse')}{ups.length > 0 && <b className="num up">+{fmt(sumUp(ups))}</b>}</h3>{ups.slice(0, 4).map(p => <TradeRow key={p.id} p={p} />)}</div>}
+            {downs.length > 0 && <div className="panel"><h3>{tr('En baisse')}{downs.length > 0 && <b className="num down">−{fmt(-sumUp(downs))}</b>}</h3>{downs.slice(0, 4).map(p => <TradeRow key={p.id} p={p} />)}</div>}
           </div>
         </section>
       )}

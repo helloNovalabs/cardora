@@ -12,10 +12,10 @@ export const pricesAt = () => Number(localStorage.getItem(KEY) || 0)
 
 /** Ce qui est rangé avec un nom anglais (cartes Magic, Lorcana, One Piece, cartes vendues, extensions, scellé) prend son nom français. */
 export async function frenchNames() {
-  const { cardsToFr, frSets, hasFr, isFr, loadMons, setToFr, storedSealedFr } = await import('./frNames')
+  const { canFr, cardsToFr, frSets, isFr, loadMons, setToFr, storedSealedFr } = await import('./frNames')
   if (!isFr()) return
   const none = new Map<string, string>()
-  const s = getState(), all = [...Object.values(s.owned), ...Object.values(s.wish ?? {}), ...(s.sales ?? [])].map(x => x.card).filter(c => hasFr(c.game))
+  const s = getState(), all = [...Object.values(s.owned), ...Object.values(s.wish ?? {}), ...(s.sales ?? [])].map(x => x.card).filter(canFr)
   for (const game of new Set(all.map(c => c.game))) {
     const sets = await frSets(game).catch(() => none)
     const list = [...new Map(all.filter(c => c.game === game && (!c.en || (c.setName && sets.size && setToFr(c.setName, sets) !== c.setName))).map(c => [c.key, c])).values()]

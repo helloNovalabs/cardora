@@ -28,7 +28,7 @@ L'utilisateur a refusé la version colorée d'Investissement (« enfantin », «
 - Français : cartes, extensions et scellé déjà rangés reprennent leur nom français au démarrage (`src/lib/refresh.ts`, `frNames.ts`). One Piece : noms officiels à partir de OP09. Emballage français quand le produit exact est dans `coffrets-fr.json` ; displays et boosters gardent la photo américaine. Photos One Piece « SAMPLE » : pas d'autre source utilisable.
 - Versions : `src/components/Versions.tsx`, `src/versions.css`. Une tuile par version sur la page d'une extension Pokémon (par défaut), rangée des versions sur la fiche. Motifs Pokéball / Masterball = photo TCGplayer (carte anglaise) ; Reverse simple = reflet dessiné sur la carte française.
 - Accessoires : `/boutique/accessoires` (`src/pages/Accessories.tsx`), 5 978 produits dans `public/data/accessoires.json`, fait par `scripts/accessoires.py` (à relancer pour rafraîchir les prix, venus des États-Unis). Bande d'images qui défile (`Moving.tsx`), idée prise sur insyder.io, aussi au Marché.
-- Photos françaises (PAS encore publié) : 219 cartes Pokémon de plus, `src/lib/subSeries.ts`. Collection Classique de Célébrations = ancien numéro (`CEL25C_FR_4_A`) ; promos Méga et SV, énergies, Collection Classique 30ᵉ = dossier `static-assets/content-assets` du site officiel. Absentes du site officiel : kits dresseur, McDonald's, promos DP / HGSS / Nintendo / Wizards, Zarbi (environ 900 cartes). Attention : `assets.tcgdex.net/fr/me/mep/…` montre des photos ANGLAISES.
+- Photos françaises (EN LIGNE, 3185e15) : 219 cartes Pokémon de plus, `src/lib/subSeries.ts`. Collection Classique de Célébrations = ancien numéro (`CEL25C_FR_4_A`) ; promos Méga et SV, énergies, Collection Classique 30ᵉ = dossier `static-assets/content-assets` du site officiel. Absentes du site officiel : kits dresseur, McDonald's, promos DP / HGSS / Nintendo / Wizards, Zarbi (environ 900 cartes). Attention : `assets.tcgdex.net/fr/me/mep/…` montre des photos ANGLAISES.
 - Vérifié : 257 tests, construction, clair, sombre, téléphone.
 
 ## À faire, dans cet ordre
@@ -59,3 +59,11 @@ Les chemins /private/tmp/… en haut des fichiers sont à changer. Serveur local
 ## Règles
 Publier (git push) seulement avec son accord, à chaque fois. Ne jamais demander un mot de passe ou une clé secrète.
 Ne pas enregistrer docs/RESUME-2026-12-21-nuit.md. Ne pas toucher à Luxie (saas-etudiant).
+
+## Retours de test du 22/12 nuit (publié avec accord)
+- Photos : la recherche et la fiche trouvent toujours une photo (`enPhoto`, `picFallback`). Collection Classique rangée avec son extension (`parentSet`).
+- Même total partout (`fullCount`, 191 pour le 30e). Sous-titre : officielles, secrètes, séries spéciales. Raretés manquantes cherchées par Statistiques.
+- Noms TCGplayer Pokémon en français (`pokeTcgFr`) ; les Dresseurs et Objets restent en anglais.
+- Fiche : un prix, une courbe, le reste dans « Voir plus ». « Pour finir » : total sans les cartes hors de prix (`withoutDear`).
+- Total retiré de Catalogue et Statistiques, blocs vides cachés, IA en petit bouton.
+- Pas testé en réel : scanner, import CSV, amis, réponse de l'IA.

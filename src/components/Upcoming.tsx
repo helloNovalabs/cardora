@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import type { SharedSet } from '../lib/chat'
 import { gameColor, gameMeta, loadSet, pokeTcgGroups } from '../lib/games'
 import { dayMonth, getAppLang, monthName, t as tr, tn } from '../lib/i18n'
-import { frSets, isFr, setToFr } from '../lib/frNames'
+import { cardsToFr, frSets, isFr, setToFr } from '../lib/frNames'
 import { splitCode } from '../lib/setMark'
 import { toggleWish, useCollection } from '../lib/store'
 import { tcgCover, tcgCoverCached, tcgSet, tcgSets } from '../lib/tcg'
@@ -67,6 +67,7 @@ function peek(u: U): Promise<Peek> {
     const [d, mine] = await Promise.all([tcgSet(u.game, cat, u.id!), own ? loadSet('pokemon', 'tcg-' + u.id).catch(() => null) : null])
     const at = (n: string) => { const i = RANK.findIndex(r => r.test(n)); return i < 0 ? 9 : i }
     const shots = d.sealed.filter(s => s.image && !/case|lot of|\[set of|code card/i.test(s.name)).sort((a, b) => at(a.name) - at(b.name)).slice(0, 6).map(s => ({ src: s.image, name: s.name }))
+    if (!mine && u.game === 'pokemon' && isFr()) d.cards = await cardsToFr(d.cards).catch(() => d.cards)
     const from = mine ?? d, prices = (mine?.prices ?? d.prices) as Record<string, Price>
     const seen = new Set<string>()
     const cards = from.cards.filter(c => c.image && !/code card/i.test(c.name)).sort((a, b) => (prices[b.key]?.value ?? 0) - (prices[a.key]?.value ?? 0)).filter(c => !seen.has(c.image) && !!seen.add(c.image))

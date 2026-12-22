@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { t as tr, loc } from '../lib/i18n'
+import { t as tr } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
-import { fmt } from '../lib/store'
 import type { Price } from '../lib/types'
 import { Seg, ValueChart } from './Visuals'
 
@@ -43,7 +42,8 @@ export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; pri
   // Pas encore de courbe : rien pour une carte non suivie (pas de bloc vide), une phrase pour une carte suivie
   if (!hist) return null
   if (all.length < 3) {
-    if (!tracked) return null
+    // Les moyennes du marché font déjà une petite courbe juste en dessous
+    if (!tracked || price?.avg30 || price?.avg7) return null
     return (
       <>
         <h3 className="small ph-title">{tr('Historique du prix')}</h3>
@@ -58,8 +58,6 @@ export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; pri
   const shown = pts.length >= 2 ? pts : all.slice(-2)
   const first = shown[0].v, last = shown[shown.length - 1].v
   const ch = first ? ((last - first) / first) * 100 : 0
-  const vals = shown.map(p => p.v)
-  const since = new Date(all[0].d + 'T12:00').toLocaleDateString(loc(), { month: 'short', year: 'numeric' })
 
   return (
     <>
@@ -73,11 +71,6 @@ export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; pri
         <Seg value={range} onChange={setRange} options={[['1m', tr('1 mois')], ['6m', tr('6 mois')], ['1a', tr('1 an')], ['all', tr('Tout')]]} />
       </div>
       <ValueChart points={shown} currency={cur} label={tr('Prix de la carte')} />
-      <dl className="cp-figs">
-        <div><dt>{tr('Plus haut')}</dt><dd>{fmt(Math.max(...vals), cur)}</dd></div>
-        <div><dt>{tr('Plus bas')}</dt><dd>{fmt(Math.min(...vals), cur)}</dd></div>
-        <div><dt>{tr('Suivie depuis')}</dt><dd>{since}</dd></div>
-      </dl>
     </div>
     </>
   )

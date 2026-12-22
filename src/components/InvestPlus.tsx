@@ -21,16 +21,18 @@ const groupUrl = (g: Group, by: 'game' | 'set') =>
 
 /** Par jeu (une tuile à la couleur du jeu) ou par extension (des barres) : la valeur, la part, ce que ça rapporte. */
 export function Groups({ pos }: { pos: Position[] }) {
-  const [by, setBy] = useState<'game' | 'set'>('game')
+  // Un seul jeu : « Pokémon, 100 % » n'apprend rien, on montre les extensions
+  const one = new Set(pos.filter(p => p.value > 0).map(p => p.game)).size < 2
+  const [pick, setBy] = useState<'game' | 'set'>('game'), by = one ? 'set' : pick
   const [all, setAll] = useState(false)
   const rows = useMemo(() => groupReturns(pos, by).filter(r => r.value > 0), [pos, by])
-  if (!rows.length) return null
+  if (!rows.length || (one && rows.length < 2)) return null
   const total = rows.reduce((n, r) => n + r.value, 0) || 1, max = rows[0].value
   const share = (r: Group) => { const p = (r.value / total) * 100; return p < 1 ? tr('moins de 1 %') : `${Math.round(p)} %` }
   return (
     <section className="iv-sec">
-      <header><h2>{tr('Ce que rapporte chaque jeu')}</h2>
-        <Pills label={tr('Regrouper')} value={by} onChange={v => { setBy(v); setAll(false) }} options={[['game', tr('Par jeu')], ['set', tr('Par extension')]]} /></header>
+      <header><h2>{tr(one ? 'Ce que rapporte chaque extension' : 'Ce que rapporte chaque jeu')}</h2>
+        {!one && <Pills label={tr('Regrouper')} value={by} onChange={v => { setBy(v); setAll(false) }} options={[['game', tr('Par jeu')], ['set', tr('Par extension')]]} />}</header>
       {by === 'game' ? (
         <div className={'iv-games n' + Math.min(4, rows.length)}>
           {rows.slice(0, all ? undefined : 8).map(r => (

@@ -61,5 +61,5 @@ export function sortZh(list: (SetInfo & { serie: string })[], jp: Map<string, { 
     .map(({ s }) => { const { serie: _, ...rest } = s; return rest })
 }
 
-/** « 191 cartes + 61 secrètes » : les secrètes sont celles après le dernier numéro officiel. */
-export const secretCount = (s: SetInfo) => (s.last && s.total && s.last > s.total ? s.last - s.total : 0)
+/** Toutes les cartes d'une extension, secrètes et séries spéciales comprises (128 officielles, 191 en tout). */
+export const fullCount = (s: SetInfo) => Math.max(s.last ?? 0, s.total ?? 0)

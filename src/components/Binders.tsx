@@ -1,3 +1,4 @@
+import { parentSet } from '../lib/subSeries'
 import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import { fmt, ownedInSet, type State } from '../lib/store'
@@ -27,7 +28,7 @@ export function BinderTiles({ s, max }: { s: State; max: number }) {
               {mixed && <GameMark game={f.game} size="xs" />}
               <b>{f.name}</b>
               {worth > 0 && <small><span>{fmt(worth)}</span>{gain != null && Math.abs(gain) >= 0.01 && <span className={gain > 0 ? 'up' : 'down'} title={tr('Gain sur ce que tu as payé')}>{gain > 0 ? '+' : '−'}{fmt(Math.abs(gain))}</span>}</small>}
-              <span className="hb-n"><strong>{Math.round(pct)} %</strong><small>{mine.length} / {f.total || '?'}</small></span>
+              <span className="hb-n"><strong>{Math.floor(pct)} %</strong><small>{mine.length} / {f.total || '?'}</small></span>
               <span className="bar"><span style={{ width: pct + '%' }} /></span>
             </span>
           </Link>
@@ -46,9 +47,9 @@ function startedSets(s: State) {
   const by = new Map<string, { game: string; setId: string; name: string; cards: State['owned'][string][] }>()
   for (const o of Object.values(s.owned)) {
     const c = o.card
-    if (!c.setId || s.followed.some(f => f.game === c.game && f.setId === c.setId)) continue
-    const k = c.game + ':' + c.setId
-    const g = by.get(k) ?? { game: c.game, setId: c.setId, name: c.setName || c.setId, cards: [] }
+    if (!c.setId || s.followed.some(f => f.game === c.game && f.setId === parentSet(c.setId))) continue
+    const setId = parentSet(c.setId), k = c.game + ':' + setId
+    const g = by.get(k) ?? { game: c.game, setId, name: c.setName || c.setId, cards: [] }
     g.cards.push(o)
     by.set(k, g)
   }

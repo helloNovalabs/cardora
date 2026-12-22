@@ -1,3 +1,4 @@
+import { subLabel, subOf } from '../lib/subSeries'
 import { getPokeLang } from '../lib/pokeLang'
 import { loadPatterns, NO_PATTERNS, type Patterns } from '../components/Versions'
 import { t as tr, tn } from '../lib/i18n'
@@ -6,7 +7,7 @@ import { ScanBadge } from '../components/ScanBadge'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fillPrices, gameColor, loadSet, type SetData } from '../lib/games'
-import { masterStats, withPatternPrices, type MasterInfo } from '../lib/master'
+import { masterStats, withPatternPrices, type MasterInfo, withoutDear } from '../lib/master'
 import { MasterSet } from '../components/MasterSet'
 import { addCard, fmt, follow, refreshFollowed, removeCard, saveSealed, toEur, unfollow, updatePrices, useCollection, ownedInSet, USD_TO_EUR, guessKind, defaultLang } from '../lib/store'
 import { CardFace } from '../components/CardFace'
@@ -114,15 +115,16 @@ export default function SetPage() {
     if (!data) return null
     const missing = data.cards.filter(c => !col.owned[c.key])
     let cost = 0, unknown = 0
+    const left: number[] = []
     for (const c of missing) {
       const v = toEur(prices[c.key])
       if (v == null) unknown++
-      else cost += v
+      else { cost += v; left.push(v) }
     }
     const priced = missing.filter(c => toEur(prices[c.key]) != null).sort((a, b) => toEur(prices[a.key])! - toEur(prices[b.key])!)
     const haveCount = data.cards.length - missing.length
     const value = data.cards.reduce((n, c) => n + (toEur(prices[c.key]) ?? 0) * (col.owned[c.key]?.qty ?? 0), 0)
-    return { missing, cost, unknown, cheapest: priced.slice(0, 8), dearest: priced.slice(-6).reverse(), haveCount, value }
+    return { missing, cost, left, unknown, cheapest: priced.slice(0, 8), dearest: priced.slice(-6).reverse(), haveCount, value }
   }, [data, prices, col.owned])
 
   if (err) return <div className="stack"><button className="back" onClick={() => nav(-1)}><IBack />{tr('Retour')}</button><p className="down">{tr('Impossible de charger cette extension. Réessaie dans un instant.')}</p></div>
@@ -136,9 +138,16 @@ export default function SetPage() {
   const pv = (c: Card) => toEur(prices[c.key])
   // Le nombre officiel n'est connu que quand l'extension a plus de cartes que lui (Pokémon : 165 + 42 secrètes)
   const official = data.set.total && data.set.total < cards.length ? data.set.total : 0
-  const secrets = official ? cards.filter(c => isSecret(c.number, official)).length : 0
+  // Secrètes : après le dernier numéro officiel, ou marquées d'une seule lettre (les trois Mew RVB). Les séries spéciales se comptent à part.
+  const secretCard = (c: Card) => official > 0 && !subOf(c.id) && (isSecret(c.number, official) || /^[A-Z]$/.test(c.number))
+  const secrets = cards.filter(secretCard).length
+  const subs = new Map<string, number>()
+  for (const c of cards) { const s = game === 'pokemon' ? subOf(c.id) : undefined; if (s) subs.set(subLabel(s), (subs.get(subLabel(s)) ?? 0) + 1) }
+  const extras = [...subs.values()].reduce((a, b) => a + b, 0)
+  // Ne s'écrit que si le compte tombe juste
+  const parts = official && official + secrets + extras === cards.length ? [tr('{n} officielles', { n: official }), ...(secrets ? [tr('{n} secrètes', { n: secrets })] : []), ...[...subs].map(([l, n]) => `${n} ${tr(l)}`)] : []
   const list = cards
-    .filter(c => (filter === 'have' ? has(c) : filter === 'miss' ? !has(c) : filter === 'secret' ? isSecret(c.number, official) : true))
+    .filter(c => (filter === 'have' ? has(c) : filter === 'miss' ? !has(c) : filter === 'secret' ? secretCard(c) : true))
     .filter(c => !rar || c.rarity === rar)
   if (order === 'name') list.sort((a, b) => a.name.localeCompare(b.name, 'fr'))
   else if (order !== 'num') list.sort((a, b) => (pv(a) == null ? 1 : 0) - (pv(b) == null ? 1 : 0) || (order === 'down' ? (pv(b) ?? 0) - (pv(a) ?? 0) : (pv(a) ?? 0) - (pv(b) ?? 0)))
@@ -155,6 +164,7 @@ export default function SetPage() {
   const asVersions = !!ms && ms.all.total > cards.length
   const have = ms ? ms.all.have : stats.haveCount, goal = ms ? ms.all.total : cards.length
   const cost = ms ? ms.all.cost : stats.cost, value = ms ? ms.all.value : stats.value, unknown = ms ? ms.all.unknown : stats.unknown
+  const cheaper = loadingPrices ? null : withoutDear(ms ? ms.left : stats.left)
   const priced = !sport && game !== 'pokemonzh' && cards.length > 0
   const pricedCount = data.cards.filter(c => prices[c.key]).length
   const cardUrl = (c: Card) => `/carte/${game}/${encodeURIComponent(data.set.id)}/${encodeURIComponent(c.id)}`
@@ -215,7 +225,7 @@ export default function SetPage() {
           <h1>{fr(data.set.name)}</h1>
           <p className="sh-count"><b className="num">{have}</b> {tr(asVersions ? 'sur {n} versions' : 'sur {n} cartes', { n: goal })}<span className="num">{pct} %</span></p>
           <span className="bar"><span style={{ width: `${pct}%` }} /></span>
-          {secrets > 0 && !asVersions && <p className="sh-sec">{tr('{a} cartes officielles et {b} secrètes', { a: official, b: secrets })}</p>}
+          {parts.length > 1 && !asVersions && <p className="sh-sec">{parts.join(', ')}</p>}
           <div className="sh-act">
             {followedInfo && (
               <button className={'btn sm' + (isFollowed ? '' : ' primary')} aria-pressed={isFollowed} onClick={() => (isFollowed ? unfollow(game, data.set.id) : follow(followedInfo))}>
@@ -230,6 +240,7 @@ export default function SetPage() {
             <div>
               <dt>{tr('Pour finir')}{!ms && <button className="help" onClick={() => setTip(t => !t)} aria-label={tr("Comment c'est calculé ?")} aria-expanded={tip}>?</button>}</dt>
               <dd className="num">{have === goal ? tr('Complet') : <CountUp value={cost} className="num" />}</dd>
+              {cheaper && <dd className="sh-less">{tr(cheaper.n > 1 ? '{p} sans les {n} plus chères' : '{p} sans la plus chère', { p: fmt(cheaper.rest), n: cheaper.n })}</dd>}
             </div>
             <div><dt>{tr('Ce que tu as')}</dt><dd className="num sub">{value > 0 ? fmt(value) : '0 €'}</dd></div>
           </dl>
@@ -243,10 +254,10 @@ export default function SetPage() {
         )}
       </section>
 
-      {game === 'pokemon' && getPokeLang() !== 'en' && (data.set.lang === 'en' || data.set.id.startsWith('tcg-')) && (
+      {game === 'pokemon' && getPokeLang() !== 'en' && (data.set.lang === 'en' || data.set.id.startsWith('tcg-')) && (data.enPics == null || data.enPics >= data.cards.length) && (
         <p className="lang-note small"><span className="lang-tag">EN</span>{tr('Les cartes de cette extension sont en anglais : c’est la seule version que Cardora a avec photos et prix.')}</p>
       )}
-      {game === 'pokemon' && getPokeLang() !== 'en' && !!data.enPics && !(data.set.lang === 'en' || data.set.id.startsWith('tcg-')) && (
+      {game === 'pokemon' && getPokeLang() !== 'en' && !!data.enPics && (data.set.id.startsWith('tcg-') ? data.enPics < data.cards.length : data.set.lang !== 'en') && (
         <p className="lang-note small"><span className="lang-tag">EN</span>{data.enPics >= data.cards.length
           ? tr('Pas encore de photos françaises pour cette extension : les cartes sont montrées avec leur photo anglaise.')
           : tr(data.enPics > 1 ? '{n} cartes n’ont pas encore de photo française : elles sont montrées avec leur photo anglaise.' : '{n} carte n’a pas encore de photo française : elle est montrée avec sa photo anglaise.', { n: data.enPics })}</p>

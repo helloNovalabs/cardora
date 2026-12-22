@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { jpShelf, secretCount, sortJp, sortZh } from './pokeRegions'
+import { fullCount, jpShelf, sortJp, sortZh } from './pokeRegions'
 
 const jp = (name: string, date?: string, soon = false) => ({ id: name, name, total: 0, date, soon })
 
@@ -38,7 +38,7 @@ describe('Pokémon Chine', () => {
   })
 })
 
-it('compte les cartes secrètes', () => {
-  expect(secretCount({ id: 'x', name: 'x', total: 191, last: 252 })).toBe(61)
-  expect(secretCount({ id: 'x', name: 'x', total: 100, last: 100 })).toBe(0)
+it('compte toutes les cartes, secrètes comprises', () => {
+  expect(fullCount({ id: 'x', name: 'x', total: 128, last: 191 })).toBe(191)
+  expect(fullCount({ id: 'x', name: 'x', total: 100 })).toBe(100)
 })

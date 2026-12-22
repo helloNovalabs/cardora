@@ -227,3 +227,19 @@ a.iv-fact:hover { border-color: var(--line-2); }
 @media (prefers-reduced-motion: reduce) { .iv * { transition: none !important; } }
 .sealed-photo.fr { object-fit: cover; }
 .iv .iv-prod > .sealed-photo.fr { object-fit: cover; }
+
+/* Fiche carte : un prix, une courbe, le reste sur demande */
+.stk-one { display: inline-flex; align-items: center; gap: 8px; }
+.cp-more { margin-top: 18px; border-top: 1px solid var(--line); }
+.cp-more > summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-weight: 700; cursor: pointer; list-style: none; }
+.cp-more > summary::-webkit-details-marker { display: none; }
+.cp-more > summary::after { content: ''; width: 9px; height: 9px; margin-right: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+.cp-more[open] > summary::after { transform: rotate(-135deg); }
+.cp-more > summary:focus-visible { outline: 2px solid var(--act); outline-offset: 2px; border-radius: 8px; }
+.pm-row.head span small { display: block; font-weight: 500; color: var(--muted); }
+.sh-money dd.sh-less { font-size: 13.5px; line-height: 1.35; font-weight: 600; color: var(--muted); white-space: normal; margin-top: 4px; }
+.pf-two > :only-child, .hm-moves > :only-child { grid-column: 1 / -1; }
+.iv-add { margin-top: 14px; }
+.co-ask { justify-self: start; }
+@media (prefers-reduced-motion: reduce) { .cp-more > summary::after { transition: none; } }
+.cp-more .stk { margin-bottom: 14px; }

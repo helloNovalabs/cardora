@@ -14,7 +14,7 @@ import { pokeBadge, pokeLogo } from './pokeLogos'
 import { withExtLogo } from './extLogos'
 import { USD_TO_EUR } from './store'
 import { midPrice, pokePrice, saneMarket } from './priceAvg'
-import { SUBS, TCG_PHOTOS, isSubSeries, mainPic, matchTcg, officialPic } from './subSeries'
+import { SUBS, TCG_PHOTOS, isSubSeries, mainPic, matchTcg, officialPic, parentSet, rarityOf, subOf } from './subSeries'
 import { sortJp, sortZh } from './pokeRegions'
 
 export interface GameMeta {
@@ -479,7 +479,10 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
     const g = setId.slice(4)
     const r = await tcgSet(game, 3, g)
     const name = POKE_TCG.find(x => String(x[0]) === g)?.[1] ?? (await listSets('pokemon').catch(() => [] as SetInfo[])).find(x => x.id === setId)?.name ?? r.set.name
-    return { ...r, set: { ...r.set, id: setId, name }, cards: r.cards.map(c => ({ ...c, setId, setName: name })) }
+    let cards: Card[] = r.cards.map(c => ({ ...c, setId, setName: name }))
+    // En français : le nom du Pokémon ou de l'énergie, et la photo du site officiel quand elle existe
+    if (getPokeLang() === 'fr') cards = await cardsToFr(cards).catch(() => cards)
+    return { ...r, set: { ...r.set, id: setId, name }, cards, enPics: cards.filter(c => c.image.includes('tcgplayer')).length }
   }
   if ((game === 'lorcana' || game === 'yugioh') && isPokeTcgSet(setId)) return extraTcgSet(game, setId)
   if (game === 'pokemonzh') {
@@ -717,7 +720,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
     tpLabel: tpMain ? (TP_NAMES.find(n => n[0] === tpMain[0])?.[1] ?? tpMain[0]) : undefined,
   }
   // Master set : les versions des boosters et leur prix (la première au prix de la carte, les Reverse chez Cardmarket sinon TCGplayer)
-  const master: MasterInfo = { versions: masterVersions(raw, tps.map(([k]) => k)), prices: {}, rarity: raw.rarity ?? d.rarity ?? undefined }
+  const master: MasterInfo = { versions: masterVersions(raw, tps.map(([k]) => k)), prices: {}, rarity: rarityOf(id, raw.rarity ?? d.rarity ?? undefined) }
   const usd = (v?: number | null): Price | null => (v == null ? null : { value: v, currency: 'USD', source: 'TCGplayer (via TCGdex)' })
   // Reverse : le milieu des chiffres Cardmarket, sauf produit mal relié ou chiffre très loin de TCGplayer
   const revTp = tpOf(tps.find(([k]) => tpVersion(k) === 'reverse')?.[1])
@@ -744,7 +747,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   // « Ma carte » propose tout : les versions des boosters et les tirages à part
   // (extension entière tamponnée, comme le 30e Anniversaire : le tampon n'est pas un tirage à part, la carte n'a que ses versions de booster)
   const versions = allStamped(raw) ? master.versions : [...new Set([...master.versions, ...versionsOf(raw)])].sort(byVersion)
-  return { versions, master, rarity: d.rarity ?? undefined, price, variants, market, tp: tps.map(([, v]) => v.productId).find(x => x != null), ...info }
+  return { versions, master, rarity: rarityOf(id, d.rarity ?? undefined), price, variants, market, tp: tps.map(([, v]) => v.productId).find(x => x != null), ...info }
 }
 
 /** Remplit les prix manquants d'une liste de cartes, et dans `master` leurs versions. Appelle onProgress au fil de l'eau. */
@@ -791,12 +794,14 @@ export async function searchCards(game: GameId, q: string, number?: string, fr =
     // Le nom de l'extension (la recherche ne donne que son code, ex. « dp3 »)
     const names = new Map((await listSets('pokemon').catch(() => [] as SetInfo[])).map(x => [x.id, x.name]))
     return d
+      // Les codes avec une majuscule (A1, P-A…) : Pokémon Pocket, le jeu sur téléphone, pas de vraies cartes
+      .filter(c => !/^[A-Z]/.test(c.id))
       .map(c => {
-        const setId = c.id.slice(0, c.id.lastIndexOf('-'))
+        const setId = parentSet(c.id.slice(0, c.id.lastIndexOf('-')))
         const setName = names.get(setId)
         return {
           key: `pokemon:${c.id}`, game, id: c.id, setId, ...(setName ? { setName } : {}), number: c.localId, name: c.name,
-          image: c.image ? `${c.image}/low.webp` : mainPic(c.id, getPokeLang()) ?? '',
+          image: c.image ? `${c.image}/low.webp` : mainPic(c.id, getPokeLang()) ?? officialPic(c.id, getPokeLang()) ?? '',
         }
       })
       .sort((a, b) => Number(!!b.image) - Number(!!a.image))
@@ -840,11 +845,33 @@ export async function priceFor(c: Card): Promise<Price | null> {
 
 /** Une carte déjà rangée avec une photo anglaise : sa photo dans la langue choisie, quand le site officiel l'a. */
 export const picInLang = (c: Card): string =>
-  c.game === 'pokemon' && !c.langs?.length && /assets\.tcgdex\.net\/en\/|tcgplayer/.test(c.image) ? mainPic(c.id, getPokeLang()) ?? officialPic(c.id, getPokeLang()) ?? c.image : c.image
+  c.game === 'pokemon' && !c.langs?.length && (!c.image || /assets\.tcgdex\.net\/en\/|tcgplayer/.test(c.image)) && !c.extra?.soon ? mainPic(c.id, getPokeLang()) ?? officialPic(c.id, getPokeLang()) ?? c.image : c.image
 
 const picMem = new Map<string, Promise<string>>()
+/** La photo d'une carte Pokémon que la recherche donne sans image : TCGdex dans la langue choisie, puis en anglais : site officiel, TCGdex, TCGplayer, sinon celle de la page de l'extension. '' si rien. */
+export function enPhoto(id: string): Promise<string> {
+  const k = 'id:' + id
+  let p = picMem.get(k)
+  if (!p) picMem.set(k, p = (async () => {
+    const mine = getPokeLang() === 'en' ? null : await cachedJson<{ image?: string }>(`${tcgdex()}/cards/${encodeURIComponent(id)}`, 168).catch(() => null)
+    if (mine?.image) return `${mine.image}/high.webp`
+    const off = officialPic(id, 'en')
+    if (off) return off
+    type D = { image?: string; pricing?: { tcgplayer?: Record<string, { productId?: number } | string> }; variants_detailed?: { thirdParty?: { tcgplayer?: number } }[] }
+    const d = await cachedJson<D>(`${tcgdexAt('en')}/cards/${encodeURIComponent(id)}`, 168).catch(() => null)
+    if (d?.image) return `${d.image}/high.webp`
+    const pid = Object.values(d?.pricing?.tcgplayer ?? {}).find((v): v is { productId?: number } => typeof v === 'object' && !!v?.productId)?.productId ?? d?.variants_detailed?.find(v => v.thirdParty?.tcgplayer)?.thirdParty?.tcgplayer
+    if (pid) return tcgImage(pid)
+    const sub = subOf(id)
+    return sub ? (await loadSet('pokemon', parentSet(sub)).catch(() => null))?.cards.find(c => c.id === id)?.image ?? '' : ''
+  })())
+  return p
+}
 /** Une photo Pokémon dont l'adresse ne marche pas (TCGdex l'annonce mais ne l'a pas) : la même carte en anglais, sinon celle de TCGplayer. '' si rien. */
 export function picFallback(c: Card): Promise<string> {
+  // Carte venue de TCGplayer montrée avec la photo française : sa photo d'origine
+  if (c.game === 'pokemon' && isPokeTcgCard(c.id)) return Promise.resolve(c.image.includes('tcgplayer') ? '' : tcgImage(c.id))
+  if (c.game === 'pokemon' && !c.image) return enPhoto(c.id)
   // Photo officielle absente dans cette langue : la même en anglais
   if (c.game === 'pokemon' && c.image.includes('assets.pokemon.com') && !c.image.includes('/cms2/')) {
     const sub = officialPic(c.id, 'en')
@@ -883,12 +910,16 @@ export async function loadCard(game: GameId, setId: string, id: string): Promise
       // Pas de photo chez TCGdex, même en anglais : celle de TCGplayer (comme dans la liste de l'extension)
       const pid = Object.values(en?.pricing?.tcgplayer ?? {}).find((v): v is V => typeof v === 'object' && !!v?.productId)?.productId
       if (!d.image && pid) tcgPic = tcgImage(pid, 'in_1000x1000')
+      // Toujours rien : la photo montrée dans la page de l'extension
+      if (!d.image && !tcgPic) tcgPic = await enPhoto(id)
     }
     const det = await pokemonDetail(id)
     // Trouvée seulement en anglais alors qu'on cherchait en français : la carte n'existe qu'en anglais
     const onlyEn = got.lang === 'en' && getPokeLang() !== 'en'
+    // Une carte de la Collection Classique est rangée avec Célébrations, comme depuis la page de l'extension
+    const home = parentSet(d.set.id), homeName = home === d.set.id ? d.set.name : (await listSets('pokemon').catch(() => [] as SetInfo[])).find(x => x.id === home)?.name ?? d.set.name
     return {
-      card: { key: `pokemon:${d.id}`, game, id: d.id, setId: d.set.id, setName: d.set.name, number: d.localId, name: d.name, rarity: d.rarity, image: d.image ? `${d.image}/high.webp` : tcgPic, ...(onlyEn ? { langs: ['en'] } : {}) },
+      card: { key: `pokemon:${d.id}`, game, id: d.id, setId: home, setName: homeName, number: d.localId, name: d.name, rarity: rarityOf(d.id, d.rarity), image: d.image ? `${d.image}/high.webp` : tcgPic, ...(onlyEn ? { langs: ['en'] } : {}) },
       price: det.price,
     }
   }

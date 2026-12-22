@@ -1,9 +1,10 @@
 import { t as tr, loc } from '../lib/i18n'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { GAMES } from '../lib/games'
+import { GAMES, pokemonDetail } from '../lib/games'
+import { rarityOf } from '../lib/subSeries'
 import { Chg, Donut } from '../components/Trade'
-import { defaultLang, fmt, nb, ownedInSet, unitValue, useCollection, type Owned } from '../lib/store'
+import { defaultLang, fmt, nb, ownedInSet, setRarities, unitValue, useCollection, type Owned } from '../lib/store'
 import { copiesOf } from '../lib/copies'
 import { CardFace } from '../components/CardFace'
 import { GameMark } from '../components/Logos'
@@ -26,13 +27,27 @@ const rarityName = (r?: string) => r && (RARITY[r.toLowerCase()] ? tr(RARITY[r.t
 export default function Stats() {
   const s = useCollection()
   const owned = Object.values(s.owned)
+  // TCGdex ne donne la rareté que dans la fiche de la carte : on la cherche pour celles ajoutées sans elle
+  useEffect(() => {
+    const todo = Object.values(s.owned).map(o => o.card).filter(c => c.game === 'pokemon' && !c.rarity && !/^\d+$/.test(c.id)).slice(0, 400)
+    if (!todo.length) return
+    let live = true, i = 0
+    const found: Record<string, string> = {}
+    Promise.all(Array.from({ length: 8 }, async () => {
+      while (live && i < todo.length) { const c = todo[i++], r = (await pokemonDetail(c.id).catch(() => null))?.rarity; if (r) found[c.key] = r }
+    })).then(() => { if (live) setRarities(found) })
+    return () => { live = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const st = useMemo(() => {
     const qty = owned.reduce((n, o) => n + o.qty, 0)
     const doubles = owned.reduce((n, o) => n + Math.max(0, o.qty - 1), 0)
     const graded = owned.filter(o => o.grade)
     const sets = new Set(owned.map(o => o.card.game + o.card.setId))
     const games = GAMES.map(g => ({ id: g.id, label: g.name, n: owned.filter(o => o.card.game === g.id).reduce((k, o) => k + o.qty, 0) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)
-    const rarity = count(owned, o => rarityName(o.card.rarity), o => o.qty).slice(0, 10)
+    const rarity = count(owned, o => rarityName(rarityOf(o.card.id, o.card.rarity)), o => o.qty)
+    const noRarity = qty - rarity.reduce((n, r) => n + r[1], 0)
+    if (noRarity > 0 && rarity.length) rarity.push([tr('Rareté inconnue'), noRarity])
     const bySet = count(owned, o => `${o.card.game}|${o.card.setName ?? o.card.setId}`).slice(0, 10)
     // Chaque exemplaire compte dans sa propre langue (une carte peut en avoir plusieurs)
     const langs = count(owned.flatMap(o => copiesOf(o, defaultLang(o.card.game))), c => c.lang, c => c.qty)
@@ -92,12 +107,8 @@ export default function Stats() {
     <div className="stack fade-in" style={{ gap: 26 }}>
       <h1>{tr('Statistiques')}</h1>
       <section className="st-hero">
-        <div>
-          <span className="muted small">{tr('Valeur de la collection')}</span>
-          <b className="num">{fmt(st.value)}</b>
-          {st.ch30 != null && <span className="st-hero-ch"><Chg v={st.ch30} /> <span className="muted small">{tr('sur 30 jours')}</span></span>}
-        </div>
         <dl>
+          {st.ch30 != null && <div><dt>{tr('Valeur sur 30 jours')}</dt><dd><Chg v={st.ch30} /></dd></div>}
           <div><dt>{tr('Prix moyen d’une carte')}</dt><dd className="num">{fmt(st.avgCard)}</dd></div>
           <div><dt>{tr(st.top10N > 1 ? 'Part de tes {n} plus chères' : 'Part de ta plus chère', { n: st.top10N })}</dt><dd className="num">{Math.round(st.top10Share)} %</dd></div>
           {st.unpriced > 0 && <div><dt>{tr('Sans prix connu')}</dt><dd className="num">{st.unpriced}</dd></div>}
@@ -118,7 +129,7 @@ export default function Stats() {
           <div className="box st-bars">
             {st.binders.map(b => (
               <Link key={b.f.game + b.f.setId} to={`/jeux/${b.f.game}/${encodeURIComponent(b.f.setId)}`}>
-                <span className="ellipsis">{b.f.name}</span><i><u style={{ width: b.pct + '%' }} /></i><b className="num">{Math.round(b.pct)} %</b><small className="muted">{b.mine} / {b.f.total || '?'}</small>
+                <span className="ellipsis">{b.f.name}</span><i><u style={{ width: b.pct + '%' }} /></i><b className="num">{Math.floor(b.pct)} %</b><small className="muted">{b.mine} / {b.f.total || '?'}</small>
               </Link>
             ))}
           </div>
@@ -126,14 +137,14 @@ export default function Stats() {
       )}
 
       <div className="pf-two">
-        {st.valueByGame.length > 0 && (
+        {st.valueByGame.length > 1 && (
           <section className="stack">
             <div className="sec-h"><h2>{tr('Valeur par jeu')}</h2></div>
             <div className="box"><Donut title="par jeu" total={st.value} rows={st.valueByGame.map((r, i) => ({ ...r, color: `rgba(var(--ink), ${[1, .58, .34, .2, .12][Math.min(i, 4)]})` }))} /></div>
           </section>
         )}
         <section className="stack">
-          <div className="sec-h"><h2>{tr('Tes cartes par prix')}</h2><span className="muted small">{tr('combien, et ce qu’elles valent')}</span></div>
+          <div className="sec-h"><h2>{tr('Tes cartes par prix')}</h2></div>
           <div className="box st-bands">
             {st.bands.map(b => {
               const maxN = Math.max(1, ...st.bands.map(x => x.n))
@@ -169,7 +180,7 @@ export default function Stats() {
         <div className="sec-h"><h2>{tr('Records')}</h2></div>
         <div className="st-records">
           {([['La plus chère', st.records.dear, st.records.dear ? fmt(unitValue(st.records.dear)) : ''], ['La dernière arrivée', st.records.last, st.records.last ? new Date(st.records.last.addedAt).toLocaleDateString(loc()) : ''], ['La toute première', st.records.first, st.records.first ? new Date(st.records.first.addedAt).toLocaleDateString(loc()) : ''], ['Le plus d’exemplaires', st.records.most, st.records.most ? `× ${st.records.most.qty}` : '']] as [string, Owned | undefined, string][])
-            .filter(([, o]) => o).map(([l, o, v]) => (
+            .filter(([l, o]) => o && (l !== 'Le plus d’exemplaires' || o.qty > 1)).map(([l, o, v]) => (
               <Link key={l} to={cardUrl(o!)} className="st-rec">
                 <span className="st-pic"><CardFace card={o!.card} /></span>
                 <span className="muted tiny">{tr(l)}</span>

@@ -100,8 +100,8 @@ export function Coach({ s }: { s: State }) {
   )
 }
 
-const IDEAS = ['Par où je commence avec mon budget ?', 'Quels doubles vendre en premier ?', 'Quel classeur je peux finir le plus vite ?']
 function Ask({ facts }: { facts: () => string }) {
+  const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
   const [r, setR] = useState<{ q: string; text?: string; err?: string } | null>(null)
@@ -111,13 +111,13 @@ function Ask({ facts }: { facts: () => string }) {
     const a = await askAdvice(question, facts())
     setR({ q: question, text: a.advice, err: a.advice ? undefined : a.error ?? 'source' }); setBusy(false); setQ('')
   }
+  if (!open) return <div className="co-a"><button type="button" className="btn sm co-ask" onClick={() => setOpen(true)}>{tr('Demander un conseil')}</button></div>
   return (
     <div className="co-a">
       <form onSubmit={e => { e.preventDefault(); void ask(q) }}>
-        <input className="field" value={q} onChange={e => setQ(e.target.value)} maxLength={300} placeholder={tr('Demande un conseil sur ta collection')} aria-label={tr('Ta question')} />
+        <input className="field" autoFocus value={q} onChange={e => setQ(e.target.value)} maxLength={300} placeholder={tr('Demande un conseil sur ta collection')} aria-label={tr('Ta question')} />
         <button className="btn primary" disabled={busy || !q.trim()}>{busy ? tr('Je réfléchis…') : tr('Demander')}</button>
       </form>
-      {!r && !busy && <div className="co-i">{IDEAS.map(x => <button key={x} type="button" className="chip-btn" onClick={() => void ask(tr(x))}>{tr(x)}</button>)}</div>}
       <div aria-live="polite">
         {r?.text && <div className="co-ans"><b>{r.q}</b>{r.text.split(/\n+/).map((p, i) => <p key={i}>{p.replace(/\*\*/g, '')}</p>)}</div>}
         {r?.err && <p className="small">{r.err === 'login' ? <>{tr('Il faut un compte pour utiliser l’IA : c’est gratuit.')} <Link to="/compte" className="link">{tr('Créer mon compte')}</Link></> : r.err === 'limit' ? tr('Tu as utilisé tes 30 lectures du jour. Reviens demain.') : tr('L’IA ne répond pas pour l’instant. Réessaie dans une minute.')}</p>}

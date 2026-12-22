@@ -13,7 +13,7 @@ export function Variants({ list }: { list: Variant[] }) {
     <div className="pm-block">
       <h3 className="small">{tr('Selon la version')}</h3>
       <div className="pm-table" role="table">
-        <div className="pm-row head" role="row"><span>{tr('Version')}</span><span>Cardmarket</span><span>TCGplayer</span></div>
+        <div className="pm-row head" role="row"><span>{tr('Version')}</span><span>Cardmarket<small>{tr('Tendance')}</small></span><span>TCGplayer<small>{tr('Prix du marché')}</small></span></div>
         {rows.map(v => (
           <div key={v.label} className="pm-row" role="row">
             <span>{tr(v.label)}</span>

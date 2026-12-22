@@ -203,7 +203,7 @@ export default function CardPage() {
           {price?.value != null && (
             <div className="cp-price">
               <strong>{fmt(price.value, price.currency)}</strong>
-              <StockHead pts={hist} price={price} />
+              <StockHead pts={hist} price={price} brief />
               {price?.unsure && <p className="small unsure">{tr('Prix peu sûr : l’Europe et les États-Unis ne sont pas d’accord sur cette carte. Regarde les annonces avant d’acheter ou de vendre.')}</p>}
             </div>
           )}
@@ -260,20 +260,24 @@ export default function CardPage() {
             ) : (
               <>
                 <PriceHistory cardKey={card.key} price={price} tracked={q > 0 || !!col.wish?.[card.key]} />
-                {(price.avg30 || price.avg7) && (hist?.length ?? 0) < 3 && <h3 className="small ph-title">{tr('Tendance sur 30 jours')}<span className="muted"> {tr('Touche un point pour voir son prix.')}</span></h3>}
+                {(price.avg30 || price.avg7) && (hist?.length ?? 0) < 3 && <h3 className="small ph-title">{tr('Tendance sur 30 jours')}</h3>}
                 {(price.avg30 || price.avg7) && (hist?.length ?? 0) < 3 && <PriceChart currency={price.currency} mark={mine?.buy != null && price.currency === 'EUR' && !mine.grade ? { v: mine.buy, label: tr('Payée') } : undefined} points={[
                   { label: tr('Moy. 30 j'), v: price.avg30 }, { label: tr('Moy. 7 j'), v: price.avg7 },
                   { label: tr('Hier'), v: price.avg1 }, { label: tr("Aujourd'hui"), v: price.value },
                 ]} />}
+                <p className="muted tiny">{price.source}{price.updated && !Number.isNaN(Date.parse(price.updated)) ? ', ' + new Date(price.updated).toLocaleDateString(loc(), { day: 'numeric', month: 'long' }) : ''}</p>
+                <details className="cp-more">
+                  <summary>{tr('Voir plus')}</summary>
+                  <StockHead pts={hist} price={price} />
                 <dl className="cp-figs">
                   {figures.filter(([, v]) => v != null && v > 0).map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{fmt(v, price.currency)}</dd></div>)}
                 </dl>
                 <CardMarket price={price} market={detail?.market} buy={mine && !mine.grade && price.currency === 'EUR' ? mine.buy : null} />
-                <p className="muted tiny">{tr('Prix de la carte sans boîtier de gradation, en bon état. Source : {s}.', { s: price.source ?? '' })}{price.updated && !Number.isNaN(Date.parse(price.updated)) ? ' ' + tr('Mis à jour le {d}.', { d: new Date(price.updated).toLocaleDateString(loc(), { day: 'numeric', month: 'long' }) }) : ''}</p>
                 {detail && <Variants list={detail.variants} />}
                 <SiteTable price={price} market={detail?.market} />
                 <p className="small"><a className="link" href={ebayRawSold(card)} target="_blank" rel="noreferrer">{tr('Voir les ventes sur eBay')}</a> <span className="muted tiny">{tr('Les ventes terminées de cette carte, sans les cartes gradées.')}</span></p>
                 <GradedPrices card={card} data={graded} mine={grade ? `${grade.by} ${grade.g}` : undefined} />
+                </details>
               </>
             ))}
             {pane === 'inv' && mine && <InvestPane o={mine} price={price} graded={graded?.grades ?? null} onSell={() => setSelling(true)} />}

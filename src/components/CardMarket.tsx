@@ -74,7 +74,7 @@ export function CardMarket({ price, market, buy }: { price: Price; market?: Mark
 
       {agit != null && (
         <div className="cm-agit">
-          <div className="row between"><span className="small"><b>{agitTxt}</b></span><span className="muted tiny">{spread! < .15 ? tr('les ventes se font toutes à peu près au même prix') : tr('selon les jours, le prix peut changer de {n} %', { n: Math.round(spread! * 100) })}</span></div>
+          <div className="row between"><span className="small"><b>{agitTxt}</b></span>{spread! >= .15 && <span className="muted tiny num">± {Math.round(spread! * 50)} %</span>}</div>
           <div className="cm-gauge" role="img" aria-label={agitTxt}><i style={{ left: `${(agit * 100).toFixed(1)}%` }} /></div>
           <div className="row between muted tiny"><span>{tr('Stable')}</span><span>{tr('Bouge beaucoup')}</span></div>
         </div>
@@ -101,7 +101,7 @@ export function CardMarket({ price, market, buy }: { price: Price; market?: Mark
         <div className="cm-best">
           <SourceLogo id={cheaper} />
           <p className="small">
-            {tr('Moins chère de {n} % sur ce site', { n: Math.round(Math.abs(gap!)) })}
+            {tr('Moins chère de {n} % sur {s}', { n: Math.round(Math.abs(gap!)), s: cheaper === 'cardmarket' ? 'Cardmarket' : 'TCGplayer' })}
             <span className="muted"> {cheaper === 'cardmarket' ? fmt(cmEur) : fmt(tpEur)} {tr('contre')} {cheaper === 'cardmarket' ? fmt(tpEur) : fmt(cmEur)}{cheaper === 'tcgplayer' ? ' ' + tr('(hors frais d’envoi depuis les États-Unis)') : ''}</span>
           </p>
         </div>

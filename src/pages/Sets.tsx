@@ -1,3 +1,4 @@
+import { parentSet } from '../lib/subSeries'
 import { LangMenu } from '../components/LangMenu'
 import { POKE_LANGS, getPokeLang, setPokeLang } from '../lib/pokeLang'
 import { monthName, t as tr } from '../lib/i18n'
@@ -11,7 +12,7 @@ import { isSport, sportRegion } from '../lib/sport'
 import { GameFace } from '../components/GameFace'
 import { MiniPage } from '../components/MiniPage'
 import { SetLogo, setLabel, useSetNames } from '../components/SetLogo'
-import { POKE_REGIONS, isPokemonGame, secretCount } from '../lib/pokeRegions'
+import { POKE_REGIONS, fullCount, isPokemonGame } from '../lib/pokeRegions'
 
 type Sort = 'serie' | 'name' | 'mine'
 const SORTS: { id: Sort; label: string }[] = [
@@ -83,7 +84,7 @@ export default function Sets() {
   /** Mes cartes de ce jeu, par extension (même sans suivre le classeur). */
   const mineBySet = useMemo(() => {
     const m: Record<string, Owned[]> = {}
-    for (const o of Object.values(col.owned)) if (o.card.game === game) (m[o.card.setId] ??= []).push(o)
+    for (const o of Object.values(col.owned)) if (o.card.game === game) (m[parentSet(o.card.setId)] ??= []).push(o)
     return m
   }, [col.owned, game])
   const myCards = Object.values(mineBySet).flat().reduce((n, o) => n + o.qty, 0)
@@ -104,7 +105,8 @@ export default function Sets() {
     const followed = isFollowed(s.id)
     const have = mineBySet[s.id]?.length ?? 0
     // Certains jeux ne donnent pas le nombre de cartes dans la liste : on prend celui du classeur suivi
-    const total = s.total || col.followed.find(f => f.game === game && f.setId === s.id)?.total || 0
+    // Le même total que dans le classeur : secrètes et séries spéciales comprises
+    const total = col.followed.find(f => f.game === game && f.setId === s.id)?.total || fullCount(s)
     const pct = have && total ? Math.min(100, (have / total) * 100) : 0
     return (
       <Link key={s.id} to={`/jeux/${game}/${encodeURIComponent(s.id)}`} className={'ext' + (isSport(game) && s.logo ? ' cover' : '') + (followed ? ' followed' : '') + (s.soon ? ' soon' : '')} style={gc}>
@@ -122,7 +124,7 @@ export default function Sets() {
             {total > 0 && <div className="bar"><span style={{ width: pct + '%' }} /></div>}
           </>
         ) : (
-          <div className="meta"><span>{s.total ? (secretCount(s) ? tr('{n} + {s} secrètes', { n: s.total, s: secretCount(s) }) : tr('{n} cartes', { n: s.total })) : s.logo ? s.code ?? '' : ''}</span><span>{fmtDate(s.date)}</span></div>
+          <div className="meta"><span>{total ? tr('{n} cartes', { n: total }) : s.logo ? s.code ?? '' : ''}</span><span>{fmtDate(s.date)}</span></div>
         )}
       </Link>
     )

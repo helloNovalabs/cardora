@@ -1,3 +1,4 @@
+import { parentSet } from './subSeries'
 import { isSport } from './sport'
 import { USD_TO_EUR, loadRate } from './rate'
 import { COND_RATE } from './priceAvg'
@@ -175,6 +176,14 @@ export function updatePrices(prices: Record<string, Price>) {
   if (changed) save({ ...state, owned })
 }
 
+/** La rareté des cartes rangées sans elle (ajoutées depuis la recherche ou le scanner). */
+export function setRarities(found: Record<string, string>) {
+  const owned = { ...state.owned }
+  let changed = false
+  for (const k in found) if (owned[k] && !owned[k].card.rarity) { owned[k] = { ...owned[k], card: { ...owned[k].card, rarity: found[k] } }; changed = true }
+  if (changed) save({ ...state, owned })
+}
+
 /** Prix du jour du scellé suivi (en euros), tous d'un coup : le total ne bouge qu'une fois. */
 export function updateSealedPrices(found: Record<string, number>) {
   if (!Object.keys(found).length) return
@@ -338,7 +347,7 @@ export function snapshot() {
 const round = (n: number) => Math.round(n * 100) / 100
 
 export const ownedInSet = (s: State, game: GameId, setId: string) =>
-  Object.values(s.owned).filter(o => o.card.game === game && o.card.setId === setId)
+  Object.values(s.owned).filter(o => o.card.game === game && parentSet(o.card.setId) === parentSet(setId))
 
 export { USD_TO_EUR }
 

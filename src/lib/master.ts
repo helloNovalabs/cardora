@@ -86,13 +86,14 @@ const zero = (): Tally => ({ have: 0, total: 0, cost: 0, unknown: 0, value: 0 })
 export function masterStats(cards: Card[], infos: Record<string, MasterInfo>, owned: Record<string, Owned>, lang: string, eur: (p?: Price | null) => number | null) {
   const all = zero()
   const per: Record<string, Tally> = {}, rar: Record<string, Tally> = {}
-  const full = new Set<string>()
+  const full = new Set<string>(), left: number[] = []
   for (const c of cards) {
     const info = infoOf(infos, c.key)
     const held = owned[c.key] ? heldBySlot(copiesOf(owned[c.key], lang), info.versions) : {}
     for (const v of info.versions) {
       const n = (held[v] ?? []).reduce((k, x) => k + x.qty, 0)
       const p = eur(info.prices[v])
+      if (!n && p != null) left.push(p)
       for (const t of [all, (per[familyOf(info, v)] ??= zero()), (rar[c.rarity ?? info.rarity ?? ''] ??= zero())]) {
         t.total++
         if (n) { t.have++; t.value += (p ?? 0) * n } else if (p == null) t.unknown++
@@ -101,7 +102,13 @@ export function masterStats(cards: Card[], infos: Record<string, MasterInfo>, ow
     }
     if (info.versions.every(v => held[v])) full.add(c.key)
   }
-  return { all, per: Object.entries(per).sort((a, b) => byVersion(a[0], b[0])), rar, full }
+  return { all, per: Object.entries(per).sort((a, b) => byVersion(a[0], b[0])), rar, full, left }
+}
+
+/** Quelques cartes hors de prix font tout le total : combien elles sont, et ce que coûte le reste. Rien si aucune ne pèse 10 % (et 100 €). */
+export function withoutDear(left: number[]): { n: number; rest: number } | null {
+  const all = left.reduce((a, b) => a + b, 0), dear = left.filter(p => p >= 100 && p >= all * .1)
+  return dear.length && dear.length < left.length ? { n: dear.length, rest: all - dear.reduce((a, b) => a + b, 0) } : null
 }
 
 const PATTERNS: [RegExp, string][] = [

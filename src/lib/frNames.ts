@@ -1,5 +1,6 @@
 import { cachedJson } from './cache'
 import { getAppLang } from './i18n'
+import { mainPic } from './subSeries'
 import { tcgSets } from './tcg'
 import type { Card, GameId } from './types'
 
@@ -55,6 +56,15 @@ export function monsToEn(s: string): string {
     .replace(/(\S+) (d['’]Alola|de Galar|de Hisui|de Paldea)/gi, (_, n: string, r: string) => `${/alola/i.test(r) ? 'Alolan' : /galar/i.test(r) ? 'Galarian' : /hisui/i.test(r) ? 'Hisuian' : 'Paldean'} ${n}`)
     .replace(/-(ex|gx)\b/gi, ' $1')
 }
+
+const ENERGY: Record<string, string> = { Grass: 'Plante', Fire: 'Feu', Water: 'Eau', Lightning: 'Électrique', Psychic: 'Psy', Fighting: 'Combat', Darkness: 'Obscurité', Metal: 'Métal', Fairy: 'Fée' }
+/** Le nom TCGplayer d'une carte Pokémon : « Mega Greninja ex - 081 » → « Méga-Amphinobi-ex », « Basic Grass Energy - 009 (30th Celebration) » → « Énergie Plante de base (30ᵉ Anniversaire) ». */
+export const pokeTcgFr = (n: string) => monsToFr(n.replace(/\s+-\s+[A-Z]*\d+[a-z]?(\/[A-Z]*\d+)?(?=\s|$)/g, ''))
+  .replace(/\b(?:Basic )?(\w+) Energy\b/g, (m, e: string) => (ENERGY[e] ? `Énergie ${ENERGY[e]}${/^Basic/.test(m) ? ' de base' : ''}` : m))
+  .replace(/\(30th Celebration\)/i, '(30ᵉ Anniversaire)').replace(/\(Pok[eé] ?Ball Pattern\)/i, '(Reverse Pokéball)').replace(/\(Master Ball Pattern\)/i, '(Reverse Masterball)')
+/** Extensions TCGplayer dont le site officiel a les photos françaises : le code TCGdex et le dernier numéro vérifié. */
+const TCG_FR: Record<string, [string, number]> = { 'tcg-24461': ['mee', 16], 'tcg-24382': ['sve', 8], 'tcg-24451': ['mep', 114] }
+const isTcgPoke = (c: Card) => c.game === 'pokemon' && /^\d+$/.test(c.id)
 
 // ---------- Extensions ----------
 
@@ -278,6 +288,8 @@ const tcgTail = (n: string) => n.slice(tcgBase(n).length)
 
 /** Les jeux dont on connaît des versions françaises à poser sur les cartes trouvées en anglais. */
 export const hasFr = (g: GameId) => g === 'magic' || g === 'lorcana' || g === 'onepiece'
+/** Une carte rangée avec un nom américain : ces jeux-là, et les promos Pokémon venues de TCGplayer. */
+export const canFr = (c: Card) => hasFr(c.game) || isTcgPoke(c)
 /** One Piece : le nom français officiel d'après le code imprimé (« OP18-001 »). La variante entre parenthèses est gardée. */
 export function onePieceFr(c: Card, names: Record<string, string>): Card {
   const set = c.setName && opSetFr(c.setName)
@@ -293,6 +305,16 @@ export function onePieceFr(c: Card, names: Record<string, string>): Card {
 /** Nom et image en français pour des cartes Magic, Lorcana ou Yu-Gi-Oh! trouvées en anglais. Une carte sans version française reste telle quelle. */
 export async function cardsToFr(cards: Card[]): Promise<Card[]> {
   const game = cards[0]?.game
+  if (game === 'pokemon') {
+    if (!cards.some(isTcgPoke)) return cards
+    await loadMons()
+    return cards.map(c => {
+      if (!isTcgPoke(c)) return c
+      const fr = TCG_FR[/^\d+$/.test(c.setId) ? 'tcg-' + c.setId : c.setId], n = parseInt(c.number, 10)
+      const image = fr && n && n <= fr[1] ? mainPic(`${fr[0]}-${String(n).padStart(3, '0')}`, 'fr') : undefined
+      return { ...c, en: c.en ?? c.name, name: pokeTcgFr(c.en ?? c.name), ...(image ? { image } : {}) }
+    })
+  }
   if (game === 'onepiece') {
     const names = await file<Record<string, string>>('/data/onepiece-fr.json')
     return cards.map(c => onePieceFr(c, names))

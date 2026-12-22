@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { opSetFr, storedSealedFr } from './frNames'
-import { patternKey, patternPics } from './master'
+import { opSetFr, pokeTcgFr, setMons, storedSealedFr } from './frNames'
+import { patternKey, patternPics, withoutDear } from './master'
+import { parentSet, rarityOf, subOf } from './subSeries'
 import type { Card } from './types'
 
 const c = (name: string, number: string, image: string) => ({ key: name, game: 'pokemon', id: name, setId: '1', setName: '', number, name, image }) as Card
@@ -20,5 +21,24 @@ describe('noms français de ce qui est déjà rangé', () => {
     const pics = patternPics([c('Exeggcute', '001/131', 'n.jpg'), c('Exeggcute (Poke Ball Pattern)', '001/131', 'p.jpg'), c('Exeggcute (Master Ball Pattern)', '001/131', 'm.jpg')])
     expect(Object.values(pics)).toEqual(['p.jpg', 'm.jpg'])
     expect(pics[patternKey(c('Noeunoeuf', '1', ''), 'reverse-pokeball')]).toBe('p.jpg')
+  })
+  it('cartes Pokémon venues de TCGplayer : nom français, sans le numéro', () => {
+    setMons({ Greninja: 'Amphinobi', Exeggcute: 'Noeunoeuf' })
+    expect(pokeTcgFr('Mega Greninja ex - 081')).toBe('Méga-Amphinobi-ex')
+    expect(pokeTcgFr('Basic Grass Energy - 009 (30th Celebration)')).toBe('Énergie Plante de base (30ᵉ Anniversaire)')
+    expect(pokeTcgFr('Exeggcute - 001/131 (Poke Ball Pattern)')).toBe('Noeunoeuf (Reverse Pokéball)')
+  })
+  it('Collection Classique : comptée avec son extension, et nommée', () => {
+    expect(parentSet('cel25cc')).toBe('cel25')
+    expect(parentSet('sv08.5')).toBe('sv08.5')
+    expect(subOf('30th-c-005')).toBe('30th-c')
+    expect(subOf('30th-005')).toBeUndefined()
+    expect(rarityOf('30th-c-001', 'Sans Rareté')).toBe('Collection Classique')
+    expect(rarityOf('sv01-001', 'Commune')).toBe('Commune')
+  })
+  it('« sans les plus chères » : seulement quand quelques cartes font le total', () => {
+    expect(withoutDear([2166, 2243, 2672, 162, 500, 506])).toEqual({ n: 3, rest: 1168 })
+    expect(withoutDear([1, 2, 3])).toBeNull()
+    expect(withoutDear([500])).toBeNull()
   })
 })

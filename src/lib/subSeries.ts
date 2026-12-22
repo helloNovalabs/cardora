@@ -12,6 +12,17 @@ export const TCG_PHOTOS: Record<string, number> = { exu: 1398 }
 const CHILD = new Set(Object.values(SUBS).flat())
 export const isSubSeries = (setId: string) => CHILD.has(setId)
 
+const PARENT = new Map(Object.entries(SUBS).flatMap(([p, l]) => l.map(s => [s, p] as const)))
+/** L'extension où compte une carte : la Collection Classique (« cel25cc ») compte dans Célébrations (« cel25 »). */
+export const parentSet = (setId: string) => PARENT.get(setId) ?? setId
+/** La série spéciale d'une carte d'après son identifiant (« 30th-c-005 » → « 30th-c »), sinon rien. */
+export const subOf = (cardId: string) => { const s = cardId.slice(0, cardId.lastIndexOf('-')); return CHILD.has(s) ? s : undefined }
+const CLASSIC = 'Collection Classique'
+/** Le nom court d'une série spéciale, pour dire de quoi une extension est faite. */
+export const subLabel = (sub: string) => (/^(cel25cc|30th-c)$/.test(sub) ? CLASSIC : sub === 'exu' ? 'Collection Zarbi' : sub.endsWith('gg') ? 'Galerie Galaroise' : sub.endsWith('tg') ? 'Galerie de dresseurs' : 'Coffre chromatique')
+/** « Sans rareté » ne dit rien à personne : une carte de la Collection Classique porte ce nom-là. */
+export const rarityOf = (cardId: string, r?: string) => (/^(cel25cc|30th-c)-/.test(cardId) && (!r || /^(none|sans raret[eé])$/i.test(r)) ? CLASSIC : r)
+
 /** Code des photos sur le site officiel (assets.pokemon.com) */
 const OFFICIAL: Record<string, string> = {
   'swsh12.5gg': 'SWSH12PT5GG', swsh12tg: 'SWSH12TG', swsh11tg: 'SWSH11TG', swsh10tg: 'SWSH10TG', swsh9tg: 'SWSH9TG',

@@ -6,11 +6,16 @@ import type { Price } from '../lib/types'
 import { Chg } from './Trade'
 
 /** En-tête façon bourse : variations 1 j, 7 j, 30 j, 90 j, 1 an, plus haut et plus bas sur un an. */
-export function StockHead({ pts, price }: { pts: DayPt[] | null; price: Price }) {
+export function StockHead({ pts, price, brief }: { pts: DayPt[] | null; price: Price; brief?: boolean }) {
   const s = stock(pts ?? [], price)
   const cells: [string, number | null][] = [['1 j', s.ch.d1], ['7 j', s.ch.d7], ['30 j', s.ch.d30], ['90 j', s.ch.d90], ['1 an', s.ch.y1]]
   const shown = cells.filter(([, v]) => v != null)
   if (!shown.length && s.high == null) return null
+  // À côté du prix : une seule variation, la plus parlante (30 jours, sinon la plus longue connue)
+  if (brief) {
+    const one = shown.find(([l]) => l === '30 j') ?? shown[shown.length - 1]
+    return one ? <span className="stk-one"><Chg v={one[1]} /> <span className="muted small">{tr('sur {d}', { d: tr(one[0]) })}</span></span> : null
+  }
   return (
     <div className="stk" aria-label={tr('Variations du prix')}>
       {shown.map(([l, v]) => <div key={l} className="stk-c"><span>{tr(l)}</span><Chg v={v} /></div>)}

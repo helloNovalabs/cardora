@@ -12,6 +12,15 @@ export function CardFace({ card: given }: { card: Card; big?: boolean }) {
   const card = image === given.image ? given : { ...given, image }
   const [bad, setBad] = useState('')
   const [alt, setAlt] = useState({ of: '', src: '' })
+  // Trouvée sans photo par la recherche : la photo anglaise de la même carte
+  const bare = given.game === 'pokemon' && !image && !given.extra?.soon
+  useEffect(() => {
+    if (!bare) return
+    let live = true
+    picFallback(given).then(src => { if (live && src) setAlt({ of: given.key, src }) }).catch(() => {})
+    return () => { live = false }
+  }, [bare, given.key])
+  if (bare && alt.of === given.key && alt.src) return <img src={alt.src} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setAlt({ of: '', src: '' })} />
   if (card.image && bad !== card.image) return <img src={card.image} alt="" loading="lazy" draggable={false} onError={() => {
     const of = card.image
     setBad(of)

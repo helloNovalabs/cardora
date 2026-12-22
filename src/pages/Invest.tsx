@@ -36,16 +36,16 @@ export default function Invest() {
 
   return (
     <div className="iv">
-      <Hero total={sum.value} days={days} ranges={ranges} range={range} setRange={setRange} top={top} />
+      <Hero total={sum.value} days={days} ranges={ranges} range={range} setRange={setRange} top={top} noBuy={!sum.cost} />
 
-      <div className={'iv-duo' + (nSales || sum.totalPct != null ? '' : ' one')}>
-        <Origin s={splitOf(sum.pos)} title={<h2>{tr('De quoi est faite cette valeur')}</h2>} />
+      {(sum.cost > 0 || nSales > 0) && <div className={'iv-duo' + (sum.cost > 0 && (nSales || sum.totalPct != null) ? '' : ' one')}>
+        {sum.cost > 0 && <Origin s={splitOf(sum.pos)} title={<h2>{tr('De quoi est faite cette valeur')}</h2>} />}
         <div className="iv-side">
-          <Link to="/investir/journal" className="iv-fact">
+          {nSales > 0 && <Link to="/investir/journal" className="iv-fact">
             <span>{tr('Gagné en vendant')}</span>
-            <b className={nSales ? tone(sum.realized) : ''}>{nSales ? money(sum.realized) : fmt(0)}</b>
-            <small>{nSales ? tr(nSales > 1 ? '{n} ventes, frais déduits' : '1 vente, frais déduits', { n: nSales }) : tr('Aucune vente notée')}</small>
-          </Link>
+            <b className={tone(sum.realized)}>{money(sum.realized)}</b>
+            <small>{tr(nSales > 1 ? '{n} ventes, frais déduits' : '1 vente, frais déduits', { n: nSales })}</small>
+          </Link>}
           {sum.totalPct != null && (
             <div className="iv-fact">
               <span>{tr(yearly != null ? 'Rendement par an' : 'Rendement')}</span>
@@ -54,11 +54,11 @@ export default function Invest() {
             </div>
           )}
         </div>
-      </div>
+      </div>}
 
       {sum.pos.filter(p => p.value > 0).length >= 3 && (
         <section className="iv-sec">
-          <header><div><h2>{tr('Où est ton argent')}</h2><p>{tr('Tes six plus grosses lignes et leur part du total.')}</p></div>
+          <header><h2>{tr('Où est ton argent')}</h2>
             <Pills label={tr('Variation')} value={wall} onChange={setWall} options={[['mois', tr('Ce mois-ci')], ['achat', tr('Depuis l’achat')]]} /></header>
           <TopHeld list={sum.pos} by={wall} />
         </section>

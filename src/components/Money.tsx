@@ -20,7 +20,7 @@ const dayShort = (d: string) => new Date(d + 'T12:00').toLocaleDateString(loc(),
 
 /** Pastille pleine, verte ou rouge. */
 export function Pill({ v, children }: { v: number | null; children?: ReactNode }) {
-  if (v == null) return null
+  if (v == null || (!children && Math.abs(v) < .05)) return null
   return <span className={'iv-pill ' + tone(v)}>{children ?? pctTxt(v)}</span>
 }
 
@@ -48,7 +48,9 @@ export interface Day { d: string; v: number; paid: number }
 export interface Range { k: string; label: string; ch: number | null; pct: number | null }
 
 /** Le haut du Portefeuille : la valeur, mes plus belles cartes, la courbe et les périodes avec leur gain. */
-export function Hero({ total, days, ranges, range, setRange, top }: { total: number; days: Day[]; ranges: Range[]; range: string; setRange: (k: string) => void; top: Position[] }) {
+export function Hero({ total, days, ranges, range, setRange, top, noBuy }: { total: number; days: Day[]; ranges: Range[]; range: string; setRange: (k: string) => void; top: Position[]; noBuy?: boolean }) {
+  // Rien n'a bougé : pas de rangée de « +0,00 € »
+  const still = ranges.every(r => Math.abs(r.ch ?? 0) < .005)
   const [at, setAt] = useState<number | null>(null)
   const cur = ranges.find(r => r.k === range)
   const on = at != null && days[at] ? days[at] : null
@@ -60,8 +62,10 @@ export function Hero({ total, days, ranges, range, setRange, top }: { total: num
           <h1>{tr('Mon portefeuille')}</h1>
           <b className="iv-total">{on ? fmt(on.v) : <CountUp value={total} />}</b>
           {on ? <p className="iv-hero-sub">{dayTxt(on.d)}{on.paid > 0 && <>, {tr('{p} payés', { p: fmt(on.paid) })}</>}</p>
+            : still ? days.length < 2 && !noBuy && <p className="iv-hero-sub">{tr('La courbe se remplit chaque jour où tu ouvres l’appli.')}</p>
             : cur?.ch != null ? <p className="iv-hero-sub"><span className={'iv-hero-ch ' + tone(cur.ch)}>{money(cur.ch)}</span> {tr(cur.ch >= 0 ? 'gagnés' : 'perdus')} {tr(cur.label)}{cur.pct != null && <> ({pctTxt(cur.pct)})</>}</p>
-            : <p className="iv-hero-sub">{tr('La courbe se remplit chaque jour où tu ouvres l’appli.')}</p>}
+            : null}
+          {noBuy && !on && <Link to="/investir/positions?voir=sans" className="btn primary iv-add">{tr('Ajoute tes prix d’achat')}</Link>}
         </div>
         {top.length > 0 && (
           <div className={'iv-fan n' + top.length}>
@@ -70,7 +74,7 @@ export function Hero({ total, days, ranges, range, setRange, top }: { total: num
         )}
       </div>
       {days.length > 1 && <Curve days={days} at={at} setAt={setAt} />}
-      {ranges.length > 0 && (
+      {!still && (
         <div className="iv-ranges" role="group" aria-label={tr('Période')}>
           {ranges.map(r => (
             <button key={r.k} type="button" aria-pressed={range === r.k} onClick={() => setRange(r.k)}>
