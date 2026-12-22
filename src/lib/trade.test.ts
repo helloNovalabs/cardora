@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { packShow, packTrade, readShow, readTrade } from './share'
-import { fairness, toBalance, type Item } from './trade'
-import type { Owned } from './store'
+import { fairness, fromSealed, hidePaid, toBalance, toLink, type Item } from './trade'
+import type { Owned, Sealed } from './store'
 
 const it1 = (key: string, market: number | null, qty = 1, own?: number): Item => ({ key, qty, market, own })
 const own = (id: string, value: number, qty = 1) => ({ card: { key: id }, qty, price: { value, currency: 'EUR', source: '' } }) as unknown as Owned
@@ -43,4 +43,13 @@ it('une vitrine garde son titre et 9 cartes au plus', () => {
   const cards = Array.from({ length: 12 }, (_, i) => ({ game: 'pokemon', set: 'sv03.5', id: 'c' + i, qty: 1 }))
   const s = readShow(packShow({ title: 'Mes trésors', prices: true, cards }))!
   expect(s.title).toBe('Mes trésors'); expect(s.prices).toBe(true); expect(s.cards).toHaveLength(9)
+})
+it('un produit scellé ne montre jamais ce qu’on a payé', () => {
+  const box = { id: 's1', game: 'pokemon', kind: 'display', name: 'Display 151', qty: 1, buy: 123.45, value: null } as unknown as Sealed
+  expect(JSON.stringify(fromSealed(box))).not.toContain('123.45')
+  expect(readTrade(packTrade({ give: [toLink(fromSealed(box))], get: [], cash: 0 }))!.get[0].price).toBeUndefined()
+  expect(fromSealed({ ...box, value: 200 }).market).toBe(200)
+  const old: Item = { ...fromSealed(box), market: 123.45 }
+  expect(hidePaid([old], [box])[0].market).toBeNull()
+  expect(hidePaid([{ ...old, own: 150 }], [box])[0].own).toBe(150)
 })

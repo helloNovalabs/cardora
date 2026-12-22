@@ -9,6 +9,10 @@ export interface Item {
   sealed?: Pick<Sealed, 'name' | 'kind' | 'game' | 'setName' | 'image'>
   price?: Price | null
 }
+/** Un produit scellé, à sa valeur notée seulement : ce qu'on a payé ne part jamais chez l'autre. */
+export const fromSealed = (x: Sealed): Item => ({ key: x.id, qty: 1, market: x.value, sealed: { name: x.name, kind: x.kind, game: x.game, setName: x.setName, image: x.image } })
+/** Un ancien brouillon pouvait contenir le prix payé : on reprend la valeur notée. */
+export const hidePaid = (l: Item[], mine: Sealed[]) => l.map(x => { const o = x.sealed && mine.find(y => y.id === x.key); return o ? { ...x, market: o.value } : x })
 export const unit = (x: Item) => x.own ?? x.market
 export const total = (l: Item[]) => l.reduce((n, x) => n + (unit(x) ?? 0) * x.qty, 0)
 

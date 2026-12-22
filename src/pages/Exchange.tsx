@@ -4,8 +4,8 @@ import { t as tr } from '../lib/i18n'
 import { isFr } from '../lib/frNames'
 import { gameName, PICK_GAMES, priceFor } from '../lib/games'
 import { canFind, findCards } from '../lib/cardSearch'
-import { fmt, getState, toEur, unitValue, useCollection, type Owned, type Sealed } from '../lib/store'
-import { applyTrade, fairness, toBalance, toLink, total, unit, type Item } from '../lib/trade'
+import { fmt, getState, toEur, unitValue, useCollection, type Owned } from '../lib/store'
+import { applyTrade, fairness, fromSealed, hidePaid, toBalance, toLink, total, unit, type Item } from '../lib/trade'
 import { isSealed, packTrade, readTrade, shareUrl, type LinkItem } from '../lib/share'
 import { openCard } from '../lib/openLink'
 import { answerTrade, friendCards, isDone, markDone, seeTrades, sendTrade, useFreshFriends, useFriends } from '../lib/friends'
@@ -23,12 +23,11 @@ const EMPTY: Sides = { give: [], get: [], cash: 0 }
 type Side = 'give' | 'get'
 
 const fromOwned = (o: Owned): Item => ({ key: o.card.key, card: o.card, qty: 1, market: unitValue(o), price: o.price, tag: o.grade ? `${o.grade.by} ${o.grade.g}` : undefined })
-const fromSealed = (x: Sealed): Item => ({ key: x.id, qty: 1, market: x.value ?? x.buy, sealed: { name: x.name, kind: x.kind, game: x.game, setName: x.setName, image: x.image } })
 const fromFriend = (x: FriendCard): Item => ({ key: x.card.key, card: x.card, qty: 1, market: friendValue(x), price: x.price, tag: x.tag })
 const nameOf = (x: Item) => x.card?.name ?? x.sealed?.name ?? ''
 const toNum = (v: string) => { const n = parseFloat(v.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null }
 /** Un brouillon par ami, plus celui des échanges par lien. */
-const draft = (key: string): Sides => { try { const d = JSON.parse(localStorage.getItem(key) ?? '') as Sides; return Array.isArray(d.give) && Array.isArray(d.get) ? d : EMPTY } catch { return EMPTY } }
+const draft = (key: string): Sides => { try { const d = JSON.parse(localStorage.getItem(key) ?? '') as Sides; return Array.isArray(d.give) && Array.isArray(d.get) ? { ...d, give: hidePaid(d.give, getState().sealed ?? []), get: hidePaid(d.get, getState().sealed ?? []) } : EMPTY } catch { return EMPTY } }
 
 /** Les cartes écrites dans un lien reçu : on relit chacune (nom, photo, prix du jour). */
 async function open(l: LinkItem, i: number): Promise<Item | null> {
