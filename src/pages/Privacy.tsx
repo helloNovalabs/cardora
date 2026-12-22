@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 
-/** Qui s'occupe de Cardora et où lui écrire : à remplir avant de publier (tant que c'est vide, la page ne montre rien à la place). */
-const OWNER = ''
-const CONTACT = ''
+/** Qui s'occupe de Cardora et où lui écrire : si l'adresse change, la changer ici. */
+const OWNER = 'BRILVA Labs'
+const CONTACT = 'contact@brilva.fr'
 /** À changer quand le texte change. */
 const UPDATED = '22 décembre 2026'
 
