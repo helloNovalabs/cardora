@@ -13,32 +13,32 @@ interface Step {
 
 const STEPS: Step[] = [
   {
-    shot: 'home', title: 'La valeur de ta collection',
-    text: 'Le total de tes cartes, jeu par jeu, et ce qui a bougé depuis ta dernière visite.',
+    shot: 'home', title: 'Tu ouvres l’appli, tu sais où t’en es',
+    text: 'La valeur de toutes tes cartes, ta plus chère, et ce qui a bougé depuis ta dernière visite.',
   },
   {
-    shot: 'rayons', title: 'Les extensions de ton jeu',
-    text: 'Pokémon par série, Lorcana par chapitre, Yu-Gi-Oh! par type de produit. Tu peux aussi chercher un nom ou un code.',
+    shot: 'rayons', title: 'Chaque jeu rangé comme en boutique',
+    text: 'Pokémon par série, Yu-Gi-Oh! en boosters, decks de structure et boîtes métal, Lorcana par chapitre. Tu retrouves une extension en deux secondes, par son nom ou son code.',
   },
   {
-    shot: 'classeur', title: 'Les cartes qui te manquent',
-    text: 'Coche les cartes que tu as. Cardora calcule ce qu’il te faut pour finir l’extension, en commençant par les moins chères.',
+    shot: 'classeur', title: 'Tu coches ce que t’as, il te dit ce qui manque',
+    text: 'Ouvre une extension et coche tes cartes. Cardora calcule combien il te faut pour la finir, et te montre les cartes les moins chères pour avancer.',
   },
   {
-    shot: 'carte', title: 'Le prix d’une carte',
-    text: 'Relevé chaque jour sur Cardmarket ou TCGplayer, avec la tendance sur 30 jours.',
+    shot: 'carte', title: 'Le prix d’une carte, au jour le jour',
+    text: 'Relevé chaque jour sur Cardmarket ou TCGplayer, avec la tendance sur 30 jours. Pratique avant d’acheter, ou avant un échange avec un pote.',
   },
   {
-    shot: 'ajouter', title: 'Ajouter une carte',
-    text: 'Avec l’appareil photo, même pour une carte japonaise. Sinon tape son nom, ou importe le fichier d’une autre appli.',
+    shot: 'ajouter', title: 'Ajouter une carte prend trois secondes',
+    text: 'Tu vises la carte avec l’appareil photo et Cardora la reconnaît, même en japonais. Sinon tu tapes son nom, ou tu importes ton ancien fichier.',
   },
   {
-    shot: 'investir', title: 'Ce que tu as payé',
-    text: 'Note tes prix d’achat, cartes et scellé, pour voir ce que tu as gagné ou perdu.',
+    shot: 'investir', title: 'Pour ceux qui achètent pour garder',
+    text: 'Note ce que tu as payé, cartes et scellé. Tu vois ce que ça a pris sur une semaine, un mois ou un an.',
   },
   {
-    shot: 'stats', title: 'Tes statistiques',
-    text: 'Tes doubles, tes cartes gradées, et ton avancée dans chaque classeur.',
+    shot: 'stats', title: 'Tes chiffres, sans tableur',
+    text: 'Combien de cartes en tout, tes doubles, tes cartes gradées, et où tu en es dans chaque classeur.',
   },
 ]
 
@@ -46,7 +46,8 @@ export function Tour() {
   return (
     <section className="tr" id="appli" aria-labelledby="tr-h">
       <div className="tr-head">
-        <h2 id="tr-h">{t('L’appli en images')}</h2>
+        <h2 id="tr-h">{t('Un tour dans l’appli')}</h2>
+        <p>{t('Des captures de Cardora, telles que tu les verras sur ton téléphone.')}</p>
       </div>
       <ol className="tr-strip">
         {STEPS.map(s => (
