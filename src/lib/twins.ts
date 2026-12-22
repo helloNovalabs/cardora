@@ -2,13 +2,17 @@ import type { Card } from './types'
 
 /**
  * Cartes dont la source n'a pas la photo, mais dont on a retrouvé l'image ailleurs (relevé du 22/12/2026, src/data/twins/<jeu>.json) :
- * un numéro = le produit TCGplayer de la même carte dans une autre édition ; « tw:… » = la photo officielle de cette carte (Pokémon Taïwan) ; sinon une adresse.
+ * un numéro = le produit TCGplayer de la même carte dans une autre édition ; « tw:… » = la photo officielle de cette carte (Pokémon Taïwan) ; « jpo:… » = celle du site officiel japonais ;
+ * sinon une adresse. Un « = » devant : c'est bien cette carte-là ; un « ~ » : la même carte dans une autre langue ou une autre édition.
  */
 type Row = number | string
 const FILES = import.meta.glob<{ default: Record<string, Row> }>('../data/twins/*.json')
 const mem = new Map<string, Record<string, Row>>()
 const at = (game: string) => `../data/twins/${game}.json`
-const url = (v: Row) => (typeof v === 'number' ? `https://tcgplayer-cdn.tcgplayer.com/product/${v}_400w.jpg` : v.startsWith('tw:') ? `https://asia.pokemon-card.com/tw/card-img/tw${v.slice(3)}.png` : v)
+const url = (v: Row): string => (typeof v === 'number' ? `https://tcgplayer-cdn.tcgplayer.com/product/${v}_400w.jpg`
+  : /^[=~]/.test(v) ? url(v.slice(1))
+  : v.startsWith('tw:') ? `https://asia.pokemon-card.com/tw/card-img/tw${v.slice(3)}.png`
+  : v.startsWith('jpo:') ? `https://www.pokemon-card.com/assets/images/card_images/large/${v.slice(4)}` : v)
 
 /** Lit une fois le fichier d'un jeu (vide si le jeu n'en a pas besoin, ou sans réseau). */
 export async function loadTwins(game: string) {
@@ -23,7 +27,7 @@ export const twinPic = (c: Card) => { const v = rowOf(c); return v == null ? '' 
 export function fromTwin(c: Card) {
   if (c.extra?.tw) return true
   const v = rowOf(c)
-  return v != null && !(typeof v === 'string' && v.startsWith('tw:')) && c.image.replace('_in_1000x1000', '_400w').replace('/high.', '/low.') === url(v)
+  return v != null && !(typeof v === 'string' && /^(tw:|jpo:|=)/.test(v)) && c.image.replace('_in_1000x1000', '_400w').replace('/high.', '/low.') === url(v)
 }
 /** Complète les cartes sans image. Renvoie combien montrent une autre édition. */
 export async function fillPics(game: string, cards: Card[]) {

@@ -29,3 +29,11 @@ export const IMoon = () => <svg {...P}><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1
 export const IShare = () => <svg {...P}><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" /><path d="M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7" /></svg>
 /** Cadre de scan (coins) : carte ajoutée en la scannant */
 export const IScan = () => <svg {...P}><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /><path d="m8.5 12 2.5 2.5 4.5-5" /></svg>
+export const IPhone = () => <svg {...P}><path d="M6.6 3.5h2.6l1.5 4-2 1.6a12.5 12.5 0 0 0 6.200 6.200l1.600-2 4 1.500v2.600a2 2 0 0 1-2.200 2A17 17 0 0 1 4.600 5.700a2 2 0 0 1 2-2.200z" /></svg>
+export const ICam = () => <svg {...P}><rect x="2.500" y="6" width="13" height="12" rx="3" /><path d="m15.500 10.500 6-3.300v9.600l-6-3.300" /></svg>
+export const IMic = () => <svg {...P}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3" /></svg>
+export const IFlip = () => <svg {...P}><path d="M4 12a8 8 0 0 1 13.700-5.600L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 0 1-13.700 5.600L4 15.500M4 20v-4.500h4.500" /></svg>
+export const ISend = () => <svg {...P}><path d="M20.500 3.500 10 14M20.500 3.500l-6.500 17-4-6.500-6.500-4z" /></svg>
+export const IBubble = () => <svg {...P}><path d="M4 5.500A1.500 1.500 0 0 1 5.500 4h13A1.500 1.500 0 0 1 20 5.500v9a1.500 1.500 0 0 1-1.500 1.500H11l-4.500 4v-4h-1A1.500 1.500 0 0 1 4 14.500z" /></svg>
+export const IBell = () => <svg {...P}><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500a2.200 2.200 0 0 0 4 0" /></svg>
+export const ICal = () => <svg {...P}><rect x="4" y="5" width="16" height="15" rx="2.500" /><path d="M4 10h16M8.500 3v4M15.500 3v4" /></svg>

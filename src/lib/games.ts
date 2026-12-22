@@ -463,6 +463,9 @@ export interface SetData {
 export async function loadSet(game: GameId, setId: string): Promise<SetData> {
   const d = await loadSetRaw(game, setId)
   const twinPics = SPORT_SETS[game] ? d.cards.filter(c => c.extra?.tw).length : await fillPics(game, d.cards)
+  // Extension pas encore sortie : ses cartes sans image se montrent « bientôt révélées »
+  const out = d.set.date
+  if (out && out > new Date().toISOString().slice(0, 10)) for (const c of d.cards) if (!c.image) c.extra = { ...c.extra, soon: out }
   return { ...d, set: withExtLogo(game, d.set), ...(twinPics ? { twinPics } : {}) }
 }
 

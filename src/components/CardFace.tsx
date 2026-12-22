@@ -1,7 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { picFallback, picInLang } from '../lib/games'
+import { gameColor, picFallback, picInLang } from '../lib/games'
+import { dayMonth, t as tr } from '../lib/i18n'
 import type { Card } from '../lib/types'
-import { sportColors, sportCover, sportPhoto, sportPlayer, isSport } from '../lib/sport'
+import { sportColors, sportCover, sportPhoto, sportPlayer, isSport, loadPortraits, portraitFile, portraitPage, portraitPic } from '../lib/sport'
 import { hasTwins, loadTwins, twinPic } from '../lib/twins'
 import { GameLogo } from './Logos'
 
@@ -22,7 +23,17 @@ export function CardFace({ card: given }: { card: Card; big?: boolean }) {
   return hasTwins(card.game) ? <TwinFace key={card.key} card={card} /> : <NoPic card={card} />
 }
 
-const NoPic = ({ card }: { card: Card }) => <div className="noimg"><b>{card.name}</b><span>n° {card.number}</span></div>
+/** Pas d'image : la carte Cardora, aux couleurs du jeu. « Bientôt révélée » tant que l'extension n'est pas sortie. */
+export function NoPic({ card }: { card: Card }) {
+  const out = card.extra?.soon, soon = !!out && out > new Date().toISOString().slice(0, 10)
+  return (
+    <div className={'sc sk np' + (soon ? ' soon' : '')} style={{ '--team': gameColor(card.game) } as CSSProperties}>
+      <span className="sk-art"><GameLogo game={card.game} /></span>
+      {card.number && <span className="sk-no">{card.number}</span>}
+      <span className="sk-txt"><b>{card.name}</b><small>{soon ? tr('Bientôt révélée') : tr('Photo à venir')}</small>{soon && out.length > 7 && <small className="np-d">{tr('Sort le {d}', { d: dayMonth(out) })}</small>}</span>
+    </div>
+  )
+}
 /** Une carte rangée avant qu'on ait retrouvé son image, ou dont l'adresse ne marche plus. */
 function TwinFace({ card }: { card: Card }) {
   const [src, setSrc] = useState(() => twinPic(card))
@@ -40,14 +51,23 @@ function SportFace({ card }: { card: Card }) {
   return <img className="sc-photo" src={src} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => { broken.add(src); setBad(true) }} />
 }
 
+/** Sous un portrait libre : son auteur et sa licence, comme le demande Wikimedia. */
+export function PortraitCredit({ card }: { card: Card }) {
+  const [f, setF] = useState('')
+  useEffect(() => { let live = true; setF(''); if (!sportPlayer(card) && (card.extra?.ph === '-' || !sportPhoto(card))) loadPortraits().then(() => { if (live) setF(portraitFile(card)) }); return () => { live = false } }, [card.key])
+  return f ? <a className="pt-by" href={portraitPage(f)} target="_blank" rel="noreferrer">{tr('Portrait : Wikimedia Commons, auteur et licence')}</a> : null
+}
 /** Pas encore de photo de cette carte : le même joueur pris sur une autre carte, sinon la photo de sa collection, le logo du sport, son numéro et son nom, aux couleurs de l'équipe. */
 export function SportCard({ card }: { card: Card }) {
-  const cover = sportCover(card), player = sportPlayer(card)
+  const cover = sportCover(card), known = sportPlayer(card)
+  const [face, setFace] = useState(() => (known ? '' : portraitFile(card)))
+  useEffect(() => { if (known) return; let live = true; loadPortraits().then(() => { if (live) setFace(portraitFile(card)) }); return () => { live = false } }, [card.key, known])
+  const player = known || (face && portraitPic(face))
   const [bad, setBad] = useState(false)
   const [noPlayer, setNoPlayer] = useState(false)
   const [a] = sportColors(card), sub = card.extra?.team || (card.rarity && !/^(base|normale)$/i.test(card.rarity) ? card.rarity : '')
   return (
-    <div className={'sc sk' + (player && !noPlayer ? ' who' : cover && !bad ? '' : ' bare')} style={{ '--team': a } as CSSProperties}>
+    <div className={'sc sk' + (player && !noPlayer ? (face ? ' who pt' : ' who') : cover && !bad ? '' : ' bare')} style={{ '--team': a } as CSSProperties}>
       {player && !noPlayer ? <span className="sk-art"><img src={player} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setNoPlayer(true)} /></span>
         : cover && !bad && <span className="sk-art"><img src={cover} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setBad(true)} /></span>}
       <span className="sk-no">{card.number}</span>

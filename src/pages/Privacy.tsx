@@ -44,6 +44,8 @@ export default function Privacy() {
           <div><dt>{tr('Ta collection')}</dt><dd>{tr('Tes cartes, leur état et leur note, tes produits scellés, tes classeurs, tes envies et tes prix visés, ce que tu as payé, tes ventes, ton budget et la valeur de ta collection jour après jour. C’est ce qui te permet de la retrouver sur tous tes appareils.')}</dd></div>
           <div><dt>{tr('Ta photo de profil')}</dt><dd>{tr('Seulement si tu en mets une. Elle est recadrée sur ton appareil, et seul le petit carré est envoyé.')}</dd></div>
           <div><dt>{tr('Tes amis et tes échanges')}</dt><dd>{tr('Tes demandes d’ami, tes amis, tes groupes, les échanges proposés et leur réponse, les personnes que tu as bloquées ou signalées.')}</dd></div>
+          <div><dt>{tr('Tes messages')}</dt><dd>{tr('Ce que tu écris à tes amis et dans tes groupes, les cartes envoyées, tes réactions et jusqu’où tu as lu. Ils sont gardés pour que vous les retrouviez, pas pour de la publicité.')}</dd></div>
+          <div><dt>{tr('Tes appels')}</dt><dd>{tr('L’heure et la durée, affichées dans la discussion. Le son et l’image vont d’un appareil à l’autre : Cardora ne les reçoit pas et ne les enregistre pas.')}</dd></div>
           <div><dt>{tr('Des compteurs')}</dt><dd>{tr('Le nombre de demandes faites à l’IA chaque jour, pour appliquer la limite, et les alertes déjà envoyées, pour ne pas te les renvoyer.')}</dd></div>
           <div><dt>{tr('Tes derniers scans')}</dt><dd>{tr('Les 60 dernières cartes et produits reconnus, pour les enregistrer plus tard. Les photos prises pour scanner ne sont pas gardées par Cardora.')}</dd></div>
           <div><dt>{tr('Le parrainage')}</dt><dd>{tr('Qui a invité qui, et les scans bonus qui restent à chacun, pour donner le cadeau une seule fois.')}</dd></div>
@@ -62,6 +64,8 @@ export default function Privacy() {
         <dl className="cf-list">
           <div><dt>{tr('Tes amis')}</dt><dd>{tr('Ton pseudo et ta photo. Si tu laisses la case cochée dans Mes amis, ils voient aussi tes cartes, leur nombre, leur note, leur prix du marché et tes envies. La page d’un ami ne montre jamais ton nom, ton e-mail, ce que tu as payé, tes ventes ni ton budget.')}</dd></div>
           <div><dt>{tr('Les membres de tes groupes')}</dt><dd>{tr('La même chose que tes amis, même si vous n’êtes pas amis. Ils voient aussi tes échanges acceptés avec un membre, avec les prix notés, sauf si l’un de vous a décoché la case dans le groupe.')} {tr('Toute personne connectée qui a le lien du groupe voit son nom, son image et le nombre de membres, et peut le rejoindre. Celui qui gère le groupe peut changer ce lien.')}</dd></div>
+          <div><dt>{tr('Un ami que tu appelles, ou qui t’appelle')}</dt><dd>{tr('Vos appareils se connectent directement : quand un appel est lancé ou décroché, l’autre appareil reçoit ton adresse IP. N’appelle que des personnes que tu connais.')}</dd></div>
+          <div><dt>{tr('Ceux qui lisent tes messages')}</dt><dd>{tr('La personne ou les membres du groupe à qui tu écris. Dans une discussion à deux, l’autre voit aussi quand tu as lu. Les messages ne sont pas chiffrés de bout en bout : la personne qui gère Cardora peut lire un message signalé.')}</dd></div>
           <div><dt>{tr('Quelqu’un à qui tu demandes d’être ami')}</dt><dd>{tr('Ton pseudo et ta photo, pour savoir qui demande.')}</dd></div>
           <div><dt>{tr('Quelqu’un qui a ton pseudo ou ton lien d’invitation')}</dt><dd>{tr('Il peut t’envoyer une demande et voir ton pseudo. Il ne voit ni ta photo ni tes cartes tant que tu n’as pas accepté.')}</dd></div>
           <div><dt>{tr('Quelqu’un à qui tu envoies un échange ou ta vitrine')}</dt><dd>{tr('Ce que tu y as mis, avec les prix montrés. Toute personne qui a le lien peut l’ouvrir.')}</dd></div>
@@ -74,6 +78,7 @@ export default function Privacy() {
         <dl className="cf-list">
           <div><dt>Supabase</dt><dd>{tr('Garde les comptes et les données de cette page.')}</dd></div>
           <div><dt>Vercel</dt><dd>{tr('Héberge le site. Tes photos à analyser passent par son serveur sans y être enregistrées par Cardora.')}</dd></div>
+          <div><dt>Cloudflare</dt><dd>{tr('Aide deux appareils à se trouver au début d’un appel : il voit ton adresse IP, jamais le son ni l’image.')}</dd></div>
           <div><dt>Brevo</dt><dd>{tr('Envoie les codes de connexion et les alertes : il reçoit ton adresse e-mail et le contenu du message.')}</dd></div>
           <div><dt>Google Gemini</dt><dd>{tr('L’IA qui lit une photo de carte, une page de classeur ou une capture d’annonces quand tu le demandes. Si tu lui poses une question sur ta collection, elle reçoit ta question et un résumé : tes classeurs, tes cartes les plus chères, tes doubles, tes envies et ton budget. Cardora ne lui envoie ni ton nom ni ton e-mail. Évite les photos où l’on voit une personne ou une adresse.')} <a className="link" href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">{tr('Lire les règles de Google')}</a></dd></div>
           <div><dt>{tr('Les sites de cartes, de prix et de logos')}</dt><dd>{tr('Les images et certains prix viennent directement de sites comme TCGdex, TCGplayer, Scryfall, YGOPRODeck, LastSticker, Pokémon, Wikimedia ou Google. Comme tout site que tu ouvres, ils voient ton adresse IP et ce que ton navigateur leur demande.')}</dd></div>
@@ -86,6 +91,7 @@ export default function Privacy() {
         <ul>
           <li>{tr('Ton compte, ta collection, ta photo et tes amis : jusqu’à ce que tu les effaces ou que tu supprimes ton compte. Un compte qui ne sert plus n’est pas supprimé tout seul.')}</li>
           <li>{tr('Tes échanges avec un ami : jusqu’à ce que l’un de vous retire l’autre ou supprime son compte.')}</li>
+          <li>{tr('Tes messages : un an au plus. Ils partent plus tôt si tu les effaces, si l’un de vous retire l’autre de ses amis ou supprime son compte. Un message signalé est gardé en copie le temps de le vérifier.')}</li>
           <li>{tr('Les photos envoyées à l’IA : Cardora ne les garde pas.')}</li>
         </ul>
       </section>

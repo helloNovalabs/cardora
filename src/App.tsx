@@ -7,6 +7,8 @@ import { Brand } from './components/Brand'
 import { snapshot, totals, useCollection } from './lib/store'
 import { CardFace } from './components/CardFace'
 import { useAccount } from './lib/sync'
+import { useUnread } from './lib/chat'
+import { CallHost } from './components/CallHost'
 import { pendingBand, pendingInvite, useFriendNews, useFriends } from './lib/friends'
 import { t as tr, tn, useAppLang } from './lib/i18n'
 import { useMode } from './lib/mode'
@@ -36,6 +38,8 @@ const Vitrine = lazy(() => import('./pages/Vitrine'))
 const Friends = lazy(() => import('./pages/Friends'))
 const FriendPage = lazy(() => import('./pages/FriendPage'))
 const GroupPage = lazy(() => import('./pages/GroupPage'))
+const ChatPage = lazy(() => import('./pages/ChatPage'))
+const Releases = lazy(() => import('./pages/Releases'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 
 type Tab = { to: string; label: string; short: string; icon: ReactNode; match: (p: string) => boolean }
@@ -65,14 +69,14 @@ const INV_TABS: Tab[] = [
 
 /** La pastille : combien de choses attendent chez mes amis (demandes, échanges, réponses). */
 function NewsDot({ at }: { at: string }) {
-  const n = useFriendNews()
+  const n = useFriendNews() + useUnread()
   return n > 0 && (at === '/amis' || at === '/classeurs-menu') ? <i className="new-n num" role="img" aria-label={tn(n, '{n} nouveauté chez tes amis', '{n} nouveautés chez tes amis')}>{n > 9 ? '9+' : n}</i> : null
 }
 
 /** Les onglets d'une partie (Ma collection, Investissement), en haut de ses pages. */
 function SubTabs({ path, tabs, label }: { path: string; tabs: Tab[]; label: string }) {
   // Au téléphone, l'onglet ouvert se place tout seul dans la partie visible
-  const nav = useRef<HTMLElement>(null), news = useFriendNews()
+  const nav = useRef<HTMLElement>(null), news = useFriendNews() + useUnread()
   useEffect(() => {
     const n = nav.current, on = n?.querySelector<HTMLElement>('.on')
     if (n && on) n.scrollTo({ left: on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2 })
@@ -210,7 +214,10 @@ export default function App() {
           <Route path="/vitrine" element={<Vitrine />} />
           <Route path="/amis" element={<Friends />} />
           <Route path="/amis/groupe/:id" element={<GroupPage />} />
+          <Route path="/amis/groupe/:id/discussion" element={<ChatPage key="g" group />} />
+          <Route path="/amis/:id/discussion" element={<ChatPage key="a" />} />
           <Route path="/amis/:id" element={<FriendPage />} />
+          <Route path="/sorties" element={<Releases />} />
           <Route path="/confidentialite" element={<Privacy />} />
           <Route path="*" element={<Home />} />
         </Routes>
@@ -218,6 +225,7 @@ export default function App() {
         </div>
       </main>
 
+      <CallHost />
       <nav className="dock" aria-label="Menu">
         <div className="dock-bar">
           <span className="dock-pill" style={{ transform: `translateX(${Math.max(0, dockOn) * 100}%)`, opacity: dockOn < 0 ? 0 : 1 }} />

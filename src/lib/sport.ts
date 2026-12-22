@@ -60,6 +60,19 @@ for (const list of Object.values(SPORT_SETS)) for (const s of list) {
 const cardPic = (v: string) => { const i = v.indexOf('/'); return `${LS_IMG}cards/${v.slice(0, i)}/${encodeURIComponent(v.slice(i + 1))}.jpg` }
 /** Le même joueur sur une carte d'une autre collection ('' si aucune) */
 export const sportPlayer = (c: Card) => (c.extra?.tw?.startsWith('*') ? cardPic(c.extra.tw.slice(1)) : '')
+/** Portraits libres (Wikimedia Commons) des sportifs dont aucune carte n'est photographiée : scripts/sport-portraits.mjs */
+let faces: Record<string, Record<string, string>> | null = null
+export const loadPortraits = () => (faces ? Promise.resolve() : import('../data/portraits.json').then(m => { faces = m.default as unknown as typeof faces }).catch(() => {}))
+const cleanName = (s: string) => s.replace(/\s*\([^)]*\)/g, '').replace(/[“"][^”"]*[”"]\s*/g, '').replace(/^#\d+\s*/, '').trim()
+/** Le fichier Commons du sportif ('' si aucun, ou pas encore chargé). */
+export function portraitFile(c: Card): string {
+  const l = faces?.[c.game]
+  if (!l) return ''
+  for (const p of c.name.split(/\s*\/\s*/)) { const n = cleanName(p), f = l[n] ?? l[n.split(' - ')[0].trim()]; if (f) return f }
+  return ''
+}
+export const portraitPic = (file: string) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=500`
+export const portraitPage = (file: string) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}`
 /** La photo d'une vignette (pas toutes sont photographiées : sinon on garde le dessin). */
 export function sportPhoto(c: Card): string {
   const id = LS[c.setId]

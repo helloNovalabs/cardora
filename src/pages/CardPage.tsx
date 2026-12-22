@@ -25,9 +25,10 @@ import { GradeCalc } from '../components/GradeCalc'
 import { Ambient } from '../components/Ambient'
 import { cardsToFr, hasFr, isFr, loadMons, numberIn, rarityLabel } from '../lib/frNames'
 import { fromTwin } from '../lib/twins'
-import { CardFace } from '../components/CardFace'
+import { CardFace, PortraitCredit } from '../components/CardFace'
 import type { Card, GameId, Price, SetInfo } from '../lib/types'
-import { IBack, IGrade, ILeft, IPlus, IRight, IShare } from '../components/Icons'
+import { ShareTo } from '../components/ShareTo'
+import { IBack, IGrade, ILeft, IPlus, IRight, ISend, IShare } from '../components/Icons'
 import { HoloCard, PriceChart } from '../components/Visuals'
 import { toast } from '../lib/toast'
 import { GameMark } from '../components/Logos'
@@ -42,6 +43,7 @@ export default function CardPage() {
   const [card, setCard] = useState<Card | null>(null)
   const [price, setPrice] = useState<Price | null>(null)
   const [err, setErr] = useState(false)
+  const [tell, setTell] = useState(false)
   const [tab, setTab] = useState<Tab>('price')
   const [bump, setBump] = useState(0)
   const [selling, setSelling] = useState(false)
@@ -165,6 +167,7 @@ export default function CardPage() {
             </div>
           ) : face}
         </div>
+        {!card.image && <PortraitCredit card={card} />}
         {facts.length > 0 && (
           <dl className="cp-facts">
             {facts.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}
@@ -219,6 +222,8 @@ export default function CardPage() {
             <div className="cp-row">
               <WishBox card={card} price={price} />
               <button type="button" className="wish-btn cp-share" onClick={share}><IShare />{tr('Partager')}</button>
+              <button type="button" className="wish-btn cp-share" onClick={() => setTell(true)}><ISend />{tr('Envoyer à un ami')}</button>
+              {tell && <ShareTo card={card} onClose={() => setTell(false)} />}
               {mine && <Link to={'/echange?je=' + encodeURIComponent(card.key)} className="wish-btn cp-share">{tr('Échanger')}</Link>}
             </div>
           </div>

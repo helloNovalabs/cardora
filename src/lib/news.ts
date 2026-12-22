@@ -2,6 +2,33 @@
 type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-22-discussions',
+    date: '22 décembre 2026, la nuit',
+    parts: [
+      {
+        title: 'Discute avec tes amis, et appelle-les',
+        items: [
+          'Écris à un ami ou à tout un groupe, montre une de tes cartes, réagis à un message.',
+          'Appelle un ami, avec ou sans vidéo, pour lui montrer une carte en vrai. Il doit avoir Cardora ouvert.',
+        ],
+      },
+      {
+        title: 'Les prochaines sorties en grand',
+        items: [
+          'Touche une extension pour voir ses produits, ses cartes déjà révélées et le temps qui reste.',
+          'Marque celles que tu attends, mets la date dans ton agenda ou envoie la sortie à un ami.',
+        ],
+      },
+      {
+        title: 'Presque toutes les cartes ont leur image',
+        items: [
+          'Plus de 2 500 cartes ont retrouvé leur photo, et plus de 3 000 sportifs ont leur portrait.',
+          'Une carte pas encore dévoilée a maintenant sa fiche, avec sa date de sortie.',
+        ],
+      },
+    ],
+  },
+  {
     id: '2026-12-22-scans',
     date: '22 décembre 2026, le soir',
     parts: [

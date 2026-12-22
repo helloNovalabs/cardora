@@ -12,7 +12,8 @@ import { CardFace } from '../components/CardFace'
 import { Face } from '../components/Face'
 import { Go } from '../components/Go'
 import { Cover, Faces, PickCover, PickFriends, shareGroup, useMembers } from '../components/Groups'
-import { IBack, IChevron, ISearch, IShare, ISwap } from '../components/Icons'
+import { useChats } from '../lib/chat'
+import { IBack, IBubble, IChevron, ISearch, IShare, ISwap } from '../components/Icons'
 import { Sheet } from '../components/Sheet'
 
 /** Une carte et la personne à qui elle est (ou qui la cherche) : toucher la pose sur la balance avec elle. */
@@ -79,7 +80,7 @@ function Find({ id, who }: { id: string; who: (id: string) => Person | undefined
 /** La page d'un groupe : ce qu'on peut s'échanger, qui a quoi, les échanges faits et les membres. */
 export default function GroupPage() {
   const { id = '' } = useParams()
-  const s = useFriends(), nav = useNavigate()
+  const s = useFriends(), nav = useNavigate(), chat = useChats().status === 'ok'
   const g = s.groups.find(x => x.id === id), others = useMembers(g)
   const [d, setD] = useState<GroupData | 'error' | null>(null)
   const [again, setAgain] = useState(0)
@@ -113,7 +114,7 @@ export default function GroupPage() {
         {g.pic && <Cover pic={g.pic} />}
         <Faces people={[me, ...others]} size={52} max={5} />
         <div className="am-id"><h1>{g.name}</h1><p>{tn(others.length + 1, '{n} membre', '{n} membres')}{g.waiting > 0 && ', ' + tn(g.waiting, '{n} invitation en attente', '{n} invitations en attente')}</p></div>
-        <button className="btn primary" onClick={() => setMode('invite')}>{tr('Inviter')}</button>
+        <div className="af-do">{chat && <Link to={`/amis/groupe/${g.id}/discussion`} className="btn primary"><IBubble />{tr('Discussion')}</Link>}<button className={'btn' + (chat ? '' : ' primary')} onClick={() => setMode('invite')}>{tr('Inviter')}</button></div>
       </section>
 
       {mode === 'invite' && <Sheet title={tr('Inviter dans le groupe')} onClose={close} foot={on.size > 0 && <Go className="btn primary" run={async () => { const e = await inviteGroup(g.id, [...on]); if (!e) close(); return e }} ok={tr('Invitation envoyée')}>{tn(on.size, 'Inviter {n} ami', 'Inviter {n} amis')}</Go>}>

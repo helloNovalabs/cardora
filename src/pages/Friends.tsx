@@ -1,15 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { t as tr, tn } from '../lib/i18n'
+import { loc, t as tr, tn } from '../lib/i18n'
 import { GIFT, GIFT_FRIENDS, isUuid, okPseudo, suggestPseudo, tradeOf, type Bonus, type FriendTrade, type Mine, type Peek } from '../lib/friendData'
 import { answerFriend, askFriend, joinGroup, keepBand, keepInvite, loadFriends, peekGroup, pendingBand, pendingInvite, personOf, removeFriend, savePerson, seeTrades, useFreshFriends, useFriends } from '../lib/friends'
+import { useChats, type Msg } from '../lib/chat'
+import { CallButtons } from '../components/CallHost'
 import { saveProfile, useAccount } from '../lib/sync'
 import { shareUrl } from '../lib/share'
 import { toast } from '../lib/toast'
 import { Face } from '../components/Face'
 import { Go } from '../components/Go'
 import { Cover, Groups } from '../components/Groups'
-import { IChevron, IScan, IShare } from '../components/Icons'
+import { IBubble, IChevron, IScan, IShare } from '../components/Icons'
 
 const say = (e: string | null, ok?: string) => { if (e) toast(tr(e), { tone: 'down' }); else if (ok) toast(ok) }
 const inviteUrl = (code: string) => `${location.origin}/amis?i=${code}`
@@ -19,7 +21,7 @@ async function invite(code: string) {
 
 /** Mes amis : mon pseudo, les invitations, les demandes, nos échanges et leurs collections. */
 export default function Friends() {
-  const s = useFriends(), acc = useAccount()
+  const s = useFriends(), acc = useAccount(), chat = useChats()
   const [params, setParams] = useSearchParams()
   const [code, setCode] = useState(() => { const c = params.get('i') ?? pendingInvite(); return isUuid(c) ? c : null })
   const [band, setBand] = useState(() => { const c = params.get('g') ?? pendingBand(); return isUuid(c) ? c : null })
@@ -32,7 +34,7 @@ export default function Friends() {
 
   const page = (body: ReactNode) => (
     <div className="stack fade-in am">
-      <header><h1>{tr('Mes amis')}</h1><p className="muted">{tr('Regarde leurs cartes, trouve ce que vous pouvez vous échanger, envoie ta proposition.')}</p></header>
+      <header><h1>{tr('Mes amis')}</h1><p className="muted">{tr('Discute, montre tes cartes, appelle, et trouve ce que vous pouvez vous échanger.')}</p></header>
       {body}
       <p className="small muted am-priv"><Link to="/confidentialite" className="link">{tr('Ce que tes amis voient, et ce que Cardora garde')}</Link></p>
     </div>
@@ -72,16 +74,18 @@ export default function Friends() {
             <IChevron /></Link></li>)
       })}</ul></section>}
 
-      <Invite me={me} bonus={s.bonus} />
+      <Talks />
 
       <Groups />
 
       <section>
         <h2>{s.friends.length > 0 ? tn(s.friends.length, '{n} ami', '{n} amis') : tr('Pas encore d’ami ici')}</h2>
         {s.friends.length > 0
-          ? <ul className="am-list">{s.friends.map(f => <li key={f.id}><Link to={`/amis/${f.id}`} className="am-tr"><Face photo={f.photo} name={f.pseudo} /><span className="am-tx"><b className="ellipsis">{f.pseudo}</b><small>{f.show ? tr('Voir ses cartes') : tr('Ses cartes sont privées')}</small></span><IChevron /></Link></li>)}</ul>
+          ? <ul className="am-list">{s.friends.map(f => <li key={f.id}><Link to={`/amis/${f.id}`} className="am-tr"><Face photo={f.photo} name={f.pseudo} /><span className="am-tx"><b className="ellipsis">{f.pseudo}</b><small>{f.show ? tr('Voir ses cartes') : tr('Ses cartes sont privées')}</small></span></Link>{chat.status === 'ok' && <Link to={`/amis/${f.id}/discussion`} className="am-say" aria-label={tr('Écrire à {p}', { p: f.pseudo })}><IBubble /></Link>}<CallButtons id={f.id} name={f.pseudo} /></li>)}</ul>
           : <p className="muted">{tr('Envoie ton lien à un ami, ou écris son pseudo : il recevra ta demande.')}</p>}
       </section>
+
+      <Invite me={me} bonus={s.bonus} />
 
       {s.sent.length > 0 && <section><h2>{tr('Demandes envoyées')}</h2><ul className="am-list">{s.sent.map(p => (
         <li key={p.id}><Face photo={null} name={p.pseudo} /><span className="am-tx"><b className="ellipsis">{p.pseudo}</b><small>{tr('En attente de sa réponse')}</small></span><Go className="btn sm" run={() => removeFriend(p.id)}>{tr('Annuler')}</Go></li>))}</ul></section>}
@@ -92,6 +96,25 @@ export default function Friends() {
         <Show on={me.show} />
       </section>
     </>)
+}
+
+const when = (d: string) => { const x = new Date(d); return x.toDateString() === new Date().toDateString() ? x.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }) : x.toLocaleDateString(loc(), { day: 'numeric', month: 'short' }) }
+const line = (m: Msg) => (m.kind === 'card' ? m.body || m.card!.name : m.kind === 'set' ? m.body || m.set!.name : m.kind === 'call' ? (m.call === 'done' ? tr('Appel') : m.mine ? tr('Appel sans réponse') : tr('Appel manqué')) : m.body)
+/** Mes discussions, la plus récente d'abord. */
+function Talks() {
+  const s = useFriends(), { chats } = useChats()
+  const list = chats.map(c => ({ c, p: c.group ? undefined : s.friends.find(f => f.id === c.room), g: c.group ? s.groups.find(g => g.id === c.room) : undefined })).filter(x => x.p || x.g)
+  if (!list.length) return null
+  return (
+    <section>
+      <h2>{tr('Discussions')}</h2>
+      <ul className="am-list">{list.map(({ c, p, g }) => { const m = c.last, by = m.mine ? tr('Toi') : g ? personOf(s, m.who)?.pseudo ?? '' : ''; return (
+        <li key={c.room}><Link to={g ? `/amis/groupe/${c.room}/discussion` : `/amis/${c.room}/discussion`} className="am-tr">
+          {g ? <Cover pic={g.pic ?? ''} /> : <Face photo={p!.photo} name={p!.pseudo} />}
+          <span className="am-tx"><b className="ellipsis">{g?.name ?? p!.pseudo}</b><small className={'ellipsis' + (c.fresh ? ' new' : '')}>{by && by + ' : '}{line(m)}</small></span>
+          <span className="tk-r"><small className="num">{when(m.at)}</small>{c.fresh > 0 && <i className="new-n num">{c.fresh > 9 ? '9+' : c.fresh}</i>}</span></Link></li>) })}</ul>
+    </section>
+  )
 }
 
 /** La première fois : choisir le pseudo que ses amis écriront. */

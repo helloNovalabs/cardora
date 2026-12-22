@@ -81,7 +81,8 @@ export function readBands(v: unknown, pics?: unknown): Bands {
 }
 
 /** Les sites d'où viennent les photos de cartes. Une autre adresse n'est jamais ouverte : elle dirait à quelqu'un qui regarde, et d'où. */
-const PICS = ['tcgdex.net', 'tcgplayer.com', 'pokemon.com', 'asia.pokemon-card.com', 'ygoprodeck.com', 'scryfall.io', 'lorcast.io', 'optcgapi.com', 'laststicker.com', 'ravensburger.com', 'd1i787aglh9bmb.cloudfront.net']
+const PICS = ['tcgdex.net', 'tcgplayer.com', 'pokemon.com', 'asia.pokemon-card.com', 'ygoprodeck.com', 'scryfall.io', 'lorcast.io', 'optcgapi.com', 'laststicker.com', 'ravensburger.com', 'd1i787aglh9bmb.cloudfront.net',
+  'www.pokemon-card.com', 'static.wikia.nocookie.net', 'uvsultra.online', 'db.swdrenewedhope.com', 'en.ws-tcg.com', 'api.gatcg.com', 'fowtcg.com', 'upload.wikimedia.org', 'commons.wikimedia.org']
 export function safePic(v: unknown) {
   if (typeof v !== 'string' || v.length > 400) return ''
   try {
@@ -100,7 +101,7 @@ export function readCard(v: unknown): Card | null {
   return {
     key, game, id, setId, number: text(c.number, 30) || (typeof c.number === 'number' ? String(c.number) : ''), name, image: safePic(c.image),
     ...(setName ? { setName } : {}), ...(en ? { en } : {}), ...(rarity ? { rarity } : {}), ...(langs.length ? { langs } : {}),
-    ...(c.extra ? { extra: { team: text(e.team, 60), sub: text(e.sub, 80), rc: e.rc === true, code: text(e.code, 12), ...(/^[a-z]+$/.test(k) ? { k } : {}), ...(typeof e.was === 'string' ? { was: text(e.was, 60) } : {}), ...(/^[\w./-]+$/.test(ph) && !ph.includes('..') ? { ph } : {}), ...(/^\*?\d+\/[\w. -]+$/.test(tw) && !tw.includes('..') ? { tw } : {}) } } : {}),
+    ...(c.extra ? { extra: { team: text(e.team, 60), sub: text(e.sub, 80), rc: e.rc === true, code: text(e.code, 12), ...(typeof e.soon === 'string' && /^\d{4}(-\d\d){0,2}$/.test(e.soon) ? { soon: e.soon } : {}), ...(/^[a-z]+$/.test(k) ? { k } : {}), ...(typeof e.was === 'string' ? { was: text(e.was, 60) } : {}), ...(/^[\w./-]+$/.test(ph) && !ph.includes('..') ? { ph } : {}), ...(/^\*?\d+\/[\w. -]+$/.test(tw) && !tw.includes('..') ? { tw } : {}) } } : {}),
   }
 }
 function readPrice(v: unknown): Price | null {

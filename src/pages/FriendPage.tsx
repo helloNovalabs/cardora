@@ -10,7 +10,9 @@ import { Ambient } from '../components/Ambient'
 import { CardFace } from '../components/CardFace'
 import { Face } from '../components/Face'
 import { GradeTag } from '../components/Marks'
-import { ISearch, IBack } from '../components/Icons'
+import { useChats } from '../lib/chat'
+import { CallButtons } from '../components/CallHost'
+import { IBubble, ISearch, IBack } from '../components/Icons'
 import { Go } from '../components/Go'
 
 const STEP = 60
@@ -29,7 +31,7 @@ function Tile({ card, value, qty = 1, tag }: { card: Card; value: number | null;
 /** La page d'un ami : ce qu'on peut s'échanger d'abord, puis toutes ses cartes et ses envies. */
 export default function FriendPage() {
   const { id = '' } = useParams()
-  const s = useFriends(), col = useCollection(), nav = useNavigate()
+  const s = useFriends(), chat = useChats(), col = useCollection(), nav = useNavigate()
   const f = personOf(s, id), friend = s.friends.some(x => x.id === id)
   const [his, setHis] = useState<FriendCards | 'ferme' | 'error' | null>(null)
   const [tab, setTab] = useState<'cards' | 'wish'>('cards')
@@ -67,7 +69,7 @@ export default function FriendPage() {
         {open && <Ambient cards={open.cards.slice(0, 1).map(c => c.card)} />}
         <Face photo={f.photo} name={p} size={96} />
         <div className="am-id"><h1>{p}</h1>{open && <p>{[tn(n, '{n} carte', '{n} cartes'), tn(open.wish.length, '{n} envie', '{n} envies')].join(', ')}</p>}</div>
-        <Link to={`/echange?ami=${f.id}`} className="btn primary">{tr('Proposer un échange')}</Link>
+        <div className="af-do">{friend && chat.status === 'ok' && <><Link to={`/amis/${f.id}/discussion`} className="btn primary"><IBubble />{tr('Écrire')}</Link><CallButtons id={f.id} name={p} /></>}<Link to={`/echange?ami=${f.id}`} className={'btn' + (friend && chat.status === 'ok' ? '' : ' primary')}>{tr('Proposer un échange')}</Link></div>
       </section>
 
       {his === null && <div className="skel" style={{ height: 260 }} role="status" aria-label={tr('Chargement…')} />}

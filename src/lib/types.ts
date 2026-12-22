@@ -49,7 +49,7 @@ export interface Card {
   /** Seulement ces langues : la carte n'est pas sortie dans les autres (ex. Pikachu Van Gogh, en anglais) */
   langs?: string[]
   /** Cartes de sport : équipe, sous-série, rookie… (elles sont dessinées, pas photographiées) */
-  extra?: { team?: string; sub?: string; rc?: boolean; code?: string; k?: string; was?: string; /** Numéro de sa photo, « - » s’il n’y en a pas */ ph?: string; /** Sans photo : celle du même joueur, « collection/photo » (« * » devant : vient d’une autre collection) */ tw?: string }
+  extra?: { team?: string; sub?: string; rc?: boolean; code?: string; k?: string; was?: string; /** Numéro de sa photo, « - » s’il n’y en a pas */ ph?: string; /** Sans photo : celle du même joueur, « collection/photo » (« * » devant : vient d’une autre collection) */ tw?: string; /** Pas encore d’image parce que l’extension n’est pas sortie : sa date de sortie */ soon?: string }
 }
 
 export interface Price {

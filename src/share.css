@@ -118,17 +118,7 @@
 
 /* Les prochaines sorties */
 .up-games { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 3px 3px 8px; scrollbar-width: none; } .up-games button:not(.chip-btn) { flex: none; display: grid; place-items: center; width: 92px; height: 46px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--text); font: 700 12px var(--font); cursor: pointer; } .up-games button.on { box-shadow: 0 0 0 2px rgb(var(--ink)); border-color: transparent; } .up-games .glogo { width: 100%; height: 30px; } .up-games .glogo img { width: 100%; height: 100%; object-fit: contain; }
-.up-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-.up-pic { display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--gc) 16%, #fff); } .up-pic > img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; } .up-pic .glogo { width: 74%; height: 50%; } .up-pic .glogo img { width: 100%; height: 100%; object-fit: contain; }
-.up-next { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: 28px; background: var(--card); box-shadow: var(--shadow); } .up-next .up-pic { height: 100%; min-height: 230px; } .up-next .up-pic > img { position: absolute; inset: 22px; width: calc(100% - 44px); height: calc(100% - 44px); transition: transform .45s var(--spring); } .up-next > a { position: relative; } .up-next:hover .up-pic > img { transform: scale(1.04) rotate(-1.5deg); }
-.up-next > div { display: grid; gap: 14px; align-content: center; justify-items: start; min-width: 0; padding: 26px; } .up-next > div > .glogo { width: 124px; height: 42px; } .up-next > div > .glogo img { width: 100%; height: 100%; object-fit: contain; object-position: 0 50%; } .up-next h3 { margin: 0; font-size: clamp(24px, 3.4vw, 36px); line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
-.up-count { display: flex; align-items: center; gap: 14px; margin: 0; } .up-count b { font-size: clamp(54px, 7vw, 82px); line-height: .9; letter-spacing: -.05em; } .up-count span { display: grid; font-size: 17px; font-weight: 700; } .up-count small { color: var(--text-2); font-size: 14.5px; font-weight: 500; }
-.up-row { display: grid; grid-auto-flow: column; grid-auto-columns: 196px; gap: 14px; overflow-x: auto; padding: 2px 2px 12px; scroll-snap-type: x proximity; scrollbar-width: thin; }
-.up-l { display: flex; flex-direction: column; min-width: 0; overflow: hidden; scroll-snap-align: start; border: 1px solid var(--line); border-radius: 20px; background: var(--card); color: var(--text); } .up-l .up-pic { height: 176px; padding: 14px; } .up-l .up-pic > img { transition: transform .35s var(--spring); min-height: 0; } .up-l:hover .up-pic > img { transform: translateY(-4px) scale(1.05); }
-.up-lt { display: grid; gap: 3px; flex: 1; align-content: start; padding: 13px 15px 15px; } .up-lt b { font-size: 15px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } .up-lt small { color: var(--text-2); font-size: 13.5px; } .up-lt em { margin-top: 2px; font-style: normal; font-weight: 750; font-size: 14px; }
-:is(.up-l, .up-games button):focus-visible { outline: 2px solid rgb(var(--ink)); outline-offset: 2px; }
-@media (min-width: 760px) { .up-next { grid-template-columns: 1.05fr 1fr; min-height: 340px; } .up-next > div { padding: 34px 38px; } }
-@media (prefers-reduced-motion: reduce) { .up-pic > img { transition: none !important; } }
+.up-games button:focus-visible { outline: 2px solid rgb(var(--ink)); outline-offset: 2px; }
 .bq-a { grid-template-columns: 1.35fr 1fr; } .bq-a .btn:not(.primary) { padding-inline: 6px 9px; font-size: 13.5px; }
 
 /* Sports : trois vraies cartes en haut, le logo de la ligue et le nom du sport dessous */
@@ -138,7 +128,7 @@
 .gt.gm-hero .gt-sp { position: static; padding: 0; gap: 18px; } .gt.gm-hero .gt-sp .glogo { --gs: clamp(56px, 7vw, 78px); } .gt.gm-hero .gt-sp b { font-size: clamp(26px, 4vw, 42px); letter-spacing: -.03em; }
 @media (max-width: 480px) { .gt-sp { gap: 8px; padding-inline: 8px; } .gt-sp b { font-size: 14.5px; } .gt .gt-sp .glogo { --gs: 30px; } }
 /* Logos lisibles sur les fonds clairs des sorties, même en mode sombre */
-.up-pic .glogo.two img.d { display: none !important; } .up-pic .glogo.two img.c { display: block !important; }
+.ut-pic .glogo.two img.d { display: none !important; } .ut-pic .glogo.two img.c { display: block !important; }
 /* Page d'une carte : une seule ombre douce, et la couverture de l'album détachée de son nom */
 .cp .cp-stage .holo, .cp .cp-stage .holo.on { box-shadow: none; }
 .cp .cp-set .set-mark { margin-right: 10px; }

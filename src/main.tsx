@@ -9,13 +9,18 @@ import './glow.css'
 import './scanner.css'
 import './vivid.css'
 import './share.css'
+import './social.css'
 import App from './App.tsx'
 import { startSync } from './lib/sync'
 import { startFriends } from './lib/friends'
+import { startChat } from './lib/chat'
+import { startCalls } from './lib/call'
 import { startTilt } from './lib/tilt'
 
 startSync()
 startFriends()
+startChat()
+startCalls()
 startTilt()
 
 createRoot(document.getElementById('root')!).render(

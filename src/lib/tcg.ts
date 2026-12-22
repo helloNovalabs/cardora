@@ -16,6 +16,8 @@ type Pr = { productId: number; marketPrice: number | null; lowPrice: number | nu
 interface Lite { id: number; name: string; num?: string; r?: string; img: boolean }
 export interface TcgSealed { id: number; name: string; image: string; price: Price | null; src: string }
 
+/** TCGplayer laisse parfois des codes de page web dans les noms (« Yugi&apos;s »). */
+const plain = (s: string) => s.replace(/&(apos|#39);/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')
 const today = () => new Date().toISOString().slice(0, 10)
 const year = (d: string) => d.slice(0, 4)
 
@@ -24,7 +26,7 @@ const EMPTY_GROUPS = new Set([23692, 23797, 24003, 24002, 23406, 3186, 23326, 23
 
 export async function tcgSets(cat: number): Promise<SetInfo[]> {
   const sets = await cachedMap<{ results: G[] }, SetInfo[]>(`${BASE}/${cat}/groups`, 24, d =>
-    d.results.filter(g => !EMPTY_GROUPS.has(g.groupId)).map(g => ({ id: String(g.groupId), name: g.name, total: 0, date: groupDate(g.publishedOn), code: g.abbreviation })))
+    d.results.filter(g => !EMPTY_GROUPS.has(g.groupId)).map(g => ({ id: String(g.groupId), name: plain(g.name), total: 0, date: groupDate(g.publishedOn), code: g.abbreviation })))
   const t = today()
   return [...sets]
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
@@ -34,8 +36,8 @@ export async function tcgSets(cat: number): Promise<SetInfo[]> {
 async function products(cat: number, group: string) {
   return cachedMap<{ results: P[] }, Lite[]>(`${BASE}/${cat}/${group}/products`, 24, d =>
     d.results.map(p => {
-      const ext = (n: string) => p.extendedData.find(e => e.name === n)?.value
-      return { id: p.productId, name: p.name, num: ext('Number'), r: ext('Rarity'), img: p.imageCount > 0 }
+      const ext = (n: string) => p.extendedData?.find(e => e.name === n)?.value
+      return { id: p.productId, name: plain(p.name), num: ext('Number'), r: ext('Rarity'), img: p.imageCount > 0 }
     }))
 }
 
