@@ -15,7 +15,11 @@ import { fmt } from '../lib/store'
 import { markSeen } from '../lib/seen'
 import { enterAsGuest } from '../components/Gate'
 import type { GameId, SetInfo } from '../lib/types'
+import { CardFlow } from '../components/CardFlow'
+import { Socials } from '../components/Socials'
 import '../landing.css'
+import '../gate.css'
+import '../landing-tel.css'
 
 const pct = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(Math.abs(n) < 10 ? 1 : 0)} %`
 const TD = (p: string, q = 'high') => `https://assets.tcgdex.net/fr/${p}/${q}.webp`
@@ -79,11 +83,17 @@ function HoloCard({ tag }: { tag: MarketCard | null }) {
   )
 }
 
-const FIRST = 16
-/** Toutes les extensions d'un jeu, comme dans l'appli : les 16 premières, puis un bouton pour voir les autres. */
+/** Écran de téléphone : moins de choses à la fois, et des cartes qu'on fait glisser à la place du mur. */
+function useSmall() {
+  const [q] = useState(() => matchMedia('(max-width: 760px)')), [v, setV] = useState(q.matches)
+  useEffect(() => { const f = () => setV(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [q])
+  return v
+}
+
+/** Toutes les extensions d'un jeu, comme dans l'appli : les 16 premières (6 sur téléphone), puis un bouton pour voir les autres. */
 function SetShelf({ game }: { game: GameId }) {
   const [sets, setSets] = useState<{ game: GameId; list: SetInfo[] } | null>(null)
-  const [all, setAll] = useState(false)
+  const [all, setAll] = useState(false), FIRST = useSmall() ? 6 : 16
   const fr = useSetNames(game)
   useEffect(() => {
     let live = true
@@ -196,6 +206,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
   const nav = useNavigate()
   const [market, setMarket] = useState<MarketCard[]>([])
   const [game, setGame] = useState<GameId>('pokemon')
+  const small = useSmall(), [menu, setMenu] = useState(false), [more, setMore] = useState(false)
   const wall = useRef<HTMLElement>(null)
   useReveal()
   useEffect(() => { document.title = t('Cardora : toutes tes cartes, un seul classeur'); return () => { document.title = 'Cardora' } }, [])
@@ -211,6 +222,8 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
   const go = (to: string) => { markSeen(); onPass?.(); nav(to) }
   const guest = () => { markSeen(); enterAsGuest(); onPass?.(); nav('/') }
   const star = useMemo(() => [...market].filter(m => (m.price.value ?? 0) >= 60 && (m.price.value ?? 0) <= 600 && m.card.image).sort((a, b) => (b.trend ?? -99) - (a.trend ?? -99))[0] ?? null, [market])
+
+  useEffect(() => { document.documentElement.style.overflow = menu && small ? 'hidden' : ''; return () => { document.documentElement.style.overflow = '' } }, [menu, small])
 
   // Le mur suit doucement la souris
   const tilt = (e: React.PointerEvent) => {
@@ -234,12 +247,22 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
           <AppLangPicker compact />
           <button className="wl-btn ghost sm" onClick={() => go('/compte')}>{t('Connexion')}</button>
           <button className="wl-btn sm" onClick={() => go('/compte?creer=1')}>{t('Créer un compte')}</button>
+          <button className="wl-burger" aria-expanded={menu} aria-label={menu ? t('Fermer') : t('Menu')} onClick={() => setMenu(m => !m)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d={menu ? 'M6 6l12 12M18 6L6 18' : 'M4 8h16M4 16h16'} /></svg></button>
         </span>
       </header>
+      {menu && small && (
+        <div className="wl-menu">
+          {([['#appli', 'L’appli'], ['#jeux', 'Les jeux'], ['#extensions', 'Les extensions'], ['#questions', 'Questions']] as const).map(([h, l]) => <a key={h} href={h} onClick={() => setMenu(false)}>{t(l)}</a>)}
+          <div className="wl-cta">
+            <button className="wl-btn lg" onClick={() => go('/compte?creer=1')}>{t('Créer un compte')}</button>
+            <button className="wl-btn ghost lg" onClick={() => go('/compte')}>{t('Connexion')}</button>
+          </div>
+          <div className="wl-menu-end"><Socials /><AppLangPicker /></div>
+        </div>
+      )}
 
       <section className="wl-hero" ref={wall} onPointerMove={tilt}>
-        <Wall />
-        <div className="wl-veil" aria-hidden />
+        {!small && <><Wall /><div className="wl-veil" aria-hidden /></>}
         <div className="wl-hero-in">
           <div className="wl-copy">
             <h1>
@@ -248,6 +271,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
               <span><em>{t('valent aujourd’hui')}</em></span>
             </h1>
             <p>{t('Scanne une carte, Cardora la reconnaît et te donne son prix du jour en euros.')}</p>
+            {small && <CardFlow />}
             <LogoRow games={['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana']} more={t('et {n} autres jeux', { n: PICK_GAMES.length - 5 })} />
             <div className="wl-cta">
               <button className="wl-btn lg" onClick={() => go('/compte?creer=1')}>{t('Créer mon compte gratuit')}</button>
@@ -255,7 +279,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
             </div>
             <button className="wl-skip" onClick={guest}>{t('Essayer sans compte')}</button>
           </div>
-          <HoloCard tag={star} />
+          {!small && <HoloCard tag={star} />}
         </div>
       </section>
 
@@ -274,8 +298,8 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
           })}
         </div>
         <div className="wl-others" data-in>
-          <h3>{t('Et {n} autres jeux', { n: OTHERS.length })}</h3>
-          <ul>{OTHERS.map(g => <li key={g.id}><button aria-label={g.name} onClick={() => pick(g.id)}><GameLogo game={g.id} name={g.name} /></button></li>)}</ul>
+          {small && !more ? <button className="wl-btn ghost lg wl-more" onClick={() => setMore(true)}>{t('Et {n} autres jeux', { n: OTHERS.length })}</button> : <><h3>{t('Et {n} autres jeux', { n: OTHERS.length })}</h3>
+          <ul>{OTHERS.map(g => <li key={g.id}><button aria-label={g.name} onClick={() => pick(g.id)}><GameLogo game={g.id} name={g.name} /></button></li>)}</ul></>}
         </div>
       </section>
 
@@ -313,6 +337,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
           <div className="wl-foot-brand">
             <Brand />
             <p>{t('Le classeur de tes cartes, et leur prix chaque jour.')}</p>
+            <Socials />
           </div>
           <nav aria-label={t('Découvrir')}>
             <b>{t('Découvrir')}</b>

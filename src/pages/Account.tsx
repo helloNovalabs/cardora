@@ -1,3 +1,4 @@
+import { INSTAGRAM } from '../components/Socials'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getAppLang, t as tr, tn } from '../lib/i18n'
@@ -36,7 +37,6 @@ export default function Account() {
   return <AuthScreen creating={creating} nb={nb} />
 }
 
-const INSTAGRAM = 'https://www.instagram.com/cardoratcg'
 const cardUrl = (o: Owned) => `/carte/${o.card.game}/${encodeURIComponent(o.card.setId)}/${encodeURIComponent(o.card.id)}`
 
 /** Un message court après un enregistrement : vert si c'est fait, rouge sinon. */

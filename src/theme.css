@@ -1185,8 +1185,8 @@ h2 { font-size: 19px; line-height: 1.2; letter-spacing: -.015em; }
 .st-hero > div > b { font-size: clamp(40px, 7vw, 60px); letter-spacing: -.03em; }
 .mk-idx-main strong { font-size: 46px; letter-spacing: -.03em; }
 .vs-col b, .hm-binder strong, .mk-item.first .mk-info b { letter-spacing: -.02em; }
-.mk-item.first .mk-info b, .gt.all b, .scn-info h2, .scn-sealed-title, .add-scan-txt b, .gate-bottom h1 { text-transform: none; letter-spacing: -.02em; }
-.brand, .gate-logo b { font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; }
+.mk-item.first .mk-info b, .gt.all b, .scn-info h2, .scn-sealed-title, .add-scan-txt b { text-transform: none; letter-spacing: -.02em; }
+.brand { font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; }
 .mk-tabs button, .cp-tabs button { text-transform: none; letter-spacing: 0; font-family: var(--font); font-weight: 700; }
 .mk-tabs button { font-size: 17px; }
 .cp-tabs button { font-size: clamp(15px, 1.6vw, 18px); }
@@ -1318,7 +1318,7 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
 .ext .meta { min-height: 1.4em; }
 
 /* ---------- Titres sans capitales partout, et pages sans grand vide ---------- */
-.au-board h2, .au-form h1, .gate-bottom h1, .add-scan-txt b, .scn-info h2, .scn-sealed-title, .gt.all b { text-transform: none; }
+.au-board h2, .au-form h1, .add-scan-txt b, .scn-info h2, .scn-sealed-title, .gt.all b { text-transform: none; }
 .add-scan-txt b { font-weight: 750; font-size: 21px; letter-spacing: -.02em; }
 .hm-binder small:not(.cnt) { display: flex; align-items: center; gap: 8px; }
 @media (min-width: 900px) {

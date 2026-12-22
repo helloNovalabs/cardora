@@ -2622,5 +2622,6 @@ const d: Record<string, string> = {
   "Mon profil plus clair": "A clearer profile",
   "Tes derniers ajouts, tes jeux en images et des réglages mieux rangés.": "Your latest additions, your games in pictures and tidier settings.",
   "22 décembre 2026, tard le soir": "22 December 2026, late evening",
+  "Des cartes et leur prix du jour": "Cards and today’s price",
 }
 export default d

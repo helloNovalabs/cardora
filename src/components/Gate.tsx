@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import { useAccount } from '../lib/sync'
-import { Logo } from './Brand'
+import { AppLangPicker } from './AppLang'
+import { Brand } from './Brand'
+import { CardFlow } from './CardFlow'
+import { Socials } from './Socials'
+import '../gate.css'
 
-const TD = (p: string) => `https://assets.tcgdex.net/fr/${p}/high.webp`
-const FAN = ['sv/sv08.5/156', 'sv/sv03.5/199', 'sv/sv08.5/166']
 const GUEST = 'cardora-guest'
 
 const read = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
@@ -46,8 +48,8 @@ export function useGate(pathname: string) {
 }
 
 /**
- * L'écran d'entrée de l'appli au téléphone : une petite animation (le logo, puis trois cartes qui s'ouvrent en éventail),
- * puis deux choix, Créer un compte ou Connexion, et un lien vers la visite de l'appli (/decouvrir).
+ * L'écran d'entrée de l'appli au téléphone : un paquet de cartes qui s'ouvre et qu'on fait glisser du doigt,
+ * puis Créer un compte ou Connexion, la visite de l'appli (/decouvrir), l'essai sans compte et les réseaux.
  */
 export function Gate({ onPass }: { onPass: () => void }) {
   const nav = useNavigate()
@@ -56,20 +58,19 @@ export function Gate({ onPass }: { onPass: () => void }) {
 
   return (
     <div className="gate" role="dialog" aria-modal="true" aria-label="Cardora">
-      <div className="gate-fan" aria-hidden>
-        {FAN.map((p, i) => <img key={p} src={TD(p)} alt="" draggable={false} style={{ '--i': i - 1 } as React.CSSProperties} />)}
-      </div>
-      <div className="gate-logo">
-        <Logo size={64} />
-        <b>CARDORA</b>
-      </div>
+      <header className="gate-top"><Brand /><Socials /><AppLangPicker compact /></header>
+      <CardFlow />
       <div className="gate-bottom">
         <h1>{tr('Tes cartes, et leur prix chaque jour')}</h1>
         <p>{tr('Ta collection rangée, sa valeur suivie, sur tous tes appareils.')}</p>
-        <button type="button" className="gate-btn gate-go" onClick={() => go('/compte?creer=1')}>{tr('Créer un compte')}</button>
-        <button type="button" className="gate-btn" onClick={() => go('/compte')}>{tr('Connexion')}</button>
-        <button type="button" className="gate-tour" onClick={() => go('/decouvrir#appli')}>{tr('Découvrir l’appli')}</button>
-        <button type="button" className="gate-skip" onClick={guest}>{tr('Essayer sans compte')}</button>
+        <div className="gate-btns">
+          <button type="button" className="gate-btn gate-go" onClick={() => go('/compte?creer=1')}>{tr('Créer un compte')}</button>
+          <button type="button" className="gate-btn" onClick={() => go('/compte')}>{tr('Connexion')}</button>
+        </div>
+        <div className="gate-end">
+          <button type="button" onClick={() => go('/decouvrir')}>{tr('Découvrir l’appli')}</button>
+          <button type="button" onClick={guest}>{tr('Essayer sans compte')}</button>
+        </div>
       </div>
     </div>
   )
