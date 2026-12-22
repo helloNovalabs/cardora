@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { t as tr, tn } from '../lib/i18n'
 import { safePic, type Group, type Person } from '../lib/friendData'
 import { answerGroup, groupLink, newGroup, useFriends } from '../lib/friends'
@@ -8,7 +8,7 @@ import { unitValue, useCollection } from '../lib/store'
 import { toast } from '../lib/toast'
 import { Face } from './Face'
 import { Go } from './Go'
-import { ICheck, IChevron, ISearch, IUsers } from './Icons'
+import { ICheck, ISearch, IUsers } from './Icons'
 import { Sheet } from './Sheet'
 
 /** Quelques visages qui se chevauchent. */
@@ -63,14 +63,9 @@ export function useMembers(g?: Group): Person[] {
   const all = new Map([...s.mates, ...s.friends].map(p => [p.id, p as Person]))
   return g.members.flatMap(id => { const p = all.get(id); return p ? [p] : [] })
 }
-function Tile({ g }: { g: Group }) {
-  const who = useMembers(g), me = useFriends().me!
-  return <Link to={`/amis/groupe/${g.id}`}><Cover pic={g.pic} /><span className="gr-t"><b>{g.name}</b><span><Faces people={[{ id: 'moi', pseudo: me.pseudo ?? '', photo: me.photo }, ...who]} max={3} size={26} /><small>{tn(who.length + 1, '{n} membre', '{n} membres')}</small></span></span><IChevron /></Link>
-}
-
 const IDEAS = ['Le club', 'La famille', 'Les copains du lycée', 'Échanges du week-end']
 /** Créer un groupe : son image, son nom, et qui inviter. Tout tient dans un panneau, le bouton reste visible. */
-function NewGroup({ onClose }: { onClose: () => void }) {
+export function NewGroup({ onClose }: { onClose: () => void }) {
   const s = useFriends(), nav = useNavigate()
   const [name, setName] = useState(''), [pic, setPic] = useState(''), [busy, setBusy] = useState(false)
   const [on, setOn] = useState<Set<string>>(new Set())
@@ -99,25 +94,15 @@ function NewGroup({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** Mes groupes sur la page Amis : les invitations, la liste, et de quoi en créer un. */
-export function Groups() {
+/** Les invitations dans un groupe : ce que les membres verront, puis oui ou non. */
+export function GroupAsks() {
   const s = useFriends()
-  const [open, setOpen] = useState(false)
-  if (!s.hasGroups) return null
-  return (
-    <>
-      {s.invites.length > 0 && <section className="gr-inv"><h2>{tr('Invitations dans un groupe')}</h2><ul className="am-list">{s.invites.map(g => (
-        <li key={g.id}><Cover pic={g.pic} /><span className="am-tx"><b className="new">{g.by ? tr('{p} t’invite dans « {g} »', { p: g.by, g: g.name }) : tr('Tu es invité dans « {g} »', { g: g.name })}</b>
-          <small>{tn(g.n, '{n} membre.', '{n} membres.')} {s.me?.show ? tr('Ils verront ton pseudo, ta photo, tes cartes, tes envies et tes échanges acceptés entre membres.') : tr('Ils verront ton pseudo, ta photo et tes échanges acceptés entre membres. Tes cartes restent privées.')}</small></span><span className="am-acts gr-ask">
-          <Go className="btn sm primary" run={() => answerGroup(g.id, true)} ok={tr('Tu as rejoint « {g} »', { g: g.name })}>{tr('Rejoindre')}</Go>
-          <Go className="btn sm" run={() => answerGroup(g.id, false)}>{tr('Refuser')}</Go></span></li>))}</ul></section>}
-
-      <section>
-        <div className="gr-h"><h2>{tr('Mes groupes')}</h2>{s.groups.length > 0 && <button className="btn sm" onClick={() => setOpen(true)}>{tr('Créer un groupe')}</button>}</div>
-        {s.groups.length > 0 ? <div className="gr-grid">{s.groups.map(g => <Tile key={g.id} g={g} />)}</div>
-          : <div className="box gr-none"><p>{tr('Réunis plusieurs amis : vous voyez d’un coup qui a la carte que tu cherches, et vos échanges.')}</p><button className="btn" onClick={() => setOpen(true)}>{tr('Créer un groupe')}</button></div>}
-      </section>
-      {open && <NewGroup onClose={() => setOpen(false)} />}
-    </>
-  )
+  return s.invites.map(g => (
+    <article key={g.id} className="fr-ask">
+      <Cover pic={g.pic} />
+      <span className="am-tx"><b>{g.by ? tr('{p} t’invite dans « {g} »', { p: g.by, g: g.name }) : tr('Tu es invité dans « {g} »', { g: g.name })}</b>
+        <small>{tn(g.n, '{n} membre.', '{n} membres.')} {s.me?.show ? tr('Ils verront ton pseudo, ta photo, tes cartes, tes envies et tes échanges acceptés entre membres.') : tr('Ils verront ton pseudo, ta photo et tes échanges acceptés entre membres. Tes cartes restent privées.')}</small></span>
+      <span className="am-acts"><Go className="btn sm primary" run={() => answerGroup(g.id, true)} ok={tr('Tu as rejoint « {g} »', { g: g.name })}>{tr('Rejoindre')}</Go>
+        <Go className="btn sm" run={() => answerGroup(g.id, false)}>{tr('Refuser')}</Go></span>
+    </article>))
 }

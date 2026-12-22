@@ -30,7 +30,7 @@
   .main { padding-top: 96px !important; max-width: 1180px; }
   .hm-start { margin-top: -96px !important; padding-top: 150px !important; }
 }
-@media (min-width: 900px) and (max-width: 1040px) { .tb-in { padding: 0 24px; gap: 22px; } .tb-nav { gap: 18px; } }
+@media (min-width: 900px) and (max-width: 1040px) { .tb-in { padding: 0 16px; gap: 12px; } .tb-nav a svg { display: none; } }
 
 /* Téléphone : en-tête et barre du bas posés sur les bords de l'écran */
 @media (max-width: 899px) {

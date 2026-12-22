@@ -5,15 +5,18 @@ import { loc, t as tr, tn } from '../lib/i18n'
 import { GIFT, GIFT_FRIENDS, isUuid, okPseudo, suggestPseudo, tradeOf, type Bonus, type FriendTrade, type Mine, type Peek } from '../lib/friendData'
 import { answerFriend, askFriend, joinGroup, keepBand, keepInvite, loadFriends, peekGroup, pendingBand, pendingInvite, personOf, removeFriend, savePerson, seeTrades, useFreshFriends, useFriends } from '../lib/friends'
 import { useChats, type Msg } from '../lib/chat'
-import { CallButtons } from '../components/CallHost'
+import { Circle } from '../components/Circle'
 import { saveProfile, useAccount } from '../lib/sync'
 import { shareUrl } from '../lib/share'
 import { toast } from '../lib/toast'
 import { ShareTiles } from '../components/ShareTiles'
 import { Face } from '../components/Face'
 import { Go } from '../components/Go'
-import { Cover, Groups } from '../components/Groups'
-import { IBubble, IChevron, IScan, IShare } from '../components/Icons'
+import { Cover, GroupAsks, NewGroup } from '../components/Groups'
+import { IPlus, IScan, IShare, ISwap, IUsers } from '../components/Icons'
+import { Pile } from '../components/Pile'
+import { Sheet } from '../components/Sheet'
+import { ShowCards } from '../components/Switch'
 
 const say = (e: string | null, ok?: string) => { if (e) toast(tr(e), { tone: 'down' }); else if (ok) toast(ok) }
 const inviteUrl = (code: string) => `${location.origin}/amis?i=${code}`
@@ -23,10 +26,11 @@ async function invite(code: string) {
 
 /** Mes amis : mon pseudo, les invitations, les demandes, nos échanges et leurs collections. */
 export default function Friends() {
-  const s = useFriends(), acc = useAccount(), chat = useChats()
+  const s = useFriends(), acc = useAccount()
   const [params, setParams] = useSearchParams()
   const [code, setCode] = useState(() => { const c = params.get('i') ?? pendingInvite(); return isUuid(c) ? c : null })
   const [band, setBand] = useState(() => { const c = params.get('g') ?? pendingBand(); return isUuid(c) ? c : null })
+  const [sheet, setSheet] = useState<'invite' | 'group' | null>(null)
   useFreshFriends()
   // Le code du lien est gardé sur l'appareil : il survit à la création du compte
   useEffect(() => { if (!params.has('i') && !params.has('g')) return; if (code) keepInvite(code); if (band) keepBand(band); setParams({}, { replace: true }) }, [])
@@ -35,11 +39,11 @@ export default function Friends() {
   const forget = () => { keepInvite(null); setCode(null); keepBand(null); setBand(null) }
 
   const cards = Object.keys(useCollection().owned).length > 0
-  const page = (body: ReactNode) => (
+  const page = (body: ReactNode, acts?: ReactNode) => (
     <div className="stack fade-in am">
-      <header><h1>{tr('Mes amis')}</h1><p className="muted">{tr('Discute, montre tes cartes, appelle, et trouve ce que vous pouvez vous échanger.')}</p></header>
+      <header className="fr-h"><h1>{tr('Mes amis')}</h1>{acts}</header>
       {body}
-      {cards && <ShareTiles />}
+      {cards && !acts && <ShareTiles />}
       <p className="small muted am-priv"><Link to="/confidentialite" className="link">{tr('Ce que tes amis voient, et ce que Cardora garde')}</Link></p>
     </div>
   )
@@ -55,51 +59,54 @@ export default function Friends() {
   if (s.status === 'error') return page(<section className="box am-hello"><h2>{tr('Pas de connexion')}</h2><p>{tr('Vérifie ton réseau, puis réessaie.')}</p><div><button className="btn primary" onClick={() => loadFriends()}>{tr('Réessayer')}</button></div></section>)
   if (!s.me?.pseudo) return page(<Pseudo first={suggestPseudo(acc.profile.pseudo) || suggestPseudo(acc.profile.first)} invited={!!code || !!band} />)
 
-  const me = s.me, whoOf = (t: FriendTrade) => personOf(s, t.who)!
+  const me = s.me, alone = !s.friends.length && !s.groups.length
   return page(
     <>
       {band ? <Band code={band} by={code !== me.code ? code : null} done={forget} /> : code && code !== me.code && <Invited code={code} done={forget} />}
 
-      {s.asked.length > 0 && <section><h2>{tr('Demandes reçues')}</h2><ul className="am-list">{s.asked.map(p => (
-        <li key={p.id}><Face photo={p.photo} name={p.pseudo} /><b className="ellipsis">{p.pseudo}</b><span className="am-acts">
-          <Go className="btn sm primary" run={() => answerFriend(p.id, true)} ok={tr('{p} et toi êtes amis', { p: p.pseudo })}>{tr('Accepter')}</Go>
-          <Go className="btn sm" run={() => answerFriend(p.id, false)}>{tr('Refuser')}</Go>
-        </span></li>))}</ul></section>}
+      {s.asked.length + s.invites.length > 0 && <section className="fr-asks" aria-label={tr('Demandes reçues')}>
+        {s.asked.map(p => (
+          <article key={p.id} className="fr-ask"><Face photo={p.photo} name={p.pseudo} size={56} /><span className="am-tx"><b>{p.pseudo}</b><small>{tr('Te demande en ami')}</small></span><span className="am-acts">
+            <Go className="btn sm primary" run={() => answerFriend(p.id, true)} ok={tr('{p} et toi êtes amis', { p: p.pseudo })}>{tr('Accepter')}</Go>
+            <Go className="btn sm" run={() => answerFriend(p.id, false)}>{tr('Refuser')}</Go>
+          </span></article>))}
+        <GroupAsks />
+      </section>}
 
-      {s.trades.length > 0 && <section><h2>{tr('Nos échanges')}</h2><ul className="am-list">{s.trades.map(t => {
-        const f = whoOf(t), x = tradeOf(t), n = (l?: { qty: number }[]) => (l ?? []).reduce((a, c) => a + c.qty, 0), fresh = t.mine ? t.status !== 'new' && !s.seen.has(t.id) : t.status === 'new'
+      {alone ? <section className="box fr-first"><Invite me={me} bonus={s.bonus} /></section> : <Circle />}
+
+      <div className="fr-two"><Talks /><Trades /></div>
+
+      <section className="fr-show"><ShowCards /></section>
+
+      {sheet === 'invite' && <Sheet title={tr('Inviter un ami')} onClose={() => setSheet(null)}><Invite me={me} bonus={s.bonus} /></Sheet>}
+      {sheet === 'group' && <NewGroup onClose={() => setSheet(null)} />}
+    </>,
+    <span className="fr-acts">{s.hasGroups && <button className="btn" onClick={() => setSheet('group')}><IUsers />{tr('Créer un groupe')}</button>}{!alone && <button className="btn primary" onClick={() => setSheet('invite')}><IPlus />{tr('Inviter')}</button>}</span>)
+}
+
+/** Nos échanges, avec les cartes de chaque côté. Ceux qui attendent ma réponse passent en premier. */
+function Trades() {
+  const s = useFriends()
+  const [all, setAll] = useState(false)
+  const todo = (t: FriendTrade) => (t.mine ? t.status !== 'new' && !s.seen.has(t.id) : t.status === 'new')
+  const list = [...s.trades].sort((a, b) => Number(todo(b)) - Number(todo(a)) || b.at - a.at)
+  if (!list.length) return null
+  const say = (t: FriendTrade) => (t.mine ? t.status === 'new' ? tr('Attend sa réponse') : t.status === 'yes' ? tr('A accepté') : tr('A refusé') : t.status === 'new' ? tr('Attend ta réponse') : t.status === 'yes' ? tr('Tu as accepté') : tr('Tu as refusé'))
+  return (
+    <section>
+      <h2>{tr('Nos échanges')}</h2>
+      <ul className="am-list">{list.slice(0, all ? undefined : 3).map(t => {
+        const f = personOf(s, t.who)!, x = tradeOf(t)
         return (
-          <li key={t.id}><Link to={`/echange?ami=${f.id}&recu=${t.id}`} className="am-tr">
-            <Face photo={f.photo} name={f.pseudo} />
-            <span className="am-tx"><b className={fresh ? 'new' : ''}>{t.mine
-              ? t.status === 'new' ? tr('Proposé à {p}, en attente', { p: f.pseudo }) : t.status === 'yes' ? tr('{p} a accepté ton échange', { p: f.pseudo }) : tr('{p} a refusé ton échange', { p: f.pseudo })
-              : t.status === 'new' ? tr('{p} te propose un échange', { p: f.pseudo }) : t.status === 'yes' ? tr('Tu as accepté l’échange de {p}', { p: f.pseudo }) : tr('Tu as refusé l’échange de {p}', { p: f.pseudo })}</b>
-              <small>{tr('{a} pour toi, {b} pour l’autre', { a: tn(n(x?.get), '{n} carte', '{n} cartes'), b: tn(n(x?.give), '{n} carte', '{n} cartes') })}</small></span>
-            <IChevron /></Link></li>)
-      })}</ul></section>}
-
-      <Talks />
-
-      <Groups />
-
-      <section>
-        <h2>{s.friends.length > 0 ? tn(s.friends.length, '{n} ami', '{n} amis') : tr('Pas encore d’ami ici')}</h2>
-        {s.friends.length > 0
-          ? <ul className="am-list">{s.friends.map(f => <li key={f.id}><Link to={`/amis/${f.id}`} className="am-tr"><Face photo={f.photo} name={f.pseudo} /><span className="am-tx"><b className="ellipsis">{f.pseudo}</b><small>{f.show ? tr('Voir ses cartes') : tr('Ses cartes sont privées')}</small></span></Link>{chat.status === 'ok' && <Link to={`/amis/${f.id}/discussion`} className="am-say" aria-label={tr('Écrire à {p}', { p: f.pseudo })}><IBubble /></Link>}<CallButtons id={f.id} name={f.pseudo} /></li>)}</ul>
-          : <p className="muted">{tr('Envoie ton lien à un ami, ou écris son pseudo : il recevra ta demande.')}</p>}
-      </section>
-
-      <Invite me={me} bonus={s.bonus} />
-
-      {s.sent.length > 0 && <section><h2>{tr('Demandes envoyées')}</h2><ul className="am-list">{s.sent.map(p => (
-        <li key={p.id}><Face photo={null} name={p.pseudo} /><span className="am-tx"><b className="ellipsis">{p.pseudo}</b><small>{tr('En attente de sa réponse')}</small></span><Go className="btn sm" run={() => removeFriend(p.id)}>{tr('Annuler')}</Go></li>))}</ul></section>}
-
-      <section className="box am-me">
-        <Link to="/compte?photo=1" className="am-face" aria-label={tr('Changer ma photo')}><Face photo={me.photo} name={me.pseudo!} size={60} /></Link>
-        <div className="am-id"><b className="ellipsis">{me.pseudo}</b><Link to="/compte?photo=1" className="link small">{me.photo ? tr('Changer ma photo') : tr('Mettre une photo')}</Link></div>
-        <Show on={me.show} />
-      </section>
-    </>)
+          <li key={t.id}><Link to={`/echange?ami=${f.id}&recu=${t.id}`} className={'fr-tr' + (todo(t) ? ' new' : '')}>
+            <span className="fr-tr-h"><Face photo={f.photo} name={f.pseudo} size={34} /><b className="ellipsis">{f.pseudo}</b><small>{say(t)}</small></span>
+            <span className="fr-swap"><span><small>{tr('Tu donnes')}</small><Pile items={x?.give ?? []} /></span><ISwap /><span><small>{tr('Tu reçois')}</small><Pile items={x?.get ?? []} /></span></span>
+          </Link></li>)
+      })}</ul>
+      {list.length > 3 && <button className="link fr-more" onClick={() => setAll(a => !a)}>{all ? tr('Moins') : tr('Voir les {n}', { n: list.length })}</button>}
+    </section>
+  )
 }
 
 const when = (d: string) => { const x = new Date(d); return x.toDateString() === new Date().toDateString() ? x.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }) : x.toLocaleDateString(loc(), { day: 'numeric', month: 'short' }) }
@@ -111,7 +118,7 @@ function Talks() {
   if (!list.length) return null
   return (
     <section>
-      <h2>{tr('Discussions')}</h2>
+      <h2>{tr('Messages')}</h2>
       <ul className="am-list">{list.map(({ c, p, g }) => { const m = c.last, by = m.mine ? tr('Toi') : g ? personOf(s, m.who)?.pseudo ?? '' : ''; return (
         <li key={c.room}><Link to={g ? `/amis/groupe/${c.room}/discussion` : `/amis/${c.room}/discussion`} className="am-tr">
           {g ? <Cover pic={g.pic ?? ''} /> : <Face photo={p!.photo} name={p!.pseudo} />}
@@ -187,11 +194,11 @@ function Band({ code, by, done }: { code: string; by: string | null; done: () =>
 
 /** Inviter : mon lien (avec le cadeau quand il existe) ou un pseudo. */
 function Invite({ me, bonus }: { me: Mine; bonus: Bonus | null }) {
-  const got = Math.min(GIFT_FRIENDS, bonus?.friends ?? 0), full = got >= GIFT_FRIENDS
+  const got = Math.min(GIFT_FRIENDS, bonus?.friends ?? 0), full = got >= GIFT_FRIENDS, sent = useFriends().sent
   return (
-    <section className="box am-inv">
+    <div className="am-inv">
       <div className="am-ih">
-        <h2>{bonus && !full ? tr('Invite un ami, gagnez {n} scans chacun', { n: GIFT }) : tr('Inviter un ami')}</h2>
+        <h2>{bonus && !full ? tr('Invite un ami, gagnez {n} scans chacun', { n: GIFT }) : tr('Envoie ton lien')}</h2>
         <p>{bonus && !full ? tr('Il crée son compte avec ton lien. Dès que vous êtes amis, les scans arrivent chez vous deux.') : full ? tr('Tu as eu tous tes cadeaux. Tes nouveaux amis gagnent encore {n} scans chacun.', { n: GIFT }) : tr('Envoie ton lien à un ami, ou écris son pseudo : il recevra ta demande.')}</p>
       </div>
       <button className="btn primary" onClick={() => invite(me.code)}><IShare />{tr('Envoyer mon lien')}</button>
@@ -202,18 +209,8 @@ function Invite({ me, bonus }: { me: Mine; bonus: Bonus | null }) {
         {bonus.mine === 'wait' && <p>{tr('Tes {n} scans de bienvenue arrivent quand ton ami accepte ta demande.', { n: GIFT })}</p>}
       </div>}
       <Add />
-    </section>
-  )
-}
-
-/** La case répond tout de suite, et revient en arrière si l'enregistrement rate. */
-function Show({ on }: { on: boolean }) {
-  const { hasGroups } = useFriends()
-  const [v, setV] = useState(on)
-  useEffect(() => setV(on), [on])
-  const flip = async (to: boolean) => { setV(to); const e = await savePerson({ show: to }); if (e) { setV(!to); say(e) } }
-  return (
-    <label className="am-show"><input type="checkbox" checked={v} onChange={e => flip(e.target.checked)} /><span>{hasGroups ? tr('Mes amis et mes groupes voient mes cartes et mes envies') : tr('Mes amis voient mes cartes et mes envies')}<small>{tr('Jamais ce que tu as payé, tes ventes ni ton budget.')}</small></span></label>
+      {sent.length > 0 && <ul className="fr-sent">{sent.map(p => <li key={p.id}><Face photo={null} name={p.pseudo} size={36} /><span className="am-tx"><b className="ellipsis">{p.pseudo}</b><small>{tr('En attente de sa réponse')}</small></span><Go className="btn sm" run={() => removeFriend(p.id)}>{tr('Annuler')}</Go></li>)}</ul>}
+    </div>
   )
 }
 

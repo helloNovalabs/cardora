@@ -3,10 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { loc, t as tr, tn } from '../lib/i18n'
 import { friendValue, tradeOf, type GroupCard, type GroupData, type GroupTrade, type Person } from '../lib/friendData'
 import { editGroup, findInGroup, groupLink, groupPage, inviteGroup, leaveGroup, setGroupPic, showInGroup, useFreshFriends, useFriends } from '../lib/friends'
-import { openCard } from '../lib/openLink'
-import { isSealed, type LinkCard, type LinkItem } from '../lib/share'
 import { fmt } from '../lib/store'
-import type { Card } from '../lib/types'
 import { toast } from '../lib/toast'
 import { CardFace } from '../components/CardFace'
 import { Face } from '../components/Face'
@@ -14,6 +11,7 @@ import { Go } from '../components/Go'
 import { Cover, Faces, PickCover, PickFriends, shareGroup, useMembers } from '../components/Groups'
 import { useChats } from '../lib/chat'
 import { IBack, IBubble, IChevron, ISearch, IShare, ISwap } from '../components/Icons'
+import { Pile } from '../components/Pile'
 import { Sheet } from '../components/Sheet'
 
 /** Une carte et la personne à qui elle est (ou qui la cherche) : toucher la pose sur la balance avec elle. */
@@ -28,18 +26,6 @@ function Tile({ x, who, to }: { x: GroupCard; who?: Person; to: string }) {
   )
 }
 
-/** Les cartes d'un échange accepté : au plus trois de chaque côté, lues une par une. */
-function Pile({ items }: { items: LinkItem[] }) {
-  const [cards, setCards] = useState<Card[]>([])
-  const first = items.filter((x): x is LinkCard => !isSealed(x)).slice(0, 3)
-  useEffect(() => {
-    let live = true
-    Promise.all(first.map(openCard)).then(r => { if (live) setCards(r.flatMap(x => (x ? [x.card] : []))) })
-    return () => { live = false }
-  }, [])
-  const n = items.reduce((a, x) => a + x.qty, 0)
-  return <span className="gr-pile"><span>{first.map((l, i) => <i key={i} title={cards[i]?.name}>{cards.find(c => c.id === l.id) && <CardFace card={cards.find(c => c.id === l.id)!} />}</i>)}</span><small>{n > 0 ? tn(n, 'Donne {n} carte', 'Donne {n} cartes') : tr('Ne donne rien')}</small></span>
-}
 function Deal({ t, name }: { t: GroupTrade; name: (id: string) => ReactNode }) {
   // Lu du côté de celui qui a proposé
   const x = tradeOf({ id: t.id, mine: true, who: t.to, link: t.link, status: 'yes', at: t.at })
@@ -47,7 +33,7 @@ function Deal({ t, name }: { t: GroupTrade; name: (id: string) => ReactNode }) {
   return (
     <li className="gr-deal">
       <div className="gr-two"><b>{name(t.from)}</b><ISwap /><b>{name(t.to)}</b></div>
-      <div className="gr-two"><Pile items={x.give} /><span /><Pile items={x.get} /></div>
+      <div className="gr-two"><Pile items={x.give} say /><span /><Pile items={x.get} say /></div>
       <small className="muted">{new Date(t.at).toLocaleDateString(loc(), { day: 'numeric', month: 'long' })}</small>
     </li>
   )

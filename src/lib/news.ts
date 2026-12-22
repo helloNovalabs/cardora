@@ -2,6 +2,21 @@
 type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-22-bourse',
+    date: '22 décembre 2026, tard le soir',
+    parts: [
+      {
+        title: 'Investir, comme à la bourse',
+        items: [
+          'Glisse le doigt sur la courbe pour lire la valeur de chaque jour.',
+          'Toutes tes cartes ont leur cote : trie par valeur, par hausse ou par baisse.',
+        ],
+      },
+      { title: 'Tes amis en images', items: ['Touche un visage pour voir ses cartes, puis écris, appelle ou propose un échange.'] },
+      { title: 'Mon profil plus clair', items: ['Tes derniers ajouts, tes jeux en images et des réglages mieux rangés.'] },
+    ],
+  },
+  {
     id: '2026-12-22-discussions',
     date: '22 décembre 2026, la nuit',
     parts: [

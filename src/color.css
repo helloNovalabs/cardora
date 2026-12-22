@@ -25,13 +25,13 @@
 html { accent-color: var(--act); }
 
 /* Boutons */
-.shell .btn { border-width: 0; background: var(--act-soft); color: var(--act); transition: background .15s, transform .1s; }
-:root[data-theme='dark'] .shell .btn { color: #B9C8FF; }
-.shell .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--act) 20%, var(--card)); }
-.shell .btn.primary, :root[data-theme='dark'] .shell .btn.primary { background: var(--act); color: var(--act-ink); }
-.shell .btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--act) 86%, #000); filter: none; }
-.shell .btn.ghost { background: transparent; text-decoration-color: currentColor; }
-.shell .btn.ghost:hover:not(:disabled) { background: transparent; }
+:is(.shell, .sh-box) .btn { border-width: 0; background: var(--act-soft); color: var(--act); transition: background .15s, transform .1s; }
+:root[data-theme='dark'] :is(.shell, .sh-box) .btn { color: #B9C8FF; }
+:is(.shell, .sh-box) .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--act) 20%, var(--card)); }
+:is(.shell, .sh-box) .btn.primary, :root[data-theme='dark'] :is(.shell, .sh-box) .btn.primary { background: var(--act); color: var(--act-ink); }
+:is(.shell, .sh-box) .btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--act) 86%, #000); filter: none; }
+:is(.shell, .sh-box) .btn.ghost { background: transparent; text-decoration-color: currentColor; }
+:is(.shell, .sh-box) .btn.ghost:hover:not(:disabled) { background: transparent; }
 .shell .btn.danger { background: #D12C3F; color: #fff; }
 .shell .btn.danger-link { background: transparent; color: var(--down); }
 .shell :is(.btn, .chip-btn, .tb-add, .fab, .tb-search):focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }

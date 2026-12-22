@@ -37,3 +37,9 @@ export const ISend = () => <svg {...P}><path d="M20.500 3.500 10 14M20.500 3.500
 export const IBubble = () => <svg {...P}><path d="M4 5.500A1.500 1.500 0 0 1 5.500 4h13A1.500 1.500 0 0 1 20 5.500v9a1.500 1.500 0 0 1-1.500 1.500H11l-4.500 4v-4h-1A1.500 1.500 0 0 1 4 14.500z" /></svg>
 export const IBell = () => <svg {...P}><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500a2.200 2.200 0 0 0 4 0" /></svg>
 export const ICal = () => <svg {...P}><rect x="4" y="5" width="16" height="15" rx="2.500" /><path d="M4 10h16M8.500 3v4M15.500 3v4" /></svg>
+export const IGlobe = () => <svg {...P} aria-hidden><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5Z" /></svg>
+export const IMail = () => <svg {...P} aria-hidden><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="m4 7.5 8 6 8-6" /></svg>
+export const ILock = () => <svg {...P} aria-hidden><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg>
+export const IDown = () => <svg {...P} aria-hidden><path d="M12 4v11.5M7.5 11 12 15.5 16.5 11M5 20h14" /></svg>
+export const IOut = () => <svg {...P} aria-hidden><path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7M10.5 12H21M17 8l4 4-4 4" /></svg>
+export const IInsta = () => <svg {...P} aria-hidden><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M16.8 7.2h.01" /></svg>

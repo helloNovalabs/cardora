@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { t as tr, loc } from '../lib/i18n'
-import { gameColor, gameName, imgLarge } from '../lib/games'
+import { gameColor, gameName } from '../lib/games'
 import { dayInput, fmt, fromDayInput, getState, saveSealed, setBought, setBuy } from '../lib/store'
 import { pctTxt, posUrl, signed, type Position } from '../lib/portfolio'
 import { toast } from '../lib/toast'
@@ -37,18 +37,11 @@ export function Pills<T extends string>({ value, onChange, options, label }: { v
 export function PosPic({ p, size = 120 }: { p: Position; size?: number }) {
   return p.card ? <CardFace card={p.card} /> : <SealedPic x={p.sealed!} size={size} label={p.sealed!.setName ?? gameName(p.game)} />
 }
-/** La même en grand (illustration nette) ; si elle ne marche pas, la petite. */
-function BigPic({ p }: { p: Position }) {
-  const [bad, setBad] = useState(false)
-  if (!p.card?.image || bad) return <PosPic p={p} />
-  return <img src={imgLarge(p.card)} alt="" loading="lazy" draggable={false} onError={() => setBad(true)} />
-}
-
 export interface Day { d: string; v: number; paid: number }
 export interface Range { k: string; label: string; ch: number | null; pct: number | null }
 
-/** Le haut du Portefeuille : la valeur, mes plus belles cartes, la courbe et les périodes avec leur gain. */
-export function Hero({ total, days, ranges, range, setRange, top, noBuy }: { total: number; days: Day[]; ranges: Range[]; range: string; setRange: (k: string) => void; top: Position[]; noBuy?: boolean }) {
+/** Le haut du Portefeuille : la valeur, le gain de la période, et la courbe où l'on glisse le doigt. */
+export function Hero({ total, days, ranges, range, setRange, noBuy }: { total: number; days: Day[]; ranges: Range[]; range: string; setRange: (k: string) => void; noBuy?: boolean }) {
   // Rien n'a bougé : pas de rangée de « +0,00 € »
   const still = ranges.every(r => Math.abs(r.ch ?? 0) < .005)
   const [at, setAt] = useState<number | null>(null)
@@ -57,30 +50,17 @@ export function Hero({ total, days, ranges, range, setRange, top, noBuy }: { tot
   useEffect(() => setAt(null), [range])
   return (
     <section className="iv-hero">
-      <div className="iv-hero-top">
-        <div>
-          <h1>{tr('Mon portefeuille')}</h1>
-          <b className="iv-total">{on ? fmt(on.v) : <CountUp value={total} />}</b>
-          {on ? <p className="iv-hero-sub">{dayTxt(on.d)}{on.paid > 0 && <>, {tr('{p} payés', { p: fmt(on.paid) })}</>}</p>
-            : still ? days.length < 2 && !noBuy && <p className="iv-hero-sub">{tr('La courbe se remplit chaque jour où tu ouvres l’appli.')}</p>
-            : cur?.ch != null ? <p className="iv-hero-sub"><span className={'iv-hero-ch ' + tone(cur.ch)}>{money(cur.ch)}</span> {tr(cur.ch >= 0 ? 'gagnés' : 'perdus')} {tr(cur.label)}{cur.pct != null && <> ({pctTxt(cur.pct)})</>}</p>
-            : null}
-          {noBuy && !on && <Link to="/investir/positions?voir=sans" className="btn primary iv-add">{tr('Ajoute tes prix d’achat')}</Link>}
-        </div>
-        {top.length > 0 && (
-          <div className={'iv-fan n' + top.length}>
-            {top.map(p => <Link key={p.id} to={posUrl(p)} aria-label={`${p.name}, ${fmt(p.unit)}`}><BigPic p={p} /></Link>)}
-          </div>
-        )}
-      </div>
-      {days.length > 1 && <Curve days={days} at={at} setAt={setAt} />}
+      <h1>{tr('Mon portefeuille')}</h1>
+      <b className="iv-total">{on ? fmt(on.v) : <CountUp value={total} />}</b>
+      {on ? <p className="iv-hero-sub">{dayTxt(on.d)}{on.paid > 0 && <>, {tr('{p} payés', { p: fmt(on.paid) })}</>}</p>
+        : still ? days.length < 2 && !noBuy && <p className="iv-hero-sub">{tr('La courbe se remplit chaque jour où tu ouvres l’appli.')}</p>
+        : cur?.ch != null ? <p className="iv-hero-sub"><Badge v={cur.pct ?? cur.ch}>{cur.pct != null ? pctTxt(cur.pct) : money(cur.ch)}</Badge> {cur.pct != null && <span className={'iv-hero-ch ' + tone(cur.ch)}>{money(cur.ch)}</span>} {tr(cur.label)}</p>
+        : null}
+      {noBuy && !on && <Link to="/investir/positions?voir=sans" className="btn primary iv-add-paid">{tr('Ajoute tes prix d’achat')}</Link>}
+      {days.length > 1 && <Curve days={days} at={at} setAt={setAt} dir={still ? null : cur?.ch ?? null} />}
       {!still && (
         <div className="iv-ranges" role="group" aria-label={tr('Période')}>
-          {ranges.map(r => (
-            <button key={r.k} type="button" aria-pressed={range === r.k} onClick={() => setRange(r.k)}>
-              <span>{RANGE_SHORT[r.k] ? tr(RANGE_SHORT[r.k]) : r.k}</span><b className={tone(r.ch)}>{r.ch == null ? '' : money(r.ch)}</b>
-            </button>
-          ))}
+          {ranges.map(r => <button key={r.k} type="button" aria-pressed={range === r.k} onClick={() => setRange(r.k)}>{RANGE_SHORT[r.k] ? tr(RANGE_SHORT[r.k]) : r.k}</button>)}
         </div>
       )}
     </section>
@@ -88,25 +68,37 @@ export function Hero({ total, days, ranges, range, setRange, top, noBuy }: { tot
 }
 const RANGE_SHORT: Record<string, string> = { '7': '1 semaine', '30': '1 mois', '90': '3 mois', '365': '1 an', all: 'Tout' }
 
-function Curve({ days, at, setAt }: { days: Day[]; at: number | null; setAt: (n: number | null) => void }) {
+/** Une variation sur fond plein, vert ou rouge, comme dans une appli de bourse. Gris quand rien ne bouge. */
+export function Badge({ v, children }: { v: number | null; children?: ReactNode }) {
+  return <span className={'iv-badge ' + (v == null || Math.abs(v) < .05 ? 'flat' : tone(v))}>{children ?? (v == null ? '—' : pctTxt(v))}</span>
+}
+
+function Curve({ days, at, setAt, dir }: { days: Day[]; at: number | null; setAt: (n: number | null) => void; dir: number | null }) {
   const id = useId().replace(/:/g, '')
-  const W = 1000, H = 240, P = 14
+  const W = 1000, H = 300, P = 16
   const showPaid = days.some(d => d.paid > 0)
   const all = days.flatMap(d => (showPaid ? [d.v, d.paid] : [d.v]))
   const lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || Math.max(1, hi * .1)
   const X = (i: number) => (i * W) / (days.length - 1), Y = (v: number) => P + (1 - (v - lo) / span) * (H - 2 * P)
   const line = days.map((d, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(d.v).toFixed(1)}`).join('')
   const paid = days.map((d, i) => (i ? `H${X(i).toFixed(1)}V${Y(d.paid).toFixed(1)}` : `M0,${Y(d.paid).toFixed(1)}`)).join('')
-  const i = at ?? days.length - 1
+  const n = days.length - 1, i = Math.min(at ?? n, n)
   const pick = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
-    setAt(Math.max(0, Math.min(days.length - 1, Math.round(((e.clientX - r.left) / r.width) * (days.length - 1)))))
+    setAt(Math.max(0, Math.min(n, Math.round(((e.clientX - r.left) / r.width) * n))))
   }
+  const key = (e: React.KeyboardEvent) => {
+    const to = e.key === 'ArrowLeft' ? i - 1 : e.key === 'ArrowRight' ? i + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? n : null
+    if (to != null) { e.preventDefault(); setAt(Math.max(0, Math.min(n, to))) }
+  }
+  const marks = hi > lo ? [hi, (hi + lo) / 2, lo] : [hi]
   return (
-    <div className="iv-curve">
-      <div className="iv-plot" onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setAt(null)} onPointerCancel={() => setAt(null)}>
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={tr('Valeur de {a} à {b}', { a: fmt(days[0].v), b: fmt(days[days.length - 1].v) })}>
-          <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".12" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
+    <div className={'iv-curve ' + tone(dir)}>
+      <div className="iv-plot" tabIndex={0} role="slider" aria-label={tr('Valeur jour par jour')} aria-valuemin={0} aria-valuemax={n} aria-valuenow={i} aria-valuetext={`${dayTxt(days[i].d)}, ${fmt(days[i].v)}`}
+        onKeyDown={key} onBlur={() => setAt(null)} onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setAt(null)} onPointerCancel={() => setAt(null)}>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden>
+          <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".16" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
+          {marks.map(v => <line key={v} x1="0" x2={W} y1={Y(v)} y2={Y(v)} className="iv-grid-l" vectorEffect="non-scaling-stroke" />)}
           <path d={`${line}L${W},${H}L0,${H}Z`} fill={`url(#${id})`} />
           {showPaid && <path d={paid} className="iv-line paid" vectorEffect="non-scaling-stroke" />}
           <path d={line} className="iv-line" vectorEffect="non-scaling-stroke" />
@@ -114,6 +106,7 @@ function Curve({ days, at, setAt }: { days: Day[]; at: number | null; setAt: (n:
         </svg>
         <i className="iv-dot" style={{ left: `${(X(i) / W) * 100}%`, top: `${(Y(days[i].v) / H) * 100}%` }} />
       </div>
+      <div className="iv-scale" aria-hidden>{marks.map(v => <span key={v} style={{ top: `${(Y(v) / H) * 100}%` }}>{fmt(Math.round(v))}</span>)}</div>
       <div className="iv-axis"><span>{dayShort(days[0].d)}</span>{showPaid && <span className="iv-key"><i />{tr('Valeur')}<i className="paid" />{tr('Ce que tu as payé')}</span>}<span>{tr('Aujourd’hui')}</span></div>
     </div>
   )
@@ -151,44 +144,6 @@ export function Origin({ s, title, note, action, onFill }: { s: Split; title: Re
           {onFill ? <button type="button" className="btn primary" onClick={onFill}>{tr('Noter les prix')}</button> : <Link to="/investir/positions?voir=sans" className="btn primary">{tr('Noter les prix')}</Link>}</div>
       )}
     </section>
-  )
-}
-
-/** Les plus grosses lignes : la carte entière, ce qu'elle vaut et sa part du total. */
-export function TopHeld({ list, by }: { list: Position[]; by: 'mois' | 'achat' }) {
-  const total = list.reduce((n, p) => n + p.value, 0) || 1
-  return (
-    <div className="iv-top">
-      {[...list].sort((a, b) => b.value - a.value).slice(0, 6).map(p => {
-        const share = (p.value / total) * 100
-        return (
-          <Link key={p.id} to={posUrl(p)}>
-            <span className={'iv-top-pic' + (p.card ? '' : ' iv-prod')}><BigPic p={p} /></span>
-            <b title={p.name}>{p.qty > 1 ? `${p.qty} × ` : ''}{p.name}</b>
-            <strong>{fmt(p.value)}</strong>
-            <span className="iv-share"><i style={{ '--w': `${share}%` } as CSSProperties} /></span>
-            <small>{tr('{p} % du total', { p: Math.max(1, Math.round(share)) })}<Pill v={by === 'mois' ? p.ch30 : p.pct} /></small>
-          </Link>
-        )
-      })}
-    </div>
-  )
-}
-
-/** La carte vedette d'un classement : grande image, prix d'avant et prix du jour. */
-export function Star({ p, by }: { p: Position; by: 'mois' | 'achat' }) {
-  const v = by === 'mois' ? p.ch30 : p.pct
-  const before = by === 'mois' ? p.owned?.price?.avg30 != null && p.ch30 != null ? p.unit! / (1 + p.ch30 / 100) : p.sealed?.avg30 ?? null : p.buy
-  return (
-    <Link to={posUrl(p)} className={'iv-star ' + tone(v)}>
-      <span className={'iv-star-pic' + (p.card ? '' : ' iv-prod')}><BigPic p={p} /></span>
-      <span className="iv-star-txt">
-        <b className="iv-star-pct">{pctTxt(v)}</b>
-        <span className="iv-star-name">{p.name}</span>
-        <small>{p.sub}</small>
-        {before != null && <span className="iv-from"><span><small>{tr(by === 'mois' ? 'En moyenne ce mois-ci' : 'Payé')}</small><b>{fmt(before)}</b></span><span><small>{tr('Aujourd’hui')}</small><b>{fmt(p.unit)}</b></span></span>}
-      </span>
-    </Link>
   )
 }
 

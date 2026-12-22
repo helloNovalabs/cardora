@@ -4,14 +4,16 @@ import { getAppLang, t as tr, tn } from '../lib/i18n'
 import { gameName } from '../lib/games'
 import type { GameId } from '../lib/types'
 import { deleteAccount, saveGames, saveProfile, signOut, useAccount, type Profile } from '../lib/sync'
-import { fmt, replaceState, totals, unitValue, useCollection, type Owned } from '../lib/store'
+import { fmt, replaceState, setEmailAlerts, totals, unitValue, useCollection, type Owned } from '../lib/store'
 import { COUNTRIES, countryName } from '../lib/countries'
 import { AppLangPicker } from '../components/AppLang'
 import { AuthScreen } from '../components/AuthScreen'
 import { CardFace } from '../components/CardFace'
 import { GameGrid } from '../components/GamePick'
-import { IChevron, IPlus, IShare } from '../components/Icons'
-import { EmailAlerts, exportCsv } from '../components/InvestTools'
+import { Faces } from '../components/Groups'
+import { ICards, IChevron, IDown, IGlobe, IInsta, ILock, IMail, IMoon, IOut, IPlus, IReceipt, IShare, IStar, IUsers } from '../components/Icons'
+import { ShowCards, Switch } from '../components/Switch'
+import { exportCsv } from '../components/InvestTools'
 import { GameLogo } from '../components/Logos'
 import { PhotoPanel } from '../components/PhotoPanel'
 import { knownPseudo, savePerson, useFriends } from '../lib/friends'
@@ -34,6 +36,9 @@ export default function Account() {
   return <AuthScreen creating={creating} nb={nb} />
 }
 
+const INSTAGRAM = 'https://www.instagram.com/cardoratcg'
+const cardUrl = (o: Owned) => `/carte/${o.card.game}/${encodeURIComponent(o.card.setId)}/${encodeURIComponent(o.card.id)}`
+
 /** Un message court après un enregistrement : vert si c'est fait, rouge sinon. */
 const Said = ({ msg }: { msg: string | null }) => msg && <span className="small" role="status" style={{ color: msg.endsWith('✓') ? 'var(--up)' : 'var(--down)' }}>{tr(msg)}</span>
 
@@ -49,6 +54,7 @@ function Me() {
   const since = acc.since ? new Date(acc.since).toLocaleDateString(getAppLang(), { month: 'long', year: 'numeric' }) : null
   const face = (p.face && col.owned[p.face]?.card) || top[0]?.card
   const fan = top.filter(o => o.card.image).slice(0, 5)
+  const fresh = useMemo(() => top.filter(o => o.card.image).sort((a, b) => b.addedAt - a.addedAt).slice(0, 14), [top])
   const flip = (k: 'info' | 'face') => setOpen(o => (o === k ? null : k))
   const nums: [string, number, string][] = [['/collection', nb, 'Cartes'], ['/classeurs', col.followed.length, 'Classeurs suivis'], ['/envies', Object.keys(col.wish ?? {}).length, 'Envies'], ['/investir/scelle', sealedN, 'Scellé']]
   return (
@@ -64,7 +70,7 @@ function Me() {
           </div>
         </div>
         {fan.length > 0
-          ? <div className="mo-fan">{fan.map((o, i) => <Link key={o.card.key} to={`/carte/${o.card.game}/${encodeURIComponent(o.card.setId)}/${encodeURIComponent(o.card.id)}`} style={{ '--i': i - (fan.length - 1) / 2 } as CSSProperties} aria-label={`${o.card.name}, ${fmt(unitValue(o))}`}><CardFace card={o.card} /><b className="num">{fmt(unitValue(o))}</b></Link>)}</div>
+          ? <div className="mo-fan">{fan.map((o, i) => <Link key={o.card.key} to={cardUrl(o)} style={{ '--i': i - (fan.length - 1) / 2 } as CSSProperties} aria-label={`${o.card.name}, ${fmt(unitValue(o))}`}><CardFace card={o.card} /><b className="num">{fmt(unitValue(o))}</b></Link>)}</div>
           : <Link to="/ajouter" className="mo-first"><IPlus />{tr('Ajouter ma première carte')}</Link>}
         <div className="mo-act">
           <p><b className="num">{fmt(totals(col).total)}</b><span>{tr('Valeur de ma collection')}</span></p>
@@ -79,24 +85,42 @@ function Me() {
       {open === 'info' && <MyInfo />}
       {open === 'face' && <PhotoPanel list={top} now={face?.key} photo={photo} done={() => setOpen(null)} />}
 
-      <div className="mo-cols">
-        <Games owned={top} />
-        <section>
-          <h2>{tr('Réglages')}</h2>
-          <div className="mo-list">
-            <div><span>{tr('Langue de l’appli')}</span><AppLangPicker /></div>
-            <div><span>{tr('Apparence')}</span><ThemeToggle withLabel /></div>
-            <EmailAlerts />
-            <Link to="/amis"><span>{tr('Mes amis')}<small>{circle.friends.length ? tn(circle.friends.length, '{n} ami', '{n} amis') : tr('Voir leurs cartes et faire des échanges')}</small></span><IChevron /></Link>
-            <Link to="/investir/journal"><span>{tr('Achats et ventes')}</span><IChevron /></Link>
-            <button onClick={() => exportCsv(col)} disabled={!nb && !sealedN}><span>{tr('Télécharger ma collection')}<small>{tr('Un fichier pour Excel ou Numbers')}</small></span><IChevron /></button>
-            <Link to="/ajouter"><span>{tr('Importer un fichier')}<small>{tr('Depuis une autre appli de cartes')}</small></span><IChevron /></Link>
-            <Link to="/nouveautes"><span>{tr('Nouveautés de Cardora')}</span><IChevron /></Link>
-            <Link to="/confidentialite"><span>{tr('Confidentialité')}<small>{tr('Ce que Cardora garde et qui peut le voir')}</small></span><IChevron /></Link>
-            <button onClick={() => signOut()}><span>{tr('Se déconnecter')}<small>{tr('Tes cartes restent sur cet appareil')}</small></span><IChevron /></button>
+      {fresh.length > 3 && <section className="mo-sec">
+        <header><h2>{tr('Derniers ajouts')}</h2><Link to="/collection" className="link">{tr('Tout voir')}</Link></header>
+        <div className="mo-rail">{fresh.map(o => <Link key={o.card.key} to={cardUrl(o)} title={o.card.name} aria-label={o.card.name}><CardFace card={o.card} /></Link>)}</div>
+      </section>}
+
+      <Games owned={top} />
+
+      <section className="mo-sec">
+        <h2>{tr('Réglages')}</h2>
+        <div className="mo-sets">
+          <div>
+            <h3>{tr('L’appli')}</h3>
+            <div className="ln"><IGlobe /><span>{tr('Langue')}</span><AppLangPicker /></div>
+            <div className="ln"><IMoon /><span>{tr('Apparence')}</span><ThemeToggle withLabel /></div>
+            <div className="ln"><IMail /><Switch on={!!col.alerts?.email} set={setEmailAlerts}>{tr('Me prévenir par e-mail')}<small>{tr('Quand une envie ou une de tes cartes atteint ton prix')}</small></Switch></div>
           </div>
-        </section>
-      </div>
+          <div>
+            <h3>{tr('Mes amis')}</h3>
+            <Link to="/amis" className="ln"><IUsers /><span>{circle.friends.length ? tn(circle.friends.length, '{n} ami', '{n} amis') : tr('Ajouter des amis')}</span>{circle.friends.length > 0 && <Faces people={circle.friends} size={32} max={4} />}<IChevron /></Link>
+            {circle.status === 'ok' && circle.me?.pseudo && <div className="ln"><ICards /><ShowCards /></div>}
+            <Link to="/confidentialite" className="ln"><ILock /><span>{tr('Confidentialité')}</span><IChevron /></Link>
+          </div>
+          <div>
+            <h3>{tr('Ma collection')}</h3>
+            <Link to="/investir/journal" className="ln"><IReceipt /><span>{tr('Achats et ventes')}</span><IChevron /></Link>
+            <button className="ln" onClick={() => exportCsv(col)} disabled={!nb && !sealedN}><IDown /><span>{tr('Télécharger pour Excel')}</span><IChevron /></button>
+            <Link to="/ajouter" className="ln"><IShare /><span>{tr('Importer un fichier')}</span><IChevron /></Link>
+          </div>
+          <div>
+            <h3>Cardora</h3>
+            <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="ln"><IInsta /><span>Instagram<small>@cardoratcg</small></span><IChevron /></a>
+            <Link to="/nouveautes" className="ln"><IStar /><span>{tr('Nouveautés')}</span><IChevron /></Link>
+            <button className="ln" onClick={() => signOut()}><IOut /><span>{tr('Se déconnecter')}<small>{tr('Tes cartes restent sur cet appareil')}</small></span></button>
+          </div>
+        </div>
+      </section>
 
       <footer className="mo-end">
         <p className="small muted">{acc.email}{acc.status !== 'off' && <span role="status" className={'mo-sync ' + acc.status}><i aria-hidden />{tr(STATUS[acc.status])}</span>}</p>
@@ -114,11 +138,12 @@ function Games({ owned }: { owned: Owned[] }) {
   const [msg, setMsg] = useState<string | null>(null)
   const by = new Map<string, { n: number; v: number }>(saved.map(g => [g, { n: 0, v: 0 }]))
   for (const o of owned) { const x = by.get(o.card.game) ?? { n: 0, v: 0 }; by.set(o.card.game, { n: x.n + o.qty, v: x.v + (unitValue(o) ?? 0) * o.qty }) }
-  const rows = [...by].sort((a, b) => b[1].v - a[1].v), max = Math.max(1, ...rows.map(r => r[1].v))
+  const rows = [...by].sort((a, b) => b[1].v - a[1].v)
+  const best = (g: string) => owned.filter(o => o.card.game === g && o.card.image).slice(0, 3)
   const save = async () => { setBusy(true); const e = await saveGames(pick!); setBusy(false); setMsg(e); if (!e) setPick(null) }
   return (
-    <section>
-      <div className="row between"><h2>{tr('Mes jeux')}</h2><button className="link" onClick={() => { setPick(pick ? null : saved); setMsg(null) }}>{pick ? tr('Annuler') : tr('Changer')}</button></div>
+    <section className="mo-sec">
+      <header><h2>{tr('Mes jeux')}</h2><button className="link" onClick={() => { setPick(pick ? null : saved); setMsg(null) }}>{pick ? tr('Annuler') : tr('Changer')}</button></header>
       {pick
         ? <div className="box stack" style={{ gap: 12 }}>
           <p className="small muted">{tr('Les jeux que tu collectionnes passent en premier dans le Catalogue, le Marché et quand tu ajoutes une carte.')}</p>
@@ -126,7 +151,7 @@ function Games({ owned }: { owned: Owned[] }) {
           <div className="row wrap" style={{ gap: 10 }}><button className="btn primary" disabled={busy} onClick={save}>{busy ? tr('Enregistrement…') : tr('Enregistrer')}</button><Said msg={msg} /></div>
         </div>
         : rows.length
-          ? <div className="mo-games">{rows.map(([g, x]) => <Link key={g} to={`/jeux/${g}`}><GameLogo game={g} name={gameName(g as GameId)} /><span><small>{x.n > 1 ? tr('{n} cartes', { n: x.n }) : x.n ? tr('1 carte') : tr('Pas encore de carte')}</small><b className="num">{x.n ? fmt(x.v) : ''}</b></span><i style={{ width: `${(x.v / max) * 100}%` }} /></Link>)}</div>
+          ? <div className={'mo-games n' + Math.min(4, rows.length)}>{rows.map(([g, x]) => { const l = best(g); return <Link key={g} to={`/jeux/${g}`}><span className={'mo-hand n' + l.length} aria-hidden>{l.length ? l.map((o, i) => <i key={o.card.key} style={{ '--i': i - (l.length - 1) / 2 } as CSSProperties}><CardFace card={o.card} /></i>) : <GameLogo game={g} />}</span><span className="mo-gn">{l.length ? <GameLogo game={g} name={gameName(g as GameId)} /> : <b>{gameName(g as GameId)}</b>}<span>{x.n > 0 && <b className="num">{fmt(x.v)}</b>}<small>{x.n > 1 ? tr('{n} cartes', { n: x.n }) : x.n ? tr('1 carte') : tr('Pas encore de carte')}</small></span></span></Link> })}</div>
           : <button className="mo-first" onClick={() => setPick([])}>{tr('Choisir mes jeux')}</button>}
     </section>
   )
