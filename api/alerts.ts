@@ -20,7 +20,8 @@ export const maxDuration = 60
 
 const SB = 'https://rjnodshmmhdkfskmqwbf.supabase.co'
 const SITE = 'https://cardora-ecru.vercel.app'
-const USD_TO_EUR = 0.92
+/** 1 dollar en euros : le taux du jour est lu au début de chaque relevé (secours : 21/12/2026) */
+let USD_TO_EUR = 0.934
 /** Jeux suivis par TCGplayer (via TCGCSV) : numéro de catégorie. Le même tableau que src/lib/games.ts. */
 const TCG: Record<string, number> = { riftbound: 89, pokemonjp: 85, dbfw: 80, swu: 79, digimon: 63, gundam: 86, fab: 62, unionarena: 81, weiss: 20, vanguard: 16, dbs: 27, fftcg: 24, sorcery: 77, grandarchive: 74, shadowverse: 73, hololive: 87, godzilla: 88, palworld: 91, cyberpunk: 92, cookierun: 90, battlespirits: 72, wixoss: 67, forceofwill: 17, metazoo: 66, elestrals: 83, universus: 25, swdestiny: 26, dbz: 23, buddyfight: 19, transformers: 57, alphaclash: 78, akora: 75, wow: 13, warhammer: 54, bakugan: 58, munchkin: 53, metax: 30, chronoclash: 60, gateruler: 65, argentsaga: 61, kryptik: 76, ikorr: 94, dragoborne: 28, caster: 37, exodus: 47, zombie: 36, onepiece: 68 }
 
@@ -45,6 +46,18 @@ export function goodEur(id: string, cm: (number | null)[], tp?: TPx): number | n
   return Math.round(((m + t * USD_TO_EUR) / 2) * 100) / 100
 }
 
+type Figs = { avg: number | null; avg30: number | null; trend: number | null; avg7: number | null; low: number | null }
+/** Le même calcul que pokePrice dans src/lib/priceAvg.ts. `us` : le prix vient de TCGplayer. */
+export function pokeEur(id: string, cm: Figs, tp?: TPx, wrong = false): { v: number; m: number; us: boolean } | null {
+  const mk = n(tp?.marketPrice), lo = n(tp?.lowPrice)
+  const usd = mk ? (lo && lo > 5 && mk < lo / 2 ? lo : mk) : n(tp?.midPrice), t = usd ? Math.round(usd * USD_TO_EUR * 100) / 100 : null
+  const list = wrong ? [] : [cm.avg, cm.avg30, cm.trend, cm.avg7].filter(x => x != null && x >= (cm.low ?? 0) / 2)
+  const m = goodEur('', list), v = goodEur(id, list, tp)
+  if (m == null || v == null) return t ? { v: t, m: t, us: true } : null
+  if (t && Math.max(m, t) >= 2 && m > t * 3) return { v: t, m: t, us: true }
+  return { v: t && v > m * 2 ? Math.round(Math.min(v, Math.max(m * 2, Math.sqrt(m * t))) * 100) / 100 : v, m, us: false }
+}
+
 const n = (v: unknown): number | null => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : null }
 const eurOf = (p: P) => (p.cur === 'USD' ? Math.round(p.v * USD_TO_EUR * 100) / 100 : p.v)
 const chunks = <T,>(l: T[], k: number) => Array.from({ length: Math.ceil(l.length / k) }, (_, i) => l.slice(i * k, i * k + k))
@@ -61,18 +74,21 @@ async function pool<T>(list: T[], k: number, f: (x: T) => Promise<void>) {
 export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
   const out = new Map<string, P>()
   const of = (g: string) => cards.filter(c => c.game === g)
+  const [rate, bads] = await Promise.all([get('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR').catch(() => null), get(`${SITE}/data/poke-wrong.json`).catch(() => null)])
+  if (rate?.rates?.EUR > 0.6 && rate.rates.EUR < 1.5) USD_TO_EUR = rate.rates.EUR
+  // Cartes que TCGdex relie au mauvais produit Cardmarket
+  const wrong = new Set<string>(Array.isArray(bads) ? bads : [])
 
   // Pokémon : Cardmarket via TCGdex, carte par carte
   await pool(of('pokemon'), 10, async c => {
     const pr = (await get(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(c.id)}`))?.pricing
     const cm = pr?.cardmarket
-    const v = n(cm?.trend) ?? n(cm?.['trend-holo']) ?? n(cm?.avg)
-    if (v) {
-      const tps = Object.entries(pr?.tcgplayer ?? {}).filter((e): e is [string, TPx] => !!e[1] && typeof e[1] === 'object')
-      const tp = (tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? tps.find(([k]) => k.startsWith('unlimited')))?.[1]
-      const good = goodEur(c.id, [n(cm?.avg), n(cm?.avg30), n(cm?.trend), n(cm?.avg7)], tp) ?? goodEur(c.id, [n(cm?.['avg-holo']), n(cm?.['avg30-holo']), n(cm?.['trend-holo']), n(cm?.['avg7-holo'])], tp)
-      out.set(c.key, { v: good ?? v, cur: 'EUR', raw: v }); return
-    }
+    const tps = Object.entries(pr?.tcgplayer ?? {}).filter((e): e is [string, TPx] => !!e[1] && typeof e[1] === 'object')
+    const tp = (tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? tps.find(([k]) => k.startsWith('unlimited')))?.[1]
+    const bad = wrong.has(c.id), figs = (h: string): Figs => ({ avg: n(cm?.['avg' + h]), avg30: n(cm?.['avg30' + h]), trend: n(cm?.['trend' + h]), avg7: n(cm?.['avg7' + h]), low: n(cm?.['low' + h]) })
+    const good = pokeEur(c.id, figs(''), tp, bad) ?? (bad ? null : pokeEur(c.id, figs('-holo'), tp))
+    if (good && !good.us) { out.set(c.key, { v: good.v, cur: 'EUR', raw: good.m }); return }
+    if (good) { out.set(c.key, { v: Math.round(good.v / USD_TO_EUR * 100) / 100, cur: 'USD' }); return }
     // Pas de prix Cardmarket : le prix TCGplayer (comme dans l'appli)
     for (const x of Object.values(pr?.tcgplayer ?? {}) as { marketPrice?: number; midPrice?: number }[]) {
       const u = n(x?.marketPrice) ?? n(x?.midPrice)
@@ -313,7 +329,8 @@ export async function GET(req: Request) {
         const list = part.map(k => `"${k.replace(/"/g, '')}"`).join(',')
         const hist = (await sb(`/rest/v1/price_history?select=card_key,v,cur&d=gte.${from30}&d=lt.${d}&card_key=in.(${encodeURIComponent(list)})`)) as { card_key: string; v: number; cur: 'EUR' | 'USD' }[]
         const acc = new Map<string, number[]>()
-        for (const r of hist) acc.set(r.card_key, [...(acc.get(r.card_key) ?? []), eurOf({ v: Number(r.v), cur: r.cur })])
+        // Seulement les relevés dans la même monnaie : une carte dont la source a changé n'a pas « flambé »
+        for (const r of hist) if (r.cur === prices.get(r.card_key)?.cur) acc.set(r.card_key, [...(acc.get(r.card_key) ?? []), eurOf({ v: Number(r.v), cur: r.cur })])
         // Au moins 10 relevés, sinon la moyenne ne veut rien dire
         for (const [k, l] of acc) if (l.length >= 10) { const p = prices.get(k); avg.set(k, (l.reduce((n, x) => n + x, 0) / l.length) * (p?.raw ? p.v / p.raw : 1)) }
       } catch { /* sans historique, pas d'alerte « flambe » pour ces cartes */ }

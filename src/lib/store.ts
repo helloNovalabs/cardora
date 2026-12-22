@@ -1,4 +1,7 @@
 import { isSport } from './sport'
+import { USD_TO_EUR, loadRate } from './rate'
+import { COND_RATE } from './priceAvg'
+import { canonVersion } from './versions'
 import { useSyncExternalStore } from 'react'
 import type { Card, GameId, Price } from './types'
 import { getAppLang } from './i18n'
@@ -28,7 +31,21 @@ export interface Grade { by: string; g: string; value?: number | null; auto?: bo
 /* auto = valeur mise par Cardora (remplacée dès que la personne note la sienne) ; est = c'est une estimation, pas de vraies ventes de cette note */
 
 /** Ce que vaut UNE carte : sa valeur gradée si elle est notée, sinon le prix du marché (brut). */
-export const unitValue = (o: Owned) => o.grade?.value ?? toEur(o.price)
+export const unitValue = (o: Owned) => o.grade?.value ?? copiesValue(o)
+/** Le prix d'UN exemplaire : celui de sa version (Reverse, Holo…) quand on le connaît, selon son état. */
+export function copyValue(price: Price | null | undefined, c: { v: string; cond?: Cond }): number | null {
+  const base = toEur(price)
+  if (base == null) return null
+  const own = price!.by?.[canonVersion(c.v)]
+  return (own != null ? toEur({ ...price!, value: own })! : base) * (COND_RATE[c.cond ?? 'NM'] ?? 1)
+}
+/** Plusieurs exemplaires différents : la moyenne (multipliée par la quantité, elle donne le bon total). */
+function copiesValue(o: Owned): number | null {
+  const base = toEur(o.price)
+  if (base == null || !o.copies?.length || o.qty <= 0) return base
+  const l = copiesOf(o, o.lang ?? 'fr'), n = l.reduce((k, c) => k + c.qty, 0)
+  return n ? l.reduce((k, c) => k + copyValue(o.price, c)! * c.qty, 0) / n : base
+}
 export interface Followed { game: GameId; setId: string; name: string; total: number; logo?: string }
 
 export type SealedKind = 'booster' | 'display' | 'etb' | 'coffret' | 'tin' | 'deck'
@@ -91,6 +108,9 @@ export const getState = () => state
 /** Remplace la collection par celle venue du compte (sans la renvoyer en ligne). */
 export const replaceState = (s: State) => save(s, true)
 
+// Nouveau taux du dollar : les totaux se recalculent tout de suite
+void loadRate().then(ch => { if (ch) { state = { ...state }; subs.forEach(f => f()) } })
+
 export function useCollection() {
   return useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => state)
 }
@@ -145,7 +165,7 @@ export function updatePrices(prices: Record<string, Price>) {
   for (const k in prices) {
     const o = owned[k]
     const n = prices[k], c = o?.price
-    if (o && (n?.value !== c?.value || n?.avg30 !== c?.avg30 || n?.avg7 !== c?.avg7)) { owned[k] = { ...o, price: n }; changed = true }
+    if (o && (n?.value !== c?.value || n?.avg30 !== c?.avg30 || n?.avg7 !== c?.avg7 || JSON.stringify(n?.by) !== JSON.stringify(c?.by))) { owned[k] = { ...o, price: n }; changed = true }
   }
   if (changed) save({ ...state, owned })
 }
@@ -308,7 +328,7 @@ const round = (n: number) => Math.round(n * 100) / 100
 export const ownedInSet = (s: State, game: GameId, setId: string) =>
   Object.values(s.owned).filter(o => o.card.game === game && o.card.setId === setId)
 
-export const USD_TO_EUR = 0.92
+export { USD_TO_EUR }
 
 /** Valeur en euros (les dollars sont convertis, et on le dit dans l'interface). */
 export const toEur = (p: Price | null | undefined) => (p?.value == null ? null : p.currency === 'USD' ? p.value * USD_TO_EUR : p.value)

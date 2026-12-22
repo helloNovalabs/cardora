@@ -27,7 +27,7 @@ export function canonVersion(v: string): string {
   return s
 }
 
-export type TcgdexVariants = { variants?: Record<string, boolean | undefined>; variants_detailed?: { type?: string; foil?: string; size?: string; stamp?: string | string[] }[] }
+export type TcgdexVariants = { variants?: Record<string, boolean | undefined>; variants_detailed?: { type?: string; foil?: string; size?: string; stamp?: string | string[]; pricing?: { cardmarket?: { idProduct?: number; avg?: number; avg30?: number; trend?: number; avg7?: number } } }[] }
 const OLD: [string, string][] = [['normal', 'normal'], ['reverse', 'reverse'], ['holo', 'holo'], ['firstEdition', 'first']]
 
 /** Les versions qui existent pour une carte Pokémon, d'après sa fiche TCGdex. */

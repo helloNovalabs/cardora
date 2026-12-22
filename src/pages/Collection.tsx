@@ -121,7 +121,7 @@ export default function Collection() {
 
   return (
     <div className="stack fade-in col" style={{ gap: 18 }}>
-      <div className="row between wrap" style={{ gap: 12 }}><h1>{tr('Toutes mes cartes')}</h1><span className="row" style={{ gap: 10 }}><Link to="/vitrine" className="btn sm">{tr('Ma vitrine')}</Link><Link to="/echange" className="btn sm">{tr('Faire un échange')}</Link></span></div>
+      <div className="row between wrap" style={{ gap: 12 }}><h1>{tr('Toutes mes cartes')}</h1></div>
 
       <section className="cs-sum">
         <div className="cs-total">

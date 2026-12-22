@@ -46,7 +46,7 @@ type Tab = { to: string; label: string; short: string; icon: ReactNode; match: (
 /** Le menu de l'appli (comme avant les deux espaces). L'investissement a une seule entrée, et ses onglets à lui. */
 const MENU: Tab[] = [
   { to: '/', label: 'Accueil', short: 'Accueil', icon: <IHome />, match: p => p === '/' },
-  { to: '/classeurs', label: 'Ma collection', short: 'Collection', icon: <IBinder />, match: p => ['/classeurs', '/collection', '/envies', '/stats', '/carte', '/echange', '/vitrine', '/amis'].some(x => p.startsWith(x)) },
+  { to: '/classeurs', label: 'Ma collection', short: 'Collection', icon: <IBinder />, match: p => ['/classeurs', '/collection', '/envies', '/stats', '/carte'].some(x => p.startsWith(x)) },
   { to: '/jeux', label: 'Catalogue', short: 'Catalogue', icon: <ICards />, match: p => p.startsWith('/jeux') },
   { to: '/boutique', label: 'Marché', short: 'Marché', icon: <IBag />, match: p => p.startsWith('/boutique') },
   { to: '/investir', label: 'Investissement', short: 'Investir', icon: <IChart />, match: p => p.startsWith('/investir') },
@@ -57,9 +57,15 @@ const COL_TABS: Tab[] = [
   { to: '/collection', label: 'Toutes mes cartes', short: 'Cartes', icon: <ICards />, match: p => p.startsWith('/collection') },
   { to: '/envies', label: 'Envies', short: 'Envies', icon: <IHeart />, match: p => p.startsWith('/envies') },
   { to: '/stats', label: 'Statistiques', short: 'Stats', icon: <IPie />, match: p => p.startsWith('/stats') },
-  { to: '/amis', label: 'Amis', short: 'Amis', icon: <IUsers />, match: p => p.startsWith('/amis') },
 ]
-const COL_PATHS = ['/classeurs', '/collection', '/envies', '/stats', '/amis']
+/** Les amis : une partie à elle, à côté du compte. */
+const isFriends = (p: string) => ['/amis', '/echange', '/vitrine'].some(x => p.startsWith(x))
+const FRIEND_TABS: Tab[] = [
+  { to: '/amis', label: 'Mes amis', short: 'Amis', icon: <IUsers />, match: p => p.startsWith('/amis') },
+  { to: '/echange', label: 'Échange', short: 'Échange', icon: <ICards />, match: p => p.startsWith('/echange') },
+  { to: '/vitrine', label: 'Ma vitrine', short: 'Vitrine', icon: <IHeart />, match: p => p.startsWith('/vitrine') },
+]
+const COL_PATHS = ['/classeurs', '/collection', '/envies', '/stats']
 const INV_TABS: Tab[] = [
   { to: '/investir', label: 'Portefeuille', short: 'Portefeuille', icon: <IChart />, match: p => p === '/investir' },
   { to: '/investir/positions', label: 'Positions', short: 'Positions', icon: <IList />, match: p => p.startsWith('/investir/positions') },
@@ -70,7 +76,7 @@ const INV_TABS: Tab[] = [
 /** La pastille : combien de choses attendent chez mes amis (demandes, échanges, réponses). */
 function NewsDot({ at }: { at: string }) {
   const n = useFriendNews() + useUnread()
-  return n > 0 && (at === '/amis' || at === '/classeurs-menu') ? <i className="new-n num" role="img" aria-label={tn(n, '{n} nouveauté chez tes amis', '{n} nouveautés chez tes amis')}>{n > 9 ? '9+' : n}</i> : null
+  return n > 0 && at === '/amis' ? <i className="new-n num" role="img" aria-label={tn(n, '{n} nouveauté chez tes amis', '{n} nouveautés chez tes amis')}>{n > 9 ? '9+' : n}</i> : null
 }
 
 /** Les onglets d'une partie (Ma collection, Investissement), en haut de ses pages. */
@@ -100,8 +106,13 @@ function Avatar() {
 
 const buzz = () => { try { navigator.vibrate?.(6) } catch { /* rien */ } }
 
+/** Les amis et les messages, à côté du compte, avec la pastille des nouveautés. */
+function FriendsLink({ path }: { path: string }) {
+  return <Link to="/amis" className={'tb-search tb-fr' + (isFriends(path) ? ' on' : '')} aria-label={tr('Mes amis')} title={tr('Mes amis')}><IUsers /><NewsDot at="/amis" /></Link>
+}
+
 /** Ordinateur : la barre de menu, fixée en haut de la page. */
-function TopBar({ active }: { active: number }) {
+function TopBar({ active, pathname }: { active: number; pathname: string }) {
   const acc = useAccount()
   return (
     <header className="topbar">
@@ -109,8 +120,8 @@ function TopBar({ active }: { active: number }) {
         <Link to="/" className="tb-brand" aria-label="Cardora"><Brand /></Link>
         <nav className="tb-nav">
           {MENU.map((x, i) => (
-            <NavLink key={x.to} to={x.to} className={() => 'tb-link' + (i === active ? ' on' : '')} end={x.to === '/'} title={tr(x.label)}>
-              <span>{tr(x.short)}</span><NewsDot at={x.to + '-menu'} />
+            <NavLink key={x.to} to={x.to} data-part={x.to.slice(1) || 'accueil'} className={() => 'tb-link' + (i === active ? ' on' : '')} end={x.to === '/'} title={tr(x.label)}>
+              {x.icon}<span>{tr(x.short)}</span>
             </NavLink>
           ))}
         </nav>
@@ -118,6 +129,7 @@ function TopBar({ active }: { active: number }) {
           <Link to="/ajouter" className="tb-search" aria-label={tr('Chercher une carte')} title={tr('Chercher une carte')}><ISearch /></Link>
           <NavLink to="/ajouter" className={({ isActive }) => 'tb-add' + (isActive ? ' on' : '')}><IPlus /><span>{tr('Ajouter')}</span></NavLink>
           <ThemeToggle />
+          <FriendsLink path={pathname} />
           <NavLink to="/compte" className="tb-me" aria-label={acc.email ?? tr('Se connecter')} title={acc.email ?? tr('Se connecter')}><Avatar /></NavLink>
         </div>
       </div>
@@ -152,18 +164,19 @@ export default function App() {
 
   return (
     <div className="shell">
-      <TopBar active={active} />
+      <TopBar active={active} pathname={pathname} />
 
       <main className="main">
         <header className="mob-head">
           <Link to="/" aria-label="Cardora"><Brand /></Link>
           <span className="grow" />
           <Link to="/ajouter" className="tb-search" aria-label={tr('Chercher une carte')}><ISearch /></Link>
-          <ThemeToggle />
+          <FriendsLink path={pathname} />
           <Link to="/compte" aria-label={tr('Mon compte')}><Avatar /></Link>
         </header>
         {pathname.startsWith('/investir') && <SubTabs path={pathname} tabs={INV_TABS} label="Investissement" />}
         {COL_PATHS.some(x => pathname.startsWith(x)) && <SubTabs path={pathname} tabs={COL_TABS} label="Ma collection" />}
+        {isFriends(pathname) && <SubTabs path={pathname} tabs={FRIEND_TABS} label="Amis" />}
         <Toaster />
         <GamePick />
         <div key={pathname.split('/').slice(0, 2).join('/')} className="page-in">
@@ -206,7 +219,7 @@ export default function App() {
       <nav className="dock" aria-label="Menu">
         <div className="dock-bar">
           {dock.map((x, i) => (
-            <Link key={x.to} to={x.to} onClick={() => buzz()} className={'tab' + (i === dockOn ? ' on' : '')} aria-current={i === dockOn ? 'page' : undefined}>{x.icon}{tr(x.short)}<NewsDot at={x.to + '-menu'} /></Link>
+            <Link key={x.to} to={x.to} data-part={x.to.slice(1) || 'accueil'} onClick={() => buzz()} className={'tab' + (i === dockOn ? ' on' : '')} aria-current={i === dockOn ? 'page' : undefined}>{x.icon}{tr(x.short)}</Link>
           ))}
         </div>
         <NavLink to="/ajouter" className={({ isActive }) => 'fab' + (isActive ? ' on' : '')} aria-label={tr('Ajouter une carte')}><IPlus /></NavLink>

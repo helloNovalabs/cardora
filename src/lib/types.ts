@@ -59,6 +59,10 @@ export interface Price {
   avg30?: number | null
   /** Prix relevé pour une carte en bon état (cartes anciennes) : de combien, par rapport à la moyenne Cardmarket tous états */
   k?: number
+  /** Le prix de chaque version (reverse, holo, brillante…), dans la même monnaie */
+  by?: Record<string, number>
+  /** Les deux marchés se contredisent : le prix est une estimation */
+  unsure?: boolean
   avg1?: number | null
   avg7?: number | null
   low?: number | null

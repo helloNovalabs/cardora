@@ -19,9 +19,8 @@ import { Upcoming } from '../components/Upcoming'
 import { ValueChart } from '../components/Visuals'
 import { TradeRow } from '../components/Trade'
 import { positions, type Position } from '../lib/portfolio'
+import { Later } from '../components/Later'
 import { Fan } from '../components/Fan'
-import { Coach } from '../components/Coach'
-import { ShareTiles } from '../components/ShareTiles'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
@@ -46,6 +45,14 @@ export default function Home() {
     value: owned.filter(o => o.card.game === g.id).reduce((n, o) => n + (unitValue(o) ?? 0) * o.qty, 0),
     n: owned.filter(o => o.card.game === g.id).reduce((n, o) => n + o.qty, 0),
   })).filter(p => p.n > 0).sort((a, b) => b.value - a.value)
+
+  // Un seul jeu : la valeur de ses extensions, à la place de celle des jeux
+  const sets = new Map<string, { id: string; game: string; name: string; value: number }>()
+  for (const o of owned) {
+    const x = sets.get(o.card.setId) ?? { id: o.card.setId, game: o.card.game, name: o.card.setName ?? o.card.setId, value: 0 }
+    sets.set(o.card.setId, { ...x, value: x.value + (unitValue(o) ?? 0) * o.qty })
+  }
+  const bySet = [...sets.values()].sort((a, b) => b.value - a.value).slice(0, 4)
 
   const hist = s.history ?? []
   // Le grand chiffre ne compte que les cartes : la courbe et l'écart aussi, sinon un coffret ajouté passerait pour un gain
@@ -76,6 +83,16 @@ export default function Home() {
             <span><b>{s.followed.length}</b> {tr(s.followed.length > 1 ? 'classeurs' : 'classeur')}</span>
           </p>
           {curve.length > 1 && <div className="hh-c"><ValueChart points={curve} label="Valeur de la collection" /></div>}
+          {byGame.length === 1 && value > 0 && (
+            <ul className="hh-g sets">
+              {bySet.map(p => (
+                <li key={p.id}><Link to={`/jeux/${p.game}/${encodeURIComponent(p.id)}`}>
+                  <span className="ellipsis">{p.name}</span><b className="num">{fmt(p.value)}</b>
+                  <span className="bar"><span style={{ width: Math.max(1.5, (p.value / value) * 100) + '%' }} /></span>
+                </Link></li>
+              ))}
+            </ul>
+          )}
           {byGame.length > 1 && value > 0 && (
             <ul className="hh-g">
               {byGame.slice(0, 4).map(p => (
@@ -97,10 +114,6 @@ export default function Home() {
         <div className="sec-h"><h2>{tr('Mes classeurs')}</h2><Link to={s.followed.length > 6 ? '/classeurs' : '/jeux'}>{tr(s.followed.length > 6 ? 'Tout voir' : 'Nouveau classeur')}</Link></div>
         <BinderTiles s={s} max={6} />
       </section>
-
-      <ShareTiles />
-
-      <Coach s={s} />
 
       {(ups.length > 0 || downs.length > 0) && (
         <section className="stack" style={{ gap: 6 }}>
@@ -127,9 +140,8 @@ export default function Home() {
         </section>
       )}
 
-      <MarketTop />
-      <Upcoming />
-      <TrustStrip />
+      <Later><Upcoming /></Later>
+      <Later><MarketTop /></Later>
     </div>
   )
 }

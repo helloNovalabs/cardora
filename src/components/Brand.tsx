@@ -20,7 +20,7 @@ const reduce = () => typeof window !== 'undefined' && window.matchMedia('(prefer
 
 /** Montant qui défile jusqu'à sa valeur (une fois, puis suit les changements en douceur). */
 export function CountUp({ value, currency = 'EUR', className }: { value: number; currency?: 'EUR' | 'USD'; className?: string }) {
-  const [shown, setShown] = useState(reduce() ? value : 0)
+  const [shown, setShown] = useState(value)
   const from = useRef(shown)
   useEffect(() => {
     if (reduce()) { setShown(value); return }

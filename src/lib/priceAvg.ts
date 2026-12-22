@@ -30,3 +30,28 @@ export function goodPrice(id: string, cm: (number | null | undefined)[], tp: num
   const v = Math.round(((m + tp) / 2) * 100) / 100
   return { v, k: v / m }
 }
+
+export interface PokeFigs { avg?: number | null; avg30?: number | null; trend?: number | null; avg7?: number | null; low?: number | null }
+/**
+ * Le prix d'une carte Pokémon, en croisant les deux marchés. `tp` : TCGplayer converti en euros.
+ * `wrong` : la source relie cette carte au mauvais produit Cardmarket (liste public/data/poke-wrong.json) ; on prend alors l'autre marché.
+ * Même calcul dans api/alerts.ts (à garder pareil, un test compare les deux).
+ */
+export function pokePrice(id: string, cm: PokeFigs, tp: number | null, wrong = false): { v: number; k: number; us: boolean; unsure?: boolean } | null {
+  // Un chiffre très en dessous de l'annonce la moins chère est une panne de Cardmarket (tendance à 0,02 €), pas un prix
+  const low = cm.low ?? 0
+  const good = wrong ? null : goodPrice(id, [cm.avg, cm.avg30, cm.trend, cm.avg7].filter(x => x != null && x >= low / 2), tp)
+  if (!good) return tp == null ? null : { v: r2(tp), k: 1, us: true }
+  const m = midPrice([good.v / good.k])!
+  if (tp == null || Math.max(m, tp) < 2) return { ...good, us: false }
+  // Bien plus cher en Europe qu'une carte neuve aux États-Unis : c'est une autre version de la carte
+  if (m > tp * 3) return { v: r2(tp), k: 1, us: true }
+  // Les deux marchés se contredisent (plus de 4 fois) : on le dira. L'usure seule n'explique pas un tel écart, donc un prix entre les deux.
+  const unsure = tp > m * 4 ? { unsure: true } : {}
+  const v = r2(Math.min(good.v, Math.max(m * 2, Math.sqrt(m * tp))))
+  return good.k > 2 ? { v, k: v / m, us: false, ...unsure } : { ...good, us: false, ...unsure }
+}
+const r2 = (x: number) => Math.round(x * 100) / 100
+
+/** Ce que vaut une carte selon son état, par rapport à une carte neuve ou excellente (estimation). */
+export const COND_RATE: Record<string, number> = { NM: 1, EX: .85, GD: .65, LP: .5, PL: .35, PO: .2 }

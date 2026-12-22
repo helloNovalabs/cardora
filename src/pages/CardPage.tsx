@@ -186,6 +186,7 @@ export default function CardPage() {
             <div className="cp-price">
               <strong>{fmt(price.value, price.currency)}</strong>
               <StockHead pts={hist} price={price} />
+              {price?.unsure && <p className="small unsure">{tr('Prix peu sûr : l’Europe et les États-Unis ne sont pas d’accord sur cette carte. Regarde les annonces avant d’acheter ou de vendre.')}</p>}
             </div>
           )}
           {price?.value != null && col.owned[card.key]?.grade?.value != null ? (

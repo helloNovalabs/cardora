@@ -2451,5 +2451,7 @@ const d: Record<string, string> = {
   "Note tes prix d’achat, cartes et scellé, pour voir ce que tu as gagné ou perdu.": "Note your purchase prices, cards and sealed, to see what you gained or lost.",
   "Tes statistiques": "Your statistics",
   "Tes doubles, tes cartes gradées, et ton avancée dans chaque classeur.": "Your duplicates, your graded cards, and your progress in each binder.",
+  "Prix peu sûr : l’Europe et les États-Unis ne sont pas d’accord sur cette carte. Regarde les annonces avant d’acheter ou de vendre.": "Uncertain price: Europe and the United States disagree on this card. Check listings before you buy or sell.",
+  "Le prix d’une carte abîmée est une estimation, d’après son état.": "The price of a worn card is an estimate based on its condition.",
 }
 export default d

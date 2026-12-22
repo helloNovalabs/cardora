@@ -1,3 +1,4 @@
+import { USD_TO_EUR } from './rate'
 import { describe, expect, it } from 'vitest'
 import { planBudget } from './budget'
 import { mergeStates } from './merge'
@@ -31,7 +32,7 @@ describe('liste à acheter', () => {
     expect(ids(planBudget([w('n', null), w('c', 10)], 50).outside)).toEqual(['n'])
   })
   it('dollars convertis', () => {
-    expect(planBudget([{ ...w('u', null), price: { value: 100, currency: 'USD', source: '' } }], 95).total).toBeCloseTo(92)
+    expect(planBudget([{ ...w('u', null), price: { value: 100, currency: 'USD', source: '' } }], 95).total).toBeCloseTo(100 * USD_TO_EUR)
   })
 })
 

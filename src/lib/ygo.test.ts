@@ -27,7 +27,7 @@ describe('prix TCGplayer d’une édition Yu-Gi-Oh!', () => {
   ]
   it('même numéro et même rareté', () => expect(tpFor(tp, 'GFTP-EN129', 'Ghost Rare')?.value).toBe(165))
   it('numéro en français (FR) : retrouvé par sa version EN', () => expect(tpFor(tp, 'GFTP-FR001', 'Ultra Rare')?.value).toBe(2))
-  it('rareté inconnue : le moins cher du numéro', () => expect(tpFor(tp, 'GFTP-EN129', 'Secret Rare')?.value).toBe(9))
+  it('rareté inconnue et plusieurs prix : pas de prix au hasard', () => expect(tpFor(tp, 'GFTP-EN129', 'Secret Rare')).toBeNull())
   it('numéro absent : rien', () => expect(tpFor(tp, 'LOB-EN001', 'Ultra Rare')).toBeNull())
 })
 

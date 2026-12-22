@@ -5,7 +5,7 @@ import type { Price } from './types'
 
 /** Remet à jour le prix de TOUTES les cartes de la collection (avant, seulement en ouvrant leur extension).
  *  Pokémon : carte par carte. Autres jeux : une extension à la fois. Foot et F1 n'ont pas de prix. */
-const KEY = 'cardora-prices-at'
+const KEY = 'cardora-prices-at-2'
 const DAY = 20 * 3600 * 1000
 export const pricesAt = () => Number(localStorage.getItem(KEY) || 0)
 

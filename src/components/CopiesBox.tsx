@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { copiesOf, type Cond, type Copy } from '../lib/copies'
 import { t as tr } from '../lib/i18n'
-import { addCard, defaultLang, langFor, removeCard, type Owned } from '../lib/store'
+import { addCard, copyValue, fmt, defaultLang, langFor, removeCard, type Owned } from '../lib/store'
 import type { Card, Price } from '../lib/types'
 import { slotOf } from '../lib/master'
 import { versionLabel } from '../lib/versions'
@@ -36,6 +36,7 @@ export function CopiesBox({ card, o, price, versions }: { card: Card; o: Owned; 
               {c.cond && <span className="muted small">{tr(condName(c.cond) ?? c.cond)}</span>}
               {(c.scanned ?? 0) > 0 && <span className="scan-badge" title={tr('Ajoutée en scannant la carte')}><IScan /><span>{c.scanned! < c.qty ? tr('{n} scannée(s)', { n: c.scanned! }) : tr('Scannée')}</span></span>}
             </span>
+            {copyValue(price, c) != null && <b className="num copies-eur">{fmt(copyValue(price, c))}</b>}
             <span className="qty-mini">
               <button className="btn sm" onClick={() => { if (o.qty > 1 || confirm(tr('Retirer cette carte de ta collection ?'))) removeCard(card.key, which(c)) }} aria-label={tr('Un de moins')}>−</button>
               <b>{c.qty}</b>
@@ -44,6 +45,7 @@ export function CopiesBox({ card, o, price, versions }: { card: Card; o: Owned; 
           </li>
         ))}
       </ul>
+      {list.some(c => c.cond && c.cond !== 'NM') && <p className="muted tiny">{tr('Le prix d’une carte abîmée est une estimation, d’après son état.')}</p>}
 
       {!open ? (
         <button className="btn" onClick={() => setOpen(true)}>{tr('Ajouter un exemplaire')}</button>

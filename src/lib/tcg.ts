@@ -43,21 +43,24 @@ async function products(cat: number, group: string) {
 }
 
 /** Prix du marché de chaque produit (normal d'abord, sinon foil / holo). */
+type Fig = { v: number | null; low: number | null; foil?: number | null }
 export async function tcgPrices(cat: number, group: string) {
-  return cachedMap<{ results: Pr[] }, Record<number, { v: number | null; low: number | null }>>(`${BASE}/${cat}/${group}/prices`, 6, d => {
-    const out: Record<number, { v: number | null; low: number | null; normal?: boolean }> = {}
+  return cachedMap<{ results: Pr[] }, Record<number, Fig>>(`${BASE}/${cat}/${group}/prices`, 6, d => {
+    const out: Record<number, Fig & { normal?: boolean }> = {}
     for (const p of d.results) {
       const v = saneMarket(p.marketPrice, p.lowPrice, p.midPrice)
       const cur = out[p.productId]
       const normal = p.subTypeName === 'Normal'
-      if (!cur || (normal && !cur.normal) || (cur.v == null && v != null)) out[p.productId] = { v, low: p.lowPrice, normal }
+      // Deux versions : le prix de la Normale, et celui de la brillante à part
+      if (cur?.normal && !normal) { cur.foil ??= v; if (cur.v == null) { cur.v = v; cur.low = p.lowPrice } }
+      else if (!cur || (normal && !cur.normal) || (cur.v == null && v != null)) out[p.productId] = { v: v ?? cur?.v ?? null, low: p.lowPrice, normal, foil: normal ? cur?.v ?? null : null }
     }
     return out
   })
 }
 
-const priceOf = (x?: { v: number | null; low: number | null }): Price | null =>
-  x && x.v != null ? { value: x.v, low: x.low, currency: 'USD', source: 'TCGplayer (via TCGCSV)' } : null
+const priceOf = (x?: Fig): Price | null =>
+  x && x.v != null ? { value: x.v, low: x.low, currency: 'USD', source: 'TCGplayer (via TCGCSV)', ...(x.foil != null ? { by: { foil: x.foil } } : {}) } : null
 
 export const tcgImage = (id: number | string, size: '200w' | '400w' | 'in_1000x1000' = '400w') => `${IMG}${id}_${size}.jpg`
 
@@ -70,7 +73,7 @@ export function isSealed(p: { num?: string; r?: string; name: string }): boolean
 }
 
 export async function tcgSet(game: GameId, cat: number, group: string) {
-  const [list, pr, sets] = await Promise.all([products(cat, group), tcgPrices(cat, group).catch(() => ({} as Record<number, { v: number | null; low: number | null }>)), tcgSets(cat)])
+  const [list, pr, sets] = await Promise.all([products(cat, group), tcgPrices(cat, group).catch(() => ({} as Record<number, Fig>)), tcgSets(cat)])
   const info = sets.find(s => s.id === group) ?? { id: group, name: group, total: 0 }
   const prices: Record<string, Price> = {}
   const cards: Card[] = []

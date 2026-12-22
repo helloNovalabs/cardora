@@ -1,3 +1,4 @@
+import { USD_TO_EUR } from './rate'
 import { describe, expect, it } from 'vitest'
 import { priceVerdict } from './priceVerdict'
 
@@ -20,9 +21,9 @@ describe('jauge Bon prix ?', () => {
   })
   it('dollars convertis en euros', () => {
     const v = priceVerdict({ value: 100, avg30: 100, low: 50, currency: 'USD', source: '' })
-    expect(v?.now).toBeCloseTo(92)
-    expect(v?.avg30).toBeCloseTo(92)
-    expect(v?.low).toBeCloseTo(46)
+    expect(v?.now).toBeCloseTo(100 * USD_TO_EUR)
+    expect(v?.avg30).toBeCloseTo(100 * USD_TO_EUR)
+    expect(v?.low).toBeCloseTo(50 * USD_TO_EUR)
     expect(v?.gap).toBe(0)
   })
 })

@@ -1,3 +1,4 @@
+import { useCollection } from '../lib/store'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { loc, t as tr, tn } from '../lib/i18n'
@@ -8,6 +9,7 @@ import { CallButtons } from '../components/CallHost'
 import { saveProfile, useAccount } from '../lib/sync'
 import { shareUrl } from '../lib/share'
 import { toast } from '../lib/toast'
+import { ShareTiles } from '../components/ShareTiles'
 import { Face } from '../components/Face'
 import { Go } from '../components/Go'
 import { Cover, Groups } from '../components/Groups'
@@ -32,10 +34,12 @@ export default function Friends() {
   useEffect(() => () => seeTrades(), [])
   const forget = () => { keepInvite(null); setCode(null); keepBand(null); setBand(null) }
 
+  const cards = Object.keys(useCollection().owned).length > 0
   const page = (body: ReactNode) => (
     <div className="stack fade-in am">
       <header><h1>{tr('Mes amis')}</h1><p className="muted">{tr('Discute, montre tes cartes, appelle, et trouve ce que vous pouvez vous échanger.')}</p></header>
       {body}
+      {cards && <ShareTiles />}
       <p className="small muted am-priv"><Link to="/confidentialite" className="link">{tr('Ce que tes amis voient, et ce que Cardora garde')}</Link></p>
     </div>
   )

@@ -1,0 +1,102 @@
+/* =========================================================
+   Couleurs de l'appli (22/12/2026)
+   Fond gris-bleu clair, cadres blancs, bleu pour agir, jaune pour ajouter.
+   Chaque partie du menu a sa couleur. Pas de dégradé, pas de halo.
+   ========================================================= */
+:root {
+  --act: #1F4FE0;
+  --act-ink: #FFFFFF;
+  --act-soft: #E3EAFD;
+  --add: #FFC629;
+  --add-ink: #1B1500;
+  --bg: #EDF1F7;
+  --bg-2: #E3E9F2;
+  --card-2: #F2F5FA;
+  --line: rgba(22, 34, 66, .13);
+  --line-2: rgba(22, 34, 66, .24);
+}
+:root[data-theme='dark'] {
+  --act: #4B74FF;
+  --act-ink: #FFFFFF;
+  --act-soft: rgba(75, 116, 255, .2);
+  --add: #FFC629;
+  --bg: #0B0E14;
+  --bg-2: #141924;
+  --card: #131823;
+  --card-2: #1B2230;
+}
+html { accent-color: var(--act); }
+
+/* Boutons */
+.shell .btn { border-width: 0; background: var(--act-soft); color: var(--act); transition: background .15s, transform .1s; }
+:root[data-theme='dark'] .shell .btn { color: #B9C8FF; }
+.shell .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--act) 20%, var(--card)); }
+.shell .btn.primary, :root[data-theme='dark'] .shell .btn.primary { background: var(--act); color: var(--act-ink); }
+.shell .btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--act) 86%, #000); filter: none; }
+.shell .btn.ghost { background: transparent; text-decoration-color: currentColor; }
+.shell .btn.ghost:hover:not(:disabled) { background: transparent; }
+.shell .btn.danger { background: #D12C3F; color: #fff; }
+.shell .btn.danger-link { background: transparent; color: var(--down); }
+.shell :is(.btn, .chip-btn, .tb-add, .fab, .tb-search):focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
+.shell .chip-btn[aria-pressed='true'] { background: var(--act); border-color: var(--act); color: var(--act-ink); }
+.shell .chip-btn[aria-pressed='true'] :is(small, svg) { color: inherit; }
+.shell .link, .shell .sec-h > a { color: var(--act); }
+:root[data-theme='dark'] .shell :is(.link, .sec-h > a) { color: #A9BCFF; }
+
+/* Menu */
+.topbar .tb-add, .dock .fab { background: var(--add); border-color: var(--add); color: var(--add-ink); }
+[data-part='accueil'] { --part: #1F4FE0; }
+[data-part='classeurs'] { --part: #D6362F; }
+[data-part='jeux'] { --part: #0E8A5F; }
+[data-part='boutique'] { --part: #C75A00; }
+[data-part='investir'] { --part: #0B7A99; }
+:root[data-theme='dark'] [data-part='accueil'] { --part: #7F9CFF; }
+:root[data-theme='dark'] [data-part='classeurs'] { --part: #FF7F78; }
+:root[data-theme='dark'] [data-part='jeux'] { --part: #45CF9C; }
+:root[data-theme='dark'] [data-part='boutique'] { --part: #FFA04D; }
+:root[data-theme='dark'] [data-part='investir'] { --part: #4FC6E6; }
+.topbar .tb-link svg { width: 18px; height: 18px; color: var(--part); }
+.topbar .tb-link.on { color: var(--text); border-bottom-color: var(--part); }
+.dock .tab.on { color: var(--part) !important; }
+.inv-tabs a.on { color: var(--act); border-bottom-color: var(--act); }
+:root[data-theme='dark'] .inv-tabs a.on { color: #A9BCFF; border-bottom-color: #7F9CFF; }
+.tb-fr { position: relative; }
+.tb-fr.on { background: var(--act-soft); color: var(--act); }
+.tb-fr .new-n { position: absolute; top: -3px; right: -3px; }
+
+/* Barres de progression */
+.shell .bar > span { background: var(--act); }
+.shell .hb.done .bar > span { background: var(--up); }
+
+/* Accueil : un seul jeu, la valeur par extension */
+.hh-g.sets a { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 84px; }
+.unsure { padding: 10px 12px; border-radius: 8px; background: #FFF1C9; color: #4A3700; }
+.copies-eur { margin-left: auto; padding-right: 12px; white-space: nowrap; }
+.box > .btn { justify-self: start; }
+.shell .wl .box > .btn { width: auto; }
+/* Deux classeurs : la rangée se remplit */
+@media (min-width: 900px) { .hm-binders:has(> :nth-child(2):last-child) { grid-template-columns: 1fr 1fr; } }
+.shell .hb .hm-follow { background: var(--act); color: var(--act-ink); border-color: var(--act); }
+.shell .co-b input { --ink: 31, 79, 224; }
+
+/* Rondeur : boutons et champs tout ronds, menu en pastilles douces */
+.shell :is(.btn, .chip-btn, .chip, .wish-btn, .tb-add, .lm-btn, .grade-link, .cp-nav, .seg, .seg button) { border-radius: 99px; }
+.shell .field { border-radius: 24px; }
+.shell textarea.field { border-radius: 20px; }
+.shell .btn.round { width: 48px; padding: 0; border-radius: 50%; }
+.shell :is(.mp, .hm-follow) { border-radius: 16px; }
+.topbar { border-radius: 0 0 26px 26px; }
+.topbar .tb-link { height: 40px; padding: 0 14px; border: 0; border-radius: 99px; }
+.topbar .tb-nav { gap: 4px; align-items: center; }
+.topbar .tb-link:hover { background: rgba(var(--ink), .05); }
+.topbar .tb-link.on { background: color-mix(in srgb, var(--part) 13%, transparent); }
+.shell .inv-tabs { gap: 6px; border-bottom: 0; }
+.shell .inv-tabs a { height: 42px; padding: 0 18px; border: 0; border-radius: 99px; background: var(--card); }
+.shell .inv-tabs a.on { background: var(--act); color: var(--act-ink); }
+:root[data-theme='dark'] .shell .inv-tabs a.on { color: var(--act-ink); }
+@media (max-width: 999px) {
+  .mob-head { border-radius: 0 0 24px 24px; }
+  .dock { border-radius: 26px 26px 0 0 !important; }
+  .dock .fab { border-radius: 50%; }
+  .shell .inv-tabs a { padding: 0 15px; }
+}

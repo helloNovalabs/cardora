@@ -23,7 +23,9 @@ export function tpFor(rows: TpRow[], number: string, rarity?: string): Price | n
   const same = rows.filter(x => en(x.num) === en(number))
   if (same.length === 0) return null
   const hit = same.find(x => x.r?.toLowerCase() === rarity?.toLowerCase())
-  return hit?.price ?? [...same].sort((a, b) => (a.price.value ?? 0) - (b.price.value ?? 0))[0].price
+  if (hit) return hit.price
+  // Plusieurs raretés pour ce numéro et aucune n'est la bonne : pas de prix au hasard
+  return same.length === 1 ? same[0].price : null
 }
 
 /** Les cartes TCGplayer d'une extension dont le numéro manque chez YGOPRODeck (extensions récentes encore incomplètes là-bas). */
