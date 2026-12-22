@@ -219,6 +219,8 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
               )}
               {err && <p className="au-err" role="alert">{tr(err)}</p>}
               <button className="au-go" disabled={busy || !ok}>{busy ? tr('Envoi…') : tr('Recevoir mon code')}</button>
+              {/* Dans un nouvel onglet : ce qui est déjà tapé n'est pas perdu */}
+              {creating && <p className="au-fine">{tr('Ce que Cardora garde sur toi et pourquoi :')} <a href="/confidentialite" target="_blank" rel="noreferrer">{tr('Confidentialité')}</a></p>}
               {nb > 0 && <p className="au-note">{tr(nb > 1 ? 'Les {n} cartes déjà sur cet appareil seront ajoutées à ton compte.' : 'La carte déjà sur cet appareil sera ajoutée à ton compte.', { n: nb })}</p>}
               <p className="au-switch">{tr(creating ? 'Déjà un compte ?' : 'Pas encore de compte ?')} <button type="button" onClick={() => mode(!creating)}>{tr(creating ? 'Se connecter' : 'Créer un compte')}</button></p>
             </form>

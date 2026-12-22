@@ -41,7 +41,7 @@ export function useGate(pathname: string) {
   const [passed, setPassed] = useState(false)
   // Un lien reçu (vitrine, échange, invitation) s'ouvre tout de suite, sans écran d'entrée
   const received = ((pathname === '/vitrine' || pathname === '/echange') && location.hash.length > 3) || (pathname === '/amis' && location.search.startsWith('?i='))
-  const show = open && !received && !passed && !acc.email && !pathname.startsWith('/compte') && pathname !== '/decouvrir'
+  const show = open && !received && !passed && !acc.email && !pathname.startsWith('/compte') && pathname !== '/decouvrir' && pathname !== '/confidentialite'
   return { show, pass: () => setPassed(true) }
 }
 

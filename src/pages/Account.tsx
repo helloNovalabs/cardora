@@ -94,6 +94,7 @@ function Me() {
             <button onClick={() => exportCsv(col)} disabled={!nb && !sealedN}><span>{tr('Télécharger ma collection')}<small>{tr('Un fichier pour Excel ou Numbers')}</small></span><IChevron /></button>
             <Link to="/ajouter"><span>{tr('Importer un fichier')}<small>{tr('Depuis une autre appli de cartes')}</small></span><IChevron /></Link>
             <Link to="/nouveautes"><span>{tr('Nouveautés de Cardora')}</span><IChevron /></Link>
+            <Link to="/confidentialite"><span>{tr('Confidentialité')}<small>{tr('Ce que Cardora garde et qui peut le voir')}</small></span><IChevron /></Link>
             <button onClick={() => signOut()}><span>{tr('Se déconnecter')}<small>{tr('Tes cartes restent sur cet appareil')}</small></span><IChevron /></button>
           </div>
         </section>

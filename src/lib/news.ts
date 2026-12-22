@@ -15,6 +15,10 @@ export const UPDATES: Update[] = [
         ],
       },
       {
+        title: 'Tes données expliquées',
+        items: ['Une page Confidentialité dit ce que Cardora garde, qui peut le voir et comment supprimer ton compte. Elle est dans Mon profil.'],
+      },
+      {
         title: 'Une vraie photo de profil',
         items: ['Dans Mon profil, touche le rond : choisis une photo, place-la et zoome. Tu peux aussi garder une de tes cartes.'],
       },

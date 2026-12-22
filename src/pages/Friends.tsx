@@ -31,6 +31,7 @@ export default function Friends() {
     <div className="stack fade-in am">
       <header><h1>{tr('Mes amis')}</h1><p className="muted">{tr('Regarde leurs cartes, trouve ce que vous pouvez vous échanger, envoie ta proposition.')}</p></header>
       {body}
+      <p className="small muted am-priv"><Link to="/confidentialite" className="link">{tr('Ce que tes amis voient, et ce que Cardora garde')}</Link></p>
     </div>
   )
   if (s.status === 'off') return page(

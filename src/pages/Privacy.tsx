@@ -1,0 +1,104 @@
+import { Link } from 'react-router-dom'
+import { t as tr } from '../lib/i18n'
+
+/** Qui s'occupe de Cardora et où lui écrire : à remplir avant de publier (tant que c'est vide, la page ne montre rien à la place). */
+const OWNER = ''
+const CONTACT = ''
+/** À changer quand le texte change. */
+const UPDATED = '22 décembre 2026'
+
+/**
+ * Confidentialité : seulement ce que le code fait vraiment.
+ * Une nouvelle donnée gardée (supabase/*.sql, store.ts, sync.ts) ou un nouveau service (api/*.ts) : le dire ici aussi.
+ */
+export default function Privacy() {
+  return (
+    <div className="stack fade-in cf">
+      <header>
+        <h1>{tr('Confidentialité')}</h1>
+        <p className="muted">{tr('Ce que Cardora garde sur toi, qui peut le voir et comment tout effacer.')}</p>
+        <p className="small muted">{tr('Mis à jour le {d}', { d: tr(UPDATED) })}</p>
+      </header>
+
+      <section className="box cf-short">
+        <h2>{tr('En bref')}</h2>
+        <ul>
+          <li>{tr('Cardora n’affiche pas de publicité et n’a aucun outil qui te suit.')}</li>
+          <li>{tr('Tu peux l’utiliser sans compte : tes cartes restent alors sur ton appareil.')}</li>
+          <li>{tr('Tes amis voient tes cartes seulement si tu le veux bien.')}</li>
+          <li>{tr('Tu peux supprimer ton compte toi-même, tout de suite.')}</li>
+        </ul>
+      </section>
+
+      {(OWNER || CONTACT) && <section>
+        <h2>{tr('Qui s’occupe de tes données')}</h2>
+        {OWNER && <p>{tr('Cardora est géré par {n}, responsable de tes données.', { n: OWNER })}</p>}
+        {CONTACT && <p>{tr('Pour toute question, écris à')} <a className="link" href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>}
+      </section>}
+
+      <section>
+        <h2>{tr('Ce qui est gardé, et pourquoi')}</h2>
+        <dl className="cf-list">
+          <div><dt>{tr('Ton adresse e-mail')}</dt><dd>{tr('Pour te connecter : on t’envoie un code, il n’y a pas de mot de passe. Elle sert aussi aux alertes de prix si tu les demandes.')}</dd></div>
+          <div><dt>{tr('Ton profil')}</dt><dd>{tr('Prénom, nom, pays, les jeux que tu collectionnes et la carte choisie comme image. Le pseudo est facultatif, sauf pour avoir des amis.')}</dd></div>
+          <div><dt>{tr('Ta collection')}</dt><dd>{tr('Tes cartes, leur état et leur note, tes produits scellés, tes classeurs, tes envies et tes prix visés, ce que tu as payé, tes ventes, ton budget et la valeur de ta collection jour après jour. C’est ce qui te permet de la retrouver sur tous tes appareils.')}</dd></div>
+          <div><dt>{tr('Ta photo de profil')}</dt><dd>{tr('Seulement si tu en mets une. Elle est recadrée sur ton appareil, et seul le petit carré est envoyé.')}</dd></div>
+          <div><dt>{tr('Tes amis et tes échanges')}</dt><dd>{tr('Tes demandes d’ami, tes amis, les échanges proposés et leur réponse, les personnes que tu as bloquées ou signalées.')}</dd></div>
+          <div><dt>{tr('Des compteurs')}</dt><dd>{tr('Le nombre de demandes faites à l’IA chaque jour, pour appliquer la limite, et les alertes déjà envoyées, pour ne pas te les renvoyer.')}</dd></div>
+        </dl>
+        <p>{tr('Ces données servent à faire marcher Cardora. La photo, les amis et les e-mails d’alerte dépendent de ton choix : tu peux revenir dessus quand tu veux.')}</p>
+      </section>
+
+      <section>
+        <h2>{tr('Sur ton appareil')}</h2>
+        <p>{tr('Ton navigateur garde une copie de ta collection, tes réglages, ta connexion, tes brouillons d’échange et des prix déjà chargés, pour que l’appli s’ouvre vite. Il garde aussi ta photo de profil tant que tu es connecté.')}</p>
+        <p>{tr('Quand tu te déconnectes, tes cartes restent sur l’appareil. Pense-y si tu le partages avec quelqu’un.')}</p>
+      </section>
+
+      <section>
+        <h2>{tr('Qui peut voir quoi')}</h2>
+        <dl className="cf-list">
+          <div><dt>{tr('Tes amis')}</dt><dd>{tr('Ton pseudo et ta photo. Si tu laisses la case cochée dans Mes amis, ils voient aussi tes cartes, leur nombre, leur note, leur prix du marché et tes envies. La page d’un ami ne montre jamais ton nom, ton e-mail, ce que tu as payé, tes ventes ni ton budget.')}</dd></div>
+          <div><dt>{tr('Quelqu’un à qui tu demandes d’être ami')}</dt><dd>{tr('Ton pseudo et ta photo, pour savoir qui demande.')}</dd></div>
+          <div><dt>{tr('Quelqu’un qui a ton pseudo ou ton lien d’invitation')}</dt><dd>{tr('Il peut t’envoyer une demande et voir ton pseudo. Il ne voit ni ta photo ni tes cartes tant que tu n’as pas accepté.')}</dd></div>
+          <div><dt>{tr('Quelqu’un à qui tu envoies un échange ou ta vitrine')}</dt><dd>{tr('Ce que tu y as mis, avec les prix montrés. Toute personne qui a le lien peut l’ouvrir.')}</dd></div>
+          <div><dt>{tr('La personne qui gère Cardora')}</dt><dd>{tr('Elle a accès à la base, pour réparer un problème ou regarder un signalement.')}</dd></div>
+        </dl>
+      </section>
+
+      <section>
+        <h2>{tr('Les services utilisés')}</h2>
+        <dl className="cf-list">
+          <div><dt>Supabase</dt><dd>{tr('Garde les comptes et les données de cette page.')}</dd></div>
+          <div><dt>Vercel</dt><dd>{tr('Héberge le site. Tes photos à analyser passent par son serveur sans y être enregistrées par Cardora.')}</dd></div>
+          <div><dt>Brevo</dt><dd>{tr('Envoie les codes de connexion et les alertes : il reçoit ton adresse e-mail et le contenu du message.')}</dd></div>
+          <div><dt>Google Gemini</dt><dd>{tr('L’IA qui lit une photo de carte, une page de classeur ou une capture d’annonces quand tu le demandes. Si tu lui poses une question sur ta collection, elle reçoit ta question et un résumé : tes classeurs, tes cartes les plus chères, tes doubles, tes envies et ton budget. Cardora ne lui envoie ni ton nom ni ton e-mail. Évite les photos où l’on voit une personne ou une adresse.')} <a className="link" href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">{tr('Lire les règles de Google')}</a></dd></div>
+          <div><dt>{tr('Les sites de cartes, de prix et de logos')}</dt><dd>{tr('Les images et certains prix viennent directement de sites comme TCGdex, TCGplayer, Scryfall, YGOPRODeck, LastSticker, Pokémon, Wikimedia ou Google. Comme tout site que tu ouvres, ils voient ton adresse IP et ce que ton navigateur leur demande.')}</dd></div>
+        </dl>
+        <p>{tr('Chaque service garde aussi des journaux techniques selon ses propres règles. Certains sont américains : tes données peuvent être traitées hors d’Europe.')}</p>
+      </section>
+
+      <section>
+        <h2>{tr('Combien de temps')}</h2>
+        <ul>
+          <li>{tr('Ton compte, ta collection, ta photo et tes amis : jusqu’à ce que tu les effaces ou que tu supprimes ton compte. Un compte qui ne sert plus n’est pas supprimé tout seul.')}</li>
+          <li>{tr('Tes échanges avec un ami : jusqu’à ce que l’un de vous retire l’autre ou supprime son compte.')}</li>
+          <li>{tr('Les photos envoyées à l’IA : Cardora ne les garde pas.')}</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>{tr('Supprimer ton compte')}</h2>
+        <p>{tr('Va dans Mon profil, tout en bas, et touche « Supprimer mon compte ». Ton profil, ta collection en ligne, ta photo, tes amis et tes échanges sont effacés de la base de Cardora tout de suite, et on ne peut pas les récupérer.')}</p>
+        <p>{tr('Coche la case proposée pour effacer aussi les cartes gardées sur l’appareil. Les autres réglages s’effacent en vidant les données du site dans ton navigateur.')}</p>
+        <div><Link to="/compte" className="btn">{tr('Aller dans Mon profil')}</Link></div>
+      </section>
+
+      <section>
+        <h2>{tr('Tes droits')}</h2>
+        <p>{tr('Dans Mon profil, tu peux corriger tes informations, télécharger ta collection et couper les alertes. Dans Mes amis, tu peux cacher tes cartes, retirer ou bloquer quelqu’un.')}</p>
+        <p>{tr('Tu as aussi le droit de demander une copie de tes données, leur correction ou leur effacement, et de t’opposer à leur utilisation. Si la réponse ne te convient pas, tu peux écrire à la CNIL :')} <a className="link" href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noreferrer">cnil.fr</a>.</p>
+      </section>
+    </div>
+  )
+}
