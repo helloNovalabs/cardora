@@ -30,4 +30,14 @@ describe('séries spéciales rangées dans leur extension', () => {
     const unown = [{ number: 'A/28', name: 'Unown (A)', image: 'ua' }, { number: '?/28', name: 'Unown (?)', image: 'uq' }]
     expect(matchTcg({ localId: '%3F', en: 'Unown' }, 0, unown)).toBe('uq')
   })
+  it('photos françaises au numéro particulier', () => {
+    const at = 'https://assets.pokemon.com/'
+    expect(officialPic('cel25cc-CC002', 'fr')).toBe(at + 'assets/cms2-fr-fr/img/cards/web/CEL25C/CEL25C_FR_4_A.png')
+    expect(officialPic('cel25cc-CC016', 'fr')).toContain('FR_15_A4.png')
+    expect(officialPic('30th-c-005', 'fr')).toBe(at + 'static-assets/content-assets/cms2-fr-fr/img/cards/web/30TH-C/30TH-C_FR_5.png')
+    expect(mainPic('mep-010', 'fr')).toContain('/MEP/MEP_FR_10.png')
+    expect(mainPic('hgss2-TWO', 'fr')).toContain('HGSS2_FR_96.png')
+    expect(mainPic('mep-032', 'fr')).toBeUndefined()
+    expect(mainPic('smp-SM04', 'fr')).toBeUndefined()
+  })
 })

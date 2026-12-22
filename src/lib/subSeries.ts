@@ -15,12 +15,26 @@ export const isSubSeries = (setId: string) => CHILD.has(setId)
 /** Code des photos sur le site officiel (assets.pokemon.com) */
 const OFFICIAL: Record<string, string> = {
   'swsh12.5gg': 'SWSH12PT5GG', swsh12tg: 'SWSH12TG', swsh11tg: 'SWSH11TG', swsh10tg: 'SWSH10TG', swsh9tg: 'SWSH9TG',
-  'swsh4.5sv': 'SWSH45SV', sma: 'SMA',
+  'swsh4.5sv': 'SWSH45SV', sma: 'SMA', cel25cc: 'CEL25C', '30th-c': '30TH-C',
 }
+/** Collection Classique de Célébrations : le site officiel garde le numéro d'origine (Dracaufeu CC002 → 4_A). Dans l'ordre CC001 à CC025. */
+const CEL25C = '2_A 4_A 15_A1 73_A 8_A 15_A2 15_A3 24_A 20_A 66_A 9_A 86_A 88_A 93_A 17_A 15_A4 109_A 145_A 107_A 113_A 114_A 54_A 97_A 76_A 60_A'.split(' ')
 /** Les extensions dont TCGdex n'a pas la photo française mais le site officiel français oui (vérifié carte par carte le 21/12/2026). */
 const MAIN: Record<string, string> = {
   dp1: 'DP1', dp2: 'DP2', dp4: 'DP4', dp5: 'DP5', dp6: 'DP6', dp7: 'DP7', col1: 'COL1', hgss1: 'HGSS1', hgss3: 'HGSS3', hgss4: 'HGSS4',
   smp: 'SMP', 'sm3.5': 'SM35', 'sm7.5': 'SM75', sm10: 'SM10', sm11: 'SM11', sm115: 'SM115', det1: 'DET', swshp: 'SWSHP', xyp: 'XYP', xya: 'XYA', cel25: 'CEL25',
+  hgss2: 'HGSS2', mep: 'MEP', svp: 'SVP', mee: 'MEE', sve: 'SVE',
+}
+/** Les photos récentes sont dans un autre dossier du site officiel, avec un numéro sans zéro devant (« 001 » → « 1 »). */
+const NEW_DIR = new Set(['30TH-C', 'MEP', 'SVP', 'MEE', 'SVE'])
+/** Cartes que le site français n'a pas non plus (vérifié une par une le 22/12/2026) : on ne promet pas leur photo. */
+const NO_FR = new Set(['mep-032', 'mep-078', 'mep-079', 'mep-089', 'mep-090', 'mep-115', 'mep-116', 'mep-117', 'xyp-XY94',
+  ...Array.from({ length: 16 }, (_, i) => `sve-${String(i + 9).padStart(3, '0')}`),
+  ...[4, 7, 22, 23, 24, 44, 51, 53, 62, 63, 78, 98, 99, 119, 148, 170, 183, 184, 206, 207, 222, 223, 237, 238, 247, 248].map(n => `smp-SM${String(n).padStart(2, '0')}`)])
+function officialNum(code: string, n: string): string {
+  if (code === 'CEL25C') return CEL25C[parseInt(n.slice(2), 10) - 1] ?? n
+  if (code === 'HGSS2' && n === 'TWO') return '96'
+  return NEW_DIR.has(code) ? n.replace(/^0+(?=\d)/, '') : n
 }
 const LANG_DIR: Record<string, [dir: string, tag: string]> = {
   fr: ['cms2-fr-fr', 'FR'], en: ['cms2', 'EN'], de: ['cms2-de-de', 'DE'], es: ['cms2-es-es', 'ES'], it: ['cms2-it-it', 'IT'], pt: ['cms2-pt-br', 'PT'],
@@ -28,7 +42,8 @@ const LANG_DIR: Record<string, [dir: string, tag: string]> = {
 
 const officialUrl = (code: string | undefined, cardId: string, lang: string) => {
   const l = LANG_DIR[lang]
-  return code && l ? `https://assets.pokemon.com/assets/${l[0]}/img/cards/web/${code}/${code}_${l[1]}_${cardId.slice(cardId.lastIndexOf('-') + 1)}.png` : undefined
+  if (!code || !l || (lang === 'fr' && NO_FR.has(cardId))) return undefined
+  return `https://assets.pokemon.com/${NEW_DIR.has(code) ? 'static-assets/content-assets' : 'assets'}/${l[0]}/img/cards/web/${code}/${code}_${l[1]}_${officialNum(code, cardId.slice(cardId.lastIndexOf('-') + 1))}.png`
 }
 /** La photo officielle d'une carte d'extension normale, dans une autre langue que l'anglais (TCGdex a déjà l'anglais). */
 export const mainPic = (cardId: string, lang: string): string | undefined =>

@@ -840,7 +840,7 @@ export async function priceFor(c: Card): Promise<Price | null> {
 
 /** Une carte déjà rangée avec une photo anglaise : sa photo dans la langue choisie, quand le site officiel l'a. */
 export const picInLang = (c: Card): string =>
-  c.game === 'pokemon' && !c.langs?.length && /assets\.tcgdex\.net\/en\/|tcgplayer/.test(c.image) ? mainPic(c.id, getPokeLang()) ?? c.image : c.image
+  c.game === 'pokemon' && !c.langs?.length && /assets\.tcgdex\.net\/en\/|tcgplayer/.test(c.image) ? mainPic(c.id, getPokeLang()) ?? officialPic(c.id, getPokeLang()) ?? c.image : c.image
 
 const picMem = new Map<string, Promise<string>>()
 /** Une photo Pokémon dont l'adresse ne marche pas (TCGdex l'annonce mais ne l'a pas) : la même carte en anglais, sinon celle de TCGplayer. '' si rien. */
