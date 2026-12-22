@@ -10,7 +10,7 @@ Dernière publication : f4ee75c, le 22/12/2026 (avec accord, vérifiée sur le v
 - Dans Amis : créer un groupe, inviter, renommer, retirer quelqu'un, quitter, supprimer.
 - Page d'un groupe : ce que je cherche, ce qu'ils cherchent chez moi, « Qui a cette carte ? », échanges acceptés entre membres (chacun peut cacher les siens).
 - Toucher une carte prépare l'échange avec la bonne personne.
-- ATTENTION : les groupes restent cachés tant que supabase/008_groupes.sql n'est pas lancé dans Supabase. Les amis marchent comme avant.
+- supabase/008_groupes.sql lancé dans Supabase et vérifié le 22/12 : les groupes sont ouverts.
 
 ### Images des cartes
 - 7 760 cartes à jouer et 21 380 cartes de sport ont maintenant une image.
@@ -23,9 +23,8 @@ Dernière publication : f4ee75c, le 22/12/2026 (avec accord, vérifiée sur le v
 - Prix payé d'un produit scellé : il n'apparaît plus dans les échanges.
 
 ## À faire par moi
-1. Supabase, SQL Editor : coller tout supabase/008_groupes.sql, puis Run.
-2. Essayer les amis et les groupes avec de vrais comptes, dont un sur iPhone.
-3. Ouvrir la page de confidentialité sur iPhone.
+1. Essayer les amis et les groupes avec de vrais comptes, dont un sur iPhone.
+2. Ouvrir la page de confidentialité sur iPhone.
 
 ## À régler avant de faire connaître Cardora
 - IA de Google (scan et conseils) : vérifier ses règles, clé payante en Europe et moins de 18 ans.
