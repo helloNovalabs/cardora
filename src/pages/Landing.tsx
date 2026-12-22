@@ -1,12 +1,11 @@
 import { SetLogo, setLabel, useSetNames } from '../components/SetLogo'
-import { Showcase } from '../components/Showcase'
 import { t } from '../lib/i18n'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Brand, CountUp } from '../components/Brand'
 import { AppLangPicker } from '../components/AppLang'
 import { CardFace } from '../components/CardFace'
-import { GameLogo, GameMark, LogoMarquee, LogoRow } from '../components/Logos'
+import { GameLogo, GameMark, LogoRow } from '../components/Logos'
 import { GameFace } from '../components/GameFace'
 import { Tour } from '../components/Tour'
 import { GAMES as ALL_GAMES, PICK_GAMES, listSets } from '../lib/games'
@@ -18,9 +17,6 @@ import type { GameId, SetInfo } from '../lib/types'
 import '../landing.css'
 
 const pct = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(Math.abs(n) < 10 ? 1 : 0)} %`
-const TD = (p: string, q = 'high') => `https://assets.tcgdex.net/fr/${p}/${q}.webp`
-const HERO = TD('sv/sv08.5/156')
-const POKE = ['sv/sv03.5/199', 'sv/sv08.5/166', 'me/me01/161', 'sv/sv10/214', 'sv/sv06/214', 'sv/sv04.5/232', 'sv/sv07/175', 'sv/sv09/184']
 const GAMES = PICK_GAMES.filter(g => g.ready && g.shelf !== 'sport')
 const SHOWN: GameId[] = ['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'riftbound', 'dbfw', 'swu', 'digimon', 'fab', 'gundam', 'unionarena']
 /** La liste à côté des extensions : les jeux, avec les extensions japonaises de Pokémon juste après Pokémon */
@@ -29,53 +25,20 @@ const SIDE = [...GAMES.slice(0, 1), ...ALL_GAMES.filter(g => g.id === 'pokemonjp
 const OTHERS = GAMES.filter(g => !SHOWN.includes(g.id)).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 const still = () => typeof window !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Le mur de vraies cartes du haut de la page : des colonnes qui défilent, penchées, et qui suivent la souris. */
-function Wall() {
-  const imgs = useMemo(() => {
-    const arts = GAMES.map(g => g.art).filter((x): x is string => !!x)
-    const all = [...POKE.map(p => TD(p, 'low')), ...arts]
-    return Array.from({ length: 7 }, (_, c) => Array.from({ length: 6 }, (_, r) => all[(c * 6 + r * 5) % all.length]))
-  }, [])
+/** Le haut de la page : six cartes et leur prix du jour, comme dans la vitrine d'une boutique. */
+function Window({ list }: { list: MarketCard[] }) {
+  const cards = useMemo(() => [...list].filter(m => m.card.image && m.price.value! >= 20 && m.price.value! <= 400).sort((a, b) => b.price.value! - a.price.value!).slice(0, 6), [list])
   return (
-    <div className="wl-wall" aria-hidden>
-      <div className="wl-wall-in">
-        {imgs.map((col, c) => (
-          <div key={c} className="wl-col" style={{ '--d': `${46 + (c % 3) * 14}s`, '--o': `${-c * 7}s`, '--dir': c % 2 ? 'reverse' : 'normal' } as CSSProperties}>
-            {[...col, ...col].map((src, i) => <img key={i} src={src} alt="" loading={i < 4 ? 'eager' : 'lazy'} draggable={false} />)}
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-/** La carte holographique du haut : elle se penche vers la souris et son reflet bouge avec. */
-function HoloCard({ tag }: { tag: MarketCard | null }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const move = (e: React.PointerEvent) => {
-    if (still() || !ref.current) return
-    const r = ref.current.getBoundingClientRect()
-    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
-    ref.current.style.setProperty('--rx', `${(0.5 - y) * 18}deg`)
-    ref.current.style.setProperty('--ry', `${(x - 0.5) * 22}deg`)
-    ref.current.style.setProperty('--mx', `${x * 100}%`)
-    ref.current.style.setProperty('--my', `${y * 100}%`)
-  }
-  const leave = () => { ref.current?.style.removeProperty('--rx'); ref.current?.style.removeProperty('--ry') }
-  return (
-    <div className="wl-holo-zone" onPointerMove={move} onPointerLeave={leave}>
-      <div className="wl-holo" ref={ref}>
-        <img src={tag?.card.image?.replace('/low.', '/high.') ?? HERO} alt={tag?.card.name ?? ''} draggable={false} />
-        <i className="wl-shine" aria-hidden />
-      </div>
-      {tag && (
-        <div className="wl-tag">
-          <span><b>{tag.card.name}</b><small>{tag.card.setName}</small></span>
-          <strong className="num">{fmt(tag.price.value)}</strong>
-          {tag.trend != null && <em className={tag.trend >= 0 ? 'up' : 'down'}>{t('{p} en une semaine', { p: pct(tag.trend) })}</em>}
-        </div>
-      )}
-    </div>
+    <ul className="wl-win">
+      {cards.length === 0 ? Array.from({ length: 6 }, (_, i) => <li key={i}><span className="wl-win-pic" /></li>) : cards.map(m => (
+        <li key={m.card.key}>
+          <span className="wl-win-pic"><CardFace card={m.card} big /></span>
+          <b>{m.card.name}</b>
+          <span className="wl-win-p"><strong className="num">{fmt(m.price.value)}</strong>{m.trend != null && <em className={m.trend >= 0 ? 'up' : 'down'}>{pct(m.trend)}</em>}</span>
+        </li>
+      ))}
+      {cards.length > 0 && <li className="wl-win-src">{t('Prix Cardmarket du jour, et variation sur la semaine.')}</li>}
+    </ul>
   )
 }
 
@@ -122,8 +85,8 @@ function TryBinder({ list }: { list: MarketCard[] }) {
   const count = cards.filter(m => on[m.card.key]).length
   return (
     <section className="wl-try">
-      <div className="wl-try-copy" data-in>
-        <h2>{t('Touche les cartes que tu as. Regarde ta collection prendre de la valeur.')}</h2>
+      <div className="wl-try-copy">
+        <h2>{t('Essaie : touche les cartes que tu as')}</h2>
         <div className="wl-total">
           <CountUp value={total} className="wl-total-v" />
           <span>{count === 0 ? t('Ta collection, pour l’instant') : t(count > 1 ? '{n} cartes, au prix Cardmarket du jour' : '{n} carte, au prix Cardmarket du jour', { n: count })}</span>
@@ -145,7 +108,7 @@ function TryBinder({ list }: { list: MarketCard[] }) {
 /** En-tête commun à toutes les sections : un titre, une phrase. */
 function Head({ title, text, id }: { title: string; text?: string; id?: string }) {
   return (
-    <div className="wl-head" data-in>
+    <div className="wl-head">
       <h2 id={id}>{title}</h2>
       {text && <p>{text}</p>}
     </div>
@@ -177,27 +140,14 @@ function Faq() {
   )
 }
 
-/** Fait apparaître les blocs quand ils arrivent à l'écran. */
-function useReveal() {
-  useEffect(() => {
-    const els = [...document.querySelectorAll<HTMLElement>('.wl [data-in]')]
-    if (still() || !('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); return }
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { threshold: 0.15 })
-    els.forEach(e => io.observe(e))
-    return () => io.disconnect()
-  }, [])
-}
-
 /**
- * La page d'entrée de Cardora sur ordinateur, avant la connexion : un mur de vraies cartes,
+ * La page d'entrée de Cardora sur ordinateur, avant la connexion : quelques cartes et leur prix,
  * tous les jeux avec leur logo, les vraies extensions de chacun, puis l'essai du classeur.
  */
 export default function Landing({ onPass }: { onPass?: () => void }) {
   const nav = useNavigate()
   const [market, setMarket] = useState<MarketCard[]>([])
   const [game, setGame] = useState<GameId>('pokemon')
-  const wall = useRef<HTMLElement>(null)
-  useReveal()
   useEffect(() => { document.title = t('Cardora : toutes tes cartes, un seul classeur'); return () => { document.title = 'Cardora' } }, [])
   // Arrivée avec une ancre (ex. « Découvrir l'appli » depuis le téléphone) : on descend jusqu'à la bonne partie
   useEffect(() => {
@@ -210,14 +160,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
 
   const go = (to: string) => { markSeen(); onPass?.(); nav(to) }
   const guest = () => { markSeen(); enterAsGuest(); onPass?.(); nav('/') }
-  const star = useMemo(() => [...market].filter(m => (m.price.value ?? 0) >= 60 && (m.price.value ?? 0) <= 600 && m.card.image).sort((a, b) => (b.trend ?? -99) - (a.trend ?? -99))[0] ?? null, [market])
 
-  // Le mur suit doucement la souris
-  const tilt = (e: React.PointerEvent) => {
-    if (still() || !wall.current) return
-    wall.current.style.setProperty('--px', String(e.clientX / window.innerWidth - 0.5))
-    wall.current.style.setProperty('--py', String(e.clientY / window.innerHeight - 0.5))
-  }
   const pick = (g: GameId) => { setGame(g); document.getElementById('extensions')?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }) }
 
   return (
@@ -237,43 +180,30 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
         </span>
       </header>
 
-      <section className="wl-hero" ref={wall} onPointerMove={tilt}>
-        <Wall />
-        <div className="wl-veil" aria-hidden />
-        <div className="wl-hero-in">
-          <div className="wl-copy">
-            <h1>
-              <span>{t('Toutes tes cartes,')}</span>
-              <span>{t('et ce qu’elles')}</span>
-              <span><em>{t('valent aujourd’hui')}</em></span>
-            </h1>
-            <p>{t('Scanne une carte, Cardora la reconnaît et te donne son prix du jour en euros.')}</p>
-            <LogoRow games={['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana']} more={t('et {n} autres jeux', { n: PICK_GAMES.length - 5 })} />
-            <div className="wl-cta">
-              <button className="wl-btn lg" onClick={() => go('/compte?creer=1')}>{t('Créer mon compte gratuit')}</button>
-              <button className="wl-btn ghost lg" onClick={() => go('/compte')}>{t('J’ai déjà un compte')}</button>
-            </div>
-            <button className="wl-skip" onClick={guest}>{t('Essayer sans compte')}</button>
+      <section className="wl-hero">
+        <div className="wl-copy">
+          <h1>{t('Range tes cartes et suis leur prix')}</h1>
+          <p>{t('Scanne une carte, Cardora la reconnaît et te donne son prix du jour en euros.')}</p>
+          <div className="wl-cta">
+            <button className="wl-btn lg" onClick={() => go('/compte?creer=1')}>{t('Créer mon compte gratuit')}</button>
+            <button className="wl-btn ghost lg" onClick={guest}>{t('Essayer sans compte')}</button>
           </div>
-          <HoloCard tag={star} />
+          <LogoRow games={['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana']} more={t('et {n} autres jeux', { n: PICK_GAMES.length - 5 })} />
         </div>
+        <Window list={market} />
       </section>
-
-      <div className="wl-band"><LogoMarquee games={GAMES} /></div>
 
       <Tour />
 
-      <Showcase />
-
       <section className="wl-games" id="jeux">
         <Head title={t('Tous les jeux')} text={t('Choisis un jeu pour voir toutes ses extensions.')} />
-        <div className="gt-grid six" data-in>
+        <div className="gt-grid six">
           {SHOWN.map(id => {
             const g = GAMES.find(x => x.id === id)
             return g && <button key={id} className={'gt' + (game === id ? ' on' : '')} aria-label={g.name} onClick={() => pick(id)}><GameFace g={g} /></button>
           })}
         </div>
-        <div className="wl-others" data-in>
+        <div className="wl-others">
           <h3>{t('Et {n} autres jeux', { n: OTHERS.length })}</h3>
           <ul>{OTHERS.map(g => <li key={g.id}><button aria-label={g.name} onClick={() => pick(g.id)}><GameLogo game={g.id} name={g.name} /></button></li>)}</ul>
         </div>
@@ -294,15 +224,14 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
       <div id="essai"><TryBinder list={market} /></div>
 
       <section className="wl-sec wl-faq-sec" id="questions">
-        <Head title={t('Tes questions')} text={t('Tout ce qu’on nous demande avant de créer un compte.')} />
+        <Head title={t('Tes questions')} />
         <Faq />
       </section>
 
       <section className="wl-end">
-        <div className="wl-halo" aria-hidden />
-        <h2 data-in>{t('Ton classeur t’attend.')}</h2>
-        <p>{t('Gratuit. Tes cartes restent sur tous tes appareils.')}</p>
-        <div className="wl-cta center">
+        <h2>{t('Créer un compte')}</h2>
+        <p>{t('C’est gratuit, et tu retrouves tes cartes sur ton téléphone et ton ordinateur.')}</p>
+        <div className="wl-cta">
           <button className="wl-btn lg" onClick={() => go('/compte?creer=1')}>{t('Créer mon compte gratuit')}</button>
           <button className="wl-btn ghost lg" onClick={() => go('/compte')}>{t('Connexion')}</button>
         </div>
@@ -335,9 +264,8 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
         <p className="wl-fine">{t("Images des cartes : leurs éditeurs (The Pokémon Company, Disney, Konami, Panini, Topps…). Photos des vignettes : laststicker.com. Cardora n'est lié à aucun d'eux.")}</p>
         <div className="wl-foot-end">
           <span>© {new Date().getFullYear()} Cardora</span>
-          <span className="wl-maker"><span>{t('Un projet de')}</span><img src="/brand/brilva-labs-blanc.png" alt="BRILVA Labs" width={132} height={79} loading="lazy" /></span>
+          <span className="wl-maker"><span>{t('Un projet de')}</span><img src="/brand/brilva-labs-noir.png" alt="BRILVA Labs" width={132} height={79} loading="lazy" /></span>
         </div>
-        <div className="wl-giant" aria-hidden>CARDORA</div>
       </footer>
     </div>
   )

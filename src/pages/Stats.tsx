@@ -129,7 +129,7 @@ export default function Stats() {
         {st.valueByGame.length > 0 && (
           <section className="stack">
             <div className="sec-h"><h2>{tr('Valeur par jeu')}</h2></div>
-            <div className="box"><Donut title="par jeu" total={st.value} rows={st.valueByGame} /></div>
+            <div className="box"><Donut title="par jeu" total={st.value} rows={st.valueByGame.map((r, i) => ({ ...r, color: `rgba(var(--ink), ${[1, .58, .34, .2, .12][Math.min(i, 4)]})` }))} /></div>
           </section>
         )}
         <section className="stack">

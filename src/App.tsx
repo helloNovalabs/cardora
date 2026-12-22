@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { Gate, useGate, useWelcome } from './components/Gate'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { IBag, IBinder, IBox, ICards, IChart, IHeart, IHome, IList, IPie, IPlus, IReceipt, ISearch, IUser, IUsers } from './components/Icons'
@@ -83,7 +83,7 @@ function SubTabs({ path, tabs, label }: { path: string; tabs: Tab[]; label: stri
   }, [path, news])
   return (
     <nav ref={nav} className="inv-tabs" aria-label={tr(label)}>
-      {tabs.map(x => <Link key={x.to} to={x.to} className={x.match(path) ? 'on' : ''} aria-current={x.match(path) ? 'page' : undefined}>{x.icon}{tr(x.label)}<NewsDot at={x.to} /></Link>)}
+      {tabs.map(x => <Link key={x.to} to={x.to} className={x.match(path) ? 'on' : ''} aria-current={x.match(path) ? 'page' : undefined}>{tr(x.label)}<NewsDot at={x.to} /></Link>)}
     </nav>
   )
 }
@@ -100,40 +100,17 @@ function Avatar() {
 
 const buzz = () => { try { navigator.vibrate?.(6) } catch { /* rien */ } }
 
-/** Ordinateur : la barre de menu qui flotte en haut. Une pastille glisse sous l'onglet ouvert. */
+/** Ordinateur : la barre de menu, fixée en haut de la page. */
 function TopBar({ active }: { active: number }) {
   const acc = useAccount()
-  const nav = useRef<HTMLElement>(null)
-  const [pill, setPill] = useState<{ x: number; w: number } | null>(null)
-  const [hover, setHover] = useState<number | null>(null)
-  const [scrolled, setScrolled] = useState(false)
-  const at = hover ?? active
-  useLayoutEffect(() => {
-    const place = () => {
-      const el = nav.current?.querySelectorAll<HTMLElement>('a.tb-link')[at]
-      setPill(el ? { x: el.offsetLeft, w: el.offsetWidth } : null)
-    }
-    place()
-    // Les polices arrivent après : on remesure quand la barre change de taille
-    const ro = new ResizeObserver(place)
-    if (nav.current) ro.observe(nav.current)
-    document.fonts?.ready.then(place).catch(() => {})
-    return () => ro.disconnect()
-  }, [at])
-  useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 12)
-    on(); window.addEventListener('scroll', on, { passive: true })
-    return () => window.removeEventListener('scroll', on)
-  }, [])
   return (
-    <header className={'topbar' + (scrolled ? ' scrolled' : '')}>
+    <header className="topbar">
       <div className="tb-in">
         <Link to="/" className="tb-brand" aria-label="Cardora"><Brand /></Link>
-        <nav className="tb-nav" ref={nav} onMouseLeave={() => setHover(null)}>
-          {pill && <span className="tb-pill" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} />}
+        <nav className="tb-nav">
           {MENU.map((x, i) => (
-            <NavLink key={x.to} to={x.to} className={() => 'tb-link' + (i === at ? ' on' : '')} end={x.to === '/'} onMouseEnter={() => setHover(i)} title={tr(x.label)}>
-              {x.icon}<span>{tr(x.short)}</span><NewsDot at={x.to + '-menu'} />
+            <NavLink key={x.to} to={x.to} className={() => 'tb-link' + (i === active ? ' on' : '')} end={x.to === '/'} title={tr(x.label)}>
+              <span>{tr(x.short)}</span><NewsDot at={x.to + '-menu'} />
             </NavLink>
           ))}
         </nav>
@@ -228,7 +205,6 @@ export default function App() {
       <CallHost />
       <nav className="dock" aria-label="Menu">
         <div className="dock-bar">
-          <span className="dock-pill" style={{ transform: `translateX(${Math.max(0, dockOn) * 100}%)`, opacity: dockOn < 0 ? 0 : 1 }} />
           {dock.map((x, i) => (
             <Link key={x.to} to={x.to} onClick={() => buzz()} className={'tab' + (i === dockOn ? ' on' : '')} aria-current={i === dockOn ? 'page' : undefined}>{x.icon}{tr(x.short)}<NewsDot at={x.to + '-menu'} /></Link>
           ))}

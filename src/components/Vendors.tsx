@@ -49,7 +49,7 @@ export function VendorButtons(p: { links: Vendor[]; title: string; sub?: ReactNo
   const first = p.links[0]
   return (
     <>
-      <button className="btn sm primary" onClick={() => setOpen(true)} aria-haspopup="dialog">{tr('Où l’acheter ({n} sites)', { n: p.links.length })}</button>
+      <button className="btn sm buy" onClick={() => setOpen(true)} aria-haspopup="dialog">{tr('Où l’acheter ({n} sites)', { n: p.links.length })}</button>
       {first && <a className="btn sm" href={first.url} target="_blank" rel="noreferrer"><ShopLogo name={first.name} />{first.name}</a>}
       {open && createPortal(<VendorSheet {...p} onClose={() => setOpen(false)} />, document.body)}
     </>

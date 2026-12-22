@@ -94,16 +94,3 @@ export function TrustStrip() {
     </section>
   )
 }
-
-/** Les logos des jeux qui défilent sans fin. */
-export function LogoMarquee({ games }: { games: { id: string; name: string }[] }) {
-  const list = games.filter(g => LOGOS[g.id])
-  const row = [...list, ...list]
-  return (
-    <div className="marquee" aria-hidden>
-      <div className="marquee-in">
-        {row.map((g, i) => <GameLogo key={i} game={g.id} name={g.name} />)}
-      </div>
-    </div>
-  )
-}

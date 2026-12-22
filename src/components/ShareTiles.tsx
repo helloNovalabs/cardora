@@ -12,8 +12,8 @@ export function ShareTiles() {
   const fan = (l: Card[]) => <span className="st-fan" aria-hidden>{l.map((c, i) => <i key={c.key} style={{ '--i': i - (l.length - 1) / 2 } as CSSProperties}><CardFace card={c} /></i>)}</span>
   return (
     <div className="st-two">
-      <Link to="/vitrine">{fan(top.slice(0, 3))}<span><b>{tr('Ma vitrine')}</b><small>{tr('Tes 9 plus belles cartes sur une page à envoyer, ou en image.')}</small></span></Link>
-      <Link to="/echange">{fan(top.slice(3, 5))}<span><b>{tr('Faire un échange')}</b><small>{tr('Pose les cartes de chacun, vois qui y gagne, envoie-le.')}</small></span></Link>
+      <Link to="/vitrine">{fan(top.slice(0, 3))}<span><b>{tr('Ma vitrine')}</b><small>{tr('Une page avec 9 de tes cartes, à envoyer par lien ou en image.')}</small></span></Link>
+      <Link to="/echange">{fan(top.slice(3, 5))}<span><b>{tr('Faire un échange')}</b><small>{tr('Compare la valeur des cartes de chaque côté avant d’échanger.')}</small></span></Link>
     </div>
   )
 }

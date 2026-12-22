@@ -8,7 +8,6 @@ import { showImage } from '../lib/showImage'
 import { useAccount } from '../lib/sync'
 import type { Card } from '../lib/types'
 import { toast } from '../lib/toast'
-import { Ambient } from '../components/Ambient'
 import { CardFace } from '../components/CardFace'
 import { GradeTag } from '../components/Marks'
 import { IShare } from '../components/Icons'
@@ -34,7 +33,6 @@ function Wall({ title, list, prices }: { title: string; list: Shown[]; prices: b
   if (!x) return null
   return (
     <section className="vi-wall">
-      <Ambient cards={[x.card]} />
       <h2 className="vi-title">{title}</h2>
       <div className="vi-stage">
         <Link key={x.card.key} className="mini vi-big" to={`/carte/${x.card.game}/${encodeURIComponent(x.card.setId)}/${encodeURIComponent(x.card.id)}`} aria-label={x.card.name}>

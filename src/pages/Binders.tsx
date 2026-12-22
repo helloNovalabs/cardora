@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
-import { fmt, ownedInSet, unitValue, useCollection } from '../lib/store'
+import { fmt, ownedInSet, useCollection } from '../lib/store'
 import { binderMoney } from '../lib/binderInvest'
 import { BinderSuggestions } from '../components/Binders'
 import { MiniPage } from '../components/MiniPage'
-import { Ambient } from '../components/Ambient'
 import { Book } from '../components/Book'
 import { Coach } from '../components/Coach'
 import { setLabel } from '../components/SetLogo'
@@ -28,7 +27,6 @@ export default function Binders() {
   const list = sort === 'last' ? all : [...all].sort((a, b) => sort === 'near' ? b.pct - a.pct : sort === 'value' ? b.value - a.value : a.f.name.localeCompare(b.f.name, 'fr'))
   const mixed = new Set(all.map(b => b.f.game)).size > 1
   const cards = all.reduce((k, b) => k + b.mine.length, 0), goal = all.reduce((k, b) => k + (b.f.total || 0), 0), worth = all.reduce((k, b) => k + b.value, 0)
-  const best = all.flatMap(b => b.mine).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 3).map(o => o.card)
   const paid = all.filter(b => b.gain != null)
   const gain = paid.length ? paid.reduce((k, b) => k + (b.gain ?? 0), 0) : null
   const done = all.filter(b => b.f.total && b.mine.length >= b.f.total).length
@@ -45,7 +43,6 @@ export default function Binders() {
       {n === 0 && <Link to="/jeux" className="hm-none">{tr('Ouvre une extension et touche « Suivre ce classeur » : tu verras ici ta progression.')}</Link>}
       {n > 0 && (
         <section className="cs-sum">
-          <Ambient cards={best} />
           <div className="cs-total">
             <span>{tr('Valeur de tes classeurs')}</span>
             <b className="num">{fmt(worth)}</b>

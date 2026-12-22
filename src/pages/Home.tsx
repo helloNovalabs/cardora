@@ -6,9 +6,8 @@ import { wasSeen } from '../lib/seen'
 import { fmt, unitValue, useCollection } from '../lib/store'
 import { BinderTiles } from '../components/Binders'
 import { CardFace } from '../components/CardFace'
-import { MarketTop, MarketTicker, pctText, url as mUrl, useMarket } from '../components/Market'
+import { MarketTop, pctText, url as mUrl, useMarket } from '../components/Market'
 import { GAMES, PICK_GAMES } from '../lib/games'
-import { CardWall } from '../components/CardWall'
 import { IPlus } from '../components/Icons'
 import { CountUp } from '../components/Brand'
 import { WishAlert } from '../components/InvestTools'
@@ -16,12 +15,10 @@ import { Deck, type DeckCard } from '../components/Deck'
 import { GameMark, TrustStrip } from '../components/Logos'
 import { GameFace } from '../components/GameFace'
 import { LogoRow } from '../components/Logos'
-import { Showcase } from '../components/Showcase'
 import { Upcoming } from '../components/Upcoming'
 import { ValueChart } from '../components/Visuals'
 import { TradeRow } from '../components/Trade'
 import { positions, type Position } from '../lib/portfolio'
-import { Ambient } from '../components/Ambient'
 import { Fan } from '../components/Fan'
 import { Coach } from '../components/Coach'
 import { ShareTiles } from '../components/ShareTiles'
@@ -70,7 +67,6 @@ export default function Home() {
       <WishAlert />
       <NewsBar />
       <section className="hh">
-        <Ambient cards={top.length ? [top[Math.min(at, top.length - 1)].card] : []} />
         <div className="hh-v">
           <span className="hh-l">{s.sealed?.length ? tr('Tes cartes valent') : tr('Ta collection vaut')}</span>
           <CountUp value={value} className="value-big" />
@@ -149,9 +145,7 @@ function Welcome() {
   const games = GAMES.filter(g => ['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'dbfw', 'swu', 'digimon', 'fab'].includes(g.id))
   return (
     <div className="stack fade-in hm vt" style={{ gap: 34 }}>
-      <MarketTicker />
       <section className="vt-hero">
-        <CardWall columns={6} />
         <div className="vt-txt">
           <h1>{tr('Le prix de tes cartes, chaque jour')}</h1>
           <p>{tr('Tes classeurs, tes envies, ce que vaut ta collection.')}</p>
@@ -175,7 +169,6 @@ function Welcome() {
         </div>
       </section>
       <MarketTop />
-      <Showcase />
       <Upcoming />
       <TrustStrip />
     </div>
@@ -201,8 +194,8 @@ function NewsBar() {
   const close = () => { try { localStorage.setItem(SEEN, UPDATES[0].id) } catch { /* rien */ } setShow(false) }
   return (
     <div className="news-bar">
-      <span className="small"><b>{tr('Nouveau')}</b> {tr('Des nouveautés sont arrivées dans Cardora.')}</span>
-      <Link to="/nouveautes" className="link small">{tr('Voir')}</Link>
+      <span className="small">{tr('Cardora a été mis à jour.')}</span>
+      <Link to="/nouveautes" className="link small">{tr('Voir ce qui change')}</Link>
       <button className="news-x" onClick={close} aria-label={tr('Fermer')}>×</button>
     </div>
   )

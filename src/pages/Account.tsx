@@ -6,7 +6,6 @@ import type { GameId } from '../lib/types'
 import { deleteAccount, saveGames, saveProfile, signOut, useAccount, type Profile } from '../lib/sync'
 import { fmt, replaceState, totals, unitValue, useCollection, type Owned } from '../lib/store'
 import { COUNTRIES, countryName } from '../lib/countries'
-import { Ambient } from '../components/Ambient'
 import { AppLangPicker } from '../components/AppLang'
 import { AuthScreen } from '../components/AuthScreen'
 import { CardFace } from '../components/CardFace'
@@ -55,7 +54,6 @@ function Me() {
   return (
     <div className="stack fade-in moi">
       <section className="mo-top">
-        {face && <Ambient cards={[face]} />}
         <div className="mo-me">
           <button className={'mo-face' + (photo ? ' real' : '')} onClick={() => flip('face')} aria-expanded={open === 'face'} aria-label={tr('Changer ma photo')}>
             {photo ? <img src={photo} alt="" draggable={false} /> : face ? <CardFace card={face} /> : <b>{name[0].toUpperCase()}</b>}

@@ -22,7 +22,6 @@ import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBough
 import { LangPicker, buyLang, buyLinks } from '../components/Lang'
 import { VendorList } from '../components/Vendors'
 import { GradeCalc } from '../components/GradeCalc'
-import { Ambient } from '../components/Ambient'
 import { cardsToFr, hasFr, isFr, loadMons, numberIn, rarityLabel } from '../lib/frNames'
 import { fromTwin } from '../lib/twins'
 import { CardFace, PortraitCredit } from '../components/CardFace'
@@ -143,7 +142,6 @@ export default function CardPage() {
 
   return (
     <div className="cp fade-in" style={{ '--gc': gameColor(game) } as CSSProperties}>
-      <Ambient cards={[card]} />
       <div className="cp-top">
         <button className="back" onClick={() => nav(-1)}><IBack />{tr('Retour')}</button>
         {around && around.count > 1 && (
