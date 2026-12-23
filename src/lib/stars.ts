@@ -22,8 +22,8 @@ export async function loadStarPrice(s: Star) {
   try {
     const { fmt } = await import('./store')
     if (s.cat && s.set) {
-      const v = (await (await import('./tcg')).tcgPrices(s.cat, s.set))[Number(s.id)]?.v
-      if (v != null) prices.set(s.id, fmt(v, 'USD'))
+      const p = await (await import('./tcg')).tcgCardPrice(s.cat, s.set, s.id)
+      if (p?.value != null) prices.set(s.id, fmt(p.value, p.currency))
     } else {
       const { price } = await (await import('./games')).pokemonDetail(s.id)
       if (price.value != null) prices.set(s.id, fmt(price.value, price.currency))

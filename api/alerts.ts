@@ -15,6 +15,7 @@
  *   BREVO_API_KEY        clé API Brevo (SMTP & API > API Keys)                                (alertes seulement)
  *   ALERT_FROM           adresse d'expéditeur vérifiée dans Brevo                              (alertes seulement)
  */
+import { cmPrices, type CmRow } from './_cm.js'
 import { SITE, button, cards, esc, shell, title } from './_mail.js'
 
 export const maxDuration = 60
@@ -73,6 +74,7 @@ async function pool<T>(list: T[], k: number, f: (x: T) => Promise<void>) {
 /** Le prix du jour de toutes les cartes, en regroupant les demandes quand la source le permet. */
 export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
   const out = new Map<string, P>()
+  eus.clear()
   const of = (g: string) => cards.filter(c => c.game === g)
   const [rate, bads] = await Promise.all([get('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR').catch(() => null), get(`${SITE}/data/poke-wrong.json`).catch(() => null)])
   if (rate?.rates?.EUR > 0.6 && rate.rates.EUR < 1.5) USD_TO_EUR = rate.rates.EUR
@@ -112,18 +114,19 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
       if (ed) out.set(c.key, { v: ed, cur: 'USD' }); else if (cm) out.set(c.key, { v: cm, cur: 'EUR' })
     }
   }
-  // Lorcana : Lorcast (TCGplayer, en dollars), carte par carte
+  // Lorcana : Lorcast, carte par carte ; prix européen quand la carte est reliée à Cardmarket
+  const lor = of('lorcana').length ? await euTable('lorcana') : null
   await pool(of('lorcana'), 5, async c => {
     const d = await get(`https://api.lorcast.com/v0/cards/${encodeURIComponent(c.id)}`)
-    const v = n(d?.prices?.usd) ?? n(d?.prices?.usd_foil)
-    if (v) out.set(c.key, { v, cur: 'USD' })
+    const usd = n(d?.prices?.usd), v = usd ?? n(d?.prices?.usd_foil)
+    if (v) out.set(c.key, euP(lor?.[d.tcgplayer_id], v, !usd))
   })
   // Tous les jeux TCGplayer : un fichier de prix par extension
   const groups = new Map<string, Card[]>()
   for (const c of cards) { const k = tcgGroup(c.game, c.setId); if (k && !out.has(c.key)) groups.set(k, [...(groups.get(k) ?? []), c]) }
   await pool([...groups.entries()], 6, async ([k, list]) => {
-    const best = await groupPrices(k)
-    for (const c of list) { const v = best.get(Number(c.id)); if (v) out.set(c.key, { v, cur: 'USD' }) }
+    const [best, eu] = await Promise.all([groupPrices(k), euTable(list[0].game)])
+    for (const c of list) { const b = best.get(Number(c.id)); if (b) out.set(c.key, euP(eu?.[c.id], b.v, list[0].game !== 'onepiece' && !b.normal)) }
   })
   return out
 }
@@ -135,7 +138,7 @@ export function tcgGroup(game: string, setId: string): string | null {
 }
 
 /** Le prix de chaque produit d'une extension TCGplayer (version « Normal » d'abord), en dollars. */
-async function groupPrices(k: string): Promise<Map<number, number>> {
+async function groupPrices(k: string): Promise<Map<number, { v: number; normal: boolean }>> {
   const d = await get(`https://tcgcsv.com/tcgplayer/${k}/prices`)
   const best = new Map<number, { v: number; normal: boolean }>()
   for (const p of d?.results ?? []) {
@@ -144,7 +147,17 @@ async function groupPrices(k: string): Promise<Map<number, number>> {
     const cur = best.get(p.productId)
     if (v && (!cur || (normal && !cur.normal))) best.set(p.productId, { v, normal })
   }
-  return new Map([...best].map(([id, b]) => [id, b.v]))
+  return best
+}
+
+/** Les prix européens du jour, lus une seule fois par jeu. */
+const eus = new Map<string, Promise<Record<string, CmRow> | null>>()
+const euTable = (game: string) => { let t = eus.get(game); if (!t) eus.set(game, t = cmPrices(game)); return t }
+/** Le prix européen d'une carte, sinon le prix américain : le même choix que euPrice dans src/lib/euPrices.ts. */
+export function euP(row: CmRow | undefined, usd: number, foil: boolean): P {
+  const k = foil ? 6 : 0, f = (i: number) => n(row?.[k + i])
+  const p = row && pokeEur('eu', { avg: f(0), avg30: f(1), trend: f(2), avg7: f(3), low: f(4) }, { marketPrice: usd })
+  return p && !p.us ? { v: p.v, cur: 'EUR', raw: p.m } : { v: usd, cur: 'USD' }
 }
 
 /** Le scellé suivi et toutes les cartes des classeurs suivis (jeux TCGplayer) : un fichier de prix par extension. */
@@ -155,9 +168,9 @@ export async function extraPrices(followed: { game: string; setId: string }[], s
   for (const f of followed) { const k = tcgGroup(f.game, f.setId); if (k) slot(k).games.add(f.game) }
   for (const src of sealed) { const m = /^(\d+\/\d+)\/(\d+)$/.exec(src); if (m) slot(m[1]).products.add(Number(m[2])) }
   await pool([...want.entries()].slice(0, 300), 6, async ([k, w]) => {
-    const best = await groupPrices(k)
-    for (const [id, v] of best) {
-      for (const g of w.games) out.set(`${g}:${id}`, { v, cur: 'USD' })
+    const best = await groupPrices(k), eu = new Map(await Promise.all([...w.games].map(async g => [g, await euTable(g)] as const)))
+    for (const [id, { v, normal }] of best) {
+      for (const g of w.games) out.set(`${g}:${id}`, euP(eu.get(g)?.[id], v, g !== 'onepiece' && !normal))
       if (w.products.has(id)) out.set(`sealed:${k}/${id}`, { v, cur: 'USD' })
     }
   })

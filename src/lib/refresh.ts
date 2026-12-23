@@ -1,3 +1,4 @@
+import { euDown } from './euPrices'
 import { gx } from './frNames'
 import { isSport } from './sport'
 import { loadSet, pokemonDetail } from './games'
@@ -7,7 +8,7 @@ import type { Price } from './types'
 
 /** Remet à jour le prix de TOUTES les cartes de la collection (avant, seulement en ouvrant leur extension).
  *  Pokémon : carte par carte. Autres jeux : une extension à la fois. Foot et F1 n'ont pas de prix. */
-const KEY = 'cardora-prices-at-2'
+const KEY = 'cardora-prices-at-3'
 const DAY = 20 * 3600 * 1000
 export const pricesAt = () => Number(localStorage.getItem(KEY) || 0)
 
@@ -87,7 +88,9 @@ export function refreshPrices(force = false): Promise<void> {
       ...sets.map(gs => async () => {
         const [game, setId] = gs.split('|')
         const d = await loadSet(game, setId)
-        for (const o of owned) if (o.card.game === game && o.card.setId === setId && d.prices[o.card.key]?.value != null) found[o.card.key] = d.prices[o.card.key]
+        // Cardmarket en panne : on garde le prix européen déjà connu, au lieu de repasser au prix américain
+        const keep = (o: (typeof owned)[number]) => euDown(game) && o.price?.source === 'Cardmarket' && d.prices[o.card.key]?.currency === 'USD'
+        for (const o of owned) if (!keep(o) && o.card.game === game && o.card.setId === setId && d.prices[o.card.key]?.value != null) found[o.card.key] = d.prices[o.card.key]
       }),
     ]
     let i = 0

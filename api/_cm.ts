@@ -1,0 +1,35 @@
+import { CM_IDS } from './_cmIds.js'
+
+/** Les prix européens (Cardmarket) des jeux dont la source habituelle est américaine. Cardmarket publie ces fichiers chaque nuit. */
+const GUIDE: Record<string, number> = { onepiece: 18, lorcana: 19, riftbound: 22 }
+const FIGS = ['avg', 'avg30', 'trend', 'avg7', 'low', 'avg1']
+/** Une carte : [moyenne, 30 jours, tendance, 7 jours, moins chère, 1 jour], puis les mêmes pour la brillante. 0 : pas de chiffre. */
+export type CmRow = number[]
+type Guide = { createdAt?: string; priceGuides: ({ idProduct: number } & Record<string, number | null>)[] }
+
+/** « numéro TCGplayer » → « numéro Cardmarket ». */
+export const cmIds = (game: string) => (CM_IDS[game] ?? '').split(',').filter(Boolean).map(x => x.split(':').map(y => parseInt(y, 36)) as [number, number])
+
+export function cmTable(game: string, g: Guide): Record<string, CmRow> {
+  const by = new Map(g.priceGuides.map(x => [x.idProduct, x])), out: Record<string, CmRow> = {}
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0)
+  for (const [tcg, cm] of cmIds(game)) {
+    const x = by.get(cm)
+    if (!x) continue
+    const n = FIGS.map(k => num(x[k])), f = FIGS.map(k => num(x[k + '-foil']))
+    if (f.some(Boolean)) out[tcg] = [...n, ...f]
+    else if (n.some(Boolean)) out[tcg] = n
+  }
+  return out
+}
+
+/** Le tableau du jour d'un jeu, ou null (jeu sans prix européen, ou Cardmarket en panne). */
+export async function cmPrices(game: string): Promise<Record<string, CmRow> | null> {
+  if (!Object.hasOwn(GUIDE, game)) return null
+  try {
+    const r = await fetch(`https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_${GUIDE[game]}.json`, { signal: AbortSignal.timeout(20_000) })
+    if (!r.ok) return null
+    const t = cmTable(game, (await r.json()) as Guide)
+    return Object.keys(t).length ? t : null
+  } catch { return null }
+}

@@ -13,6 +13,7 @@ import { cardsToFr, gx, lorcanaEnNames, magicFrSearch } from './frNames'
 import { pokeBadge, pokeLogo } from './pokeLogos'
 import { withExtLogo } from './extLogos'
 import { USD_TO_EUR } from './store'
+import { euPrice, euRows } from './euPrices'
 import { midPrice, pokePrice, saneMarket } from './priceAvg'
 import { SUBS, TCG_PHOTOS, isSubSeries, mainPic, matchTcg, officialPic, parentSet, rarityOf, subOf } from './subSeries'
 import { sortJp, sortZh } from './pokeRegions'
@@ -170,7 +171,7 @@ const foilBy = (v: number | null) => (v == null ? {} : { by: { foil: v } })
 
 // ----- Lorcana -----
 type LCard = { id: string; name: string; version?: string; collector_number: string; rarity: string;
-  set: { code: string; name: string }; image_uris?: { digital?: { normal: string; large: string } }; prices: { usd: string | null; usd_foil: string | null } }
+  set: { code: string; name: string }; image_uris?: { digital?: { normal: string; large: string } }; prices: { usd: string | null; usd_foil: string | null }; tcgplayer_id?: number }
 const lorCard = (c: LCard): { card: Card; price: Price } => ({
   card: { key: `lorcana:${c.id}`, game: 'lorcana', id: c.id, setId: c.set.code, setName: c.set.name, number: c.collector_number,
     name: c.version ? `${c.name} – ${c.version}` : c.name, rarity: c.rarity, image: c.image_uris?.digital?.normal ?? '' },
@@ -426,7 +427,10 @@ async function listSetsRaw(game: GameId): Promise<SetInfo[]> {
     // Langue choisie autre que l'anglais : tout ce qui a des cartes anglaises va dans son propre rayon, en bas
     const split = getPokeLang() !== 'en'
     if (split) for (const x of list) if (x.lang === 'en') x.group = EN_ONLY()
-    const side = [t(SHELF_NAME.promo), t(SHELF_NAME.ligue), serieName('pop'), serieName('tk'), t(SHELF_NAME.mondiaux), serieName('mc'), serieName('misc'), EN_ONLY()]
+    // Les cartes géantes ont leur rayon, avant les promos : perdues parmi les cartes en anglais, personne ne les trouvait
+    const giant = list.find(x => x.id === JUMBO_SET)
+    if (giant) giant.group = t('Cartes géantes (XXL)')
+    const side = [t('Cartes géantes (XXL)'), t(SHELF_NAME.promo), t(SHELF_NAME.ligue), serieName('pop'), serieName('tk'), t(SHELF_NAME.mondiaux), serieName('mc'), serieName('misc'), EN_ONLY()]
     const rank = (g?: string) => { const i = side.indexOf(g); return i < 0 ? 0 : i + 1 }
     return nestPokeSets(list.map((x, i) => ({ x, i })).sort((a, b) => rank(a.x.group) - rank(b.x.group) || a.i - b.i).map(o => o.x), split)
   }
@@ -633,7 +637,9 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
   if (game === 'lorcana') {
     const d = await cachedJson<LCard[]>(`${LOR}/sets/${encodeURIComponent(setId)}/cards`, 24)
     const prices: Record<string, Price> = {}
-    const cards = d.map(c => { const r = lorCard(c); prices[r.card.key] = r.price; return r.card })
+    // Le prix européen (Cardmarket) ; une Enchantée ou une Iconique n'existe qu'en brillante
+    const eu = await euRows(71)
+    const cards = d.map(c => { const r = lorCard(c); prices[r.card.key] = euPrice(eu?.[c.tcgplayer_id ?? ''], r.price, !num(c.prices.usd) && !!num(c.prices.usd_foil)) ?? r.price; return r.card })
     cards.sort((a, b) => a.number.localeCompare(b.number, 'en', { numeric: true }))
     return { set: { id: setId, name: d[0]?.set.name ?? setId, total: cards.length }, cards, prices }
   }

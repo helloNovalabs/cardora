@@ -1,0 +1,33 @@
+import { cachedJson } from './cache'
+import { pokePrice } from './priceAvg'
+import { USD_TO_EUR } from './rate'
+import type { Price } from './types'
+
+/** Jeux dont la source donne des prix américains, mais que Cardmarket vend aussi : on affiche le prix européen (api/cm.ts). */
+const GAME: Record<number, string> = { 68: 'onepiece', 71: 'lorcana', 89: 'riftbound' }
+type Row = number[]
+const down = new Set<number>()
+/** Vrai si le prix européen de ce jeu n'a pas pu être lu : on garde alors l'ancien prix au lieu de repasser au prix américain. */
+export const euDown = (game: string) => [...down].some(c => GAME[c] === game)
+
+export async function euRows(cat: number): Promise<Record<string, Row> | null> {
+  if (!GAME[cat]) return null
+  try { const r = await cachedJson<Record<string, Row>>(`/api/cm?g=${GAME[cat]}`, 6); down.delete(cat); return r } catch { down.add(cat); return null }
+}
+
+const nz = (x?: number) => x || null
+const r2 = (x: number) => Math.round(x * 100) / 100
+/** Le prix européen d'une carte, ou le prix américain si Cardmarket n'a rien de sûr. `foil` : la carte n'existe qu'en brillante. */
+export function euPrice(row: Row | undefined, us: Price | null, foil = false): Price | null {
+  if (!row) return us
+  const usEur = us?.value == null ? null : us.value * (us.currency === 'USD' ? USD_TO_EUR : 1)
+  const figs = (k: number) => ({ avg: nz(row[k]), avg30: nz(row[k + 1]), trend: nz(row[k + 2]), avg7: nz(row[k + 3]), low: nz(row[k + 4]) })
+  const at = foil ? 6 : 0, f = figs(at), p = pokePrice('eu', f, usEur)
+  if (!p || p.us) return us
+  const usFoil = us?.by?.foil == null ? null : us.by.foil * USD_TO_EUR
+  const shiny = foil ? null : pokePrice('eu', figs(6), usFoil)?.v ?? null
+  return {
+    value: p.v, avg1: nz(row[at + 5]), avg7: f.avg7, avg30: f.avg30, low: f.low, currency: 'EUR', source: 'Cardmarket',
+    ...(shiny ? { by: { foil: r2(shiny) } } : {}), ...(p.unsure ? { unsure: true } : {}),
+  }
+}

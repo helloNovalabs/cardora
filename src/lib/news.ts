@@ -2,6 +2,11 @@
 type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-23-prix',
+    date: '23 décembre 2026, le soir',
+    parts: [{ title: 'Les prix européens pour One Piece, Lorcana et Riftbound', items: ['Avant, ces cartes avaient un prix américain converti en euros. Maintenant, plus de 10 000 cartes ont leur prix Cardmarket du jour.', 'La valeur de ta collection peut bouger une fois à cause de ce changement.'] }],
+  },
+  {
     id: '2026-12-23-calme',
     date: '23 décembre 2026, plus tard',
     parts: [

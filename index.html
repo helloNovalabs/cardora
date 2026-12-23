@@ -38,20 +38,21 @@
       html{background:#fff}html[data-theme=dark]{background:#0B0E14}html.gate-boot,html.gate-boot body{background:#08080A}
       #boot{position:fixed;inset:0;display:grid;place-items:center;color:#0B0B0C;animation:boot .3s .15s both}
       html.launching #boot{display:none}[data-theme=dark] #boot,.gate-boot #boot{color:#fff}@keyframes boot{from{opacity:0}}
-      /* Le lancement : le logo et le nom devant, tes cartes en fond (gardées par src/lib/launch.ts). Quand l'appli est prête, le nom va prendre sa place en haut. Seulement transform et opacity : ça reste fluide pendant que l'appli se charge. */
+      /* Le lancement : une rangée de tes cartes en haut, une en bas, le logo et le nom au milieu sur un fond uni (cartes gardées par src/lib/launch.ts). Quand l'appli est prête, les cartes sortent et le nom va prendre sa place en haut. Seulement transform et opacity : ça reste fluide pendant que l'appli se charge. */
       #launch{--ink:#0B0B0C;--bg:#fff;position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none}[data-theme=dark] #launch{--ink:#fff;--bg:#0B0E14}
       #launch>i{position:absolute;inset:0;overflow:hidden;background:var(--bg)}
-      #launch>i::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 95% 34% at 50% 50%,var(--bg) 35%,transparent)}
-      #launch u{--cw:max(38vw,17vh);position:absolute;left:50%;top:50%;display:flex;gap:calc(var(--cw)*.09);width:max-content;opacity:.3;transform:translate(-50%,-50%) rotate(-10deg);text-decoration:none}[data-theme=dark] #launch u{opacity:.36}
-      #launch u>b{display:grid;gap:calc(var(--cw)*.09);width:var(--cw);animation:ln-up 5s cubic-bezier(.2,.6,.4,1) both}#launch u>b:nth-child(even){animation-name:ln-down}
-      #launch img{display:block;width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:4.8%/3.4%;opacity:0;transition:opacity .4s}#launch img.ok{opacity:1}
-      @keyframes ln-up{from{transform:translateY(5%)}to{transform:translateY(-6%)}}@keyframes ln-down{from{transform:translateY(-6%)}to{transform:translateY(5%)}}
+      #launch u{--cw:min(38vw,20vh);position:absolute;left:50%;top:max(9vh,env(safe-area-inset-top));display:flex;gap:calc(var(--cw)*.08);width:max-content;opacity:0;transform:translate(-50%,-14%);transition:opacity .45s,transform .7s cubic-bezier(.22,1,.36,1);text-decoration:none}#launch u+u{top:auto;bottom:max(9vh,env(safe-area-inset-bottom));transform:translate(-50%,14%)}
+      #launch .in u{opacity:1;transform:translate(-50%,0)}
+      #launch u>b{flex:none;width:var(--cw);aspect-ratio:63/88;overflow:hidden;border-radius:4.8%/3.4%;background:rgba(128,132,145,.12)}
+      #launch img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}#launch img.ok{opacity:1}
       #launch>svg{position:absolute;left:50%;top:50%;width:min(74vw,360px);height:auto;overflow:visible;transform:translate(-50%,-50%);transform-origin:0 0;color:var(--ink)}
-      /* Les deux cartes du logo s'écartent, puis le nom sort de derrière */
+      /* Les deux cartes du logo s'écartent, puis le nom apparaît, entier */
       #launch .c1,#launch .c2{transform-box:fill-box;transform-origin:50% 60%;animation:ln-c1 .55s cubic-bezier(.22,1,.36,1) both}#launch .c2{animation-name:ln-c2}
       @keyframes ln-c1{from{transform:translateX(3px) rotate(14deg)}}@keyframes ln-c2{from{transform:translateX(-3.5px) rotate(-9deg)}}
-      #launch .nm{animation:ln-nm .5s .22s cubic-bezier(.22,1,.36,1) both}@keyframes ln-nm{from{transform:translateX(-76px)}}
-      #launch.go>i{opacity:0;transition:opacity .34s .06s}
+      #launch>svg>svg{overflow:visible}#launch .nm{animation:ln-nm .45s .2s cubic-bezier(.22,1,.36,1) both}@keyframes ln-nm{from{opacity:0;transform:translateX(-5px)}}
+      /* La page ne se montre qu'une fois le nom presque arrivé : rien ne se croise */
+      #launch.go u{opacity:0;transform:translate(-50%,-22%);transition:opacity .24s,transform .34s cubic-bezier(.5,0,.75,0)}#launch.go u+u{transform:translate(-50%,22%)}
+      #launch.go>i{opacity:0;transition:opacity .24s .3s}
       #launch.go>svg{transition:transform .46s cubic-bezier(.5,0,.15,1)}#launch.go.off>svg{opacity:0;transition:opacity .22s}
       html.launching .brand{opacity:0}
       @media (prefers-reduced-motion:reduce){#launch *{animation:none!important}#launch.go>svg{transform:translate(-50%,-50%)!important;opacity:0;transition:opacity .2s}html.launching .brand{opacity:1}}
@@ -76,20 +77,21 @@
           var pics = []; try { pics = JSON.parse(localStorage.getItem('cardora-launch-cards') || '[]') } catch (e) {}
           /* Peu de cartes : on complète avec une carte connue de chaque jeu */
           if (pics.length < 5) pics = pics.concat(['pokemon', 'onepiece', 'yugioh', 'lorcana', 'magic', 'dbfw', 'swu', 'riftbound'].map(function (g) { return '/etoiles/' + g + '.webp' }))
-          var l = document.createElement('div'), wall = document.createElement('u')
+          var l = document.createElement('div')
           l.id = 'launch'; l.setAttribute('aria-hidden', 'true'); l.dataset.t = String(performance.now())
           l.innerHTML = '<i></i><svg viewBox="0 0 109.97 26"><g transform="scale(.8125)"><g class="c1"><rect x="4.5" y="6" width="14" height="20" rx="3" transform="rotate(-14 11.5 16)" fill="none" stroke="currentColor" stroke-width="1.8"/></g><g class="c2"><rect x="12" y="5" width="14" height="20" rx="3" transform="rotate(9 19 15)" fill="currentColor"/><path d="M19.4 10.6c.4 2.6 1.2 3.4 3.8 3.8-2.6.4-3.4 1.2-3.8 3.8-.4-2.6-1.2-3.4-3.8-3.8 2.6-.4 3.4-1.2 3.8-3.8Z" fill="var(--bg)" transform="rotate(9 19 15)"/></g></g><svg x="34" width="75.97" height="26"><path class="nm" fill="currentColor" d="M5.00 22.06L5.00 22.06Q3.05 22.06 1.85 20.84Q0.66 19.62 0.66 17.42L0.66 17.42L0.66 9.10Q0.66 6.47 1.70 5.08Q2.74 3.68 5.09 3.68L5.09 3.68Q6.37 3.68 7.37 4.16Q8.37 4.63 8.94 5.57Q9.52 6.50 9.52 7.93L9.52 7.93L9.52 11.05L5.93 11.05L5.93 8.38Q5.93 7.57 5.72 7.29Q5.52 7.01 5.09 7.01L5.09 7.01Q4.58 7.01 4.41 7.37Q4.23 7.73 4.23 8.34L4.23 8.34L4.23 17.37Q4.23 18.12 4.46 18.43Q4.68 18.74 5.09 18.74L5.09 18.74Q5.55 18.74 5.74 18.36Q5.93 17.98 5.93 17.37L5.93 17.37L5.93 14.12L9.56 14.12L9.56 17.54Q9.56 19.92 8.36 20.99Q7.16 22.06 5.00 22.06ZM14.61 21.90L11.10 21.90L12.85 3.85L18.97 3.85L20.68 21.90L17.27 21.90L17.01 18.98L14.84 18.98L14.61 21.90ZM15.78 6.92L15.09 16.10L16.73 16.10L15.94 6.92L15.78 6.92ZM26.28 21.90L22.63 21.90L22.63 3.85L28.17 3.85Q29.55 3.85 30.26 4.48Q30.97 5.11 31.21 6.24Q31.45 7.38 31.45 8.90L31.45 8.90Q31.45 10.38 31.07 11.26Q30.70 12.14 29.66 12.48L29.66 12.48Q30.51 12.66 30.86 13.33Q31.20 14.00 31.20 15.07L31.20 15.07L31.20 21.90L27.64 21.90L27.64 14.83Q27.64 14.04 27.32 13.85Q27.00 13.66 26.28 13.66L26.28 13.66L26.28 21.90ZM26.30 7.19L26.30 10.53L27.17 10.53Q27.92 10.53 27.92 8.90L27.92 8.90Q27.92 7.85 27.76 7.52Q27.59 7.19 27.14 7.19L27.14 7.19L26.30 7.19ZM38.32 21.90L33.48 21.90L33.48 3.85L38.44 3.85Q40.39 3.85 41.37 4.93Q42.36 6.01 42.36 8.09L42.36 8.09L42.36 16.54Q42.36 19.11 41.46 20.50Q40.56 21.90 38.32 21.90L38.32 21.90ZM37.11 7.01L37.11 18.71L37.73 18.71Q38.73 18.71 38.73 17.74L38.73 17.74L38.73 8.43Q38.73 7.53 38.49 7.27Q38.24 7.01 37.51 7.01L37.51 7.01L37.11 7.01ZM48.98 22.06L48.98 22.06Q46.82 22.06 45.67 20.75Q44.53 19.44 44.53 16.97L44.53 16.97L44.53 8.40Q44.53 6.08 45.66 4.88Q46.80 3.68 48.98 3.68L48.98 3.68Q51.16 3.68 52.30 4.88Q53.43 6.08 53.43 8.40L53.43 8.40L53.43 16.97Q53.43 19.44 52.29 20.75Q51.14 22.06 48.98 22.06ZM49.01 18.74L49.01 18.74Q49.83 18.74 49.83 17.15L49.83 17.15L49.83 8.34Q49.83 7.01 49.03 7.01L49.03 7.01Q48.13 7.01 48.13 8.37L48.13 8.37L48.13 17.17Q48.13 18.01 48.33 18.37Q48.54 18.74 49.01 18.74ZM59.38 21.90L55.73 21.90L55.73 3.85L61.26 3.85Q62.65 3.85 63.35 4.48Q64.06 5.11 64.30 6.24Q64.54 7.38 64.54 8.90L64.54 8.90Q64.54 10.38 64.17 11.26Q63.80 12.14 62.76 12.48L62.76 12.48Q63.61 12.66 63.95 13.33Q64.30 14.00 64.30 15.07L64.30 15.07L64.30 21.90L60.74 21.90L60.74 14.83Q60.74 14.04 60.42 13.85Q60.09 13.66 59.38 13.66L59.38 13.66L59.38 21.90ZM59.40 7.19L59.40 10.53L60.27 10.53Q61.02 10.53 61.02 8.90L61.02 8.90Q61.02 7.85 60.85 7.52Q60.69 7.19 60.24 7.19L60.24 7.19L59.40 7.19ZM69.59 21.90L66.08 21.90L67.82 3.85L73.95 3.85L75.66 21.90L72.24 21.90L71.99 18.98L69.81 18.98L69.59 21.90ZM70.76 6.92L70.07 16.10L71.71 16.10L70.92 6.92L70.76 6.92Z"/></svg></svg>'
-          /* Trois colonnes de quatre cartes, jamais deux fois la même côte à côte */
-          for (var c = 0; c < 3; c++) {
-            var col = document.createElement('b')
-            for (var r = 0; r < 4; r++) {
-              var im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.fetchPriority = 'low'
-              im.onload = function () { this.className = 'ok' }; im.src = pics[(r * 3 + c) % pics.length]
-              col.appendChild(im)
+          /* Deux rangées de neuf : la plus belle au milieu en haut. Elles entrent ensemble, dès que tout est chargé ou après un court instant */
+          var got = 0, show = function () { l.firstChild.className = 'in' }
+          for (var r = 0; r < 2; r++) {
+            var row = document.createElement('u')
+            for (var c = 0; c < 9; c++) {
+              var box = document.createElement('b'), im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'
+              im.onload = function () { this.className = 'ok'; if (++got === 18) show() }; im.src = pics[(c + (r ? 0 : pics.length * 4 - 4)) % pics.length]
+              box.appendChild(im); row.appendChild(box)
             }
-            wall.appendChild(col)
+            l.firstChild.appendChild(row)
           }
-          l.firstChild.appendChild(wall)
+          setTimeout(show, 320)
           document.body.appendChild(l); h.classList.add('launching')
           /* Quoi qu'il arrive, elle ne bloque jamais l'appli */
           setTimeout(function () { if (l.parentNode) l.remove() }, 7000)

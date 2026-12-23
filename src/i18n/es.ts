@@ -750,7 +750,7 @@ const d: Record<string, string> = {
  "Les cartes les plus chères des dernières sorties": "Las cartas más caras de los últimos lanzamientos",
  "Pas encore de prix pour ce jeu.": "Aún no hay precios para este juego.",
  "Combien coûte une extension complète": "Cuánto cuesta una expansión completa",
- "Prix du marché TCGplayer (via TCGCSV) convertis en euros, une carte de chaque. Sur Cardmarket le prix peut être différent. Ce n’est pas un conseil d’achat.": "Precios de mercado de TCGplayer (vía TCGCSV) convertidos a euros, una carta de cada. En Cardmarket el precio puede ser distinto. No es un consejo de compra.",
+  "Prix Cardmarket pour One Piece, Lorcana et Riftbound quand la carte y est reliée, sinon prix américain TCGplayer converti en euros. Une carte de chaque. Ce n’est pas un conseil d’achat.": "Precios de Cardmarket para One Piece, Lorcana y Riftbound cuando la carta está vinculada; si no, precio estadounidense de TCGplayer convertido a euros. Una carta de cada. No es un consejo de compra.",
  "J’ai vendu cette carte": "He vendido esta carta",
  "sur {n}": "de {n}",
  "Vendue (pour une), en euros": "Vendida (cada una), en euros",
@@ -2738,5 +2738,10 @@ const d: Record<string, string> = {
   "depuis aujourd’hui": "desde hoy",
   "Tu l’as depuis aujourd’hui.": "La tienes desde hoy.",
   "Voir mes cartes": "Ver mis cartas",
+  "Cartes géantes (XXL)": "Cartas gigantes (XXL)",
+  "Les prix européens pour One Piece, Lorcana et Riftbound": "Precios europeos para One Piece, Lorcana y Riftbound",
+  "Avant, ces cartes avaient un prix américain converti en euros. Maintenant, plus de 10 000 cartes ont leur prix Cardmarket du jour.": "Antes, estas cartas tenían un precio estadounidense convertido a euros. Ahora, más de 10 000 cartas tienen su precio de Cardmarket del día.",
+  "La valeur de ta collection peut bouger une fois à cause de ce changement.": "El valor de tu colección puede cambiar una vez por este cambio.",
+  "23 décembre 2026, le soir": "23 de diciembre de 2026, por la noche",
 }
 export default d

@@ -169,7 +169,7 @@ export function GameTop({ game, onPick }: { game: GameId; onPick?: (name: string
           </div>
         </>
       )}
-      <p className="muted tiny">{tr('Prix du marché TCGplayer (via TCGCSV) convertis en euros, une carte de chaque. Sur Cardmarket le prix peut être différent. Ce n’est pas un conseil d’achat.')}</p>
+      <p className="muted tiny">{tr('Prix Cardmarket pour One Piece, Lorcana et Riftbound quand la carte y est reliée, sinon prix américain TCGplayer converti en euros. Une carte de chaque. Ce n’est pas un conseil d’achat.')}</p>
     </section>
   )
 }

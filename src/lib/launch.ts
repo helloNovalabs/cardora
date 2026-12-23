@@ -17,7 +17,7 @@ export function openApp() {
       svg.style.transform = `translate(-50%, -50%) translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${k})`
     } else { l.classList.add('off'); document.documentElement.classList.remove('launching') }
     l.classList.add('go')
-    window.setTimeout(() => { document.documentElement.classList.remove('launching'); l.remove() }, 480)
+    window.setTimeout(() => { document.documentElement.classList.remove('launching'); l.remove() }, 560)
   }
   // Deux images après la vraie page, pas avant : sinon on ouvrirait sur du vide. Et jamais plus de 3 s.
   const began = performance.now()
@@ -29,9 +29,12 @@ export function openApp() {
   wait()
 }
 
-/** Garde l'adresse des images de tes 9 cartes les plus chères (différentes), pour le prochain lancement. */
+/** Les photos One Piece portent un gros « SAMPLE » : elles passent après les autres. */
+const stamped = (o: Owned) => (o.card.game === 'onepiece' ? 1 : 0)
+
+/** Garde l'adresse des grandes images de tes 9 cartes les plus chères (différentes), pour le prochain lancement. */
 export async function keepLaunchCards(owned: Record<string, Owned>) {
   const { unitValue } = await import('./store')
-  const pics = [...new Set(Object.values(owned).filter(o => o.card.image).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).map(o => o.card.image!))].slice(0, 9)
+  const pics = [...new Set(Object.values(owned).filter(o => o.card.image).sort((a, b) => stamped(a) - stamped(b) || (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).map(o => o.card.image!.replace(/\/low\.webp$/, '/high.webp')))].slice(0, 9)
   try { localStorage.setItem(KEY, JSON.stringify(pics)) } catch { /* navigation privée */ }
 }

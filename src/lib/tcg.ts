@@ -1,5 +1,6 @@
 import { saneMarket } from './priceAvg'
 import { cachedMap } from './cache'
+import { euPrice, euRows } from './euPrices'
 import type { Card, GameId, Price, SetInfo } from './types'
 import { groupDate } from './tcgDate'
 import SEALED_PICS from '../data/sealedPics.json'
@@ -51,10 +52,10 @@ async function products(cat: number, group: string) {
 }
 
 /** Prix du marché de chaque produit (normal d'abord, sinon foil / holo). */
-type Fig = { v: number | null; low: number | null; foil?: number | null }
+type Fig = { v: number | null; low: number | null; foil?: number | null; normal?: boolean }
 export async function tcgPrices(cat: number, group: string) {
   return cachedMap<{ results: Pr[] }, Record<number, Fig>>(`${BASE}/${cat}/${group}/prices`, 6, d => {
-    const out: Record<number, Fig & { normal?: boolean }> = {}
+    const out: Record<number, Fig> = {}
     for (const p of d.results) {
       const v = saneMarket(p.marketPrice, p.lowPrice, p.midPrice)
       const cur = out[p.productId]
@@ -70,6 +71,14 @@ export async function tcgPrices(cat: number, group: string) {
 const priceOf = (x?: Fig): Price | null =>
   x && x.v != null ? { value: x.v, low: x.low, currency: 'USD', source: 'TCGplayer (via TCGCSV)', ...(x.foil != null ? { by: { foil: x.foil } } : {}) } : null
 
+/** Seuls One Piece et Riftbound passent ici avec un prix européen ; chez One Piece « Foil » n'est pas une version à part. */
+const foilOnly = (cat: number, x?: Fig) => cat !== 68 && x?.normal === false
+/** Le prix du jour d'une carte : européen quand on l'a, sinon américain. */
+export async function tcgCardPrice(cat: number, group: string, id: string): Promise<Price | null> {
+  const [pr, eu] = await Promise.all([tcgPrices(cat, group), euRows(cat)])
+  return euPrice(eu?.[id], priceOf(pr[Number(id)]), foilOnly(cat, pr[Number(id)]))
+}
+
 export const tcgImage = (id: number | string, size: '200w' | '400w' | 'in_1000x1000' = '400w') => `${IMG}${id}_${size}.jpg`
 
 /** Un produit scellé (boîte, booster, kit d'avant-première…) et pas une carte : ni numéro ni vraie rareté.
@@ -84,7 +93,7 @@ export function isSealed(p: { num?: string; r?: string; name: string }): boolean
 export const tcgNames = async (cat: number, group: string) => (await products(cat, group)).filter(p => p.num).map(p => ({ number: p.num!, name: p.name }))
 
 export async function tcgSet(game: GameId, cat: number, group: string) {
-  const [list, pr, sets] = await Promise.all([products(cat, group), tcgPrices(cat, group).catch(() => ({} as Record<number, Fig>)), tcgSets(cat)])
+  const [list, pr, sets, eu] = await Promise.all([products(cat, group), tcgPrices(cat, group).catch(() => ({} as Record<number, Fig>)), tcgSets(cat), euRows(cat)])
   const info = sets.find(s => s.id === group) ?? { id: group, name: group, total: 0 }
   const prices: Record<string, Price> = {}
   const cards: Card[] = []
@@ -96,7 +105,8 @@ export async function tcgSet(game: GameId, cat: number, group: string) {
       continue
     }
     const key = `${game}:${p.id}`
-    if (price) prices[key] = price
+    const best = euPrice(eu?.[p.id], price, foilOnly(cat, pr[p.id]))
+    if (best) prices[key] = best
     cards.push({ key, game, id: String(p.id), setId: group, setName: info.name, number: p.num ?? '', name: p.name, rarity: p.r, image: p.img ? tcgImage(p.id) : '', ...(p.wide ? { extra: { wide: true } } : {}) })
   }
   // Sans photo : celle de la même carte dans l'extension (variante « Master Ball », « Foil »…),

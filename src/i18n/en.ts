@@ -750,7 +750,7 @@ const d: Record<string, string> = {
  "Les cartes les plus chères des dernières sorties": "Most expensive cards from the latest sets",
  "Pas encore de prix pour ce jeu.": "No prices for this game yet.",
  "Combien coûte une extension complète": "What a complete set costs",
- "Prix du marché TCGplayer (via TCGCSV) convertis en euros, une carte de chaque. Sur Cardmarket le prix peut être différent. Ce n’est pas un conseil d’achat.": "TCGplayer market prices (via TCGCSV) converted to euros, one of each card. Prices on Cardmarket may differ. This is not buying advice.",
+  "Prix Cardmarket pour One Piece, Lorcana et Riftbound quand la carte y est reliée, sinon prix américain TCGplayer converti en euros. Une carte de chaque. Ce n’est pas un conseil d’achat.": "Cardmarket prices for One Piece, Lorcana and Riftbound when the card is linked there, otherwise US TCGplayer prices converted to euros. One of each card. This is not buying advice.",
  "J’ai vendu cette carte": "I sold this card",
  "sur {n}": "of {n}",
  "Vendue (pour une), en euros": "Sold for (each), in euros",
@@ -2738,5 +2738,10 @@ const d: Record<string, string> = {
   "depuis aujourd’hui": "since today",
   "Tu l’as depuis aujourd’hui.": "You've had it since today.",
   "Voir mes cartes": "See my cards",
+  "Cartes géantes (XXL)": "Giant cards (XXL)",
+  "Les prix européens pour One Piece, Lorcana et Riftbound": "European prices for One Piece, Lorcana and Riftbound",
+  "Avant, ces cartes avaient un prix américain converti en euros. Maintenant, plus de 10 000 cartes ont leur prix Cardmarket du jour.": "These cards used to show a US price converted to euros. Now more than 10,000 cards show today’s Cardmarket price.",
+  "La valeur de ta collection peut bouger une fois à cause de ce changement.": "The value of your collection may shift once because of this change.",
+  "23 décembre 2026, le soir": "December 23, 2026, evening",
 }
 export default d
