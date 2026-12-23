@@ -14,7 +14,7 @@ import { pokeBadge, pokeLogo } from './pokeLogos'
 import { BW11_NAMES, bw11Fr, enScan, frPage, inFrCatalogue } from './frOnly'
 import { withExtLogo } from './extLogos'
 import { USD_TO_EUR } from './store'
-import { euPrice, euRows } from './euPrices'
+import { euPrice, euRows, pokeFigs, pokeFix } from './euPrices'
 import { jumboCards, jumboEnPic, JUMBO_SET } from './jumbos'
 import { midPrice, pokePrice, saneMarket } from './priceAvg'
 import { SUBS, TCG_PHOTOS, gapPic, isSubSeries, mainPic, matchTcg, officialPic, parentSet, rarityOf, subOf } from './subSeries'
@@ -702,6 +702,8 @@ export interface Variant { label: string; cm?: number | null; tp?: number | null
 /** Les chiffres bruts du marché pour la version principale : Cardmarket (€) et TCGplayer ($). */
 export interface MarketFigs { cmLow?: number | null; cmAvg?: number | null; cmTrend?: number | null; cmAvg30?: number | null; tpLow?: number | null; tpMid?: number | null; tpMarket?: number | null; tpHigh?: number | null; tpDirect?: number | null; tpLabel?: string }
 export interface PokeDetail { rarity?: string; price: Price; variants: Variant[]; tp?: number; market?: MarketFigs; illustrator?: string; hp?: number; types?: string[]; stage?: string; mark?: string; category?: string
+  /** Le bon prix européen n'a pas pu être lu : ne pas remplacer celui qu'on connaît */
+  stale?: boolean
   /** Versions d'impression connues de TCGdex (normal, reverse, reverse-pokeball…) */
   versions?: string[]
   /** Les versions à avoir pour le master set, avec le prix de chacune */
@@ -715,8 +717,8 @@ const TP_NAMES: [string, string][] = [['normal', 'Normale'], ['holofoil', 'Holo'
 /** TCGplayer écrit ses clés « reverse-holofoil » (avant : « reverseHolofoil ») : on garde l'ancienne forme partout. */
 const tpKey = (k: string) => (k === '1st-edition' ? '1stEditionNormal' : k.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()))
 
-/** Les cartes que TCGdex relie au mauvais produit Cardmarket (vérifié avec le catalogue Cardmarket du 22/12/2026). */
-const wrongPoke = () => cachedJson<string[]>('/data/poke-wrong.json', 24).then(l => new Set(l)).catch(() => new Set<string>())
+/** Les cartes que TCGdex relie à la fiche Cardmarket d'une autre carte (scripts/pokemon.py) : leur prix vient de pokeFix, sinon des États-Unis. `v` : l'ancienne liste, encore gardée sur les appareils, n'est plus lue. */
+const wrongPoke = () => cachedJson<string[]>('/data/poke-wrong.json?v=2', 6).then(l => new Set(l)).catch(() => new Set<string>())
 
 export async function pokemonDetail(id: string): Promise<PokeDetail> {
   type D = { rarity?: string; illustrator?: string; hp?: number; types?: string[]; stage?: string; regulationMark?: string; category?: string; pricing?: { cardmarket?: CM; tcgplayer?: Record<string, TP | string> } } & TcgdexVariants
@@ -725,7 +727,9 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   const info = { illustrator: d.illustrator, hp: d.hp, types: d.types, stage: d.stage, mark: d.regulationMark, category: d.category }
   // Pas de prix dans cette langue : on essaie la fiche anglaise (mêmes cartes, mêmes prix)
   if (!d.pricing?.cardmarket && !d.pricing?.tcgplayer) d = await cachedJson<D>(`${tcgdexAt('en')}/cards/${encodeURIComponent(id)}`, 12).catch(() => d)
-  const cm = d.pricing?.cardmarket
+  const listed = await wrongPoke().then(l => l.has(id))
+  const fixes = listed ? await pokeFix() : null, fix = fixes?.[id]
+  const cm: CM | undefined = fix ? { idProduct: d.pricing?.cardmarket?.idProduct, ...pokeFigs(fix) } : d.pricing?.cardmarket
   const tps = Object.entries(d.pricing?.tcgplayer ?? {}).filter((e): e is [string, TP] => typeof e[1] === 'object' && e[1] != null)
     .map(([k, v]): [string, TP] => [tpKey(k), v])
   const tpOf = (x?: TP) => saneMarket(num(x?.marketPrice), num(x?.lowPrice), num(x?.midPrice))
@@ -742,7 +746,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   if (cmN != null) { if (plain) plain.cm = cmN; else variants.unshift({ label: 'Normale', cm: cmN }) }
   if (cmH != null) { if (shiny && shiny !== plain) shiny.cm = cmH; else variants.push({ label: 'Brillante (holo ou reverse)', cm: cmH }) }
 
-  const wrong = await wrongPoke().then(l => l.has(id))
+  const wrong = listed && !fix
   const firstTp = tps.map(([, v]) => v).find(v => tpOf(v) != null)
   const tpMain = tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? tps.find(([k]) => /^unlimited/.test(k)) ?? (firstTp ? tps.find(([, v]) => v === firstTp) : undefined)
   // Le prix d'une carte en bon état : le chiffre du milieu chez Cardmarket, relevé pour les cartes anciennes souvent vendues usées
@@ -797,7 +801,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   // « Ma carte » propose tout : les versions des boosters et les tirages à part
   // (extension entière tamponnée, comme le 30e Anniversaire : le tampon n'est pas un tirage à part, la carte n'a que ses versions de booster)
   const versions = allStamped(raw) ? master.versions : [...new Set([...master.versions, ...versionsOf(raw)])].sort(byVersion)
-  return { versions, master, rarity: rarityOf(id, d.rarity ?? undefined), price, variants, market, tp: tps.map(([, v]) => v.productId).find(x => x != null), ...info }
+  return { ...(listed && !fixes ? { stale: true } : {}), versions, master, rarity: rarityOf(id, d.rarity ?? undefined), price, variants, market, tp: tps.map(([, v]) => v.productId).find(x => x != null), ...info }
 }
 
 /** Remplit les prix manquants d'une liste de cartes, et dans `master` leurs versions. Appelle onProgress au fil de l'eau. */

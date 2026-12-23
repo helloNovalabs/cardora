@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { cmIds, cmTable, FLAT as FLAT_API } from '../../api/_cm'
-import { euPrice, FLAT, shinyOnly } from './euPrices'
+import { cmIds, cmTable, FLAT as FLAT_API, pokeIds } from '../../api/_cm'
+import wrong from '../../public/data/poke-wrong.json'
+import { euPrice, FLAT, pokeFigs, shinyOnly } from './euPrices'
 import { tpFor } from './ygo'
 import type { Price } from './types'
 
@@ -70,5 +71,31 @@ describe('prix européens', () => {
       expect(ygoRow(rows, n, r)?.id ?? null).toBe(id)
       expect(tpFor(tp, `RA04-EN${n}`, r)?.value ?? null).toBe(id)
     }
+  })
+})
+
+describe('cartes Pokémon que la source relie à une autre carte', () => {
+  const links = new Map(pokeIds())
+  it('chacune a sa propre fiche, jamais celle d’une carte géante', () => {
+    expect(links.size).toBeGreaterThan(1000)
+    expect(new Set(links.values()).size).toBe(links.size)
+    const giants = new Set(cmIds('pokemon').map(x => x[1]))
+    expect([...links.values()].filter(x => giants.has(x))).toEqual([])
+  })
+  it('sont toutes signalées : sans leur bon prix, l’appli prend le prix américain', () => {
+    const l = new Set(wrong as string[])
+    expect([...links.keys()].filter(x => !l.has(x))).toEqual([])
+  })
+  it('Noctali de Skyridge : la holo et la simple ne sont plus inversées', () => {
+    expect([links.get('ecard3-32'), links.get('ecard3-H30')]).toEqual([275290, 275255])
+  })
+  it('même lecture des chiffres dans l’appli et dans le relevé du matin', async () => {
+    const id = links.get('ecard3-32')!
+    const row = cmTable('pokefix', { priceGuides: [{ idProduct: id, avg: 90, avg30: 80, trend: 85, avg7: 84, low: 20, avg1: 70, 'avg-holo': 200, 'trend-holo': 210 }] })['ecard3-32']
+    expect(row).toEqual([90, 80, 85, 84, 20, 70, 200, 0, 210, 0, 0, 0])
+    const file = new URL('../../api/alerts.ts', import.meta.url).pathname
+    const { pokeFigs: server } = await import(/* @vite-ignore */ file)
+    expect(pokeFigs(row)).toEqual(server(row))
+    expect(pokeFigs(row)).toMatchObject({ avg: 90, low: 20, 'avg-holo': 200, 'trend-holo': 210 })
   })
 })

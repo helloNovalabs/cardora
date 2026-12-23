@@ -47,6 +47,9 @@ export function goodEur(id: string, cm: (number | null)[], tp?: TPx): number | n
   return Math.round(((m + t * USD_TO_EUR) / 2) * 100) / 100
 }
 
+/** Une ligne de cmPrices('pokefix') sous la forme des chiffres de TCGdex. Le même que dans src/lib/euPrices.ts. */
+export const pokeFigs = (r: CmRow): Record<string, number> => Object.fromEntries(['avg', 'avg30', 'trend', 'avg7', 'low', 'avg1'].flatMap((k, i) => [[k, r[i] ?? 0], [`${k}-holo`, r[i + 6] ?? 0]]))
+
 type Figs = { avg: number | null; avg30: number | null; trend: number | null; avg7: number | null; low: number | null }
 /** Le même calcul que pokePrice dans src/lib/priceAvg.ts. `us` : le prix vient de TCGplayer. */
 export function pokeEur(id: string, cm: Figs, tp?: TPx, wrong = false): { v: number; m: number; us: boolean } | null {
@@ -80,14 +83,16 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
   if (rate?.rates?.EUR > 0.6 && rate.rates.EUR < 1.5) USD_TO_EUR = rate.rates.EUR
   // Cartes que TCGdex relie au mauvais produit Cardmarket
   const wrong = new Set<string>(Array.isArray(bads) ? bads : [])
+  // La bonne fiche de ces cartes (scripts/pokemon.py), comme dans l'appli
+  const fixes = of('pokemon').some(c => wrong.has(c.id)) ? await cmPrices('pokefix') : null
 
   // Pokémon : Cardmarket via TCGdex, carte par carte
   await pool(of('pokemon'), 10, async c => {
     const pr = (await get(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(c.id)}`))?.pricing
-    const cm = pr?.cardmarket
+    const fix = fixes?.[c.id], cm = fix ? pokeFigs(fix) : pr?.cardmarket
     const tps = Object.entries(pr?.tcgplayer ?? {}).filter((e): e is [string, TPx] => !!e[1] && typeof e[1] === 'object')
     const tp = (tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? tps.find(([k]) => k.startsWith('unlimited')))?.[1]
-    const bad = wrong.has(c.id), figs = (h: string): Figs => ({ avg: n(cm?.['avg' + h]), avg30: n(cm?.['avg30' + h]), trend: n(cm?.['trend' + h]), avg7: n(cm?.['avg7' + h]), low: n(cm?.['low' + h]) })
+    const bad = !fix && wrong.has(c.id), figs = (h: string): Figs => ({ avg: n(cm?.['avg' + h]), avg30: n(cm?.['avg30' + h]), trend: n(cm?.['trend' + h]), avg7: n(cm?.['avg7' + h]), low: n(cm?.['low' + h]) })
     const good = pokeEur(c.id, figs(''), tp, bad) ?? (bad ? null : pokeEur(c.id, figs('-holo'), tp))
     if (good && !good.us) { out.set(c.key, { v: good.v, cur: 'EUR', raw: good.m }); return }
     if (good) { out.set(c.key, { v: Math.round(good.v / USD_TO_EUR * 100) / 100, cur: 'USD' }); return }

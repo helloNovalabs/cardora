@@ -83,8 +83,8 @@ export function refreshPrices(force = false): Promise<void> {
 
     const tasks: (() => Promise<void>)[] = [
       ...poke.map(o => async () => {
-        const { price } = await pokemonDetail(o.card.id)
-        if (price.value != null) found[o.card.key] = price
+        const { price, stale } = await pokemonDetail(o.card.id)
+        if (price.value != null && !(stale && o.price?.currency === 'EUR')) found[o.card.key] = price
       }),
       ...sets.map(gs => async () => {
         const [game, setId] = gs.split('|')
