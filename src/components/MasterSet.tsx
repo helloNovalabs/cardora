@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { plain } from '../lib/cardSearch'
 import { copiesOf } from '../lib/copies'
@@ -48,6 +48,9 @@ export function MasterSet({ pics, cards, infos, stats, loading, set, url }: {
     removeCard(c.key, { v: copy.v, lang: copy.lang, cond: copy.cond })
     toast(tr('{n} : un exemplaire de moins', { n: nameOf(c, v) }), { action: { label: tr('Annuler'), run: () => restoreCard(o) } })
   }
+  // Toujours la même fonction pour les tuiles : elles ne se redessinent que si leur carte change
+  const last = useRef(tap); last.current = tap
+  const [tapNow] = useState(() => (c: Card, v: string) => last.current(c, v))
   const pickView = (l: boolean) => { setList(l); try { localStorage.setItem(VIEW, l ? 'list' : 'wall') } catch { /* rien */ } }
 
   const shown = (c: Card) => { const i = infoOf(infos, c.key); return i.versions.filter(v => !only || familyOf(i, v) === only) }
@@ -116,17 +119,7 @@ export function MasterSet({ pics, cards, infos, stats, loading, set, url }: {
             const info = infoOf(infos, c.key), held = heldOf(c)
             return shown(c).filter(v => show === 'all' || (show === 'done') === !!held[v]).map(v => {
               const n = (held[v] ?? []).reduce((k, x) => k + x.qty, 0), p = toEur(info.prices[v]), solo = info.versions.length === 1
-              return (
-                <li key={c.key + v} className={n ? 'have' : ''}>
-                  <Link to={url(c) + (solo ? '' : `?v=${v}`)} className="ms-pic" tabIndex={-1} aria-hidden><VersionPic card={c} v={v} pic={pics[patternKey(c, v)]} /></Link>
-                  <Link to={url(c) + (solo ? '' : `?v=${v}`)} className="ms-name"><b>{c.name}</b></Link>
-                  <span className="ms-meta"><span className="num">{c.number}</span>{!solo ? <span className="ms-rn">{tr(versionLabel(v))}</span> : c.rarity && <><RarityMark r={c.rarity} /><span className="ms-rn">{rarityName(c.rarity)}</span></>}</span>
-                  <span className="ms-buy">
-                    <b className="num">{p != null ? fmt(p) : <em>{!infos[c.key] && loading ? tr('Prix…') : tr('Pas de prix')}</em>}</b>
-                    <button className="ms-tick" role="checkbox" aria-checked={n > 0} aria-label={nameOf(c, v)} onClick={() => tap(c, v)}>{n > 1 ? `×${n}` : n ? <ICheck /> : <IPlus />}</button>
-                  </span>
-                </li>
-              )
+              return <Tile key={c.key + v} card={c} v={v} n={n} p={p} solo={solo} waiting={!infos[c.key] && loading} pic={pics[patternKey(c, v)]} href={url(c) + (solo ? '' : `?v=${v}`)} tap={tapNow} />
             })
           })}
           {list && rows.map(c => {
@@ -164,3 +157,22 @@ export function MasterSet({ pics, cards, infos, stats, loading, set, url }: {
     </div>
   )
 }
+
+type TileProps = { card: Card; v: string; n: number; p: number | null; solo: boolean; waiting: boolean; pic?: string; href: string; tap: (c: Card, v: string) => void }
+const sameCard = (a: Card, b: Card) => a === b || (a.key === b.key && a.name === b.name && a.image === b.image && a.rarity === b.rarity && a.number === b.number)
+
+/** Une version d'une carte. Gardée telle quelle tant que rien ne change pour elle : pendant que les prix arrivent,
+ *  toute la grille (près de 400 tuiles) se redessinait à chaque fois et bloquait la page. */
+const Tile = memo(function Tile({ card: c, v, n, p, solo, waiting, pic, href, tap }: TileProps) {
+  return (
+    <li className={n ? 'have' : ''}>
+      <Link to={href} className="ms-pic" tabIndex={-1} aria-hidden><VersionPic card={c} v={v} pic={pic} /></Link>
+      <Link to={href} className="ms-name"><b>{c.name}</b></Link>
+      <span className="ms-meta"><span className="num">{c.number}</span>{!solo ? <span className="ms-rn">{tr(versionLabel(v))}</span> : c.rarity && <><RarityMark r={c.rarity} /><span className="ms-rn">{rarityName(c.rarity)}</span></>}</span>
+      <span className="ms-buy">
+        <b className="num">{p != null ? fmt(p) : <em>{waiting ? tr('Prix…') : tr('Pas de prix')}</em>}</b>
+        <button className="ms-tick" role="checkbox" aria-checked={n > 0} aria-label={solo ? c.name : `${c.name}, ${tr(versionLabel(v))}`} onClick={() => tap(c, v)}>{n > 1 ? `×${n}` : n ? <ICheck /> : <IPlus />}</button>
+      </span>
+    </li>
+  )
+}, (a, b) => sameCard(a.card, b.card) && a.v === b.v && a.n === b.n && a.p === b.p && a.solo === b.solo && a.waiting === b.waiting && a.pic === b.pic && a.href === b.href && a.tap === b.tap)

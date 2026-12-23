@@ -11,12 +11,13 @@ import { sortByShelf } from './shelves'
 import { t } from './i18n'
 import { cardsToFr, gx, lorcanaEnNames, magicFrSearch } from './frNames'
 import { pokeBadge, pokeLogo } from './pokeLogos'
+import { BW11_NAMES, bw11Fr, enScan, frPage, inFrCatalogue } from './frOnly'
 import { withExtLogo } from './extLogos'
 import { USD_TO_EUR } from './store'
 import { euPrice, euRows } from './euPrices'
 import { jumboCards, jumboEnPic, JUMBO_SET } from './jumbos'
 import { midPrice, pokePrice, saneMarket } from './priceAvg'
-import { SUBS, TCG_PHOTOS, isSubSeries, mainPic, matchTcg, officialPic, parentSet, rarityOf, subOf } from './subSeries'
+import { SUBS, TCG_PHOTOS, gapPic, isSubSeries, mainPic, matchTcg, officialPic, parentSet, rarityOf, subOf } from './subSeries'
 import { sortJp, sortZh } from './pokeRegions'
 
 export interface GameMeta {
@@ -135,7 +136,8 @@ export async function pokeJson<T>(path: string, hours: number): Promise<T> {
 export async function pokeJsonLang<T>(path: string, hours: number): Promise<{ data: T; lang: string }> {
   const first = getPokeLang() === 'ja' ? 'fr' : getPokeLang()
   let last: unknown
-  for (const l of [...new Set([first, 'fr', 'en'])]) {
+  // Puis l'anglais, avant le français : une collection italienne n'a pas à montrer des cartes françaises
+  for (const l of [...new Set([first, 'en', 'fr'])]) {
     try { return { data: await cachedJson<T>(tcgdexAt(l) + path, hours), lang: l } } catch (e) { last = e }
   }
   throw last
@@ -298,8 +300,9 @@ export const swapPage = (id: string): string | null => (POKE_SWAP[id] ? 'tcg-' +
 export const SWAP_TOTAL: Record<number, number> = {
   2555: 12, 2364: 12, 1796: 60, 1536: 60, 2069: 60, 1533: 60, 1532: 60, 1538: 60, 1540: 60, 1541: 23, 1543: 20, 1542: 24, 1418: 70, 1528: 0,
 }
-/** Extensions à cacher : TCGdex les annonce mais n'a aucune de leurs cartes (vu le 23/12/2026). */
-const POKE_DROP = new Set<string>(['wp', 'sp'])
+/** Extensions à cacher : TCGdex n'a aucune de leurs cartes (wp, sp), ou retirée à la demande (« carte alternative A Jaune », 6 cartes).
+ *  Une carte déjà rangée reste dans la collection. */
+export const POKE_DROP = new Set<string>(['wp', 'sp', 'xya'])
 /** Cartes que TCGdex compte sans avoir leur fiche : le total du catalogue est celui de la page. */
 const POKE_GAPS: Record<string, number> = { svp: 5, swshp: 6, np: 19, dpp: 14 }
 /** Rayon des extensions Pokémon dont les cartes sont en anglais (jamais sorties dans la langue choisie, ou seulement trouvées chez TCGplayer). */
@@ -391,6 +394,8 @@ async function listSetsRaw(game: GameId): Promise<SetInfo[]> {
       const at = list.findIndex(s => s.id === x.after)
       const item: SetInfo = { id: x.id, name: x.name, total: e.cardCount.official, last: e.cardCount.total, logo: e.logo ? e.logo + '.webp' : undefined,
         symbol: e.symbol ? e.symbol + '.webp' : undefined, group: getPokeLang() === 'en' ? serieName(x.serie) ?? 'Autres' : EN_ONLY(), serie: serieName(x.serie), art: `https://assets.tcgdex.net/en/${x.path ?? x.serie}/${x.id}`, lang: 'en' }
+      // Legendary Treasures existe bien en français : TCGdex n'en a que les photos
+      if (x.id === 'bw11' && getPokeLang() === 'fr') Object.assign(item, { lang: undefined, group: serieName('bw') ?? item.group, art: `https://assets.tcgdex.net/fr/bw/bw11` })
       list.splice(at < 0 ? list.length : at + 1, 0, item)
     }
     list.reverse()
@@ -427,7 +432,7 @@ async function listSetsRaw(game: GameId): Promise<SetInfo[]> {
     // Comme sur Pokécardex : les grandes séries d'abord, puis promos, ligue, kits, championnats, McDonald's et le reste
     // Langue choisie autre que l'anglais : tout ce qui a des cartes anglaises va dans son propre rayon, en bas
     const split = getPokeLang() !== 'en'
-    if (split) for (const x of list) if (x.lang === 'en') x.group = EN_ONLY()
+    if (split) for (const x of list) if (x.lang === 'en') { if (getPokeLang() === 'fr' && frPage(x.id)) x.lang = undefined; else x.group = EN_ONLY() }
     // Les cartes géantes ont leur rayon, avant les promos : perdues parmi les cartes en anglais, personne ne les trouvait
     const giant = list.find(x => x.id === JUMBO_SET)
     if (giant) giant.group = t('Cartes géantes (XXL)')
@@ -534,11 +539,17 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
   if (game === 'pokemon') {
     type C = { id: string; localId: string; name: string; image?: string }
     type S = { id: string; name: string; logo?: string; symbol?: string; releaseDate?: string; cardCount: { official: number }; cards: C[] }
-    const got = await pokeJsonLang<S>(`/sets/${encodeURIComponent(setId)}`, 72)
+    let got = await pokeJsonLang<S>(`/sets/${encodeURIComponent(setId)}`, 72)
+    if (setId === 'bw11' && getPokeLang() === 'fr' && got.lang === 'en') {
+      const { loadMons, pokeTcgFr } = await import('./frNames')
+      await loadMons().catch(() => {})
+      got = { lang: 'fr', data: { ...got.data, cards: got.data.cards.map(c => ({ ...c, name: BW11_NAMES[c.localId] ?? pokeTcgFr(c.name), image: bw11Fr(c.image, c.localId) }))
+        .sort((a, b) => Number(/^RC/.test(a.localId)) - Number(/^RC/.test(b.localId)) || a.localId.localeCompare(b.localId, 'en', { numeric: true })) } }
+    }
     // Une copie : la fiche gardée en mémoire ne doit pas recevoir les ajouts ci-dessous
     const s: S = { ...got.data, cards: [...got.data.cards] }
     let enOnly = new Set<string>()
-    const enPic = new Set<string>()
+    const enPic = new Set<string>(), offPic = new Map<string, string>()
     if (got.lang !== 'en') {
       const en = await cachedJson<S>(`${tcgdexAt('en')}/sets/${encodeURIComponent(setId)}`, 72).catch(() => null)
       // Cartes sans photo en français (toute l'extension ou quelques-unes) : on prend celles de la version anglaise
@@ -548,15 +559,23 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
       s.cards = s.cards.map(c => (c.image || mainPic(c.id, got.lang) ? c : pic.get(c.localId) ? (enPic.add(c.id), { ...c, image: pic.get(c.localId) }) : c))
       // Cartes sorties seulement en anglais (Pikachu Van Gogh, promos Wizards…) : ajoutées à leur place, marquées « anglais »
       const have = new Set(s.cards.map(c => c.localId))
-      const extra = (en?.cards ?? []).filter(c => !have.has(c.localId))
+      // Mais la source a des trous (Platine est vide en italien) : ces cartes-là existent bien dans la langue, elles restent dans le classeur,
+      // avec leur photo officielle, sinon la photo anglaise
+      const promo = /p$/.test(s.id), hole = (id: string) => got.lang === getPokeLang() && (!have.size || !!gapPic(id, got.lang) || (got.lang !== 'fr' && !promo))
+      const extra = (en?.cards ?? []).filter(c => !have.has(c.localId)).map(c => {
+        if (!hole(c.id)) return c
+        const own = gapPic(c.id, got.lang)
+        if (own) offPic.set(c.id, own); else enPic.add(c.id)
+        return c
+      })
       if (extra.length) {
-        enOnly = new Set(extra.map(c => c.id))
+        enOnly = new Set(extra.filter(c => !hole(c.id)).map(c => c.id))
         s.cards = [...s.cards, ...extra].sort((a, b) => a.localId.localeCompare(b.localId, 'en', { numeric: true }))
       }
     }
     const cards: Card[] = s.cards.map(c => ({
       key: `pokemon:${c.id}`, game, id: c.id, setId: s.id, setName: s.name, number: c.localId, name: gx(c.name),
-      image: c.image ? `${c.image}/low.webp` : (!enOnly.has(c.id) && mainPic(c.id, got.lang)) || '', ...(enOnly.has(c.id) ? { langs: ['en'] } : {}),
+      image: offPic.get(c.id) ?? (c.image ? `${c.image}/low.webp` : (!enOnly.has(c.id) && mainPic(c.id, got.lang)) || ''), ...(enOnly.has(c.id) ? { langs: ['en'] } : {}),
     }))
     // Toujours sans photo (surtout des promos) : la photo TCGplayer de la carte, d'après sa fiche anglaise
     const bare = cards.filter(c => !c.image).slice(0, 120)
@@ -570,7 +589,9 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
     // noms dans la langue choisie, photo officielle dans cette langue, sinon photo anglaise (marquée EN)
     const lang = getPokeLang()
     for (const sub of SUBS[s.id] ?? []) {
-      const sg = await pokeJsonLang<S>(`/sets/${encodeURIComponent(sub)}`, 72).catch(() => null)
+      let sg = await pokeJsonLang<S>(`/sets/${encodeURIComponent(sub)}`, 72).catch(() => null)
+      // Vide dans cette langue chez la source : la liste anglaise, avec les photos officielles de la langue
+      if (sg && !sg.data.cards?.length) sg = await cachedJson<S>(`${tcgdexAt('en')}/sets/${encodeURIComponent(sub)}`, 72).then(data => ({ data, lang: 'en' })).catch(() => null)
       if (!sg?.data.cards?.length) continue
       const en = sg.lang === 'en' ? sg.data : await cachedJson<S>(`${tcgdexAt('en')}/sets/${encodeURIComponent(sub)}`, 72).catch(() => null)
       const enOf = new Map((en?.cards ?? []).map(c => [c.localId, c]))
@@ -588,6 +609,7 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
         cards.push({ key: `pokemon:${c.id}`, game, id: c.id, setId: s.id, setName: s.name, number: c.localId, name: gx(c.name), image })
       }
     }
+    if (lang === 'fr') for (const c of cards) if (enScan(c.id)) enPic.add(c.id)
     // Les cartes sorties seulement en anglais : à part, sous le classeur (pas comptées dans l'extension française)
     const own = cards.filter(c => !c.langs), other = cards.filter(c => c.langs)
     return { set: { id: s.id, name: s.name, total: s.cardCount.official || own.length, logo: pokeLogo(s.id, s.name, got.lang, s.logo ? s.logo + '.webp' : undefined), symbol: s.symbol ? s.symbol + '.webp' : undefined, date: s.releaseDate, ...(got.lang === 'en' && getPokeLang() !== 'en' ? { lang: 'en' } : {}) }, cards: own, prices: {},
@@ -786,7 +808,7 @@ export async function fillPrices(cards: Card[], prices: Record<string, Price>, o
     const d = await pokemonDetail(c.id)
     prices[c.key] = d.price
     if (d.master) master[c.key] = d.master
-    if (Date.now() - last > 300) { last = Date.now(); onProgress({ ...prices }) }
+    if (Date.now() - last > 700) { last = Date.now(); onProgress({ ...prices }) }
   })
   onProgress({ ...prices })
 }
@@ -834,16 +856,22 @@ export async function searchCards(game: GameId, q: string, number?: string, fr =
   if (game === 'pokemon') {
     type C = { id: string; localId: string; name: string; image?: string }
     // On cherche dans la langue choisie, puis en français et en anglais (« Charizard » trouve Dracaufeu)
-    let d: C[] = []
+    let d: C[] = [], found = ''
     for (const l of [...new Set([getPokeLang() === 'ja' ? 'fr' : getPokeLang(), 'fr', 'en'])]) {
       d = await cachedJson<C[]>(`${tcgdexAt(l)}/cards?name=${encodeURIComponent(q)}${number ? `&localId=${encodeURIComponent(number)}` : ''}&pagination:itemsPerPage=40`, 6).catch(() => [])
+      found = l
       if (d.length) break
     }
     // Le nom de l'extension (la recherche ne donne que son code, ex. « dp3 »)
-    const names = new Map((await listSets('pokemon').catch(() => [] as SetInfo[])).map(x => [x.id, x.name]))
+    const sets = await listSets('pokemon').catch(() => [] as SetInfo[]), names = new Map(sets.map(x => [x.id, x.name]))
+    // En français, un nom trouvé seulement en anglais ne ramène pas les extensions jamais sorties chez nous (le scan, lui, donne le numéro)
+    if (found === 'en' && getPokeLang() === 'fr' && !number && sets.length) {
+      const fr = new Set(sets.filter(inFrCatalogue).map(x => x.id))
+      d = d.filter(c => fr.has(parentSet(c.id.slice(0, c.id.lastIndexOf('-')))))
+    }
     return d
       // Les codes avec une majuscule (A1, P-A…) : Pokémon Pocket, le jeu sur téléphone, pas de vraies cartes
-      .filter(c => !/^[A-Z]/.test(c.id))
+      .filter(c => !/^[A-Z]/.test(c.id) && (number || !POKE_DROP.has(c.id.slice(0, c.id.lastIndexOf('-')))))
       .map(c => {
         const setId = parentSet(c.id.slice(0, c.id.lastIndexOf('-')))
         const setName = names.get(setId)
@@ -970,7 +998,13 @@ export async function loadCard(game: GameId, setId: string, id: string): Promise
     }
     const det = await pokemonDetail(id)
     // Trouvée seulement en anglais alors qu'on cherchait en français : la carte n'existe qu'en anglais
-    const onlyEn = got.lang === 'en' && getPokeLang() !== 'en'
+    let onlyEn = got.lang === 'en' && getPokeLang() !== 'en'
+    // … sauf si la source a un trou : la carte est alors dans son classeur, avec la bonne photo
+    if (onlyEn) {
+      const inSet = (await loadSet('pokemon', parentSet(d.set.id)).catch(() => null))
+      const mine = inSet?.set.lang === 'en' ? undefined : inSet?.cards.find(c => c.id === id)
+      if (mine) { onlyEn = false; d.name = mine.name; if (/assets\.pokemon\.com|\/fr\//.test(mine.image)) { d.image = undefined; tcgPic = mine.image.replace('/low.webp', '/high.webp') } }
+    }
     // Une carte de la Collection Classique est rangée avec Célébrations, comme depuis la page de l'extension
     const home = parentSet(d.set.id), homeName = home === d.set.id ? d.set.name : (await listSets('pokemon').catch(() => [] as SetInfo[])).find(x => x.id === home)?.name ?? d.set.name
     return {

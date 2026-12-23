@@ -34,6 +34,7 @@ const CEL25C = '2_A 4_A 15_A1 73_A 8_A 15_A2 15_A3 24_A 20_A 66_A 9_A 86_A 88_A 
 const MAIN: Record<string, string> = {
   dp1: 'DP1', dp2: 'DP2', dp4: 'DP4', dp5: 'DP5', dp6: 'DP6', dp7: 'DP7', col1: 'COL1', hgss1: 'HGSS1', hgss3: 'HGSS3', hgss4: 'HGSS4',
   smp: 'SMP', 'sm3.5': 'SM35', 'sm7.5': 'SM75', sm10: 'SM10', sm11: 'SM11', sm115: 'SM115', det1: 'DET', swshp: 'SWSHP', xyp: 'XYP', xya: 'XYA', cel25: 'CEL25',
+  dp3: 'DP3', pl1: 'PL1', pl2: 'PL2', pl3: 'PL3', pl4: 'PL4', // l'allemand et l'espagnol n'ont pas ces photos chez TCGdex
   hgss2: 'HGSS2', mep: 'MEP', svp: 'SVP', mee: 'MEE', sve: 'SVE',
 }
 /** Les photos récentes sont dans un autre dossier du site officiel, avec un numéro sans zéro devant (« 001 » → « 1 »). */
@@ -59,6 +60,16 @@ const officialUrl = (code: string | undefined, cardId: string, lang: string) => 
 /** La photo officielle d'une carte d'extension normale, dans une autre langue que l'anglais (TCGdex a déjà l'anglais). */
 export const mainPic = (cardId: string, lang: string): string | undefined =>
   lang === 'en' ? undefined : officialUrl(MAIN[cardId.slice(0, cardId.lastIndexOf('-'))], cardId, lang)
+
+/** Cartes que TCGdex n'a pas dans une langue alors que le site officiel de cette langue a leur photo (vérifié par sondage le 23/12/2026). */
+const GAPS: Record<string, string> = {
+  de: 'bwp xyp', es: 'dp1 dp2 dp3 dp4 dp6 dp7 pl1 pl4 hgss1 hgss2 bwp g1 sm115',
+  it: 'dp1 dp2 dp3 dp4 dp5 dp6 dp7 pl1 pl2 pl4 hgss1 hgss2 hgss3 hgss4 col1 bwp xyp g1 sm115', pt: 'sm115',
+}
+export const gapPic = (cardId: string, lang: string): string | undefined => {
+  const set = cardId.slice(0, cardId.lastIndexOf('-'))
+  return GAPS[lang]?.split(' ').includes(set) ? officialUrl(MAIN[set] ?? set.toUpperCase(), cardId, lang) : undefined
+}
 
 /** La photo officielle d'une carte de série spéciale (id TCGdex « swsh12.5gg-GG01 ») dans cette langue, ou undefined. */
 export function officialPic(cardId: string, lang: string): string | undefined {

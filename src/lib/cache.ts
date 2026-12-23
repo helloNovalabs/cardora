@@ -26,16 +26,38 @@ export async function cachedMap<R, T>(url: string, hours: number, map: (raw: R) 
   const d = map((await res.json()) as R)
   mem.set(url, d)
   if (!keep) { try { localStorage.removeItem(PREFIX + url) } catch { /* pas de stockage */ } return d }
-  try {
-    localStorage.setItem(PREFIX + url, JSON.stringify({ t: Date.now(), d }))
-  } catch {
-    // stockage plein : on vide les vieux caches et on n'insiste pas
-    try {
-      Object.keys(localStorage).filter(k => k.startsWith(PREFIX)).slice(0, 50).forEach(k => localStorage.removeItem(k))
-    } catch { /* rien */ }
-  }
+  putSafe(PREFIX + url, JSON.stringify({ t: Date.now(), d }))
   return d
 }
+
+/** Place laissée aux fiches gardées sur l'appareil, en caractères. L'iPhone s'arrête vers 2,5 millions pour tout le site : la collection doit y tenir aussi. */
+const BUDGET = 1_500_000
+/** Retire les fiches les plus anciennes jusqu'à ce que le reste tienne dans `max`. Ne touche jamais à la collection. */
+export function pruneCache(max = BUDGET, box: Storage = localStorage) {
+  const all: { k: string; t: number; n: number }[] = []
+  for (let i = 0; i < box.length; i++) {
+    const k = box.key(i)
+    if (!k?.startsWith(PREFIX)) continue
+    const v = box.getItem(k) ?? ''
+    // La date est écrite au début : pas besoin de relire toute la fiche
+    all.push({ k, t: Number(v.match(/^\{"t":(\d+)/)?.[1] ?? 0), n: k.length + v.length })
+  }
+  let left = all.reduce((a, x) => a + x.n, 0)
+  for (const x of all.sort((a, b) => a.t - b.t)) {
+    if (left <= max) break
+    box.removeItem(x.k); left -= x.n
+  }
+}
+/** Écrit sur l'appareil. Plus de place : on retire de vieilles fiches et on réessaie. `must` : la collection, qui passe avant toutes les fiches. */
+export function putSafe(k: string, v: string, must = false, box?: Storage): boolean {
+  try { box ??= localStorage } catch { return false }
+  for (const max of [null, BUDGET / 2, ...(must ? [0] : [])]) {
+    try { if (max != null) pruneCache(max, box); box.setItem(k, v); return true } catch { /* plein : on fait de la place */ }
+  }
+  return false
+}
+// Au calme, une fois par ouverture : les fiches ne débordent plus
+if (typeof window !== 'undefined') window.setTimeout(() => { try { pruneCache() } catch { /* pas de stockage */ } }, 8000)
 
 /** Lance des tâches avec au plus `n` en même temps. */
 export async function pool<T>(items: T[], n: number, fn: (x: T) => Promise<void>) {

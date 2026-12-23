@@ -13,6 +13,7 @@ import { GameFace } from '../components/GameFace'
 import { MiniPage } from '../components/MiniPage'
 import { SetLogo, setLabel, useSetNames } from '../components/SetLogo'
 import { usePhone } from '../lib/usePhone'
+import { inFrCatalogue, serieFace } from '../lib/frOnly'
 import { fullCount, isPokemonGame } from '../lib/pokeRegions'
 
 type Sort = 'serie' | 'name' | 'mine'
@@ -46,7 +47,7 @@ export default function Sets() {
 
   useEffect(() => {
     setSets(null); setErr(false); setShut({})
-    listSets(game).then(setSets).catch(() => setErr(true))
+    listSets(game).then(l => setSets(game === 'pokemon' && getPokeLang() === 'fr' ? l.filter(inFrCatalogue) : l)).catch(() => setErr(true))
   }, [game, pl])
 
   // Sport : les collections françaises et européennes, ou les américaines (selon la langue de l'appli, au choix)
@@ -100,6 +101,9 @@ export default function Sets() {
   const phone = usePhone(), fold = phone && !q.trim() && count > 12 && groups.length > 1
   const isShut = (name: string) => shut[name] ?? (fold && name !== groups[0].name)
   const gc = { '--gc': gameColor(game) } as CSSProperties
+
+  /** Le logo de la série elle-même (Pokémon) ; les autres jeux sont rangés par année : leur dernière sortie. */
+  const face = (g: { name: string; items: SetInfo[] }) => (isPokemon ? serieFace(g.name, g.items) : g.items.find(s => s.logo))
 
   const tile = (s: SetInfo) => {
     const followed = isFollowed(s.id)
@@ -187,7 +191,7 @@ export default function Sets() {
         <section key={g.name || 'all'} id={anchor(g.name)} className={'set-group' + (isShut(g.name) ? ' shut' : '')}>
           {g.name && (
             <button className="set-group-h" aria-expanded={!isShut(g.name)} onClick={() => setShut(x => ({ ...x, [g.name]: !isShut(g.name) }))}>
-              {fold && g.items.some(s => s.logo) && <span className="sg-pic" aria-hidden><SetLogo game={game} set={g.items.find(s => s.logo)!} /></span>}
+              {fold && face(g) && <span className="sg-pic" aria-hidden><SetLogo game={game} set={face(g)!} /></span>}
               <h2>{tr(g.name)}</h2>
               <span className="muted small">{g.items.length}</span>
               <span className="chev" aria-hidden>›</span>

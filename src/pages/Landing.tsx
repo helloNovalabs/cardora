@@ -10,6 +10,8 @@ import { CardFace } from '../components/CardFace'
 import { GameLogo, GameMark, LogoMarquee, LogoRow } from '../components/Logos'
 import { GameFace } from '../components/GameFace'
 import { Tour } from '../components/Tour'
+import { getPokeLang } from '../lib/pokeLang'
+import { inFrCatalogue } from '../lib/frOnly'
 import { GAMES as ALL_GAMES, PICK_GAMES, listSets } from '../lib/games'
 import { marketCards, type MarketCard } from '../lib/market'
 import { fmt } from '../lib/store'
@@ -66,7 +68,7 @@ function SetShelf({ game }: { game: GameId }) {
   useEffect(() => {
     let live = true
     setAll(false)
-    listSets(game).then(l => { if (live) setSets({ game, list: [...l.filter(s => !s.soon), ...l.filter(s => s.soon)] }) }).catch(() => { if (live) setSets({ game, list: [] }) })
+    listSets(game).then(all => { const l = game === 'pokemon' && getPokeLang() === 'fr' ? all.filter(inFrCatalogue) : all; if (live) setSets({ game, list: [...l.filter(s => !s.soon), ...l.filter(s => s.soon)] }) }).catch(() => { if (live) setSets({ game, list: [] }) })
     return () => { live = false }
   }, [game])
   const list = sets?.game === game ? sets.list : null

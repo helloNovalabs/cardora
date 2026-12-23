@@ -1,3 +1,4 @@
+import { putSafe } from './cache'
 import { parentSet } from './subSeries'
 import { isSport } from './sport'
 import { USD_TO_EUR, loadRate } from './rate'
@@ -97,7 +98,7 @@ function load(): State {
 }
 function save(next: State, fromCloud = false) {
   state = next
-  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* stockage indisponible */ }
+  putSafe(KEY, JSON.stringify(state), true)
   subs.forEach(f => f())
   if (!fromCloud) onLocalChange?.()
 }

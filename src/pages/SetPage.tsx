@@ -29,6 +29,7 @@ import { SubSets } from '../components/SubSets'
 import { change30 } from '../lib/binderInvest'
 import { pctTxt } from '../lib/portfolio'
 import { isSecret } from '../lib/secret'
+import { frOnly } from '../lib/frOnly'
 
 type Filter = 'all' | 'have' | 'miss' | 'secret'
 type View = 'pages' | 'all'
@@ -48,6 +49,8 @@ export default function SetPage() {
   const { game, setId = '' } = useParams() as { game: GameId; setId: string }
   const nav = useNavigate()
   const col = useCollection()
+  const ownedNow = useRef(col.owned)
+  ownedNow.current = col.owned
   const [data, setData] = useState<SetData | null>(null)
   const [err, setErr] = useState(false)
   const [prices, setPrices] = useState<Record<string, Price>>({})
@@ -78,8 +81,9 @@ export default function SetPage() {
   useEffect(() => {
     let alive = true
     setData(null); setErr(false); setInfos({}); setPatterns(NO_PATTERNS); setPage(0); setRar(''); setOrder('num')
-    loadSet(game, setId).then(d => {
+    loadSet(game, setId).then(all => {
       if (!alive) return
+      const d = game === 'pokemon' && getPokeLang() === 'fr' ? frOnly(all, c => !!ownedNow.current[c.key]) : all
       setData(d); setPrices(d.prices); updatePrices(d.prices)
       refreshFollowed({ game, setId: d.set.id, name: d.set.name, total: d.cards.length, logo: d.set.logo })
       // Magic et Lorcana : les noms et les photos en français arrivent juste après (mêmes cartes, mêmes prix)
