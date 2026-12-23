@@ -102,8 +102,17 @@ export async function cardOf(s: Seen): Promise<Card | Card[] | null> {
     const cards = s.game === 'lorcana' || !cat ? (await loadSet(s.game, set.id)).cards : (await (await import('./tcg')).tcgSet(s.game, cat, set.id)).cards
     return cards.find(c => c.id === set!.cards[i]) ?? null
   }
+  // Rayon ajouté après coup (galeries, McDonald's, promos…) : la carte est prise sur la page de son extension
+  if (!set.at) {
+    const d = await (await import('./games')).loadSet('pokemon', set.id)
+    return [...d.cards, ...(d.otherLang?.cards ?? [])].find(c => c.id === set!.cards[i]) ?? null
+  }
   const [num, name, l = 'fr'] = set.cards[i].split('|'), id = `${set.id}-${num}`
-  const { listSets, pokeJson } = await import('./games')
+  const { listSets, pokeJson, swapPage, loadSet } = await import('./games')
+  // Extension remplacée par une page TCGplayer (promos Wizards) : la même carte, sur cette page
+  const swap = swapPage(set.id)
+  const twin = swap && (await loadSet('pokemon', swap).catch(() => null))?.cards.find(c => sameNumber(c.number, num))
+  if (twin) return twin
   const sets = await Promise.race([listSets('pokemon').catch(() => []), new Promise<[]>(r => setTimeout(() => r([]), 1500))])
   const base: Card = { key: `pokemon:${id}`, game: 'pokemon', id, setId: set.id, setName: sets.find(x => x.id === set!.id)?.name, number: num, name, image: `https://assets.tcgdex.net/${l}/${set.at}/${num}/low.webp` }
   // La fiche complète (rareté, nom dans la langue choisie) si elle arrive vite, sinon ce qu'on sait déjà suffit

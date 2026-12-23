@@ -289,6 +289,8 @@ const POKE_SWAP: Record<string, [group: number, name?: string]> = {
   '2024sv': [24163], '2023sv': [23306], '2022swsh': [3150], '2021swsh': [2782], '2019sm-fr': [2555], '2018sm-fr': [2364],
   '2017sm': [2148], '2016xy': [3087], '2015xy': [1694], '2014xy': [1692], '2012bw': [1427], '2011bw': [1401],
 }
+/** La page du catalogue qui remplace une extension TCGdex (« 2023sv » → « tcg-23306 »), ou null. */
+export const swapPage = (id: string): string | null => (POKE_SWAP[id] ? 'tcg-' + POKE_SWAP[id][0] : null)
 /** Le vrai nombre de cartes de ces pages TCGplayer (les deux decks d'un kit, les cartes sorties en France), compté le 23/12/2026.
  *  0 : pas de total sur la tuile, il change trop souvent (jumbo). */
 export const SWAP_TOTAL: Record<number, number> = {

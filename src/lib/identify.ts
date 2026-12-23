@@ -64,7 +64,7 @@ export function rankCards(read: ScanRead, list: Card[], totals?: Map<string, num
     let s = 0
     if (sameNumber(read.number, c.number)) s += 4
     if (sameSet(read, c)) s += 2
-    if (total && totals?.get(c.setId) === total) s += 2
+    if (total && (totals?.get(c.setId) === total || printedTotal(c.number) === total)) s += 2
     const n = norm(c.name)
     if (names.includes(n)) s += 2
     else if (names.some(w => w && (n.includes(w) || w.includes(n) || alike(w, n) >= 0.7))) s += 1
@@ -279,23 +279,52 @@ async function inCatalogue(read: ScanRead, game: string, cat: number): Promise<{
 /** Pokémon : on cherche le nom avec le numéro (« Pikachu » seul donne plus de 200 cartes) ; nom mal lu : le numéro dans
  *  les extensions qui ont ce total (« 199/165 ») ou ce code ; le nom seul en dernier. */
 async function findPokemon(read: ScanRead): Promise<{ sure: Card | null; top: Card[] }> {
-  const { listSets, searchCards, pokeJson } = await import('./games')
+  const { listSets, searchCards, pokeJson, loadSet, swapPage } = await import('./games')
   const names = [...new Set([read.name, read.nameEn].filter(Boolean) as string[])]
   const sets = await listSets('pokemon').catch(() => [] as SetInfo[])
   const byId = new Map(sets.map(s => [s.id, s]))
   const totals = new Map(sets.map(s => [s.id, s.total]))
-  const num = read.number?.replace(/\s/g, '').split('/')[0], bare = num?.replace(/^0+(?=\d)/, '')
-  // Les cartes du jeu sur téléphone (Pokémon Pocket) n'existent pas en vrai
-  const real = (l: Card[]) => (byId.size ? l.filter(c => byId.has(c.setId)) : l).map(c => ({ ...c, setName: c.setName ?? byId.get(c.setId)?.name }))
+  const num = read.number?.replace(/\s/g, '').split('/')[0], bare = num?.replace(/^0+(?=\d)/, ''), total = printedTotal(read.number)
+  // Le bon nom (français ou anglais) : un même numéro existe dans des dizaines d'extensions
+  const named = (c: Card, also: string[] = []) => {
+    const want = [...names, ...also]
+    return !want.length || [c.name, c.en].some(n => n && want.some(w => alike(w, n) >= 0.7 || norm(n).includes(norm(w))))
+  }
+  const page = async (id: string): Promise<Card[]> => (await loadSet('pokemon', id).catch(() => null))?.cards ?? []
+  const once = (l: Card[]) => l.filter((c, i) => l.findIndex(x => x.key === c.key) === i)
+  // Les cartes du jeu sur téléphone (Pokémon Pocket) n'existent pas en vrai. Une extension remplacée par sa page
+  // TCGplayer (McDonald's, kits, promos Wizards…) : la même carte prise sur cette page, celle du catalogue
+  const real = async (l: Card[]) => once((await Promise.all(l.map(async c => {
+    const swap = swapPage(c.id.slice(0, c.id.lastIndexOf('-')))
+    if (swap && byId.has(swap)) return (await page(swap)).filter(x => sameNumber(c.number, x.number) && named(x, [c.name]))
+    return !byId.size || byId.has(c.setId) ? [{ ...c, setName: c.setName ?? byId.get(c.setId)?.name }] : []
+  }))).flat())
+  // Les collections prises chez TCGplayer : on n'ouvre leur page que si la carte y est
+  const fromTcg = async (): Promise<Card[]> => {
+    if (!num || !names.length) return []
+    const { tcgSet } = await import('./tcg')
+    const todo = sets.filter(s => s.id.startsWith('tcg-')).map(s => s.id), hits: string[] = []
+    await Promise.all(Array.from({ length: 8 }, async () => {
+      for (let id = todo.shift(); id; id = todo.shift()) {
+        const d = await tcgSet('pokemon', 3, id.slice(4)).catch(() => null)
+        if (d?.cards.some(c => sameNumber(num, c.number) && (named(c) || (!!total && printedTotal(c.number) === total)))) hits.push(id)
+      }
+    }))
+    return (await Promise.all(hits.map(async id => (await page(id)).filter(c => sameNumber(num, c.number) && named(c))))).flat()
+  }
+  /** Le total imprimé (« 6/15 ») est-il celui de cette carte ? Sinon c'est sans doute une autre collection. */
+  const rightTotal = (c: Card) => totals.get(c.setId) === total || printedTotal(c.number) === total
   if (num) {
+    let list: Card[] = []
     for (const q of names) {
-      const list = real(await searchCards('pokemon', q, num).catch(() => [] as Card[])).filter(c => sameNumber(num, c.number))
-      if (list.length) return rankCards(read, list, totals)
+      list = once([...list, ...(await real(await searchCards('pokemon', q, num).catch(() => [] as Card[]))).filter(c => sameNumber(num, c.number))])
+      if (list.length && (!total || list.some(rightTotal))) return rankCards(read, list, totals)
     }
-    const total = printedTotal(read.number), named = findSet(read, sets)
-    const where = [...new Set([...(named ? [named] : []), ...(total ? sets.filter(s => s.total === total) : [])])].slice(0, 6)
+    const byName = findSet(read, sets)
+    const where = [...new Set([...(byName ? [byName] : []), ...(total ? sets.filter(s => s.total === total) : [])])].slice(0, 12)
     type D = { id: string; localId: string; name: string; image?: string; rarity?: string }
     const got = (await Promise.all(where.map(async s => {
+      if (s.id.startsWith('tcg-')) return (await page(s.id)).filter(c => sameNumber(num, c.number))
       for (const n of [...new Set([num, bare!, bare!.padStart(3, '0'), bare!.padStart(2, '0')])]) {
         const d = await pokeJson<D>(`/cards/${encodeURIComponent(`${s.id}-${n}`)}`, 12).catch(() => null)
         if (d?.name) return [{ key: `pokemon:${d.id}`, game: 'pokemon', id: d.id, setId: s.id, setName: s.name, number: d.localId, name: d.name, rarity: d.rarity, image: d.image ? `${d.image}/low.webp` : '' } as Card]
@@ -303,11 +332,14 @@ async function findPokemon(read: ScanRead): Promise<{ sure: Card | null; top: Ca
       return []
     }))).flat()
     // Un nom a été lu : il doit ressembler, sinon c'est une autre carte qui porte le même numéro
-    const fit = names.length ? got.filter(c => names.some(n => alike(n, c.name) >= 0.55)) : got
-    if (fit.length) return rankCards(read, fit, totals)
+    const fit = names.length ? got.filter(c => [c.name, c.en].some(x => x && names.some(n => alike(n, x) >= 0.55))) : got
+    const all = once([...list, ...fit])
+    if (fit.length && (!total || fit.some(rightTotal))) return rankCards(read, all, totals)
+    const more = once([...all, ...await fromTcg()])
+    if (more.length) return rankCards(read, more, totals)
   }
   for (const q of names) {
-    const list = real(await searchCards('pokemon', q).catch(() => [] as Card[]))
+    const list = await real(await searchCards('pokemon', q).catch(() => [] as Card[]))
     if (list.length) return rankCards(read, list, totals)
   }
   return { sure: null, top: [] }
