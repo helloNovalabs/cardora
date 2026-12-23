@@ -22,29 +22,13 @@ html.gate-boot, html.gate-boot body { margin: 0; background: #08080A; }
 
 .flow { --cap: 46px; position: relative; container-type: size; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; } .flow.drag { cursor: grabbing; }
 .flow, .flow * { box-sizing: border-box; }
-/* La hauteur d'une carte, la même pour le booster : tout est centré sur le même point */
-.flow-c, .pack { position: absolute; left: 50%; top: calc((100% - var(--cap)) / 2); height: 30vh; height: min(calc(100cqh - var(--cap) - 8px), 96cqw); aspect-ratio: 63 / 88; }
+.flow-c { position: absolute; left: 50%; top: calc((100% - var(--cap)) / 2); height: 30vh; height: min(calc(100cqh - var(--cap) - 8px), 96cqw); aspect-ratio: 63 / 88; }
 .flow-c { transform: translate(-50%, -50%) translateX(calc(var(--x) * 72%)) rotate(var(--r)) scale(var(--s)); transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .4s; will-change: transform; border-radius: 4.6% / 3.3%; overflow: hidden; background: #1A1A1E; }
 .flow-c img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
 .flow.drag .flow-c { transition: none; }
-/* Dans le booster : la pile, un peu plus petite que le sachet. Déchiré : elle monte et prend sa taille. */
-.flow.sealed .flow-c { transform: translate(-50%, -47.5%) scale(.86); transition: none; }
-.flow.torn .flow-c { transform: translate(-50%, -50%) scale(1); transition: transform .5s cubic-bezier(.2, .9, .25, 1.12); }
-.flow.torn { -webkit-mask: linear-gradient(#000 82%, transparent); mask: linear-gradient(#000 82%, transparent); }
-/* Un seul reflet passe sur la carte du dessus quand elle arrive devant */
+/* Un seul reflet passe sur la carte qui arrive devant */
 .flow-shine { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .5) 50%, transparent 62%) no-repeat 0 0 / 300% 100%; background-position: 130% 0; mix-blend-mode: overlay; pointer-events: none; }
-.flow.open .flow-shine { animation: flow-shine .9s .15s ease-out both; } @keyframes flow-shine { from { background-position: 130% 0; } to { background-position: -30% 0; } }
-
-/* Le booster : un sachet argenté (public/etoiles/booster.webp), le haut se déchire selon --p (0 à 1), dans le sens --dir */
-.pack { --p: 0; --dir: 1; z-index: 40; transform: translate(-50%, -50%); pointer-events: none; animation: pk-in .5s cubic-bezier(.2, .9, .25, 1.1) both; } @keyframes pk-in { from { opacity: 0; transform: translate(-50%, -46%) scale(.94); } }
-.pk-body, .pack i { display: block; background: #A9AAAE url('/etoiles/booster.webp') center / 100% 100%; }
-.pk-body { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 4cqh; color: #0B0B0C; } .pk-body .logo { width: 44%; height: auto; } .pk-body b { font: 400 min(11cqh, 15cqw) / 1 'Anton', Impact, sans-serif; letter-spacing: .035em; text-transform: uppercase; }
-.pk-flip { position: absolute; inset: 0; transform: scaleX(var(--dir)); }
-.pk-rest, .pk-off, .pk-off > div, .pack i { position: absolute; inset: 0; }
-.pk-rest { clip-path: inset(0 0 0 calc(var(--p) * 100%)); }
-.pk-off { transform-origin: calc(var(--p) * 100%) 12%; transform: rotate(calc(var(--p) * 17deg)) translateY(calc(var(--p) * -1.5%)); } .pk-off > div { clip-path: inset(0 calc(100% - var(--p) * 100%) 0 0); filter: brightness(1.12); }
-.flow.torn .pack { animation: none; } .flow.torn .pk-off { transform: rotate(48deg) translate(26%, -46%); opacity: 0; transition: transform .42s cubic-bezier(.3, .5, .6, 1), opacity .3s .12s; }
-.flow.torn .pk-body { transform: translateY(112%) rotate(-5deg); transition: transform .48s cubic-bezier(.5, 0, .85, .6); }
+.flow-shine { animation: flow-shine .9s .15s ease-out both; } @keyframes flow-shine { from { background-position: 130% 0; } to { background-position: -30% 0; } }
 
 .flow-cap { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: baseline; justify-content: center; gap: 10px; height: 32px; margin: 0; padding: 0 20px; color: rgba(255, 255, 255, .72); font-size: 15.5px; animation: flow-cap .35s .15s both; } .flow-cap span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .flow-cap b { flex: none; color: #fff; font-size: 21px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 @keyframes flow-cap { from { opacity: 0; } }
@@ -54,4 +38,4 @@ html.gate-boot, html.gate-boot body { margin: 0; background: #08080A; }
 @media (max-height: 640px) { .gate-bottom p { display: none; } .gate-btn { height: 48px; font-size: 15px; } .gate-bottom h1 { font-size: 26px; margin-bottom: 4px; } }
 /* Téléphone couché : les cartes à gauche, le reste à droite */
 @media (max-height: 480px) and (orientation: landscape) { .gate { display: grid; grid-template: auto minmax(190px, 1fr) / 1fr 1fr; gap: 8px 28px; } .gate-top { grid-column: 1 / -1; } .gate .flow { height: 100%; margin: 0; } .gate-bottom { align-self: center; } }
-@media (prefers-reduced-motion: reduce) { .flow-c, .flow-cap, .flow.open .flow-shine { transition: none; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .flow-c, .flow-cap, .flow-shine { transition: none; animation: none; } }

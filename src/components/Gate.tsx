@@ -7,8 +7,8 @@ import { Socials } from './Socials'
 import '../gate.css'
 
 /**
- * L'écran d'entrée de l'appli au téléphone : un booster qu'on déchire du doigt (ou qui s'ouvre tout seul), des cartes
- * de plusieurs jeux qu'on fait glisser, ce que fait l'appli en une phrase, puis Créer un compte ou Connexion, la visite, l'essai sans compte, la confidentialité et les réseaux.
+ * L'écran d'entrée de l'appli au téléphone : des cartes de plusieurs jeux
+ * qu'on fait glisser, ce que fait l'appli en une phrase, puis Créer un compte ou Connexion, la visite, l'essai sans compte, la confidentialité et les réseaux.
  * Il se charge seul, avant le reste de l'appli : rien de lourd ne doit être importé ici.
  */
 export function Gate({ go }: { go: (to: string) => void }) {

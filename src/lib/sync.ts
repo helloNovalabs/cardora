@@ -131,14 +131,14 @@ export async function signOut() {
   await (await sb()).auth.signOut()
 }
 
-function frError(m: string, status?: number) {
+export function frError(m: string, status?: number) {
   const s = m.toLowerCase()
   if (/after \d+ seconds?/.test(s)) return 'Un code vient déjà de partir. Attends une minute avant d’en redemander un.'
   if (s.includes('rate limit') || status === 429) return 'Trop de codes demandés. Attends quelques minutes puis réessaie, ou utilise le dernier code reçu.'
-  if (s.includes('error sending') || s.includes('smtp') || status === 500) return 'L’e-mail n’a pas pu partir. Réessaie dans quelques minutes.'
+  if (s.includes('error sending') || s.includes('smtp') || (status ?? 0) >= 500) return 'L’e-mail n’a pas pu partir. Réessaie dans quelques minutes.'
   if (s.includes('expired') || s.includes('invalid') || s.includes('otp')) return 'Ce code ne marche pas ou a expiré. Utilise le dernier code reçu, ou redemande un code.'
   if (s.includes('signup') || s.includes('not allowed')) return 'La création de compte est fermée pour l’instant.'
-  if (s.includes('network') || s.includes('fetch')) return 'Pas de connexion internet. Vérifie ton réseau et réessaie.'
+  if (s.includes('network') || s.includes('fetch') || s.includes('load failed')) return 'Pas de connexion internet. Vérifie ton réseau et réessaie.'
   if (s.includes('valid email') || s.includes('invalid format') || s.includes('email address')) return 'Cette adresse e-mail ne semble pas valide.'
   return 'Ça n’a pas marché. Vérifie ta connexion internet et réessaie.'
 }

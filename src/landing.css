@@ -300,7 +300,7 @@
 :root:not([data-theme='dark']) .wl .gt .glogo.two .d { display: none; }
 :root:not([data-theme='dark']) .wl .gt .glogo.two .c { display: block; }
 
-/* 22/12 : en haut de la page, le booster qui s'ouvre et des cartes de plusieurs jeux (CardFlow), à la place d'une seule carte. Les voisines s'effacent avant de toucher le titre. */
+/* 22/12 : en haut de la page, des cartes de plusieurs jeux (CardFlow), à la place d'une seule carte. Les voisines s'effacent avant de toucher le titre. */
 .wl-hero-in > .flow { --cap: 58px; height: min(66vh, 620px); min-height: 380px; margin-inline: -40px; -webkit-mask: linear-gradient(90deg, transparent, #000 16% 84%, transparent); mask: linear-gradient(90deg, transparent, #000 16% 84%, transparent); }
 .wl-hero-in > .flow .flow-c { box-shadow: 0 30px 70px rgba(0, 0, 0, .6); }
 .wl-hero-in > .flow .flow-cap { max-width: none; font-size: 17px; line-height: 32px; } .wl-hero-in > .flow .flow-cap b { font-size: 28px; }
