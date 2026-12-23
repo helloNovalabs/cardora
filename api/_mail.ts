@@ -6,7 +6,7 @@
  */
 export const SITE = 'https://cardora-ecru.vercel.app'
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
-const INK = '#0B0B0C', SOFT = '#62646C', LINE = '#E6E7EB', PALE = '#F1F2F5', BLUE = '#1F4FE0', GREEN = '#15803D'
+const INK = '#0B0B0C', SOFT = '#62646C', LINE = '#E6E7EB', PALE = '#F1F2F5', BLUE = '#1F4FE0', NIGHT = '#08080A', GREEN = '#15803D'
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!)
 
@@ -21,9 +21,12 @@ const row = (html: string, pad: string, more = '') => `<tr><td style="padding:${
 export const title = (t: string) => row(`<h1 style="margin:0;font-size:27px;line-height:1.2;font-weight:800;letter-spacing:-.6px;color:${INK};">${t}</h1>`, '30px 32px 0')
 export const text = (t: string, pad = '10px 32px 0') => row(`<p style="margin:0;font-size:16px;line-height:1.55;color:${SOFT};">${t}</p>`, pad)
 export const button = (label: string, href: string) => row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="${BLUE}" style="background:${BLUE};border-radius:99px;"><a href="${esc(href)}" style="display:block;padding:16px 20px;font-size:16px;line-height:1.3;font-weight:700;color:#FFFFFF;text-decoration:none;">${label}</a></td></tr></table>`, '26px 32px 0')
-/** Un mur de cartes de plusieurs jeux, en haut de l'e-mail */
-export const hero = () => `<tr><td bgcolor="${PALE}" style="background:${PALE};line-height:0;font-size:0;"><img src="${SITE}/mail/mur.jpg" width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;border:0;"></td></tr>`
-export const code = (token: string) => row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="${PALE}" style="background:${PALE};border-radius:16px;padding:26px 8px;"><span style="font-family:'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:36px;line-height:1;font-weight:700;letter-spacing:7px;color:${INK};">${token}</span></td></tr></table>`, '22px 32px 0')
+/** Le haut noir du code et de la bienvenue : une main de cartes, le titre, puis le code en grand sur du blanc.
+ *  Tout est écrit en vrai texte sur fond noir : images bloquées, il ne manque que les cartes. */
+export const entry = (t: string, sub: string, token: string) => `<img src="${SITE}/mail/main.jpg" width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;border:0;">
+<div style="padding:6px 24px 32px;"><h1 style="margin:0;font-size:32px;line-height:1.12;font-weight:800;letter-spacing:-1px;color:#FFFFFF;">${t}</h1>
+<p style="margin:10px 0 24px;font-size:16px;line-height:1.5;color:#B9BAC0;">${sub}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:18px;padding:28px 6px;"><span style="font-family:${FONT};font-size:42px;line-height:1;font-weight:800;letter-spacing:5px;color:${INK};white-space:nowrap;">${token}</span></td></tr></table></div>`
 
 export type MailCard = { name: string; sub?: string; price: string; note: string; href: string; image?: string }
 /** La première carte en grand, les autres en lignes dessous */
@@ -39,8 +42,8 @@ export function cards(list: MailCard[]) {
   return big + (rest.length ? row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rest.map(line).join('')}</table>`, '24px 32px 0') : '')
 }
 
-/** `peek` : la phrase affichée dans la boîte de réception, à côté de l'objet. `foot` : les petites lignes. */
-export function shell({ name, peek, body, foot }: { name: string; peek: string; body: string; foot: string }) {
+/** `peek` : la phrase affichée dans la boîte de réception, à côté de l'objet. `top` : la suite du haut noir, dans la même case (sinon un filet clair se voit entre les deux). `foot` : les petites lignes. */
+export function shell({ name, peek, top = '', body, foot }: { name: string; peek: string; top?: string; body: string; foot: string }) {
   return `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -55,7 +58,7 @@ export function shell({ name, peek, body, foot }: { name: string; peek: string; 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PALE}" style="background:${PALE};">
 <tr><td align="center" style="padding:24px 12px 36px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="max-width:560px;background:#FFFFFF;border-radius:24px;overflow:hidden;font-family:${FONT};text-align:left;">
-${row(`<a href="${SITE}" style="text-decoration:none;color:${INK};"><img src="${SITE}/mail/cardora.png" width="150" height="34" alt="CARDORA" style="display:block;width:150px;height:auto;border:0;color:${INK};font-size:20px;font-weight:800;letter-spacing:2px;"></a>`, '22px 32px 20px')}
+<tr><td align="center" bgcolor="${NIGHT}" style="background:${NIGHT};text-align:center;"><div style="padding:24px 24px 20px;"><a href="${SITE}" style="font-family:Anton,Impact,${FONT};font-size:28px;line-height:1;font-weight:400;letter-spacing:1.5px;color:#FFFFFF;text-decoration:none;">CARDORA</a></div>${top}</td></tr>
 ${body}
 ${row(`<p style="margin:0;padding-top:20px;border-top:1px solid ${LINE};font-size:13px;line-height:1.55;color:${SOFT};">${foot}</p>`, '30px 32px 28px')}
 </table>
@@ -75,8 +78,8 @@ const HOUR = 'Il marche pendant 1&nbsp;heure. Si tu as demand&eacute; plusieurs 
 const NOT_ME = 'Tu n&rsquo;as rien demand&eacute;&nbsp;? Ignore cet e-mail&nbsp;: sans ce code, personne ne peut entrer dans ton compte.'
 /** Supabase, « Magic link or OTP » */
 export const codeMail = (token = '{{ .Token }}') => shell({ name: 'Ton code Cardora', peek: 'Ton code pour te connecter &agrave; Cardora. Il marche pendant 1&nbsp;heure.', foot: NOT_ME,
-  body: hero() + title('Ton code de connexion') + text('Recopie ces chiffres dans Cardora pour retrouver ta collection.') + code(token) + text(HOUR, '16px 32px 0') })
+  top: entry('Ton code de connexion', 'Recopie-le dans Cardora pour retrouver ta collection.', token), body: text(HOUR, '24px 32px 0') })
 /** Supabase, « Confirm sign up » : le premier e-mail d'un nouveau compte */
 export const welcomeMail = (token = '{{ .Token }}') => shell({ name: 'Bienvenue dans Cardora', peek: 'Ton code pour ouvrir ton compte. Il marche pendant 1&nbsp;heure.', foot: NOT_ME,
-  body: hero() + title('Bienvenue dans Cardora') + text('Recopie ces chiffres dans l&rsquo;appli pour ouvrir ton compte.') + code(token) + text(HOUR, '16px 32px 0')
+  top: entry('Bienvenue dans Cardora', 'Recopie ce code dans l&rsquo;appli pour ouvrir ton compte.', token), body: text(HOUR, '24px 32px 0')
     + text(`<b style="color:${INK};">Pour commencer</b><br>Touche le bouton + et vise une carte avec ton appareil photo. Elle se range dans ta collection, avec son prix du jour.`, '26px 32px 0') })
