@@ -38,7 +38,7 @@ export function Scans() {
             <span className={'msc-pic' + (x.item ? ' box' : '')}>{x.card ? <CardFace card={x.card} /> : x.item?.image ? <img src={x.item.image} alt="" loading="lazy" /> : null}</span>
             <span className="msc-tx"><b>{name}</b><small>{(x.card ? [x.card.setName, x.card.number && `n° ${x.card.number}`] : [x.item?.setName]).filter(Boolean).join(', ')}</small>{eur != null && <small className="num">{fmt(eur)}</small>}</span>
             <span className="msc-act">
-              {x.done ? <Link to={x.done === 'wish' ? '/envies' : to} className="msc-ok"><ICheck />{x.done === 'owned' ? tr('Dans mes cartes') : x.done === 'wish' ? tr('Dans mes envies') : tr('Dans mon scellé')}</Link>
+              {x.done ? <Link to={x.done === 'wish' ? '/envies' : to} className="msc-ok"><ICheck /><span>{x.done === 'owned' ? tr('Dans mes cartes') : x.done === 'wish' ? tr('Dans mes envies') : tr('Dans mon scellé')}</span></Link>
                 : <button type="button" className="btn sm primary" onClick={() => { keep(x); toast(tr('{c} : enregistré', { c: name }), { img: x.card?.image ?? x.item?.image }) }}>{tr('Enregistrer')}</button>}
               <button type="button" className="msc-x" aria-label={tr('Enlever {c} de mes scans', { c: name })} onClick={() => dropScans([x.id])}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg></button>
             </span>

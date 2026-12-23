@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestPack, byPack, packOf } from './packs'
+import { bestPack, byPack, noPromo, packOf } from './packs'
 import type { ScanRead } from './scanTypes'
 
 const x = (id: number, name: string, value: number | null) => ({ id, name, price: { value } })
@@ -20,8 +20,19 @@ describe('emballage des boosters', () => {
   it('choisit le bon emballage et la bonne carte promo', () => {
     expect(bestPack(read({ pack: 'loose' }), list)).toMatchObject({ item: { id: 1 }, sure: true })
     expect(bestPack(read({ pack: 'blister', promo: 'Alakazam' }), list)).toMatchObject({ item: { id: 6 }, sure: true })
-    expect(bestPack(read({ pack: 'blister' }), list)).toMatchObject({ item: { id: 5 }, sure: false })
+    expect(bestPack(read({ pack: 'blister' }), list)).toMatchObject({ item: { id: 5 }, sure: true })
     expect(bestPack(read({ pack: 'tripack', promo: 'Quagsire' }), list)).toMatchObject({ item: { id: 4 }, sure: true })
+  })
+  it('blister français sans carte promo : le blister ordinaire, même si le premium est moins cher', () => {
+    const cheap = list.map(i => (i.id === 6 ? { ...i, price: { value: 9 } } : i))
+    expect(bestPack(read({ pack: 'blister' }), cheap)).toMatchObject({ item: { id: 5 }, sure: true })
+    expect(noPromo('Blister 1 booster Étincelles Déferlantes (Axoloto)')).toBe('Blister 1 booster Étincelles Déferlantes')
+    expect(noPromo('Booster Étincelles Déferlantes')).toBe('Booster Étincelles Déferlantes')
+  })
+  it('demande seulement en cas de doute : emballage pas lu, lecture hésitante ou carte promo inconnue', () => {
+    expect(bestPack(read({}), list)?.sure).toBe(false)
+    expect(bestPack(read({ pack: 'blister', confidence: 0.4 }), list)?.sure).toBe(false)
+    expect(bestPack(read({ pack: 'blister', promo: 'Mew' }), list)?.sure).toBe(false)
   })
   it('emballage absent du catalogue ou produit autre qu’un booster : ne devine pas', () => {
     expect(bestPack(read({ pack: 'tripack' }), list.slice(0, 2))).toBeNull()

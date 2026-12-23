@@ -26,5 +26,9 @@ export function bestPack<T extends Named>(read: ScanRead, items: T[]): { item: T
   if (!g) return null
   const promo = read.promo ? flat(read.promo) : ''
   const hit = promo.length > 2 ? g.items.find(x => flat(x.name.match(/[[(](.+?)[\])]/)?.[1] ?? '').includes(promo)) : undefined
-  return { item: hit ?? g.items[0], sure: !!read.pack && (!!hit || g.items.length === 1) }
+  // Pas de carte promo sur la photo (les blisters français) : le blister ordinaire le moins cher, pas le « premium ».
+  const plain = g.items.find(x => !/premium/i.test(x.name)) ?? g.items[0]
+  return { item: hit ?? plain, sure: !!read.pack && read.confidence >= 0.6 && (!!hit || !promo || g.items.length === 1) }
 }
+/** « Blister 1 booster Étincelles Déferlantes (Axoloto) » sans la carte promo, quand la photo n'en montre pas. */
+export const noPromo = (label: string) => label.replace(/\s*[[(][^()[\]]*[\])]\s*$/, '')

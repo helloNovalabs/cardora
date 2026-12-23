@@ -176,14 +176,14 @@ Réponds uniquement avec un objet JSON, sans texte autour, avec ces champs :
 - "game" : ${GAME_HELP}.
 - Pour une carte : ${CARD_HELP}.
 - Pour un produit scellé : "product_type" ("booster" pour un ou trois boosters, nus ou sous emballage, "display" pour une boîte de boosters, "etb" pour un coffret dresseur d'élite, "coffret" pour les autres coffrets, "tin" pour une boîte en métal, "deck" pour un deck), "set_name" (le nom de l'extension tel qu'écrit, par exemple "Étincelles Déferlantes", sans le nom de la série comme "Écarlate et Violet"), "set_name_en" (son nom anglais, par exemple "Surging Sparks"), "lang".
-- Pour un booster, "pack", l'emballage : "loose" (le sachet nu, rien autour), "sleeved" (un booster dans un étui en carton à accrocher, sans carte promo), "blister" (un booster sous une coque en plastique transparent sur un carton, avec une carte promo ou une pièce), "tripack" (trois boosters dans le même emballage). Et "promo" : le nom anglais du personnage de la carte promo visible, sinon "".
+- Pour un booster, "pack", l'emballage : "loose" (le sachet nu, rien autour), "blister" (un booster vu à travers une coque ou un film en plastique transparent, posé sur un carton plus grand que lui ; en France il n'y a souvent aucune carte promo, juste le booster sur un carton blanc avec un trou en haut pour l'accrocher), "sleeved" (un booster glissé dans un étui en carton imprimé, sans plastique transparent devant), "tripack" (trois boosters dans le même emballage). Regarde la matière, pas la carte promo : du plastique transparent et un carton qui dépasse autour du sachet, c'est "blister" ; seulement du carton imprimé, c'est "sleeved". Et "promo" : le nom anglais du personnage de la carte promo visible, sinon "".
 - "confidence" : un nombre de 0 à 1, ta certitude d'avoir reconnu le bon objet.
 La photo peut être un peu floue, penchée ou prise sous plastique : donne quand même ce que tu lis, avec une certitude plus basse. Lis le numéro avec soin, c'est lui qui permet de retrouver la bonne carte. Ne devine pas : laisse vide ("") ce que tu ne lis pas. Si la photo ne montre ni carte ni produit, réponds {"kind":"none","confidence":0}.`
 
-/** Assez complet pour s'arrêter là : le nom et le numéro d'une carte, ou l'extension et le type d'un produit. */
+/** Assez complet pour s'arrêter là : le nom et le numéro d'une carte, ou l'extension et le type d'un produit (et l'emballage d'un booster : le prix en dépend). */
 export function isSolid(text: string): boolean {
   const r = parseScan(text)
-  return !!r && r.confidence >= 0.6 && (r.kind === 'card' ? !!r.name && !!r.number : !!(r.setName || r.setNameEn) && !!r.productType)
+  return !!r && r.confidence >= 0.6 && (r.kind === 'card' ? !!r.name && !!r.number : !!(r.setName || r.setNameEn) && !!r.productType && (r.productType !== 'booster' || !!r.pack))
 }
 
 /** Fait lire la photo : un modèle part, un autre le rejoint s'il échoue, hésite ou tarde (`every` ms). La première bonne réponse gagne.

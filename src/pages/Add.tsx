@@ -4,13 +4,13 @@ import { Scanner } from '../components/Scanner'
 import { Scans } from '../components/Scans'
 import type { ScanMode } from '../lib/scanTypes'
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { canSearch, priceFor, searchCards } from '../lib/games'
 import { addCard, fmt, unitValue, useCollection } from '../lib/store'
-import { MiniPage } from '../components/MiniPage'
 import type { Card, GameId } from '../lib/types'
 import { gameColor } from '../lib/games'
-import { IPlus, ISearch } from '../components/Icons'
+import { IBox, IPlus, IRight, IScan, ISearch } from '../components/Icons'
 import { GameMark } from '../components/Logos'
 import { ImportBox } from '../components/ImportBox'
 import type { CSSProperties } from 'react'
@@ -30,8 +30,8 @@ const OPTIONS: { id: GameId; name: string }[] = [
 /** La carte montrée dans le viseur tant qu'on n'a encore rien ajouté. */
 const DEMO = 'https://assets.tcgdex.net/fr/sv/sv03.5/199/high.webp'
 
-/** Un vrai coffret, dans le viseur du scellé (Évolutions Prismatiques). */
-const BOX = 'https://tcgplayer-cdn.tcgplayer.com/product/593355_in_1000x1000.jpg'
+/** Neuf pochettes, pour la page de classeur */
+const IGrid9 = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M9.33 3v18M14.67 3v18M4 9h16M4 15h16" /></svg>
 
 export default function Add() {
   const col = useCollection()
@@ -58,35 +58,37 @@ export default function Add() {
   const { hash } = useLocation()
   useEffect(() => { if (hash === '#scans' && !scanning) window.setTimeout(() => document.getElementById('scans')?.scrollIntoView({ block: 'center' }), 60) }, [hash, scanning])
 
+  // La recherche par nom reste fermée tant qu'on ne la demande pas
+  const [byHand, setByHand] = useState(!!q), hand = useRef<HTMLElement>(null)
+  const byName = () => {
+    // Dessinée tout de suite : l'iPhone n'ouvre le clavier que pendant l'appui
+    flushSync(() => setByHand(true))
+    hand.current?.querySelector('input')?.focus({ preventScroll: true })
+    hand.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
+
   const add = async (c: Card) => {
     toast(tr('{c} ajoutée', { c: c.name }), { img: c.image })
     addCard(c, await priceFor(c))
   }
 
   return (
-    <div className="stack fade-in" style={{ gap: 16 }}>
-      <div className="stack" style={{ gap: 6 }}>
-        <h1>{tr('Ajouter une carte')}</h1>
-        <p className="muted small">{tr('Scanne ta carte, ou tape son nom et touche-la.')}</p>
-      </div>
+    <div className="stack fade-in" style={{ gap: 22 }}>
+      <h1>{tr('Ajouter')}</h1>
 
-      <div className="sc-two">
-        <button type="button" className="sc-big" onClick={() => setScanning('card')}>
-          <span className="sc-stage" aria-hidden><span className="sc-frame">{last[0] ? <CardFace card={last[0].card} /> : <img src={DEMO} alt="" />}</span></span>
-          <b>{tr('Scanner une carte')}</b><span>{tr('Vise ta carte avec la caméra, Cardora la reconnaît.')}</span>
+      <div className="ad">
+        <button type="button" className="ad-main" onClick={() => setScanning('card')}>
+          <span className="ad-tx"><IScan /><b>{tr('Scanner une carte')}</b></span>
+          <span className="ad-card" aria-hidden>{last[0] ? <CardFace card={last[0].card} /> : <img src={DEMO} alt="" />}</span>
         </button>
-        <button type="button" className="sc-big page" onClick={() => setScanning('page')}>
-          <span className="sc-stage" aria-hidden><MiniPage mine={last.slice(0, 9)} /></span>
-          <b>{tr('Scanner une page')}</b><span>{tr('9 cartes d’un coup, en une photo de ton classeur.')}</span>
-        </button>
-        <button type="button" className="sc-big box" onClick={() => setScanning('sealed')}>
-          <span className="sc-stage" aria-hidden><img src={BOX} alt="" /></span>
-          <span className="sc-tx"><b>{tr('Scanner du scellé')}</b><span>{tr('Booster, display, coffret : vise la face avant.')}</span></span>
-        </button>
+        <div className="ad-rows">
+          <button type="button" onClick={() => setScanning('page')}><IGrid9 /><span><b>{tr('Une page de classeur')}</b><small>{tr('9 cartes en une photo')}</small></span><IRight /></button>
+          <button type="button" onClick={() => setScanning('sealed')}><IBox /><span><b>{tr('Un booster ou un coffret')}</b><small>{tr('Vise la face avant')}</small></span><IRight /></button>
+          <button type="button" aria-expanded={byHand} onClick={byName}><ISearch /><span><b>{tr('Chercher par nom')}</b><small>{tr('Sans caméra')}</small></span><IRight /></button>
+        </div>
       </div>
-      <Scans />
-
-      <section className="cs-sum mk-hero ad-hand">
+      {byHand && (
+      <section className="cs-sum mk-hero ad-hand" ref={hand}>
         <h2>{tr('Chercher à la main')}</h2>
         <div className="chips mk-games">
           {favFirst(OPTIONS.filter(o => o.id !== 'autre'), o => o.id, favs).concat(OPTIONS.filter(o => o.id === 'autre')).map(o => (
@@ -110,6 +112,9 @@ export default function Add() {
           <div className="search"><ISearch /><input className="field" aria-label={tr('Chercher une carte')} placeholder={({ pokemon: 'Dracaufeu', yugioh: 'Magicien Sombre', lorcana: 'Elsa', magic: 'Lightning Bolt' } as Record<GameId, string>)[game]} value={q} onChange={e => setQ(e.target.value)} /></div>
         )}
       </section>
+      )}
+
+      <Scans />
 
       {!q.trim() && last.length > 0 && (
         <section className="stack" style={{ gap: 6 }}>
@@ -144,7 +149,7 @@ export default function Add() {
         </div>
       )}
 
-      {scanning && <Scanner mode={scanning} game={canSearch(game) || game === 'onepiece' ? game : undefined} onClose={() => setScanning(null)} onSearch={name => { if (name) setQ(name) }} />}
+      {scanning && <Scanner mode={scanning} game={canSearch(game) || game === 'onepiece' ? game : undefined} onClose={() => setScanning(null)} onSearch={name => { if (name) { setQ(name); setByHand(true) } }} />}
     </div>
   )
 }

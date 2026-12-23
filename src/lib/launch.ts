@@ -2,23 +2,26 @@ import type { Owned } from './store'
 
 /** L'animation de lancement. Le début est dans index.html (il s'affiche avant le code) ; ici, la fin et les cartes à montrer. */
 const KEY = 'cardora-launch-cards'
-/** Assez pour voir la main s'ouvrir, pas assez pour faire attendre */
-const LEAST = 950
+/** Le temps laissé à l'image pour arriver, puis celui de voir la carte retournée. */
+const LOGO = 650, SEEN = 1000
 
-/** L'appli est prête derrière : la main redescend. */
+/** L'appli est prête derrière : la carte s'ouvre dessus. */
 export function openApp() {
   const l = document.getElementById('launch')
   if (!l) return
   const go = () => {
     l.classList.add('go')
-    window.setTimeout(() => { l.remove(); document.documentElement.classList.remove('launching') }, 540)
+    window.setTimeout(() => { l.remove(); document.documentElement.classList.remove('launching') }, 380)
   }
   // Deux images après la vraie page, pas avant : sinon on ouvrirait sur du vide. Et jamais plus de 3 s.
   const began = performance.now()
   const wait = () => {
     const page = document.querySelector('.main, .gate, .wl, .auth'), full = (page?.textContent?.length ?? 0) > 60
     if (!full && performance.now() - began < 3000) { window.setTimeout(wait, 40); return }
-    window.setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(go)), Math.max(0, LEAST - (performance.now() - Number(l.dataset.t ?? 0))))
+    // Carte retournée : on la laisse voir. Image pas encore là : on n'attend pas plus que le logo.
+    const until = l.dataset.turn ? Number(l.dataset.turn) + SEEN : Number(l.dataset.t ?? 0) + LOGO
+    if (performance.now() < until) { window.setTimeout(wait, 30); return }
+    requestAnimationFrame(() => requestAnimationFrame(go))
   }
   wait()
 }

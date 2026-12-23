@@ -12,14 +12,14 @@ import { IPlus } from '../components/Icons'
 type Sort = 'last' | 'near' | 'value' | 'name'
 const SORTS: [Sort, string][] = [['last', 'Derniers suivis'], ['near', 'Les plus avancés'], ['value', 'Les plus chers'], ['name', 'De A à Z']]
 
-/** Ma collection → Classeurs : chaque extension suivie, un classeur sur l'étagère. Le catalogue de tous les jeux est à part (/jeux). */
+/** Ma collection → Classeurs : chaque extension suivie, une ligne : une carte, où j'en suis, ce que ça vaut. Le catalogue de tous les jeux est à part (/jeux). */
 export default function Binders() {
   const s = useCollection()
   const [sort, setSort] = useState<Sort>('last')
-  const all = s.followed.map((f, tone) => {
+  const all = s.followed.map(f => {
     const mine = ownedInSet(s, f.game, f.setId)
     const { value, gain } = binderMoney(mine, 0)
-    return { f, tone, mine, value, gain, pct: f.total ? Math.min(100, (mine.length / f.total) * 100) : 0 }
+    return { f, mine, value, gain, pct: f.total ? Math.min(100, (mine.length / f.total) * 100) : 0 }
   })
   const n = all.length
   const list = sort === 'last' ? all : [...all].sort((a, b) => sort === 'near' ? b.pct - a.pct : sort === 'value' ? b.value - a.value : a.f.name.localeCompare(b.f.name, 'fr'))
@@ -48,19 +48,21 @@ export default function Binders() {
         </div>
       )}
       {n > 0 && (
-        <div className="bs-grid">
-          {list.map(({ f, tone, mine, value, pct }) => {
+        <div className="bs-list">
+          {list.map(({ f, mine, value, pct }) => {
             const set = { id: f.setId, name: f.name, total: f.total, logo: f.logo }
             return (
               <Link key={f.game + f.setId} to={`/jeux/${f.game}/${encodeURIComponent(f.setId)}`} className="bs">
-                <Book mine={mine} game={f.game} set={set} tone={tone} />
-                <b>{setLabel(set, x => x) || f.name}</b>
-                <span className="bs-bar" role="img" aria-label={`${Math.floor(pct)} %`}><i style={{ width: pct + '%' }} /></span>
-                <small><span className="num">{f.total && mine.length >= f.total ? tr('Complet') : `${mine.length} / ${f.total || '?'}`}</span>{value > 0 && <span className="num">{fmt(value)}</span>}</small>
+                <Book mine={mine} game={f.game} set={set} />
+                <span className="bs-t">
+                  <span className="bs-l"><b>{setLabel(set, x => x) || f.name}</b>{value > 0 && <strong className="num">{fmt(value)}</strong>}</span>
+                  <small className="num">{f.total && mine.length >= f.total ? tr('Complet') : `${mine.length} / ${f.total || '?'}`}</small>
+                  <span className="bs-bar" role="img" aria-label={`${Math.floor(pct)} %`}><i style={{ width: pct + '%' }} /></span>
+                </span>
               </Link>
             )
           })}
-          <Link to="/jeux" className="bs bs-new"><span className="bdr"><IPlus /></span><b>{tr('Nouveau classeur')}</b></Link>
+          <Link to="/jeux" className="bs bs-new"><span className="bdr"><IPlus /></span><span className="bs-t"><b>{tr('Nouveau classeur')}</b></span></Link>
         </div>
       )}
       {n > 0 && <details className="cp-more"><summary>{tr('Avancer avec un budget')}</summary><Coach s={s} /></details>}

@@ -38,18 +38,29 @@
       html{background:#fff}html[data-theme=dark]{background:#0B0E14}html.gate-boot,html.gate-boot body{background:#08080A}
       #boot{position:fixed;inset:0;display:grid;place-items:center;color:#0B0B0C;animation:boot .3s .15s both}
       html.launching #boot{display:none}[data-theme=dark] #boot,.gate-boot #boot{color:#fff}@keyframes boot{from{opacity:0}}
-      /* Le lancement : une main de cartes (les tiennes, gardées par src/lib/launch.ts) s'ouvre en éventail, puis redescend. Seulement transform et opacity : ça reste fluide pendant que l'appli se charge. */
-      #launch{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none;color:#0B0B0C}[data-theme=dark] #launch{color:#fff}
+      /* Le lancement : le logo, dont la carte se retourne et devient une des tiennes (gardées par src/lib/launch.ts), puis s'ouvre sur l'appli. Seulement transform et opacity : ça reste fluide pendant que l'appli se charge. */
+      #launch{--w:min(58vw,42vh,300px);--ink:#0B0B0C;position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none}[data-theme=dark] #launch{--ink:#fff}
       #launch>i{position:absolute;inset:0;background:#fff}[data-theme=dark] #launch>i{background:#0B0E14}
-      #launch b{--w:min(42vw,28vh,220px);position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:63/88;margin:calc(var(--w)*-.74) 0 0 calc(var(--w)*-.5);transform-origin:50% 135%;transform:rotate(calc(var(--ln-a)*1deg));animation:ln-in .62s calc(var(--ln-d)*1ms) cubic-bezier(.2,.9,.25,1.08) both}
-      #launch b>span{position:absolute;inset:0;overflow:hidden;border-radius:5%/3.6%;background:#E4E6EA;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 10px 26px rgba(0,0,0,.2)}[data-theme=dark] #launch b>span{background:#1B2130}
-      #launch img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .16s}#launch img.ok{opacity:1}
-      @keyframes ln-in{from{transform:translateY(62vh) rotate(0deg)}}
-      /* La main se referme et redescend : l'appli apparaît derrière. Pas de zoom ni de flash. */
-      #launch.go>i{opacity:0;transition:opacity .3s .12s}
-      #launch.go b{animation:ln-out .44s calc(var(--ln-d)*.3ms) cubic-bezier(.5,0,.85,.5) both}
-      @keyframes ln-out{from{transform:rotate(calc(var(--ln-a)*1deg))}to{transform:translateY(95vh) rotate(calc(var(--ln-a)*.35deg))}}
-      @media (prefers-reduced-motion:reduce){#launch b{animation:none}#launch.go{opacity:0;transition:opacity .2s}#launch.go b{animation:none;transform:rotate(calc(var(--ln-a)*1deg))}}
+      #launch>u,#launch>b{position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:63/88;margin:calc(var(--w)*-.7) 0 0 calc(var(--w)*-.5)}
+      /* Au repos, les deux cartes dessinent le logo */
+      #launch>u{box-sizing:border-box;border:calc(var(--w)*.12) solid var(--ink);border-radius:21%/15%;transform:translate(-8%,.7%) rotate(-14deg) scale(.32);animation:ln-logo .22s backwards}
+      #launch>b{perspective:calc(var(--w)*4);transform:translate(8%,-.7%) rotate(9deg) scale(.29);animation:ln-logo .22s backwards}
+      #launch b>span{position:absolute;inset:0;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+      #launch em,#launch s{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+      #launch em{background:var(--ink);border-radius:21%/15%}
+      #launch s{transform:rotateY(180deg);border-radius:4.8%/3.4%;box-shadow:0 14px 34px rgba(0,0,0,.22)}
+      #launch img{display:block;width:100%;height:100%;object-fit:cover}
+      @keyframes ln-logo{from{opacity:0}}
+      /* L'image est là : la carte se retourne */
+      #launch.turn>u{opacity:0;transform:translate(-20%,.7%) rotate(-22deg) scale(.28);transition:opacity .2s,transform .3s cubic-bezier(.4,0,1,1)}
+      #launch.turn>b{transform:none;transition:transform .72s cubic-bezier(.22,1,.36,1)}
+      #launch.turn b>span{transform:rotateY(-180deg);transition:transform .72s cubic-bezier(.3,.7,.2,1)}
+      /* L'appli est prête : la carte vient vers toi et laisse la place */
+      #launch.go>i{opacity:0;transition:opacity .26s .1s}
+      #launch.go>u{opacity:0;transition:opacity .15s}
+      #launch.go>b{opacity:0;transform:scale(.5);transition:transform .34s cubic-bezier(.4,0,.7,.4),opacity .17s .03s}
+      #launch.go.turn>b{transform:scale(1.9)}
+      @media (prefers-reduced-motion:reduce){#launch.turn>b,#launch.turn b>span,#launch.turn>u{transition:none}#launch.go>b,#launch.go.turn>b{transform:none;transition:opacity .2s}#launch.go:not(.turn)>b{transform:translate(8%,-.7%) rotate(9deg) scale(.29)}}
     </style>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -69,18 +80,22 @@
           if (h.classList.contains('gate-boot') || sessionStorage.getItem('cardora-launch')) return
           sessionStorage.setItem('cardora-launch', '1')
           var pics = []; try { pics = JSON.parse(localStorage.getItem('cardora-launch-cards') || '[]') } catch (e) {}
-          /* Pas encore 3 cartes : une main de plusieurs jeux */
-          if (pics.length < 3) pics = ['pokemon', 'onepiece', 'yugioh', 'lorcana', 'magic'].map(function (g) { return '/etoiles/' + g + '.webp' })
-          var l = document.createElement('div'), n = pics.length < 5 ? 3 : 5
-          l.id = 'launch'; l.setAttribute('aria-hidden', 'true'); l.dataset.t = String(performance.now()); l.innerHTML = '<i></i>'
-          for (var i = 0; i < n; i++) {
-            var k = i - (n - 1) / 2, b = document.createElement('b'), s = document.createElement('span'), im = new Image()
-            b.style.setProperty('--ln-a', k * 9); b.style.zIndex = 9 - Math.abs(k); b.style.setProperty('--ln-d', i * 45)
-            /* La plus belle au milieu, les suivantes de chaque côté */
-            im.alt = ''; im.onload = function () { this.className = 'ok' }; im.referrerPolicy = 'no-referrer'
-            im.src = pics[k === 0 ? 0 : k < 0 ? -k * 2 - 1 : k * 2]
-            s.appendChild(im); b.appendChild(s); l.appendChild(b)
+          /* Pas encore de cartes : une carte connue d'un des jeux */
+          if (!pics.length) pics = ['pokemon', 'onepiece', 'yugioh', 'lorcana', 'magic'].map(function (g) { return '/etoiles/' + g + '.webp' })
+          var l = document.createElement('div'), im = new Image(), t0 = performance.now()
+          l.id = 'launch'; l.setAttribute('aria-hidden', 'true'); l.dataset.t = String(t0)
+          l.innerHTML = '<i></i><u></u><b><span><em></em><s></s></span></b>'
+          im.alt = ''; im.referrerPolicy = 'no-referrer'
+          /* On ne retourne la carte que si son image est prête ; sinon le logo reste, puis s'efface */
+          im.onload = function () {
+            setTimeout(function () {
+              if (l.classList.contains('go')) return
+              l.dataset.turn = String(performance.now()); l.classList.add('turn')
+            }, Math.max(0, 380 - (performance.now() - t0)))
           }
+          /* Une carte différente d'une ouverture à l'autre */
+          im.src = pics[Math.floor(Math.random() * pics.length)]
+          l.querySelector('s').appendChild(im)
           document.body.appendChild(l); h.classList.add('launching')
           /* Quoi qu'il arrive, elle ne bloque jamais l'appli */
           setTimeout(function () { if (l.parentNode) l.remove() }, 7000)

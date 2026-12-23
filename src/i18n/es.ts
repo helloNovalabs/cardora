@@ -2717,5 +2717,10 @@ const d: Record<string, string> = {
   "Tes derniers ajouts, tes jeux en images et des réglages mieux rangés.": "Tus últimas cartas, tus juegos en imágenes y ajustes mejor ordenados.",
   "22 décembre 2026, tard le soir": "22 de diciembre de 2026, tarde por la noche",
   "Des cartes et leur prix du jour": "Cartas y su precio de hoy",
+  "Une page de classeur": "Una página del archivador",
+  "9 cartes en une photo": "9 cartas en una foto",
+  "Un booster ou un coffret": "Un sobre o una caja",
+  "Vise la face avant": "Apunta a la parte delantera",
+  "Sans caméra": "Sin cámara",
 }
 export default d

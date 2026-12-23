@@ -7,7 +7,7 @@ import type { PackType, ScanMode, ScanRead, ScanReply } from '../lib/scanTypes'
 import { cardsOf, eyeOpen, openEye, pickSeen, seeCard, settle, MAYBE, SURE, warmShelf, type Seen } from '../lib/eyeClient'
 import { toast } from '../lib/toast'
 import { AutoShutter, LOOK_W, toGray } from '../lib/autoScan'
-import { bestPack, byPack, packOf } from '../lib/packs'
+import { bestPack, byPack, noPromo, packOf } from '../lib/packs'
 import { priceFor } from '../lib/games'
 import { addSealedItem, dropScans, editScan, fmt, logScans, toEur, useCollection, type ScanItem, type SealedKind } from '../lib/store'
 import { guessKind } from '../lib/sealedKind'
@@ -529,27 +529,29 @@ function variant(c: Card, all: Card[]): string {
 const PACK_LABEL: Record<PackType, () => string> = {
   loose: () => tr('Booster seul'), sleeved: () => tr('Sous étui carton'), blister: () => tr('Sous blister'), tripack: () => tr('Blister 3 boosters'),
 }
-/** Le produit scellé reconnu : le bon est déjà choisi, on dit combien, c'est rangé. Un booster montre un prix par emballage.
+/** Le produit scellé reconnu : le bon est déjà choisi, on dit combien, c'est rangé. L'emballage d'un booster est lu sur la photo ; on ne le demande qu'en cas de doute.
  *  `onPick` : la fiche « Ajouter un objet scellé » prend la suite. */
 function SealedResult({ found, shot, log, onKept, onNext, onRetry, onPick, onHand }: { found: Extract<Found, { kind: 'sealed' }>; shot: string; log?: string; onKept: (value: number | null, n: number) => void; onNext: () => void; onRetry: () => void; onPick?: (x: TcgSealed) => void; onHand: () => void }) {
   const best = bestPack(found.read, found.items)
   const [item, setItem] = useState<TcgSealed | null>(best?.item ?? null)
+  const [ask, setAsk] = useState(!best?.sure), [byHand, setByHand] = useState(false)
   const [qty, setQty] = useState(1), [buy, setBuy] = useState(''), [done, setDone] = useState(false)
   const setName = found.setLabel || (found.set?.name ?? ''), label = (x: TcgSealed) => found.labels[x.id] ?? x.name
+  const title = (x: TcgSealed) => itemOf(found, x, byHand).name
   const show = (x: TcgSealed) => { const e = toEur(x.price); return e != null ? fmt(e) : tr('Prix inconnu') }
-  const open = (x: TcgSealed) => { setItem(x); editScan(log, { item: itemOf(found, x), price: x.price }) }
+  const open = (x: TcgSealed, hand = false) => { setItem(x); setByHand(hand); editScan(log, { item: itemOf(found, x, hand), price: x.price }) }
   if (item) {
     const n = parseFloat(buy.replace(',', '.')), paid = Number.isFinite(n) && n >= 0 ? n : null
-    const save = () => { if (onPick) { onPick(item); return } addSealedItem(itemOf(found, item), item.price, qty, paid); editScan(log, { done: 'sealed' }); setDone(true); const v = toEur(item.price); onKept(v == null ? null : v * qty, qty); navigator.vibrate?.(25) }
+    const save = () => { if (onPick) { onPick(item); return } addSealedItem(itemOf(found, item, byHand), item.price, qty, paid); editScan(log, { done: 'sealed' }); setDone(true); const v = toEur(item.price); onKept(v == null ? null : v * qty, qty); navigator.vibrate?.(25) }
     const packs = packOf(item.name) ? byPack(found.items) : [], pack = packs.find(g => g.items.some(x => x.id === item.id))
     return (
       <div className="scn-res">
       <div className="scn-hero"><img className="scn-obj" src={shot} alt={tr('Ta photo')} /></div>
       <div className="scn-sheet">
-        <div className="scn-info"><h2 className="long">{label(item)}</h2><p className="scn-price">{show(item)}</p>{!label(item).includes(setName) && <p className="scn-sub">{setName}</p>}</div>
-        {!done && packs.length > 1 && (
+        <div className="scn-info"><h2 className="long">{title(item)}</h2><p className="scn-price">{show(item)}</p>{!title(item).includes(setName) && <p className="scn-sub">{setName}</p>}</div>
+        {!done && ask && packs.length > 1 && (
           <div className="scn-packs" role="radiogroup" aria-label={tr('Comment il est emballé')}>
-            <p>{best?.sure || !found.read.pack ? tr('Comment il est emballé') : tr('Vérifie l’emballage, le prix change')}</p>
+            <p>{!found.read.pack || best?.sure ? tr('Comment il est emballé') : tr('Vérifie l’emballage, le prix change')}</p>
             <div>
               {packs.map(g => {
                 const on = g === pack, x = on ? item : g.items[0]
@@ -558,12 +560,12 @@ function SealedResult({ found, shot, log, onKept, onNext, onRetry, onPick, onHan
             </div>
           </div>
         )}
-        {!done && pack && pack.items.length > 1 && (
+        {!done && ask && pack && pack.items.length > 1 && (
           <div className="scn-packs">
             <p>{tr('Quelle carte promo ?')}</p>
             <div className="scn-rail">
               {pack.items.map(x => (
-                <button key={x.id} type="button" aria-pressed={x.id === item.id} className={'scn-mini' + (x.id === item.id ? ' on' : '')} onClick={() => open(x)}>
+                <button key={x.id} type="button" aria-pressed={x.id === item.id} className={'scn-mini' + (x.id === item.id ? ' on' : '')} onClick={() => open(x, true)}>
                   {x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="scn-noimg" />}<small>{label(x).match(/\(([^()]+)\)\s*$/)?.[1] ?? label(x)}</small><b>{show(x)}</b>
                 </button>
               ))}
@@ -575,7 +577,7 @@ function SealedResult({ found, shot, log, onKept, onNext, onRetry, onPick, onHan
             <div><span>{tr('Combien')}</span><div className="qty-mini"><button type="button" className="btn" aria-label={tr('Un de moins')} disabled={qty < 2} onClick={() => setQty(q => q - 1)}>−</button><b className="num" aria-live="polite">{qty}</b><button type="button" className="btn" aria-label={tr('Un de plus')} disabled={qty > 98} onClick={() => setQty(q => q + 1)}>+</button></div></div>
             <label><span>{tr('J’ai payé (pour un)')}</span><input className="field" inputMode="decimal" placeholder={tr('Facultatif')} value={buy} onChange={e => setBuy(e.target.value)} /></label>
           </div>)}
-        {!done && <div className="scn-links"><button type="button" className="link" onClick={() => setItem(null)}>{tr('Ce n’est pas celui-là')}</button><button type="button" className="link" onClick={onRetry}>{tr('Reprendre la photo')}</button></div>}
+        {!done && <div className="scn-links"><button type="button" className="link" onClick={() => { if (!ask && packs.length > 1) setAsk(true); else setItem(null) }}>{tr('Ce n’est pas celui-là')}</button><button type="button" className="link" onClick={onRetry}>{tr('Reprendre la photo')}</button></div>}
         <div className="scn-acts stick">
           {done ? <><button type="button" className="btn primary" onClick={onNext}>{tr('Scanner le suivant')}</button><Link to="/investir/scelle" className="btn" data-close>{tr('Voir mon scellé')}</Link></>
             : <button type="button" className="btn primary" onClick={save}>{onPick ? tr('Choisir') : tr('Enregistrer dans mon scellé')}</button>}
@@ -590,7 +592,7 @@ function SealedResult({ found, shot, log, onKept, onNext, onRetry, onPick, onHan
         <p className="small muted" style={{ margin: '4px 0 0' }}>{tr('Touche le bon produit pour l’enregistrer.')}</p></div>
       <div className="scn-grid">
         {found.items.slice(0, 24).map(x => (
-          <button key={x.id} type="button" className="scn-prod" onClick={() => (onPick ? onPick(x) : open(x))}>
+          <button key={x.id} type="button" className="scn-prod" onClick={() => (onPick ? onPick(x) : open(x, true))}>
             {x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="scn-noimg" />}
             <b>{label(x)}</b>
             <span>{show(x)}</span>
@@ -601,7 +603,9 @@ function SealedResult({ found, shot, log, onKept, onNext, onRetry, onPick, onHan
     </div>
   )
 }
-const itemOf = (f: Extract<Found, { kind: 'sealed' }>, x: TcgSealed): ScanItem => ({ game: f.game, setName: f.setLabel || f.set?.name || '', name: f.labels[x.id] ?? x.name, kind: guessKind(x.name), image: x.image || undefined, src: x.src })
+/** `hand` : la personne a choisi ce produit précis. Sinon, sans carte promo sur la photo, on n'en invente pas une dans le nom. */
+const itemOf = (f: Extract<Found, { kind: 'sealed' }>, x: TcgSealed, hand = false): ScanItem => ({ game: f.game, setName: f.setLabel || f.set?.name || '',
+  name: !hand && !f.read.promo && ['blister', 'tripack'].includes(packOf(x.name) ?? '') ? noPromo(f.labels[x.id] ?? x.name) : f.labels[x.id] ?? x.name, kind: guessKind(x.name), image: x.image || undefined, src: x.src })
 
 function ErrorSheet({ err, onNext, onClose, onHand }: { err: Err; onNext: () => void; onClose: () => void; onHand?: () => void }) {
   const go = useNavigate()
