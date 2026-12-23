@@ -161,3 +161,11 @@
 .bk .bk-logo .sl-plate b, .bk .bk-logo .sl-plate.long b { font-size: 12.5cqi; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.05; }
 .bk .bk-logo .sl-plate.is-name b, .bk .bk-logo .sl-plate.is-name.long b { font-size: 10cqi; -webkit-line-clamp: 2; }
 .cs-sum .cs-next .btn.sm.ghost { text-decoration: none !important; }
+/* Téléphone : des cartes et des images d'abord, les réglages rangés */
+.col-top { display: flex; gap: 8px; } .col-top .search { min-width: 0; } .col-top .btn { flex: none; height: 48px; } .col-top .new-n { position: static; margin-left: 2px; }
+.col-sum { display: flex; justify-content: space-between; margin: 0; font-size: 16px; }
+.col-tune { display: flex; flex-wrap: wrap; gap: 8px; } .sh-body .cs-next { padding: 0; border: 0; }
+.gm-lang { display: flex; justify-content: space-between; gap: 10px; } .gm-lang select { width: auto; max-width: 56%; height: 48px; }
+.set-group.shut { content-visibility: visible; }
+.sg-pic { flex: none; display: grid; place-items: center; width: 96px; height: 56px; padding: 6px; border-radius: 14px; background: var(--card-2); overflow: hidden; } .sg-pic img { max-width: 100%; max-height: 44px; object-fit: contain; }
+@media (max-width: 899px) { .set-group-h:has(.sg-pic) { align-items: center; gap: 14px; min-height: 76px; } .set-group-h:has(.sg-pic) h2 { font-size: 18px; } }

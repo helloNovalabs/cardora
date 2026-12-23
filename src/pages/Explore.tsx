@@ -4,6 +4,7 @@ import GameTiles from '../components/GameTiles'
 import { GameLogo } from '../components/Logos'
 import { GAMES } from '../lib/games'
 import { unitValue, useCollection } from '../lib/store'
+import { usePhone } from '../lib/usePhone'
 
 /** Pokémon Japon et Chine s'ouvrent depuis la page Pokémon : on les compte avec Pokémon. */
 const base = (g: string) => (g === 'pokemonjp' || g === 'pokemonzh' ? 'pokemon' : g)
@@ -37,10 +38,11 @@ function MyGames() {
 }
 
 export default function Explore() {
+  const phone = usePhone() // là, « Mes jeux » en images suffit (GameTiles)
   return (
     <div className="stack fade-in" style={{ gap: 20 }}>
       <h1>{tr('Catalogue')}</h1>
-      <MyGames />
+      {!phone && <MyGames />}
       <GameTiles />
     </div>
   )

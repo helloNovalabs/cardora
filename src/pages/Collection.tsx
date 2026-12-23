@@ -8,6 +8,8 @@ import { fmt, setQty, unitValue, useCollection, type Owned } from '../lib/store'
 import { onRefresh, pricesAt, refreshPrices } from '../lib/refresh'
 import { CardFace } from '../components/CardFace'
 import { SellSheet } from '../components/SellSheet'
+import { Sheet } from '../components/Sheet'
+import { usePhone } from '../lib/usePhone'
 import { ISearch } from '../components/Icons'
 import { GradeTag, SetMark } from '../components/Marks'
 import { RarityMark } from '../components/Rarity'
@@ -54,6 +56,8 @@ export default function Collection() {
   const [prog, setProg] = useState<[number, number] | null>(null)
   const [copied, setCopied] = useState(false)
   const [sell, setSell] = useState<Owned | null>(null)
+  // Au téléphone, les cartes d'abord : le tri, les filtres et les prix sont rangés derrière « Filtrer »
+  const phone = usePhone(), [tune, setTune] = useState(false)
   const set = (k: string, v: string) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p, { replace: true }) }
 
   useEffect(() => onRefresh((d, t) => setProg(d < 0 ? null : [d, t])), [])
@@ -119,11 +123,50 @@ export default function Collection() {
     if (g) g.cards.push(o); else groups.push({ key, cards: [o] })
   }
 
+  const views = (
+    <div className="seg col-view" role="group" aria-label={tr('Affichage')}>
+      <button className={list ? '' : 'on'} aria-pressed={!list} onClick={() => setList(false)}>{tr('Cartes')}</button>
+      <button className={list ? 'on' : ''} aria-pressed={list} onClick={() => setList(true)}>{tr('Liste')}</button>
+    </div>
+  )
+  const kinds = FILTERS.map(([l, f], i) => {
+    const c = owned.filter(f).length
+    if (i && !c && filter !== i) return null
+    return <button key={l} className="chip-btn" aria-pressed={filter === i} onClick={() => set('voir', i ? l : '')}>{tr(l)} <small>{c}</small></button>
+  })
+  const byGame = games.map(g => <button key={g.id} className="chip-btn" aria-pressed={game === g.id} aria-label={g.name} onClick={() => set('jeu', game === g.id ? '' : g.id)}><GameMark game={g.id} name={g.name} /></button>)
+  const fresh = (
+    <div className="cs-next">
+      {prog
+        ? <p><span className="spin" aria-hidden />{tr('Mise à jour des prix')} {prog[1] ? `${prog[0]} / ${prog[1]}` : ''}</p>
+        : <p>{tr('Prix mis à jour')} {ago(pricesAt())}</p>}
+      {!prog && <button className="btn sm ghost" onClick={() => refreshPrices(true)}>{tr('Mettre à jour')}</button>}
+    </div>
+  )
+  const many = tr(n > 1 ? '{n} cartes' : '{n} carte', { n }), on = (filter ? 1 : 0) + (game ? 1 : 0)
+
   return (
-    <div className="stack fade-in col" style={{ gap: 18 }}>
+    <div className="stack fade-in col" style={{ gap: phone ? 14 : 18 }}>
       <div className="row between wrap" style={{ gap: 12 }}><h1>{tr('Toutes mes cartes')}</h1></div>
 
-      <section className="cs-sum">
+      {phone && <>
+        <div className="col-top">
+          <div className="search grow"><ISearch /><input className="field" placeholder={tr('Chercher')} value={q} onChange={e => setQ(e.target.value)} aria-label={tr('Chercher dans ma collection')} /></div>
+          <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setTune(true)}>{tr('Filtrer')}{on > 0 && <b className="new-n num">{on}</b>}</button>
+        </div>
+        <p className="col-sum"><b>{many}</b><b className="num">{fmt(v)}</b></p>
+      </>}
+      {tune && (
+        <Sheet title={tr('Filtrer')} onClose={() => setTune(false)} foot={<button type="button" className="btn primary" onClick={() => setTune(false)}>{tr('Voir mes cartes')} ({n})</button>}>
+          {games.length > 1 && <div><h3>{tr('Jeu')}</h3><div className="col-tune logos">{byGame}</div></div>}
+          <div><h3>{tr('Mes cartes')}</h3><div className="col-tune">{kinds}</div></div>
+          <div><h3>{tr('Trier')}</h3><div className="col-tune">{SORTS.map(([l], i) => <button key={l} className="chip-btn" aria-pressed={sort === i} onClick={() => setSort(i)}>{tr(l)}</button>)}</div></div>
+          <div><h3>{tr('Affichage')}</h3>{views}</div>
+          {fresh}
+        </Sheet>
+      )}
+
+      {!phone && <><section className="cs-sum">
         <div className="cs-total">
           <span>{(game || filter || q.trim()) ? tr('Valeur de ta sélection') : tr('Valeur de tes cartes')}</span>
           <b className="num">{fmt(v)}</b>
@@ -139,12 +182,7 @@ export default function Collection() {
             <li><b className="num">{shown.filter(o => o.grade).length}</b><span>{tr(shown.filter(o => o.grade).length > 1 ? 'gradées' : 'gradée')}</span></li>
           </ul>
         </div>
-        <div className="cs-next">
-          {prog
-            ? <p><span className="spin" aria-hidden />{tr('Mise à jour des prix')} {prog[1] ? `${prog[0]} / ${prog[1]}` : ''}</p>
-            : <p>{tr('Prix mis à jour')} {ago(pricesAt())}</p>}
-          {!prog && <button className="btn sm ghost" onClick={() => refreshPrices(true)}>{tr('Mettre à jour')}</button>}
-        </div>
+        {fresh}
       </section>
 
       <div className="po-tools">
@@ -152,27 +190,20 @@ export default function Collection() {
         <select className="field sm" value={sort} onChange={e => setSort(Number(e.target.value))} aria-label={tr('Trier')}>
           {SORTS.map(([l], i) => <option key={l} value={i}>{tr(l)}</option>)}
         </select>
-        <div className="seg col-view" role="group" aria-label={tr('Affichage')}>
-          <button className={list ? '' : 'on'} aria-pressed={!list} onClick={() => setList(false)}>{tr('Cartes')}</button>
-          <button className={list ? 'on' : ''} aria-pressed={list} onClick={() => setList(true)}>{tr('Liste')}</button>
-        </div>
+        {views}
       </div>
 
       <div className="po-filters">
         <div className="po-scroll">
-          {FILTERS.map(([l, f], i) => {
-            const c = owned.filter(f).length
-            if (i && !c && filter !== i) return null
-            return <button key={l} className="chip-btn" aria-pressed={filter === i} onClick={() => set('voir', i ? l : '')}>{tr(l)} <small>{c}</small></button>
-          })}
+          {kinds}
         </div>
         {games.length > 1 && (
           <div className="po-scroll">
-            {games.map(g => <button key={g.id} className="chip-btn" aria-pressed={game === g.id} aria-label={g.name} onClick={() => set('jeu', game === g.id ? '' : g.id)}><GameMark game={g.id} name={g.name} /></button>)}
+            {byGame}
             {game && <button className="link" onClick={() => set('jeu', '')}>{tr('Tous les jeux')}</button>}
           </div>
         )}
-      </div>
+      </div></>}
 
       {filter === 1 && dbl.length > 0 && (
         <div className="box row between wrap" style={{ gap: 10 }}>

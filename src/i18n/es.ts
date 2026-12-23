@@ -2737,5 +2737,6 @@ const d: Record<string, string> = {
   "Scanne-les, suis leur valeur, complète tes classeurs. Plus de 60 jeux.": "Escanéalas, sigue su valor, completa tus carpetas. Más de 60 juegos.",
   "depuis aujourd’hui": "desde hoy",
   "Tu l’as depuis aujourd’hui.": "La tienes desde hoy.",
+  "Voir mes cartes": "Ver mis cartas",
 }
 export default d

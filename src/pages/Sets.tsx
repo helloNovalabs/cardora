@@ -12,6 +12,7 @@ import { isSport, sportRegion } from '../lib/sport'
 import { GameFace } from '../components/GameFace'
 import { MiniPage } from '../components/MiniPage'
 import { SetLogo, setLabel, useSetNames } from '../components/SetLogo'
+import { usePhone } from '../lib/usePhone'
 import { fullCount, isPokemonGame } from '../lib/pokeRegions'
 
 type Sort = 'serie' | 'name' | 'mine'
@@ -31,6 +32,7 @@ export default function Sets() {
   const fr = useSetNames(game)
   const [sort, setSort] = useState<Sort>('serie')
   const [shut, setShut] = useState<Record<string, boolean>>({})
+  const [full, setFull] = useState<Record<string, boolean>>({}) // séries montrées en entier au téléphone
 
   const isPokemon = isPokemonGame(game)
   const [pl, setPl] = useState(getPokeLang)
@@ -94,6 +96,9 @@ export default function Sets() {
   }
 
   const count = groups.reduce((n, g) => n + g.items.length, 0)
+  // Au téléphone, seule la première série est ouverte ; les autres montrent leur logo et s'ouvrent au toucher
+  const phone = usePhone(), fold = phone && !q.trim() && count > 12 && groups.length > 1
+  const isShut = (name: string) => shut[name] ?? (fold && name !== groups[0].name)
   const gc = { '--gc': gameColor(game) } as CSSProperties
 
   const tile = (s: SetInfo) => {
@@ -138,7 +143,8 @@ export default function Sets() {
           </p>
         )}
       </header>
-      {isPokemon && <div className="gm-lang"><LangMenu value={game === 'pokemonzh' ? 'zh' : game === 'pokemonjp' ? 'ja' : pl} options={POKE_CARDS.map(l => ({ code: l.code, label: tr(l.label), flag: l.code }))} label={tr('Langue des cartes')} onChange={pickLang} /></div>}
+      {(isPokemon || phone) && <div className="gm-lang">{isPokemon && <LangMenu value={game === 'pokemonzh' ? 'zh' : game === 'pokemonjp' ? 'ja' : pl} options={POKE_CARDS.map(l => ({ code: l.code, label: tr(l.label), flag: l.code }))} label={tr('Langue des cartes')} onChange={pickLang} />}
+        {phone && <select className="field" value={sort} onChange={e => { setSort(e.target.value as Sort); setShut({}) }} aria-label={tr('Ranger les extensions')}>{SORTS.map(s => <option key={s.id} value={s.id}>{tr(s.label)}</option>)}</select>}</div>}
       {both && (
         <div className="poke-regions" role="tablist" aria-label={tr('Collections')}>
           {([['fr', 'Françaises et européennes'], ['us', 'Américaines']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={reg === id} className={reg === id ? 'on' : ''} onClick={() => { setReg(id); setShut({}) }}>{tr(label)}</button>)}
@@ -165,10 +171,10 @@ export default function Sets() {
         <ISearch />
         <input className="field" placeholder={tr(isSport(game) ? 'Chercher une collection, une année' : 'Chercher une extension, un code (ex. OP09, SV8)')} value={q} onChange={e => setQ(e.target.value)} />
       </div>
-      <div className="chips" role="group" aria-label={tr('Ranger les extensions')}>
+      {!phone && <div className="chips" role="group" aria-label={tr('Ranger les extensions')}>
         {SORTS.map(s => <button key={s.id} className="chip-btn" aria-pressed={sort === s.id} onClick={() => setSort(s.id)}>{tr(s.label)}</button>)}
-      </div>
-      {sort !== 'name' && !q.trim() && groups.length > 3 && (
+      </div>}
+      {!phone && sort !== 'name' && !q.trim() && groups.length > 3 && (
         <nav className="gm-jump" aria-label={tr('Aller à une série')}>
           {groups.map(g => <button key={g.name} onClick={() => jump(g.name)}>{tr(g.name)} <small>{g.items.length}</small></button>)}
         </nav>
@@ -178,15 +184,17 @@ export default function Sets() {
         <div className="grid-ext">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skel" style={{ height: 150 }} />)}</div>
       )}
       {groups.map(g => g.items.length > 0 && (
-        <section key={g.name || 'all'} id={anchor(g.name)} className="set-group">
+        <section key={g.name || 'all'} id={anchor(g.name)} className={'set-group' + (isShut(g.name) ? ' shut' : '')}>
           {g.name && (
-            <button className="set-group-h" aria-expanded={!shut[g.name]} onClick={() => setShut(x => ({ ...x, [g.name]: !x[g.name] }))}>
+            <button className="set-group-h" aria-expanded={!isShut(g.name)} onClick={() => setShut(x => ({ ...x, [g.name]: !isShut(g.name) }))}>
+              {fold && g.items.some(s => s.logo) && <span className="sg-pic" aria-hidden><SetLogo game={game} set={g.items.find(s => s.logo)!} /></span>}
               <h2>{tr(g.name)}</h2>
               <span className="muted small">{g.items.length}</span>
               <span className="chev" aria-hidden>›</span>
             </button>
           )}
-          {!shut[g.name] && <div className="grid-ext">{g.items.map(tile)}</div>}
+          {!isShut(g.name) && <div className="grid-ext">{(fold && !full[g.name] ? g.items.slice(0, 12) : g.items).map(tile)}</div>}
+          {!isShut(g.name) && fold && !full[g.name] && g.items.length > 12 && <button type="button" className="btn" onClick={() => setFull(x => ({ ...x, [g.name]: true }))}>{tr('Tout voir')} ({g.items.length})</button>}
         </section>
       ))}
       {sets && count === 0 && <p className="muted small empty">{tr('Aucune extension ne correspond. Essaie un autre mot.')}</p>}
