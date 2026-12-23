@@ -1,4 +1,4 @@
 import { defineConfig } from 'vitest/config'
 
 // Tests vitest : ceux de src/ et celui des abonnements (les autres de scripts/ se lancent avec node, voir docs/REPRISE.md)
-export default defineConfig({ test: { include: ['src/**/*.test.ts', 'scripts/plus.test.ts', 'scripts/css.test.ts', 'scripts/tcg.test.ts'] } })
+export default defineConfig({ test: { include: ['src/**/*.test.ts', 'scripts/plus.test.ts', 'scripts/formules.test.ts', 'scripts/css.test.ts', 'scripts/tcg.test.ts'] } })

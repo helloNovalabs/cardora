@@ -218,3 +218,8 @@ body:has(.sh) :is(.toaster, .toast) { z-index: 80; }
 @media (max-width: 640px) { .has-ban > :is(.ban, .ban-b), .af-top.has-ban > .ban { --mx: 18px; --mt: 22px; } .af-top.has-ban > .pp, .mo-top.has-ban .mo-face { margin-top: -44px; } }
 /* Pendant le cadrage, un seul bouton pour valider : « Garder cette photo » */
 :has(> .sh-body .ph-crop) > .sh-foot { display: none; }
+
+/* S'ajouter : l'identifiant de l'ami, puis le mien */
+.am-id { grid-template-columns: minmax(0, 1fr) !important; gap: 20px; text-align: left; } .am-id .am-by { padding: 0; border: 0; } .am-id .am-by label { display: block; margin-bottom: 10px; font-size: 16px; font-weight: 700; } .am-id .am-add { max-width: none; }
+.am-mine { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 14px 14px 18px; border-radius: var(--r-lg); background: var(--card-2); } .am-mine > span { display: grid; gap: 2px; min-width: 0; } .am-mine small { color: var(--text-2); font-size: 14px; } .am-mine b { font-size: 22px; letter-spacing: -.02em; line-height: 1.25; user-select: all; -webkit-user-select: all; }
+.am-inv .am-new { font-size: 14.5px; line-height: 1.5; } .am-new .link { padding: 0; border: 0; background: none; font: inherit; font-weight: 650; cursor: pointer; }

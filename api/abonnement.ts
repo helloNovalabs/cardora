@@ -1,15 +1,16 @@
 /**
- * Cardora Plus : payer, gérer et arrêter son abonnement avec Stripe.
+ * Les formules Plus et Ultra : payer, gérer et arrêter son abonnement avec Stripe.
  * GET  /api/abonnement           → { open, plus } : les paiements sont-ils ouverts, et mon abonnement si je suis connecté
  * POST /api/abonnement { action } avec le jeton Supabase :
- *   'payer' + period ('month' | 'year') → { url } la page de paiement Stripe ;
+ *   'payer' + tier ('plus' | 'ultra') → { url } la page de paiement, au mois ;
+ *   'ultra' → { ok } passe de Plus à Ultra, la différence des jours restants est payée tout de suite ;
  *   'gerer' → { url } l'espace Stripe : carte, factures, résiliation ;
  *   'arreter' → { ok } arrête tout de suite (avant de supprimer le compte).
- * Réglages Vercel : STRIPE_SECRET_KEY (sk_test_… pour essayer, sk_live_… ensuite), SUPABASE_SECRET_KEY. SQL 011.
+ * Réglages Vercel : STRIPE_SECRET_KEY (sk_test_… pour essayer, sk_live_… ensuite), SUPABASE_SECRET_KEY. SQL 011 et 013.
  * Sans clé Stripe, open vaut false et rien n'apparaît dans l'appli.
  */
-import { PLUS_PRICE, type Period } from '../src/lib/plusInfo.js'
-import { alive, readRow, refresh, stateOf, stripe, stripeKey, subsOf, writeRow } from './_plus.js'
+import { PRICE, TIER_NAME, type Paid } from '../src/lib/plusInfo.js'
+import { alive, readRow, refresh, stateOf, stripe, stripeKey, subsOf, tierOfSub, writeRow } from './_plus.js'
 
 export const maxDuration = 30
 const SB = 'https://rjnodshmmhdkfskmqwbf.supabase.co'
@@ -51,7 +52,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!key) return out({ error: 'closed' }, 503)
   const user = await whoIs(req, key)
   if (!user) return out({ error: 'login' }, 401)
-  const body = (await req.json().catch(() => null)) as { action?: unknown; period?: unknown } | null
+  const body = (await req.json().catch(() => null)) as { action?: unknown; tier?: unknown } | null
   const row = await readRow(key, user.id), open = !!process.env.STRIPE_SECRET_KEY
   const site = new URL(req.url).origin
   try {
@@ -66,8 +67,21 @@ export async function POST(req: Request): Promise<Response> {
       if (!row?.customer || !open) return out({ error: 'none' }, 400)
       return out({ url: (await stripe<{ url: string }>('billing_portal/sessions', { customer: row.customer, configuration: await portalConfig(), return_url: `${site}/formules`, locale: 'auto' })).url })
     }
-    const period: Period | null = body?.period === 'month' || body?.period === 'year' ? body.period : null
-    if (body?.action !== 'payer' || !period) return out({ error: 'bad' }, 400)
+    if (body?.action === 'ultra') {
+      if (!row?.customer || !stripeKey()) return out({ error: 'none' }, 400)
+      const s = (await subsOf(row.customer)).find(x => x.status === 'active' && tierOfSub(x) === 'plus'), item = s?.items.data[0]?.id
+      if (!s || !item) return out({ error: 'none' }, 400)
+      const product = (await stripe<{ id: string }>('products', { name: 'Cardora Ultra' }, 'POST', `cardora-ultra-${s.id}`)).id
+      // Refusé si la carte bancaire refuse : on ne donne pas Ultra sans paiement, et Plus reste tel quel
+      await stripe(`subscriptions/${s.id}`, {
+        items: { 0: { id: item, price_data: { currency: 'eur', product, unit_amount: PRICE.ultra, recurring: { interval: 'month' } } } },
+        metadata: { ...s.metadata, tier: 'ultra' }, proration_behavior: 'always_invoice', payment_behavior: 'error_if_incomplete', cancel_at_period_end: 'false',
+      })
+      await refresh(key, row)
+      return out({ ok: true })
+    }
+    const tier: Paid | null = body?.tier === 'plus' || body?.tier === 'ultra' ? body.tier : null
+    if (body?.action !== 'payer' || !tier) return out({ error: 'bad' }, 400)
     if (!stripeKey() || row === undefined || !user.email) return out({ error: 'closed' }, 503)
 
     let customer = row?.customer ?? null
@@ -81,10 +95,10 @@ export async function POST(req: Request): Promise<Response> {
       customer = (await stripe<{ id: string }>('customers', { email: user.email, metadata: { app: 'cardora', user_id: user.id } }, 'POST', `cardora-client-${user.id}`)).id
       await writeRow(key, { user_id: user.id, customer })
     }
-    const meta = { app: 'cardora', user_id: user.id }
+    const meta = { app: 'cardora', user_id: user.id, tier }
     const s = await stripe<{ url: string }>('checkout/sessions', {
       mode: 'subscription', customer, client_reference_id: user.id, locale: 'auto', metadata: meta, subscription_data: { metadata: meta },
-      line_items: { 0: { quantity: 1, price_data: { currency: 'eur', unit_amount: PLUS_PRICE[period], recurring: { interval: period }, product_data: { name: 'Cardora Plus' } } } },
+      line_items: { 0: { quantity: 1, price_data: { currency: 'eur', unit_amount: PRICE[tier], recurring: { interval: 'month' }, product_data: { name: `Cardora ${TIER_NAME[tier]}` } } } },
       success_url: `${site}/formules?merci=1`, cancel_url: `${site}/formules`,
     })
     return out({ url: s.url })

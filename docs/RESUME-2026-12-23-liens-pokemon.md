@@ -1,6 +1,6 @@
 # Reprise Cardora, 23 décembre 2026, liens Pokémon vers Cardmarket
 
-État : fait et vérifié sur le Mac, PAS publié (accord à demander).
+État : PUBLIÉ et vérifié en ligne le 23/12 (45613d5).
 
 - La source (TCGdex) reliait des cartes à la fiche d'une autre : même nom et autres attaques, holo et simple inversées (Aquapolis, Skyridge), Méga-EX sans prix.
 - 1 128 cartes reliées à leur bonne fiche (654 des 690 connues, 474 découvertes en plus). 1 112 ont un prix européen, 16 gardent le prix américain (écart trop grand).

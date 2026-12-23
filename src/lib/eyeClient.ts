@@ -19,7 +19,20 @@ export const pickSeen = (hits: Seen[], min = SURE): Seen[] => (hits[0]?.score >=
 type Crew = { w: Worker; ready: number }
 let crew: Crew[] = [], version = '', nextId = 1
 const waiting = new Map<number, { left: number; hits: Seen[]; done: (h: Seen[]) => void }>(), shelves = new Map<string, Promise<Shelf[]>>()
-const stop = () => { crew.forEach(c => c.w.terminate()); crew = []; waiting.forEach(x => x.done([])); waiting.clear() }
+const stop = () => { crew.forEach(c => c.w.terminate()); crew = []; have.clear(); waiting.forEach(x => x.done([])); waiting.clear() }
+
+/** Toujours chargés. Les autres (Vanguard, Weiss Schwarz…) seulement si on scanne dans ce jeu ou si on en a déjà : inutile de tout télécharger pour tous. */
+const ALWAYS = new Set(['pokemon', 'pokemonjp', 'onepiece', 'dbfw', 'lorcana', 'swu', 'digimon', 'gundam', 'riftbound', 'unionarena', 'fab', 'dbs', 'yugioh', 'magic'])
+export const wanted = (all: string[], first: string[], owned: string[]) => [...new Set([...first, ...owned, ...all])].filter(g => all.includes(g) && (ALWAYS.has(g) || first.includes(g) || owned.includes(g)))
+
+/** Une carte Pokémon et sa jumelle japonaise ont la même image : on garde la française, sauf si la japonaise ressemble nettement plus. L'autre reste proposée. */
+export const JP_GAP = 0.015
+export function byTongue(l: Seen[]): { main: Seen[]; other: Seen[] } {
+  const top = (g: string) => Math.max(-1, ...l.filter(h => h.game === g).map(h => h.score)), fr = top('pokemon'), jp = top('pokemonjp')
+  if (fr < 0 || jp < 0) return { main: l, other: [] }
+  const out = jp - fr > JP_GAP ? 'pokemon' : 'pokemonjp'
+  return { main: l.filter(h => h.game !== out), other: l.filter(h => h.game === out) }
+}
 
 /** Partage les jeux pour que chaque ouvrier ait à peu près autant de cartes ; l'ordre demandé est gardé chez chacun. */
 export function shareOut(games: [string, number][], n: number): string[][] {
@@ -30,14 +43,16 @@ export function shareOut(games: [string, number][], n: number): string[][] {
 }
 
 /** Télécharge les empreintes (une fois, puis gardées sur l'appareil). `first` : les jeux à avoir tout de suite. */
-export async function openEye(first: string[]): Promise<void> {
-  if (opening || typeof Worker === 'undefined') return
+export async function openEye(first: string[], owned: string[] = []): Promise<void> {
+  if (typeof Worker === 'undefined') return
+  // Déjà ouvert, mais sans le jeu demandé : on l'ajoute
+  if (opening) { if (first[0] && index && first[0] in index.games && !have.has(first[0])) { have.add(first[0]); crew[0]?.w.postMessage({ load: loadOf([first[0]]) }) } return }
   opening = true
   try {
-    const idx = (await (await fetch('/empreintes/index.json', { cache: 'no-cache' })).json()) as { v: string; K: number; games: Record<string, number> }
-    version = idx.v
-    const games = [...new Set([...first.filter(g => g in idx.games), ...Object.keys(idx.games)])]
-    const url = (f: string) => new URL(`/empreintes/${f}?v=${version}`, location.origin).href
+    const idx = (await (await fetch('/empreintes/index.json', { cache: 'no-cache' })).json()) as Index
+    version = idx.v; index = idx
+    const games = wanted(Object.keys(idx.games), first, owned)
+    games.forEach(g => have.add(g))
     crew = shareOut(games.map(g => [g, idx.games[g]]), Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 1))).map(mine => {
       const c: Crew = { w: new Worker(new URL('./eyeWorker.ts', import.meta.url), { type: 'module' }), ready: 0 }
       c.w.onmessage = (e: MessageEvent<{ ready?: string; failed?: boolean; id?: number; hits?: Seen[] }>) => {
@@ -49,12 +64,16 @@ export async function openEye(first: string[]): Promise<void> {
         waiting.delete(m.id!); x.done(x.hits.sort((a, b) => b.score - a.score).slice(0, 12))
       }
       c.w.onerror = () => { stop(); opening = false }
-      c.w.postMessage({ load: { K: idx.K, url: url('lens.bin'), games: mine.map(g => ({ game: g, url: url(`${g}.bin`) })) } })
+      c.w.postMessage({ load: loadOf(mine) })
       return c
     })
   } catch { stop(); opening = false }
 }
 let opening = false
+type Index = { v: string; K: number; games: Record<string, number> }
+let index: Index | null = null
+const have = new Set<string>(), url = (f: string) => new URL(`/empreintes/${f}?v=${version}`, location.origin).href
+const loadOf = (games: string[]) => ({ K: index!.K, url: url('lens.bin'), games: games.map(g => ({ game: g, url: url(`${g}.bin`) })) })
 export const eyeOpen = () => crew.some(c => c.ready > 0)
 
 /** `sizes` : la taille de la carte par rapport au cadre (1,2 : tenue trop près ; 0,8 : trop loin).
@@ -104,8 +123,9 @@ export async function cardOf(s: Seen): Promise<Card | Card[] | null> {
   }
   // Rayon ajouté après coup (galeries, McDonald's, promos…) : la carte est prise sur la page de son extension
   if (!set.at) {
-    const d = await (await import('./games')).loadSet('pokemon', set.id)
-    return [...d.cards, ...(d.otherLang?.cards ?? [])].find(c => c.id === set!.cards[i]) ?? null
+    const g = await import('./games'), d = await g.loadSet('pokemon', set.id)
+    const hit = [...d.cards, ...(d.otherLang?.cards ?? [])].find(c => c.id === set!.cards[i])
+    return hit ? g.frTwin(hit) : null
   }
   const [num, name, l = 'fr'] = set.cards[i].split('|'), id = `${set.id}-${num}`
   const { listSets, pokeJson, swapPage, loadSet } = await import('./games')

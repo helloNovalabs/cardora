@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { stripeKey, sumUp, type StripeSub } from '../api/_plus'
+import { stripeKey, sumUp, tierOf, type StripeSub } from '../api/_plus'
 import { GET, POST } from '../api/abonnement'
 
 const NOW = Date.now(), sec = (d: number) => Math.floor((NOW + d * 86_400_000) / 1000)
@@ -53,24 +53,25 @@ describe('payer, gérer, arrêter', () => {
   it('reste fermé sans clé Stripe ou sans table', async () => {
     table = false
     expect(await (await GET(req())).json()).toEqual({ open: false, plus: null })
-    expect((await POST(req({ action: 'payer', period: 'month' }))).status).toBe(503)
+    expect((await POST(req({ action: 'payer', tier: 'plus' }))).status).toBe(503)
     vi.stubEnv('STRIPE_SECRET_KEY', '')
     expect(await (await GET(req())).json()).toEqual({ open: false, plus: null })
   })
   it('ouvre le paiement au bon prix, dans la bonne monnaie', async () => {
-    expect(await (await POST(req({ action: 'payer', period: 'year' }))).json()).toEqual({ url: 'https://checkout.stripe.com/x' })
+    expect(await (await POST(req({ action: 'payer', tier: 'ultra' }))).json()).toEqual({ url: 'https://checkout.stripe.com/x' })
     const p = new URLSearchParams(calls.find(c => c.u.endsWith('checkout/sessions'))!.b)
-    expect(p.get('line_items[0][price_data][unit_amount]')).toBe('2999')
+    expect(p.get('line_items[0][price_data][unit_amount]')).toBe('799')
     expect(p.get('line_items[0][price_data][currency]')).toBe('eur')
-    expect(p.get('line_items[0][price_data][recurring][interval]')).toBe('year')
+    expect(p.get('line_items[0][price_data][recurring][interval]')).toBe('month')
+    expect(p.get('subscription_data[metadata][tier]')).toBe('ultra')
     expect(p.get('success_url')).toBe('https://cardora-ecru.vercel.app/formules?merci=1')
     expect(row).toMatchObject({ user_id: 'u1', customer: 'cus_1' })
   })
   it('ne fait jamais payer deux fois', async () => {
     row = { user_id: 'u1', customer: 'cus_1', until: null, cancel: false, period: null }; subs = [sub('active', 20)]
-    expect((await POST(req({ action: 'payer', period: 'month' }))).status).toBe(409)
+    expect((await POST(req({ action: 'payer', tier: 'ultra' }))).status).toBe(409)
     subs = []
-    await POST(req({ action: 'payer', period: 'month' }))
+    await POST(req({ action: 'payer', tier: 'plus' }))
     expect(calls.some(c => c.u.endsWith('cs_old/expire'))).toBe(true)
   })
   it('montre l’abonnement après le paiement, puis l’arrête', async () => {
@@ -81,8 +82,26 @@ describe('payer, gérer, arrêter', () => {
     expect(calls.some(c => c.m === 'DELETE')).toBe(true)
     expect((await (await GET(req())).json()).plus).toBeNull()
   })
+  it('Ultra passe avant Plus, et le prix suffit à le reconnaître', () => {
+    const ultra = sub('active', 5); ultra.items.data[0].price!.unit_amount = 799
+    expect(sumUp([sub('active', 20), ultra], NOW).tier).toBe('ultra')
+    expect(sumUp([sub('active', 20)], NOW).tier).toBe('plus')
+  })
+  it('passe de Plus à Ultra : la différence est payée tout de suite, et refusé sans abonnement', async () => {
+    expect((await POST(req({ action: 'ultra' }))).status).toBe(400)
+    row = { user_id: 'u1', customer: 'cus_1', until: null, cancel: false, period: null }; const s = sub('active', 20); s.items.data[0].id = 'si_1'; subs = [s]
+    expect(await (await POST(req({ action: 'ultra' }))).json()).toEqual({ ok: true })
+    const p = new URLSearchParams(calls.find(c => c.m === 'POST' && c.u.endsWith('subscriptions/sub_1'))!.b)
+    expect([p.get('items[0][id]'), p.get('items[0][price_data][unit_amount]'), p.get('proration_behavior'), p.get('metadata[tier]')]).toEqual(['si_1', '799', 'always_invoice', 'ultra'])
+  })
+  it('dit la formule au serveur', async () => {
+    expect(await tierOf('k', 'u1')).toBe('free')
+    row = { user_id: 'u1', customer: null, until: new Date(NOW + 1e8).toISOString(), cancel: false, period: 'month', tier: 'ultra' }
+    expect(await tierOf('k', 'u1')).toBe('ultra')
+    table = false; expect(await tierOf('k', 'u1')).toBeUndefined()
+  })
   it('demande un compte, et laisse supprimer un compte jamais abonné', async () => {
-    expect((await POST(req({ action: 'payer', period: 'month' }, false))).status).toBe(401)
+    expect((await POST(req({ action: 'payer', tier: 'plus' }, false))).status).toBe(401)
     expect(await (await POST(req({ action: 'arreter' }))).json()).toEqual({ ok: true })
     table = false; vi.stubEnv('STRIPE_SECRET_KEY', '')
     expect(await (await POST(req({ action: 'arreter' }))).json()).toEqual({ ok: true })

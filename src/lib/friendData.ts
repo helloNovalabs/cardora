@@ -91,6 +91,8 @@ const PICS = ['tcgdex.net', 'tcgplayer.com', 'pokemon.com', 'asia.pokemon-card.c
   'upload.wikimedia.org', 'commons.wikimedia.org']
 export function safePic(v: unknown) {
   if (typeof v !== 'string' || v.length > 400) return ''
+  // Nos propres photos françaises (src/lib/frPhotos.ts)
+  if (/^\/fr\/[a-z0-9-]+\/[A-Za-z0-9]+\.webp$/.test(v)) return v
   try {
     const u = new URL(v)
     return u.protocol === 'https:' && !u.username && !u.port && PICS.some(h => u.hostname === h || u.hostname.endsWith('.' + h)) ? u.href : ''

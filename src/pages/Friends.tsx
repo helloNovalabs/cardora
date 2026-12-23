@@ -15,7 +15,7 @@ import { ShareTiles } from '../components/ShareTiles'
 import { Face } from '../components/Face'
 import { Go } from '../components/Go'
 import { Cover, GroupAsks, NewGroup } from '../components/Groups'
-import { IScan, IShare, ISwap } from '../components/Icons'
+import { IScan, ISwap } from '../components/Icons'
 import { Pile } from '../components/Pile'
 import { Sheet } from '../components/Sheet'
 import { ShowCards } from '../components/Switch'
@@ -82,7 +82,7 @@ export default function Friends() {
 
       <section className="fr-show"><ShowCards /></section>
 
-      {sheet === 'invite' && <Sheet title={tr('Inviter un ami')} onClose={() => setSheet(null)}><Invite me={me} bonus={s.bonus} /></Sheet>}
+      {sheet === 'invite' && <Sheet title={tr('Ajouter un ami')} onClose={() => setSheet(null)}><Invite me={me} bonus={s.bonus} /></Sheet>}
       {sheet === 'group' && <NewGroup onClose={() => setSheet(null)} />}
     </>,
     true)
@@ -146,7 +146,7 @@ function Pseudo({ first, invited }: { first: string; invited: boolean }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const go = async () => {
-    if (!okPseudo(v)) { setErr('Un pseudo fait 3 à 20 lettres ou chiffres, sans espace. Les signes _ . et - sont permis.'); return }
+    if (!okPseudo(v)) { setErr('Un identifiant fait 3 à 20 lettres ou chiffres, sans espace. Les signes _ . et - sont permis.'); return }
     setBusy(true); setErr(null)
     const e = await savePerson({ pseudo: v })
     if (e) { setErr(e); setBusy(false); return }
@@ -155,9 +155,9 @@ function Pseudo({ first, invited }: { first: string; invited: boolean }) {
   }
   return (
     <form className="box am-hello" onSubmit={e => { e.preventDefault(); go() }}>
-      <h2>{tr('Choisis ton pseudo')}</h2>
+      <h2>{tr('Choisis ton identifiant')}</h2>
       <p>{invited ? tr('Encore ça, et tu pourras répondre à ton invitation. Tes amis te retrouvent avec ce nom.') : tr('Tes amis te retrouvent avec ce nom. N’y mets pas ton nom de famille.')}</p>
-      <div className="am-add"><input className="field" value={v} maxLength={20} autoComplete="off" autoCapitalize="none" spellCheck={false} aria-label={tr('Pseudo')} aria-invalid={!!err} onChange={e => { setV(e.target.value.replace(/\s/g, '_')); setErr(null) }} /><button className="btn primary" disabled={busy || !v}>{busy ? tr('Enregistrement…') : tr('Continuer')}</button></div>
+      <div className="am-add"><input className="field" value={v} maxLength={20} autoComplete="off" autoCapitalize="none" spellCheck={false} aria-label={tr('Identifiant')} aria-invalid={!!err} onChange={e => { setV(e.target.value.replace(/\s/g, '_')); setErr(null) }} /><button className="btn primary" disabled={busy || !v}>{busy ? tr('Enregistrement…') : tr('Continuer')}</button></div>
       {err && <p className="small" role="alert" style={{ color: 'var(--down)' }}>{tr(err)}</p>}
     </form>
   )
@@ -203,24 +203,21 @@ function Band({ code, by, done }: { code: string; by: string | null; done: () =>
   )
 }
 
-/** Inviter : mon lien (avec le cadeau quand il existe) ou un pseudo. */
+/** S'ajouter : l'identifiant de mon ami, puis le mien à lui dicter. Le lien reste en bas, pour ceux qui n'ont pas encore de compte. */
 function Invite({ me, bonus }: { me: Mine; bonus: Bonus | null }) {
   const got = Math.min(GIFT_FRIENDS, bonus?.friends ?? 0), full = got >= GIFT_FRIENDS, sent = useFriends().sent
+  const copy = () => { navigator.clipboard?.writeText(me.pseudo!).then(() => toast(tr('Identifiant copié'))).catch(() => toast(tr('Impossible de copier.'), { tone: 'down' })) }
   return (
-    <div className="am-inv">
-      <div className="am-ih">
-        <h2>{bonus && !full ? tr('Invite un ami : {n} scans chacun', { n: GIFT }) : tr('Envoie ton lien')}</h2>
-        <p>{bonus && !full ? tr('Il crée son compte avec ton lien. Dès que vous êtes amis, les scans arrivent chez vous deux.') : full ? tr('Tu as eu tous tes cadeaux. Tes nouveaux amis gagnent encore {n} scans chacun.', { n: GIFT }) : tr('Envoie ton lien à un ami, ou écris son pseudo : il recevra ta demande.')}</p>
-      </div>
-      <button className="btn primary" onClick={() => invite(me.code)}><IShare />{tr('Envoyer mon lien')}</button>
-      {bonus && (got > 0 || bonus.n > 0 || bonus.wait > 0 || bonus.mine === 'wait') && <div className="am-count">
-        <span className="am-dots" role="img" aria-label={tr('{n} amis sur {m}', { n: got, m: GIFT_FRIENDS })}>{Array.from({ length: GIFT_FRIENDS }, (_, i) => <i key={i} className={i < got ? 'on' : ''} />)}</span>
-        {(bonus.n > 0 || got > 0) && <p><b className="num">{tn(bonus.n, '{n} scan bonus', '{n} scans bonus')}</b> {tr('à utiliser après tes 30 du jour')}</p>}
+    <div className="am-inv am-id">
+      <Add />
+      <div className="am-mine"><span><small>{tr('Ton identifiant')}</small><b className="ellipsis">{me.pseudo}</b></span><button type="button" className="btn" onClick={copy}>{tr('Copier')}</button></div>
+      {sent.length > 0 && <ul className="fr-sent">{sent.map(p => <li key={p.id}><Face photo={null} name={p.pseudo} size={36} /><span className="am-tx"><b className="ellipsis">{p.pseudo}</b><small>{tr('En attente de sa réponse')}</small></span><Go className="btn sm" run={() => removeFriend(p.id)}>{tr('Annuler')}</Go></li>)}</ul>}
+      {bonus && (bonus.n > 0 || bonus.wait > 0 || bonus.mine === 'wait') && <div className="am-count">
+        {bonus.n > 0 && <p><b className="num">{tn(bonus.n, '{n} scan bonus', '{n} scans bonus')}</b> {tr('à utiliser quand les autres sont finis')}</p>}
         {bonus.wait > 0 && <p>{tn(bonus.wait, '{n} ami arrivé avec ton lien : accepte sa demande pour avoir vos scans.', '{n} amis arrivés avec ton lien : accepte leur demande pour avoir vos scans.')}</p>}
         {bonus.mine === 'wait' && <p>{tr('Tes {n} scans de bienvenue arrivent quand ton ami accepte ta demande.', { n: GIFT })}</p>}
       </div>}
-      <Add />
-      {sent.length > 0 && <ul className="fr-sent">{sent.map(p => <li key={p.id}><Face photo={null} name={p.pseudo} size={36} /><span className="am-tx"><b className="ellipsis">{p.pseudo}</b><small>{tr('En attente de sa réponse')}</small></span><Go className="btn sm" run={() => removeFriend(p.id)}>{tr('Annuler')}</Go></li>)}</ul>}
+      <p className="am-new"><span>{tr('Il n’a pas encore Cardora ?')} {bonus && !full && tr('Avec ton lien, vous gagnez {n} scans chacun.', { n: GIFT })}</span> <button type="button" className="link" onClick={() => invite(me.code)}>{tr('Envoyer mon lien')}</button></p>
     </div>
   )
 }
@@ -232,7 +229,8 @@ function Add() {
   const go = async () => { setBusy(true); setR(null); const x = await askFriend({ pseudo: v }); setBusy(false); setR(x); if (x.ok) setV('') }
   return (
     <form className="am-by" onSubmit={e => { e.preventDefault(); if (v.trim()) go() }}>
-      <div className="am-add"><input className="field" value={v} maxLength={21} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={tr('Le pseudo de ton ami')} aria-label={tr('Le pseudo de ton ami')} onChange={e => { setV(e.target.value); setR(null) }} /><button className="btn" disabled={busy || !v.trim()}>{tr('Ajouter')}</button></div>
+      <label htmlFor="am-who">{tr('L’identifiant de ton ami')}</label>
+      <div className="am-add"><input id="am-who" className="field" value={v} maxLength={21} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="send" placeholder={tr('Exemple : lea_cartes')} onChange={e => { setV(e.target.value.replace(/\s/g, '_')); setR(null) }} /><button className="btn primary" disabled={busy || !v.trim()}>{tr('Ajouter')}</button></div>
       {r && <p className="small" role="status" style={{ color: r.ok ? 'var(--up)' : 'var(--down)' }}>{tr(r.text)}</p>}
     </form>
   )

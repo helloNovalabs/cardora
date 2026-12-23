@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useRights } from '../lib/plus'
+import { Locked } from './Locked'
 import { t as tr } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
 import type { Price } from '../lib/types'
@@ -6,10 +8,12 @@ import { Seg, ValueChart } from './Visuals'
 
 type Pt = { d: string; v: number }
 const RANGES: [string, number][] = [['1m', 31], ['6m', 183], ['1a', 366], ['all', Infinity]]
+const NAMES: Record<string, string> = { '1m': '1 mois', '6m': '6 mois', '1a': '1 an', all: 'Tout' }
 const cache = new Map<string, Pt[]>()
 
 /** Les prix relevés chaque matin par Cardora pour cette carte (table price_history). */
 export function useHistory(key: string, cur: 'EUR' | 'USD') {
+  const { history } = useRights()
   const [pts, setPts] = useState<Pt[] | null>(() => cache.get(key) ?? null)
   useEffect(() => {
     let live = true
@@ -21,7 +25,8 @@ export function useHistory(key: string, cur: 'EUR' | 'USD') {
       }, () => live && setPts([]))
     return () => { live = false }
   }, [key, cur])
-  return pts
+  // La formule de la personne : 30 jours, 6 mois ou tout
+  return useMemo(() => { if (!pts || history === Infinity) return pts; const from = new Date(Date.now() - history * 864e5).toLocaleDateString('sv-SE'); return pts.filter(p => p.d >= from) }, [pts, history])
 }
 
 /** La courbe du prix sur plusieurs mois. Tant qu'il y a moins de 2 jours relevés, on dit que ça démarre. */
@@ -29,7 +34,8 @@ export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; pri
   const cur = price?.currency ?? 'EUR'
   const raw = useHistory(cardKey, cur), k = price?.k ?? 1
   const hist = raw && k !== 1 ? raw.map(p => ({ ...p, v: p.v * k })) : raw
-  const [range, setRange] = useState('6m')
+  const { history } = useRights(), ranges = RANGES.filter(r => r[1] <= history + 1)
+  const [asked, setRange] = useState('6m'), range = ranges.some(r => r[0] === asked) ? asked : ranges[ranges.length - 1][0]
 
   const all = useMemo(() => {
     const l = [...(hist ?? [])]
@@ -68,9 +74,10 @@ export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; pri
           <b className={ch >= 0 ? 'up' : 'down'}>{ch >= 0 ? '+' : '−'}{Math.abs(ch).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %</b>
           <span className="muted"> {tr('sur la période')}</span>
         </span>
-        <Seg value={range} onChange={setRange} options={[['1m', tr('1 mois')], ['6m', tr('6 mois')], ['1a', tr('1 an')], ['all', tr('Tout')]]} />
+        {ranges.length > 1 && <Seg value={range} onChange={setRange} options={ranges.map(([k]) => [k, tr(NAMES[k])] as [string, string])} />}
       </div>
       <ValueChart points={shown} currency={cur} label={tr('Prix de la carte')} />
+      {history < 100 ? <Locked tier="plus">{tr('Ta formule montre 30 jours.')}</Locked> : history !== Infinity && <Locked tier="ultra">{tr('Ta formule montre 6 mois.')}</Locked>}
     </div>
     </>
   )

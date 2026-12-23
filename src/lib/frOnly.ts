@@ -7,10 +7,8 @@ import type { Card, SetInfo } from './types'
 
 /** Pages TCGplayer qui ont de vraies cartes françaises (photos du site officiel) : géantes, promos et énergies récentes. */
 const KEEP = new Set([JUMBO_SET, 'tcg-24451', 'tcg-24461', 'tcg-24382'])
-/** Extensions que TCGdex liste en français sans une seule photo française (vu le 23/12/2026) : on n'y verrait que des cartes anglaises. */
-const NO_PIC = new Set(['dpp', 'hgssp', 'np', '2013bw'])
 export const frPage = (id: string) => KEEP.has(id)
-export const inFrCatalogue = (s: Pick<SetInfo, 'id' | 'lang'>) => !NO_PIC.has(s.id) && (s.lang !== 'en' || KEEP.has(s.id))
+export const inFrCatalogue = (s: Pick<SetInfo, 'id' | 'lang'>) => s.lang !== 'en' || KEEP.has(s.id)
 
 /** Legendary Treasures : TCGdex n'a pas la fiche française, mais il a les photos françaises, sauf celles-ci. */
 const BW11_EN = new Set(['RC3', 'RC4', 'RC6', 'RC7', 'RC10', 'RC12', 'RC13', 'RC14', 'RC19'])

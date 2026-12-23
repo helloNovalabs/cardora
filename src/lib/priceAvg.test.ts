@@ -18,10 +18,10 @@ describe('prix en bon état', () => {
   it('carte récente : Cardmarket, même si TCGplayer est plus cher', () => {
     expect(goodPrice('sv03.5-199', [312, 311, 302, 300], 500)).toEqual({ v: 306.5, k: 1 })
   })
-  it('carte ancienne tirée vers le bas par les cartes usées : moyenne des deux marchés', () => {
+  it('carte ancienne tirée vers le bas par les cartes usées : 40 % Europe, 60 % États-Unis', () => {
     const r = goodPrice('base1-4', [375, 334, 353, 472], 920)!
-    expect(r.v).toBe(642)
-    expect(r.k).toBeCloseTo(642 / 364)
+    expect(r.v).toBe(697.6)
+    expect(r.k).toBeCloseTo(697.6 / 364)
   })
   it('carte ancienne aux prix proches, ou à quelques centimes : rien ne bouge', () => {
     expect(goodPrice('base1-58', [7.71, 7.53, 6.08, 9.19], 4.26)?.k).toBe(1)
@@ -40,8 +40,8 @@ describe('pokePrice : deux marchés croisés', () => {
   it('mal reliée et aucun autre prix : rien plutôt qu’un faux prix', () => expect(pokePrice('ex4-89', f(.5, .6, .5, .6), null, true)).toBeNull())
   it('trois fois plus cher qu’aux États-Unis : une autre version', () => expect(pokePrice('sm115-9', f(467, 449, 409, 457), 12.2)?.v).toBe(12.2))
   it('tendance tombée à 0,02 € : ignorée', () => expect(pokePrice('sv01-1', f(26, 30, .02, 29, 3), null)?.v).toBe(29))
-  it('carte ancienne, marchés en désaccord : un prix entre les deux, signalé', () => expect(pokePrice('bw9-122', f(100, 100, 100, 100), 1600)).toEqual({ v: 400, k: 4, us: false, unsure: true }))
-  it('carte ancienne, écart de 3,5 fois : le double au plus', () => expect(pokePrice('bw9-122', f(100, 100, 100, 100), 350)?.v).toBe(200))
+  it('carte ancienne, marchés en désaccord : un prix entre les deux, signalé', () => expect(pokePrice('bw9-122', f(100, 100, 100, 100), 1600)).toEqual({ v: 500, k: 5, us: false, unsure: true }))
+  it('carte ancienne, écart de 3,5 fois : plus près du prix américain', () => expect(pokePrice('bw9-122', f(100, 100, 100, 100), 350)?.v).toBe(250))
   it('même résultat que le relevé du matin', async () => {
     // Chemin dans une variable : ce fichier tourne sur le serveur, il n'est pas vérifié avec l'appli
     const file = new URL('../../api/alerts.ts', import.meta.url).pathname

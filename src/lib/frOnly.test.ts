@@ -11,7 +11,7 @@ describe('catalogue français', () => {
     expect(inFrCatalogue({ id: 'sv08' })).toBe(true)
     expect(inFrCatalogue({ id: 'gym1', lang: 'en' })).toBe(false)
     expect(inFrCatalogue({ id: 'tcg-1528', lang: 'en' })).toBe(true)
-    expect(inFrCatalogue({ id: 'dpp' })).toBe(false)
+    expect(inFrCatalogue({ id: '2019sm-fr' })).toBe(true)
   })
   it('retire les cartes anglaises, sauf celles qu’on possède', () => {
     const d = { set: set('sm1', 'Soleil et Lune'), cards: [card('a')], prices: {}, otherLang: { lang: 'en', cards: [card('x'), card('y')] } } as SetData

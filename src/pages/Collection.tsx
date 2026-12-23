@@ -1,3 +1,4 @@
+import { useRights } from '../lib/plus'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { VersionTags } from '../components/CopiesBox'
 import { ScanBadge } from '../components/ScanBadge'
@@ -46,7 +47,7 @@ const ago = (t: number) => {
 }
 
 export default function Collection() {
-  const s = useCollection()
+  const s = useCollection(), { profit } = useRights()
   const [params, setParams] = useSearchParams()
   const [q, setQ] = useState('')
   const game = params.get('jeu') ?? ''
@@ -96,7 +97,7 @@ export default function Collection() {
   }
 
   const tile = (o: Owned) => {
-    const g = gainOf(o)
+    const g = profit ? gainOf(o) : null
     return (
 
       <Link key={o.card.key} to={cardUrl(o.card)} className="mini col-card">
@@ -216,7 +217,7 @@ export default function Collection() {
         : list ? (
           <div className="col-list">
             {shown.map(o => {
-              const g = gainOf(o)
+              const g = profit ? gainOf(o) : null
               return (
                 <div key={o.card.key} className="col-row">
                   <Link to={cardUrl(o.card)} className="col-pic"><CardFace card={o.card} /></Link>

@@ -137,8 +137,8 @@ export async function askFriend(by: { pseudo: string } | { code: string }): Prom
     envoye: [true, 'Demande envoyée. Il ne reste plus qu’à attendre sa réponse.'],
     amis: [true, 'Vous êtes maintenant amis.'],
     deja: [true, 'Vous êtes déjà amis.'],
-    moi: [false, 'C’est toi. Envoie plutôt ce lien à un ami.'],
-    introuvable: [false, 'code' in by ? 'Ce lien ne marche pas ou plus. Demande-lui son pseudo.' : 'Personne n’a ce pseudo. Vérifie l’écriture avec ton ami.'],
+    moi: [false, 'C’est ton identifiant. Écris celui de ton ami.'],
+    introuvable: [false, 'code' in by ? 'Ce lien ne marche pas ou plus. Demande-lui son identifiant.' : 'Personne n’a cet identifiant. Vérifie l’écriture avec ton ami.'],
     pseudo: [false, 'Choisis d’abord ton pseudo.'],
     trop: [false, 'Beaucoup de demandes aujourd’hui. Réessaie demain.'],
   }

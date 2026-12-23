@@ -24,19 +24,22 @@
 .holo .sc { border-radius: 0; }
 
 /* ===== Boîtier de gradation (slab) ===== */
-.slab { position: relative; padding: 4.5% 5% 5%; border-radius: 6% / 4.4%; background: linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .06)); border: 1px solid rgba(255, 255, 255, .28); box-shadow: 0 30px 60px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .35); backdrop-filter: blur(2px); }
-.slab-label { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; margin-bottom: 5%; padding: 8px 12px; border-radius: var(--r-btn); background: #F8FAFC; color: #0F172A; }
-.slab-label.psa { box-shadow: inset 0 -4px 0 #DC2626; }
-.slab-label.cgc { box-shadow: inset 0 -4px 0 #1D4ED8; }
-.slab-label.bgs { background: linear-gradient(135deg, #E5E7EB, #9CA3AF); }
-.slab-label.bgs.b10 { background: linear-gradient(135deg, #111, #374151); color: #FDE047; }
-.slab-label.sgc { background: #111; color: #fff; box-shadow: inset 0 -4px 0 #22C55E; }
-.slab-label.pca { box-shadow: inset 0 -4px 0 #7C5CFF; }
-.slab-label.collectaura { box-shadow: inset 0 -4px 0 #0EA5E9; }
-.slab-label .co { font-weight: 900; font-size: 13px; letter-spacing: .04em; }
-.slab-label .nm { font-size: 11px; font-weight: 600; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.slab-label .g { font-family: var(--display); font-size: 28px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-.slab-label .g small { display: block; font-size: 9px; font-weight: 800; text-align: right; opacity: .7; letter-spacing: .04em; }
+/* Carte gradée : un boîtier de plastique épais (bord clair, arête, creux), l'étiquette en haut, la carte au fond. Tout suit la largeur du boîtier. */
+.slab { --edge: #D7262E; position: relative; overflow: hidden; container-type: inline-size; padding: 4.2% 4.6% 4.8%; border-radius: 5.4% / 3.4%; background: linear-gradient(150deg, #F3F5F8, #D5DAE1 46%, #EEF1F5 54%, #C6CCD5); box-shadow: 0 26px 54px rgba(0, 0, 0, .34), inset 0 0 0 1px rgba(255, 255, 255, .85), inset 0 0 0 2.5px rgba(70, 80, 95, .16), inset 0 -3px 6px rgba(40, 50, 65, .16); }
+.slab-label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 3cqw; margin-bottom: 4%; padding: 2.4cqw 3cqw; border-radius: 1.8cqw; background: #fff; color: #14161A; box-shadow: inset 0 0 0 1cqw var(--edge), 0 1px 2px rgba(30, 40, 55, .3); }
+.slab-t { display: grid; align-content: center; gap: .5cqw; min-width: 0; padding-left: .6cqw; }
+.slab-t :is(b, span) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .slab-t b { font-size: 5cqw; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; } .slab-t span { font-size: 3.5cqw; font-weight: 550; opacity: .72; }
+.slab-t em { display: flex; gap: 2cqw; font-size: 3.5cqw; font-style: normal; font-weight: 850; color: var(--edge); } .slab-t i { font-style: normal; font-weight: 550; color: #14161A; opacity: .65; font-variant-numeric: tabular-nums; }
+.slab-g { display: grid; align-content: center; justify-items: end; padding-right: .8cqw; } .slab-g small { font-size: 2.9cqw; font-weight: 800; letter-spacing: .02em; white-space: nowrap; } .slab-g strong { font-family: var(--display); font-size: 11.5cqw; font-weight: 900; line-height: .95; font-variant-numeric: tabular-nums; }
+.slab-well { position: relative; padding: 2.6%; border-radius: 3.4cqw; background: linear-gradient(160deg, #B9C0CA, #E4E8ED); box-shadow: inset 0 2px 6px rgba(30, 40, 55, .42), 0 1px 0 #fff; }
+.slab-well > img, .slab-well > .cf-box { display: block; width: 100%; border-radius: 4.4% / 3.2%; } .slab .slab-well .card-big { width: 100%; max-width: none; margin: 0; box-shadow: none; }
+.slab.cgc { --edge: #1B62C4; } .slab.pca { --edge: #6A3FD1; } .slab.collectaura { --edge: #0B86BF; } .slab.ace { --edge: #B45309; } .slab.tag { --edge: #22262E; }
+.slab.sgc .slab-label { background: #15171A; color: #fff; --edge: #15171A; } .slab.sgc em { color: #4ADE80; } .slab.sgc i { color: #fff; }
+.slab.bgs .slab-label { --edge: #8A929E; background: linear-gradient(120deg, #F2F4F6, #C9CFD7); } .slab.bgs em { color: #3A414C; }
+.slab.bgs.ten .slab-label { --edge: #C9A03A; background: linear-gradient(120deg, #1A1A1C, #33302A); color: #F2D68A; } .slab.bgs.ten :is(em, i) { color: #F2D68A; }
+.slab.shine::after { content: ''; position: absolute; inset: -30%; pointer-events: none; background: linear-gradient(112deg, transparent 42%, rgba(255, 255, 255, .55) 50%, transparent 58%); translate: -70% 0; animation: slab-shine 1.1s .55s var(--ease) both; }
+@keyframes slab-shine { to { translate: 70% 0; } }
+@media (prefers-reduced-motion: reduce) { .slab.shine::after { animation: none; } }
 .grade-badge { position: absolute; top: 5px; left: 5px; z-index: 4; font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 6px; background: #F8FAFC; color: #0F172A; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); font-variant-numeric: tabular-nums; }
 
 /* Choix de la gradation */

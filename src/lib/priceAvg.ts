@@ -20,14 +20,15 @@ export const isOldPoke = (id: string) => OLD.test(id) && !/^exu/.test(id)
 
 /**
  * Le prix d'une carte Pokémon en bon état, en euros. `cm` : les chiffres Cardmarket (tous états mélangés), `tp` : TCGplayer converti en euros.
- * Carte récente : le chiffre du milieu de Cardmarket. Carte ancienne nettement plus chère chez TCGplayer : la moyenne des deux marchés.
+ * Carte récente : le chiffre du milieu de Cardmarket. Carte ancienne nettement plus chère chez TCGplayer : 40 % Europe, 60 % États-Unis.
+ * Réglé le 23/12/2026 sur 13 cartes anciennes : leurs ventes eBay notées PSA 7 valaient en gros le prix américain, 3 fois celui de Cardmarket.
  * `k` : de combien le prix a été relevé (1 = pas touché), pour garder les moyennes 7 et 30 jours à la même échelle.
  */
 export function goodPrice(id: string, cm: (number | null | undefined)[], tp: number | null): { v: number; k: number } | null {
   const m = midPrice(cm)
   if (m == null) return null
   if (tp == null || !isOldPoke(id) || m < 2 || tp <= m * 1.3) return { v: m, k: 1 }
-  const v = Math.round(((m + tp) / 2) * 100) / 100
+  const v = Math.round((m * .4 + tp * .6) * 100) / 100
   return { v, k: v / m }
 }
 
@@ -46,11 +47,12 @@ export function pokePrice(id: string, cm: PokeFigs, tp: number | null, wrong = f
   if (tp == null || Math.max(m, tp) < 2) return { ...good, us: false }
   // Bien plus cher en Europe qu'une carte neuve aux États-Unis : c'est une autre version de la carte
   if (m > tp * 3) return { v: r2(tp), k: 1, us: true }
-  // Les deux marchés se contredisent (plus de 4 fois) : on le dira. L'usure seule n'explique pas un tel écart, donc un prix entre les deux.
+  // Les deux marchés se contredisent (plus de 4 fois) : on le dira. Au-delà de 5 fois le prix européen, l'usure n'explique plus rien : on s'arrête là.
   const unsure = tp > m * 4 ? { unsure: true } : {}
-  const v = r2(Math.min(good.v, Math.max(m * 2, Math.sqrt(m * tp))))
-  return good.k > 2 ? { v, k: v / m, us: false, ...unsure } : { ...good, us: false, ...unsure }
+  const v = r2(Math.min(good.v, Math.max(m * CAP, Math.sqrt(m * tp))))
+  return good.k > CAP ? { v, k: v / m, us: false, ...unsure } : { ...good, us: false, ...unsure }
 }
+const CAP = 5
 const r2 = (x: number) => Math.round(x * 100) / 100
 
 /** Ce que vaut une carte selon son état, par rapport à une carte neuve ou excellente (estimation). */

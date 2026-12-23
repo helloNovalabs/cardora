@@ -1,7 +1,8 @@
 /** Ce que le serveur de scan (api/scan.ts) renvoie : partagé entre le serveur et le site. */
 export type ScanKind = 'card' | 'sealed'
 /** Ce qu'on photographie : une carte, une page de classeur (plusieurs cartes) ou un produit scellé. */
-export type ScanMode = ScanKind | 'page'
+/** `slab` : une carte gradée dans son boîtier, dont on lit aussi l'étiquette. */
+export type ScanMode = ScanKind | 'page' | 'slab'
 /** Autres demandes à l'IA : lire une page d'annonces, donner un conseil sur la collection. */
 export type AskMode = ScanMode | 'deals' | 'advice'
 /** Une annonce lue sur une capture d'écran. */
@@ -17,6 +18,8 @@ export interface ScanRead {
   setNameEn?: string; promo?: string
   /** Illustration alternative, sans bord, dorée… (plusieurs cartes portent alors le même numéro). Absent : l'IA ne sait pas. */
   special?: boolean
+  /** Carte gradée : la société, la note et le numéro de certificat écrits sur l'étiquette du boîtier */
+  gradeBy?: string; grade?: string; cert?: string
 }
 /** Une carte lue sur une page, avec sa place sur la photo (en fractions de 0 à 1 : gauche, haut, largeur, hauteur). */
 export interface PageRead { read: ScanRead | null; box?: { x: number; y: number; w: number; h: number } }

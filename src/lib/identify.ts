@@ -2,6 +2,7 @@ import type { AskMode, DealRead, PageRead, ScanRead, ScanReply } from './scanTyp
 import type { Card, SetInfo } from './types'
 import type { TcgSealed } from './tcg'
 import { guessKind } from './sealedKind.ts'
+import { frPhoto } from './frPhotos.ts'
 import { bestPack } from './packs.ts'
 import { byDeal, judge, type Deal } from './deals.ts'
 
@@ -144,7 +145,7 @@ export async function scanPhoto(file: Blob, mode: AskMode, game?: string): Promi
   const token = (await supabase.auth.getSession()).data.session?.access_token
   if (!token) return { read: null, left: 0, error: 'login' }
   try {
-    const image = await shrinkPhoto(file, mode === 'page' || mode === 'deals' ? 2400 : mode === 'card' ? 1280 : 1100)
+    const image = await shrinkPhoto(file, mode === 'page' || mode === 'deals' ? 2400 : mode === 'card' || mode === 'slab' ? 1280 : 1100)
     const r = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ image, mode, game }) })
     const j = (await r.json().catch(() => null)) as ScanReply | null
     return j ?? { read: null, left: 0, error: 'source' }
@@ -351,7 +352,7 @@ async function findPokemon(read: ScanRead): Promise<{ sure: Card | null; top: Ca
       if (s.id.startsWith('tcg-')) return (await page(s.id)).filter(c => sameNumber(num, c.number))
       for (const n of [...new Set([num, bare!, bare!.padStart(3, '0'), bare!.padStart(2, '0')])]) {
         const d = await pokeJson<D>(`/cards/${encodeURIComponent(`${s.id}-${n}`)}`, 12).catch(() => null)
-        if (d?.name) return [{ key: `pokemon:${d.id}`, game: 'pokemon', id: d.id, setId: s.id, setName: s.name, number: d.localId, name: d.name, rarity: d.rarity, image: d.image ? `${d.image}/low.webp` : '' } as Card]
+        if (d?.name) return [{ key: `pokemon:${d.id}`, game: 'pokemon', id: d.id, setId: s.id, setName: s.name, number: d.localId, name: d.name, rarity: d.rarity, image: d.image ? `${d.image}/low.webp` : frPhoto(d.id) ?? '' } as Card]
       }
       return []
     }))).flat()

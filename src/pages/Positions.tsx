@@ -1,10 +1,12 @@
 import { t as tr, loc } from '../lib/i18n'
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { GAMES } from '../lib/games'
 import { fmt, useCollection } from '../lib/store'
 import { pctTxt, positions, posUrl, type Position } from '../lib/portfolio'
-import { exportCsv } from '../components/InvestTools'
+import { SaleList } from '../components/SaleList'
+import { useRights } from '../lib/plus'
+import { useExport } from '../components/InvestTools'
 import { BuyEdit, BuySheet, ObjTile, Origin, Pill, Pills, PosPic, money, splitOf } from '../components/Money'
 import { ICards, IList, ISearch } from '../components/Icons'
 import { GradeTag } from '../components/Marks'
@@ -33,6 +35,7 @@ const day = (t: number) => new Date(t).toLocaleDateString(loc(), { day: 'numeric
 const LOOK = 'cardora-objets-vue', PAGE = 30
 
 function Row({ p, fill, onEdit, onSaved }: { p: Position; fill: boolean; onEdit: () => void; onSaved: () => void }) {
+  const { profit } = useRights()
   return (
     <li className={'iv-row' + (fill ? ' fill' : '')}>
       <Link to={posUrl(p)} className="iv-row-main">
@@ -44,13 +47,13 @@ function Row({ p, fill, onEdit, onSaved }: { p: Position; fill: boolean; onEdit:
           {p.buy == null ? tr('Noter le prix payé') : <><b>{tr('Payé {p}', { p: fmt(p.cost) })}</b><small>{tr(p.dated ? 'le {d}' : 'ajout le {d}', { d: day(p.bought) })}</small></>}
         </button>
       )}
-      <span className="iv-row-val"><b>{fmt(p.value)}</b>{p.gain != null && <Pill v={p.gain}>{money(p.gain)}{p.pct != null && <small>{pctTxt(p.pct)}</small>}</Pill>}</span>
+      <span className="iv-row-val"><b>{fmt(p.value)}</b>{p.gain != null && profit && <Pill v={p.gain}>{money(p.gain)}{p.pct != null && <small>{pctTxt(p.pct)}</small>}</Pill>}</span>
     </li>
   )
 }
 
 export default function Positions() {
-  const s = useCollection()
+  const s = useCollection(), exp = useExport(s), { profit } = useRights(), go = useNavigate(), [sale, setSale] = useState(false)
   const [params, setParams] = useSearchParams()
   const view = Math.max(0, VIEWS.findIndex(v => v[0] === params.get('voir')))
   const game = params.get('jeu') ?? ''
@@ -91,7 +94,7 @@ export default function Positions() {
     <div className="iv">
       {list.length > 0 && !fill && (
         <Origin s={split} title={<h1><span>{tr(items > 1 ? '{n} objets valent' : '{n} objet vaut', { n: items })}</span> {fmt(split.value)}</h1>}
-          action={<button type="button" className="btn sm" onClick={() => exportCsv(s)}>{tr('Exporter (Excel)')}</button>} onFill={() => set('voir', 'sans')} />
+          action={<div className="row wrap" style={{ gap: 8 }}><button type="button" className="btn sm" onClick={() => (profit ? setSale(true) : go('/formules'))}>{tr('Liste de vente')}</button><button type="button" className="btn sm" onClick={exp}>{tr('Exporter (Excel)')}</button></div>} onFill={() => set('voir', 'sans')} />
       )}
       {fill && (
         <section className="iv-panel iv-fill">
@@ -120,6 +123,7 @@ export default function Positions() {
         : look === 'images' && !fill ? <div className="iv-grid">{list.slice(0, shown).map(p => <ObjTile key={p.id} p={p} onEdit={() => setEdit(p.id)} />)}</div>
         : <ul className="iv-panel iv-rows">{list.slice(0, shown).map(p => <Row key={p.id} p={p} fill={fill} onEdit={() => setEdit(p.id)} onSaved={() => setKept(k => new Set(k).add(p.id))} />)}</ul>}
       {list.length > shown && <button type="button" className="btn iv-more" onClick={() => setShown(n => n + PAGE)}>{tr('Voir la suite ({n})', { n: list.length - shown })}</button>}
+      {sale && <SaleList onClose={() => setSale(false)} />}
       {editing && <BuySheet p={editing} onClose={() => setEdit(null)} />}
     </div>
   )

@@ -175,3 +175,12 @@ body:has(.scn) :is(.toaster, .toast) button { background: rgba(0, 0, 0, .1); col
 .scn :is(.scn-top1, .scn-cards, .scn-rm):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) { .scn-pile, .scn-pile > .scn-top1 { animation: none; } }
 .scn-stage.piled { padding-bottom: calc(196px + env(safe-area-inset-bottom)); } @media (max-height: 640px) { .scn-stage.piled { padding-bottom: 172px; } }
+
+/* Carte gradée : cadre à la forme du boîtier, étiquette repérée en haut ; reconnue, elle se retourne dans son boîtier */
+.scn-frame.slab { --w: min(66vw, (100dvh - 370px) * .603, 330px); aspect-ratio: 82 / 136; padding: 0; overflow: visible; background: none; container-type: normal; border-radius: 16px; box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .56); }
+.scn-frame.slab::before { content: ''; position: absolute; inset: 5% 6% auto; height: 17%; border: 1.5px dashed rgba(255, 255, 255, .6); border-radius: 6px; } .scn-stage.busy .scn-frame.slab { overflow: hidden; }
+.scn-flip.slabbed { width: min(100cqw - 96px, (100cqh - 26px) * .625, 330px); height: auto; aspect-ratio: auto; } .slabbed .scn-face { position: relative; height: auto; overflow: visible; background: none; box-shadow: none; } .slabbed .slab-well > img { display: block; width: 100%; aspect-ratio: 63 / 88; object-fit: cover; }
+.scn-gr { display: grid; gap: 8px; margin: 0 -20px; } .scn-gr > div { display: flex; gap: 6px; overflow-x: auto; padding: 2px 20px; scrollbar-width: none; } .scn-gr > div::-webkit-scrollbar { display: none; }
+.scn-gr button { flex: none; min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--card-2); color: var(--text); font: 650 15px var(--font); cursor: pointer; } .scn-gr [aria-pressed='true'] { background: rgb(var(--ink)); color: var(--card); }
+@media (max-width: 380px) { .scn-modes button { padding: 0 12px; font-size: 14.5px; } }
+.scn-gr p { margin: 0; padding: 0 20px; font-weight: 650; } .scn-drop .locked { padding: 0; background: none; color: inherit; } .scn-drop .locked .link { color: #fff; }

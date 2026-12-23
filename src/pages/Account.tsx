@@ -14,11 +14,12 @@ import { GameGrid } from '../components/GamePick'
 import { Faces } from '../components/Groups'
 import { ICards, IChevron, IDown, IGlobe, IInsta, ILock, IMail, IMoon, IOut, IPlus, IReceipt, IShare, IStar, IUsers } from '../components/Icons'
 import { ShowCards, Switch } from '../components/Switch'
-import { exportCsv } from '../components/InvestTools'
+import { useExport } from '../components/InvestTools'
 import { GameLogo } from '../components/Logos'
 import { BannerPanel, PhotoPanel } from '../components/PhotoPanel'
 import { knownPseudo, savePerson, useBanner, useFriends } from '../lib/friends'
-import { usePlus } from '../lib/plus'
+import { tierIn, usePlus } from '../lib/plus'
+import { TIER_NAME } from '../lib/plusInfo'
 import { ThemeToggle } from '../components/ThemeToggle'
 
 const STATUS = {
@@ -46,7 +47,7 @@ const Said = ({ msg }: { msg: string | null }) => msg && <span className="small"
 /** Mon profil : la page du collectionneur. Ses cartes d'abord, les réglages rangés en dessous. */
 function Me() {
   const acc = useAccount(), col = useCollection(), p = acc.profile
-  const plus = usePlus(acc.email)
+  const plus = usePlus(acc.email), exp = useExport(col)
   const circle = useFriends(), photo = circle.me?.photo ?? null
   const [open, setOpen] = useState<'info' | 'face' | 'ban' | null>(useSearchParams()[0].has('photo') ? 'face' : null)
   const top = useMemo(() => Object.values(col.owned).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)), [col.owned])
@@ -116,12 +117,12 @@ function Me() {
           <div>
             <h3>{tr('Ma collection')}</h3>
             <Link to="/investir/journal" className="ln"><IReceipt /><span>{tr('Achats et ventes')}</span><IChevron /></Link>
-            <button className="ln" onClick={() => exportCsv(col)} disabled={!nb && !sealedN}><IDown /><span>{tr('Télécharger pour Excel')}</span><IChevron /></button>
+            <button className="ln" onClick={exp} disabled={!nb && !sealedN}><IDown /><span>{tr('Télécharger pour Excel')}</span><IChevron /></button>
             <Link to="/ajouter" className="ln"><IShare /><span>{tr('Importer un fichier')}</span><IChevron /></Link>
           </div>
           <div>
             <h3>Cardora</h3>
-            {(plus?.open || plus?.plus) && <Link to="/formules" className="ln"><IReceipt /><span>Cardora Plus<small>{plus.plus ? tr('Gérer mon abonnement') : tr('Voir les formules')}</small></span><IChevron /></Link>}
+            {(plus?.open || plus?.plus) && <Link to="/formules" className="ln"><IReceipt /><span>{plus.plus ? tr('Mon abonnement') : tr('Les formules')}<small>{tr(TIER_NAME[tierIn(plus)])}</small></span><IChevron /></Link>}
             <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="ln"><IInsta /><span>Instagram<small>@cardoratcg</small></span><IChevron /></a>
             <Link to="/nouveautes" className="ln"><IStar /><span>{tr('Nouveautés')}</span><IChevron /></Link>
             <button className="ln" onClick={() => signOut()}><IOut /><span>{tr('Se déconnecter')}<small>{tr('Tes cartes restent sur cet appareil')}</small></span></button>
@@ -184,7 +185,7 @@ function MyInfo() {
       <form className="box acc-form" onSubmit={e => { e.preventDefault(); save() }}>
         <label><span>{tr('Prénom')}</span><input className="field" autoComplete="given-name" maxLength={40} value={f.first ?? ''} onChange={put('first')} /></label>
         <label><span>{tr('Nom')}</span><input className="field" autoComplete="family-name" maxLength={40} value={f.last ?? ''} onChange={put('last')} /></label>
-        <label><span>{tr('Pseudo')}</span><input className="field" autoComplete="nickname" maxLength={30} placeholder={tr('(si tu veux)')} value={f.pseudo ?? ''} onChange={put('pseudo')} /></label>
+        <label><span>{tr('Identifiant')}</span><input className="field" autoComplete="nickname" maxLength={30} placeholder={tr('(si tu veux)')} value={f.pseudo ?? ''} onChange={put('pseudo')} /></label>
         <label><span>{tr('Pays')}</span><select className="field" autoComplete="country" value={f.country ?? ''} onChange={put('country')}>
           <option value="">{tr('Choisir')}</option>
           {COUNTRIES.map(([c, n]) => <option key={c} value={c}>{tr(n)}</option>)}

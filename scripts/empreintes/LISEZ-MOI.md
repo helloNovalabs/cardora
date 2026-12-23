@@ -10,3 +10,8 @@ Ne modifier aucun fichier de `src/` pendant le calcul : la page se recharge et l
 2. Pour chaque jeu : `node grab.mjs <jeu>.list.json <jeu>` (télécharge et réduit chaque image).
 3. `node pack.mjs` apprend la lentille et écrit `public/empreintes/`.
 4. `node real.mjs pokemon 96 150` mesure la réussite sur de fausses photos.
+
+## Ajouter un jeu ou de nouvelles cartes (23/12/2026)
+`python3 -I scripts/empreintes/jeux.py <jeu>=<catégorie TCGplayer>` (il faut numpy et Pillow). Sans navigateur ni appli lancée, et sans refaire la lentille.
+Les 14 grands jeux sont chargés pour tous ; les autres seulement si on scanne dans ce jeu ou si on en a déjà des cartes (`ALWAYS` dans `src/lib/eyeClient.ts`).
+Mesure du 23/12 : 70 cartes françaises et 70 japonaises abîmées exprès, toutes reconnues ; 105 cartes inconnues, aucune prise pour une autre (plus haut score 0,60 pour un seuil à 0,74).

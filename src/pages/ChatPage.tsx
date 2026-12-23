@@ -39,9 +39,15 @@ export default function ChatPage({ group = false }: { group?: boolean }) {
   useEffect(() => {
     const v = window.visualViewport, r = document.documentElement
     if (!v) return
-    const fit = () => { r.style.setProperty('--vv', v.height + 'px'); if (v.offsetTop) window.scrollTo(0, 0); const b = box.current; if (b && down.current) b.scrollTop = b.scrollHeight }
-    fit(); v.addEventListener('resize', fit)
-    return () => { v.removeEventListener('resize', fit); r.style.removeProperty('--vv') }
+    const fit = () => {
+      r.style.setProperty('--vv', v.height + 'px')
+      // Safari fait glisser la page sous le clavier : la discussion se recale sur ce qu'on voit
+      r.style.setProperty('--vt', Math.max(0, v.offsetTop) + 'px')
+      r.classList.toggle('kb', r.clientHeight - v.height > 120)
+      const b = box.current; if (b && down.current) b.scrollTop = b.scrollHeight
+    }
+    fit(); v.addEventListener('resize', fit); v.addEventListener('scroll', fit)
+    return () => { v.removeEventListener('resize', fit); v.removeEventListener('scroll', fit); r.style.removeProperty('--vv'); r.style.removeProperty('--vt'); r.classList.remove('kb') }
   }, [])
 
   const load = async () => {

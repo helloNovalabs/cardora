@@ -1,6 +1,7 @@
 import { t as tr, loc } from '../lib/i18n'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { useRights } from '../lib/plus'
 import { cancelSale, fmt, useCollection } from '../lib/store'
 import { moves, totals, type Move } from '../lib/journal'
 import { since } from '../lib/portfolio'
@@ -19,6 +20,7 @@ const day = (t: number) => new Date(t).toLocaleDateString(loc(), { day: 'numeric
 const PAGE = 30
 
 function Row({ m }: { m: Move }) {
+  const { profit } = useRights()
   const sell = m.type === 'sell'
   const to = m.card ? `/carte/${m.card.game}/${encodeURIComponent(m.card.setId)}/${encodeURIComponent(m.card.id)}` : `/investir/scelle?voir=${m.sealed!.id}`
   const name = m.card?.name ?? (m.sealed!.setName || gameName(m.sealed!.game))
@@ -37,7 +39,7 @@ function Row({ m }: { m: Move }) {
         <b className={'iv-tag ' + m.type}>{tr(sell ? 'Vendu le {d}' : m.dated ? 'Acheté le {d}' : 'Ajouté le {d}', { d: day(m.at) })}</b>
         {sell && <small>{m.paid != null && <>{tr('payé {p}', { p: fmt(m.paid) })}{m.held != null && <>, {tr('gardé {d}', { d: since(m.held, tr) })}</>} </>}<button type="button" onClick={undo}>{tr('Annuler la vente')}</button></small>}
       </span>
-      <span className="iv-row-val"><b>{sell ? '+' : '−'}{fmt(Math.abs(m.amount))}</b>{m.gain != null && <Pill v={m.gain}>{money(m.gain)}</Pill>}</span>
+      <span className="iv-row-val"><b>{sell ? '+' : '−'}{fmt(Math.abs(m.amount))}</b>{m.gain != null && profit && <Pill v={m.gain}>{money(m.gain)}</Pill>}</span>
     </li>
   )
 }

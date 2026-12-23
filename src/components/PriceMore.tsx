@@ -30,6 +30,13 @@ export type Graded = Record<string, { median: number; count: number; last?: stri
 type Resp = { grades: Graded | null; at?: string; missing?: boolean; limit?: boolean; error?: string }
 const memo = new Map<number, Resp>()
 
+/** Les ventes eBay d'un produit TCGplayer, par note. Une seule demande par carte et par visite. */
+const asked = new Map<number, Promise<Resp>>()
+export function gradedSales(tp: number): Promise<Resp> {
+  if (!asked.has(tp)) asked.set(tp, fetch(`/api/graded?tp=${tp}`).then(x => (x.ok ? x.json() : { grades: null, error: 'source' }))
+    .catch(() => ({ grades: null, error: 'source' })).then((d: Resp) => { memo.set(tp, d); return d }))
+  return asked.get(tp)!
+}
 /** Les ventes eBay des cartes gradées, par société et par note (Pokémon, via Pokémon Price Tracker). */
 export function useGraded(tp: number | undefined) {
   const [r, setR] = useState<Resp | null>(() => (tp ? memo.get(tp) ?? null : null))
@@ -38,9 +45,7 @@ export function useGraded(tp: number | undefined) {
     if (memo.has(tp)) { setR(memo.get(tp)!); return }
     let live = true
     setR(null)
-    fetch(`/api/graded?tp=${tp}`).then(x => (x.ok ? x.json() : { grades: null, error: 'source' }))
-      .catch(() => ({ grades: null, error: 'source' }))
-      .then((d: Resp) => { memo.set(tp, d); if (live) setR(d) })
+    void gradedSales(tp).then(d => { if (live) setR(d) })
     return () => { live = false }
   }, [tp])
   return r

@@ -11,6 +11,7 @@ import { sortByShelf } from './shelves'
 import { t } from './i18n'
 import { cardsToFr, gx, lorcanaEnNames, magicFrSearch } from './frNames'
 import { pokeBadge, pokeLogo } from './pokeLogos'
+import { FR_OWN } from './frPhotos'
 import { BW11_NAMES, bw11Fr, enScan, frPage, inFrCatalogue } from './frOnly'
 import { withExtLogo } from './extLogos'
 import { USD_TO_EUR } from './store'
@@ -294,7 +295,18 @@ const POKE_SWAP: Record<string, [group: number, name?: string]> = {
   '2017sm': [2148], '2016xy': [3087], '2015xy': [1694], '2014xy': [1692], '2012bw': [1427], '2011bw': [1401],
 }
 /** La page du catalogue qui remplace une extension TCGdex (« 2023sv » → « tcg-23306 »), ou null. */
-export const swapPage = (id: string): string | null => (POKE_SWAP[id] ? 'tcg-' + POKE_SWAP[id][0] : null)
+export const swapPage = (id: string): string | null => (POKE_SWAP[id] && !ownFr(id) ? 'tcg-' + POKE_SWAP[id][0] : null)
+/** En français, cette collection garde sa vraie page française (noms, numéros et photos), au lieu de la page américaine. */
+const ownFr = (id: string) => getPokeLang() === 'fr' && Object.hasOwn(FR_OWN, id)
+/** Une carte reconnue sur la page américaine d'une de ces collections (« tcg-2555 ») : la même, dans la page française. */
+export async function frTwin(c: Card): Promise<Card> {
+  if (getPokeLang() !== 'fr' || !c.setId.startsWith('tcg-')) return c
+  const ids = Object.keys(POKE_SWAP).filter(k => ownFr(k) && 'tcg-' + POKE_SWAP[k][0] === c.setId)
+  if (!ids.length) return c
+  const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''), num = (s: string) => s.split('/')[0].replace(/^0+(?=\d)/, '')
+  const same = (await Promise.all(ids.map(id => loadSet('pokemon', id).catch(() => null)))).flatMap(d => d?.cards ?? []).filter(x => norm(x.name) === norm(c.name))
+  return same.find(x => num(x.number) === num(c.number)) ?? (same.length === 1 ? same[0] : c)
+}
 /** Le vrai nombre de cartes de ces pages TCGplayer (les deux decks d'un kit, les cartes sorties en France), compté le 23/12/2026.
  *  0 : pas de total sur la tuile, il change trop souvent (jumbo). */
 export const SWAP_TOTAL: Record<number, number> = {
@@ -415,6 +427,7 @@ async function listSetsRaw(game: GameId): Promise<SetInfo[]> {
       const x = list[i]
       const sw = POKE_SWAP[x.id]
       if (POKE_DROP.has(x.id)) { list.splice(i, 1); continue }
+      if (ownFr(x.id)) { x.name = FR_OWN[x.id]; x.logo = undefined; continue }
       if (!sw) continue
       if (used.has(sw[0])) { list.splice(i, 1); continue }
       used.add(sw[0])
@@ -540,6 +553,7 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
     type C = { id: string; localId: string; name: string; image?: string }
     type S = { id: string; name: string; logo?: string; symbol?: string; releaseDate?: string; cardCount: { official: number }; cards: C[] }
     let got = await pokeJsonLang<S>(`/sets/${encodeURIComponent(setId)}`, 72)
+    if (ownFr(setId)) got = { ...got, data: { ...got.data, name: FR_OWN[setId], logo: undefined } }
     if (setId === 'bw11' && getPokeLang() === 'fr' && got.lang === 'en') {
       const { loadMons, pokeTcgFr } = await import('./frNames')
       await loadMons().catch(() => {})

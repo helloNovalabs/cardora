@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(Promise.race([net, slow]).catch(() => caches.match('/')))
     return
   }
-  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/etoiles/')) {
+  if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/etoiles/') || url.pathname.startsWith('/lancement/')) {
     // Une erreur gardée par le navigateur (publication en cours) ne doit jamais bloquer l'appli : on redemande au serveur
     e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => res.ok ? res : fetch(url.href, { cache: 'reload' })).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(C).then(c => c.put(r, copy)) }

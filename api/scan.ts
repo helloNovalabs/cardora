@@ -1,7 +1,7 @@
 /**
  * Cardora : reconnaître une carte ou un objet scellé sur une photo, avec Gemini.
  * POST /api/scan  (en-tête Authorization: Bearer <jeton Supabase>)
- * Corps : { image: base64 JPEG sans préfixe, mode: 'card' | 'sealed' | 'page' | 'deals', game?: string }
+ * Corps : { image: base64 JPEG sans préfixe, mode: 'card' | 'slab' | 'sealed' | 'page' | 'deals', game?: string }
  *     ou { mode: 'advice', question: string, facts: string } (un conseil, sans photo)
  * « deals » : une capture d'écran d'annonces (Leboncoin, Vinted…), lue annonce par annonce.
  * Une page de classeur (mode 'page', 12 cartes au plus) compte pour un seul scan.
@@ -26,8 +26,8 @@ const MAX_DEALS = 30
 /** Au-delà, on arrête d'attendre Gemini : il reste le temps de rendre le scan. */
 const PATIENCE = 50_000
 
-import { FREE_READS, PLUS_READS } from '../src/lib/plusInfo.js'
-import { hasPlus } from './_plus.js'
+import { DAY_READS, RIGHTS } from '../src/lib/plusInfo.js'
+import { stripeKey, tierOf } from './_plus.js'
 import type { AskMode, DealRead, PackType, PageRead, ProductType, ScanKind, ScanRead, ScanReply } from '../src/lib/scanTypes'
 export type { ProductType, ScanKind, ScanRead, ScanReply }
 
@@ -70,7 +70,7 @@ function cleanScan(raw: Record<string, unknown>): ScanRead | null {
   const out: ScanRead = {
     kind, game: game && GAMES.includes(game) ? game : 'autre',
     name: str('name'), nameEn: str('name_en'), number: str('number'), setName: str('set_name'), setCode: str('set_code'),
-    lang: str('lang')?.toLowerCase(), rarity: str('rarity'), special: typeof raw.special === 'boolean' ? raw.special : undefined,
+    ...cleanGrade(raw), lang: str('lang')?.toLowerCase(), rarity: str('rarity'), special: typeof raw.special === 'boolean' ? raw.special : undefined,
     productType: type && TYPES.includes(type) ? type : pack && PACKS.includes(pack) ? 'booster' : undefined,
     pack: pack && PACKS.includes(pack) ? pack : undefined, setNameEn: str('set_name_en'), promo: str('promo'),
     confidence: Number.isFinite(c) ? Math.min(1, Math.max(0, c)) : 0,
@@ -79,6 +79,16 @@ function cleanScan(raw: Record<string, unknown>): ScanRead | null {
   if (kind === 'sealed' && !out.setName && !out.productType) return null
   for (const k of Object.keys(out) as (keyof ScanRead)[]) if (out[k] === undefined) delete out[k]
   return out
+}
+
+const GRADERS: [RegExp, string][] = [[/psa|professional sports/i, 'PSA'], [/bgs|beckett|bvg|bccg/i, 'BGS'], [/cgc/i, 'CGC'], [/sgc/i, 'SGC'], [/pca/i, 'PCA'], [/collect\s*aura/i, 'CollectAura'], [/^tag\b/i, 'TAG'], [/^ace\b/i, 'ACE']]
+/** L'étiquette d'un boîtier : la société, la note (de 1 à 10, par demi-points) et le certificat. Rien d'inventé : une note hors de l'échelle est ignorée. */
+export function cleanGrade(raw: Record<string, unknown>): Pick<ScanRead, 'gradeBy' | 'grade' | 'cert'> {
+  const by = typeof raw.grade_company === 'string' ? GRADERS.find(([r]) => r.test((raw.grade_company as string).trim()))?.[1] : undefined
+  if (!by) return {}
+  const m = String(raw.grade_note ?? '').replace(',', '.').match(/\d+(?:\.\d+)?/), g = m ? Number(m[0]) : NaN
+  const cert = String(raw.cert ?? '').replace(/[^0-9A-Za-z]/g, '')
+  return { gradeBy: by, ...(g >= 1 && g <= 10 && Number.isInteger(g * 2) ? { grade: String(g) } : {}), ...(/^[0-9A-Za-z]{5,14}$/.test(cert) ? { cert } : {}) }
 }
 
 /** Place d'une carte : Gemini donne [haut, gauche, bas, droite] de 0 à 1000. undefined si ça ne tient pas debout. */
@@ -172,12 +182,13 @@ Sa collection (données de l'application) :
 ${facts}
 Sa question : ${question}`
 
-const PROMPT = (mode: ScanKind, game?: string) => `Tu regardes la photo d'${mode === 'card' ? 'une carte à collectionner, ou parfois un produit fermé (booster, blister, coffret…)' : 'un produit fermé de cartes à collectionner (booster, blister, display, coffret…)'}.
+const PROMPT = (mode: ScanKind | 'slab', game?: string) => `Tu regardes la photo d'${mode === 'slab' ? 'une carte à collectionner gradée, enfermée dans un boîtier en plastique rigide avec une étiquette en haut (PSA, BGS, CGC, SGC, PCA, CollectAura, TAG, ACE…)' : mode === 'card' ? 'une carte à collectionner, ou parfois un produit fermé (booster, blister, coffret…)' : 'un produit fermé de cartes à collectionner (booster, blister, display, coffret…)'}.
 ${game && game !== 'autre' ? `Le jeu est probablement : ${game}.` : ''}
 Réponds uniquement avec un objet JSON, sans texte autour, avec ces champs :
 - "kind" : "card" pour une carte seule, "sealed" pour un produit fermé. Un blister montre souvent une carte promo à côté du booster : c'est quand même "sealed".
 - "game" : ${GAME_HELP}.
 - Pour une carte : ${CARD_HELP}.
+- Si la carte est dans un boîtier de gradation : "grade_company" (la société écrite sur l'étiquette), "grade_note" (la note générale en nombre, par exemple 10, 9.5 ou 9, jamais les sous-notes), "cert" (le numéro de certificat de l'étiquette). Sinon laisse-les vides.${mode === 'slab' ? ' Lis le nom et le numéro sur la carte elle-même ; l\'étiquette, souvent en anglais, aide quand la carte est peu lisible ("kind" est alors "card").' : ''}
 - Pour un produit scellé : "product_type" ("booster" pour un ou trois boosters, nus ou sous emballage, "display" pour une boîte de boosters, "etb" pour un coffret dresseur d'élite, "coffret" pour les autres coffrets, "tin" pour une boîte en métal, "deck" pour un deck), "set_name" (le nom de l'extension tel qu'écrit, par exemple "Étincelles Déferlantes", sans le nom de la série comme "Écarlate et Violet"), "set_name_en" (son nom anglais, par exemple "Surging Sparks"), "lang".
 - Pour un booster, "pack", l'emballage : "loose" (le sachet nu, rien autour), "blister" (un booster vu à travers une coque ou un film en plastique transparent, posé sur un carton plus grand que lui ; en France il n'y a souvent aucune carte promo, juste le booster sur un carton blanc avec un trou en haut pour l'accrocher), "sleeved" (un booster glissé dans un étui en carton imprimé, sans plastique transparent devant), "tripack" (trois boosters dans le même emballage). Regarde la matière, pas la carte promo : du plastique transparent et un carton qui dépasse autour du sachet, c'est "blister" ; seulement du carton imprimé, c'est "sleeved". Et "promo" : le nom anglais du personnage de la carte promo visible, sinon "".
 - "confidence" : un nombre de 0 à 1, ta certitude d'avoir reconnu le bon objet.
@@ -232,13 +243,13 @@ export async function POST(req: Request): Promise<Response> {
 
   const body = (await req.json().catch(() => null)) as { image?: unknown; mode?: unknown; game?: unknown; question?: unknown; facts?: unknown } | null
   const image = typeof body?.image === 'string' ? body.image : ''
-  const mode: AskMode = (['sealed', 'page', 'deals', 'advice'] as const).find(m => m === body?.mode) ?? 'card'
+  const mode: AskMode = (['slab', 'sealed', 'page', 'deals', 'advice'] as const).find(m => m === body?.mode) ?? 'card'
   const question = typeof body?.question === 'string' ? body.question.trim().slice(0, 300) : ''
   const facts = typeof body?.facts === 'string' ? body.facts.slice(0, 5000) : ''
   const game = typeof body?.game === 'string' ? body.game : undefined
   if (mode === 'advice' ? !question : !image || image.length > MAX_IMAGE || !/^[A-Za-z0-9+/=]+$/.test(image.slice(0, 200))) return reply({ read: null, left: 0, error: 'unreadable' }, 400)
 
-  const single = mode === 'card' || mode === 'sealed'
+  const single = mode === 'card' || mode === 'slab' || mode === 'sealed'
   const payload = (model: string) => JSON.stringify({
     contents: [{ role: 'user', parts: mode === 'advice' ? [{ text: ADVICE_PROMPT(question, facts) }]
       : [{ inline_data: { mime_type: 'image/jpeg', data: image } }, { text: mode === 'page' ? PAGE_PROMPT(game) : mode === 'deals' ? DEALS_PROMPT(game) : PROMPT(mode, game) }] }],
@@ -260,14 +271,17 @@ export async function POST(req: Request): Promise<Response> {
   // Un scan de moins pour aujourd'hui (null : plus aucun). La lecture part en même temps, pour ne pas attendre le compteur
   const h: Record<string, string> = { apikey: key, 'Content-Type': 'application/json' }
   if (key.startsWith('eyJ')) h.Authorization = `Bearer ${key}`
-  const counting = hasPlus(key, user.id).catch(() => false)
-    .then(plus => fetch(`${SB}/rest/v1/rpc/take_scan`, { method: 'POST', headers: h, body: JSON.stringify({ p_user: user.id, p_limit: plus ? PLUS_READS : FREE_READS }) })).catch(() => null)
-  const reading = race(single ? FAST : MODELS, ask, { useful, solid: single ? isSolid : useful, every: single ? 1500 : 20_000, patience: PATIENCE })
+  const rpc = (name: string, args: object) => fetch(`${SB}/rest/v1/rpc/${name}`, { method: 'POST', headers: h, body: JSON.stringify({ p_user: user.id, ...args }) }).catch(() => null)
+  // Abonnements ouverts : la formule compte par mois. Sinon (ou base pas prête) : 30 lectures par jour pour tous
+  const page = mode === 'page'
+  const planned = (stripeKey() ? tierOf(key, user.id).catch(() => undefined) : Promise.resolve(undefined))
+  const counting = planned.then(tier => (tier ? rpc('take_month', { p_page: page, p_limit: RIGHTS[tier][page ? 'pages' : 'reads'] }) : rpc('take_scan', { p_limit: DAY_READS })))
+  const reading = race(single ? FAST : MODELS, ask, { useful, solid: mode === 'slab' ? t => isSolid(t) && !!parseScan(t)?.grade : single ? isSolid : useful, every: single ? 1500 : 20_000, patience: PATIENCE })
   const took = await counting
   if (!took?.ok) { stop.abort(); console.log('Cardora scan : compteur indisponible', took?.status); return reply({ read: null, left: 0, error: 'source' }) }
   const left = (await took.json()) as number | null
   if (left == null) { stop.abort(); return reply({ read: null, left: 0, error: 'limit' }, 429) }
-  const giveBack = () => fetch(`${SB}/rest/v1/rpc/give_back_scan`, { method: 'POST', headers: h, body: JSON.stringify({ p_user: user.id }) }).catch(() => {})
+  const giveBack = async () => { await ((await planned) ? rpc('give_back_month', { p_page: page }) : rpc('give_back_scan', {})) }
 
   const got = await reading
   stop.abort()

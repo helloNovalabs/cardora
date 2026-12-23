@@ -29,11 +29,21 @@ export const boughtOn = (x: { boughtAt?: number | null; addedAt: number }) => x.
 export const dayInput = (t: number) => new Date(t).toLocaleDateString('sv-SE')
 export const fromDayInput = (v: string) => { const t = new Date(v + 'T12:00').getTime(); return Number.isFinite(t) ? Math.min(t, Date.now()) : null }
 /** Carte gradée : société (PSA, CGC…), note, et sa valeur gradée notée par la personne (en euros). */
-export interface Grade { by: string; g: string; value?: number | null; auto?: boolean; est?: boolean }
+export interface Grade { by: string; g: string; value?: number | null; auto?: boolean; est?: boolean
+  /** Combien d'exemplaires sont gradés (absent : tous), et le numéro de certificat de l'étiquette. */
+  n?: number; cert?: string }
 /* auto = valeur mise par Cardora (remplacée dès que la personne note la sienne) ; est = c'est une estimation, pas de vraies ventes de cette note */
 
 /** Ce que vaut UNE carte : sa valeur gradée si elle est notée, sinon le prix du marché (brut). */
-export const unitValue = (o: Owned) => o.grade?.value ?? copiesValue(o)
+export function unitValue(o: Owned): number | null {
+  const raw = copiesValue(o), v = o.grade?.value
+  if (v == null) return raw
+  const n = gradedQty(o)
+  // Un exemplaire gradé parmi d'autres : la moyenne, qui multipliée par la quantité donne le bon total
+  return n >= o.qty || raw == null ? v : (v * n + raw * (o.qty - n)) / o.qty
+}
+/** Combien d'exemplaires de cette fiche sont gradés. */
+export const gradedQty = (o: Owned) => (o.grade ? Math.min(o.grade.n ?? o.qty, o.qty) : 0)
 /** Le prix d'UN exemplaire : celui de sa version (Reverse, Holo…) quand on le connaît, selon son état. */
 export function copyValue(price: Price | null | undefined, c: { v: string; cond?: Cond }): number | null {
   const base = toEur(price)
@@ -74,7 +84,7 @@ export interface State { owned: Record<string, Owned>; followed: Followed[]; sea
 /** Un produit scellé reconnu par un scan. */
 export interface ScanItem { game: GameId; setName: string; name: string; kind: SealedKind; image?: string; src: string }
 /** Un scan : la carte ou le produit reconnu, et où il a été rangé (rien : il attend). */
-export interface ScanLog { id: string; at: number; card?: Card; item?: ScanItem; price?: Price | null; lang?: string; done?: 'owned' | 'wish' | 'sealed' }
+export interface ScanLog { id: string; at: number; card?: Card; item?: ScanItem; price?: Price | null; lang?: string; grade?: Grade; done?: 'owned' | 'wish' | 'sealed' }
 /** Une vente : combien de cartes, à quel prix (pour une), les frais (en tout) et ce qu'elles avaient coûté (pour une, si noté). */
 export interface Sale { id: string; card: Card; qty: number; price: number; fees: number; buy: number | null; at: number; grade?: Grade | null; lang?: string; boughtAt?: number
   /** Les exemplaires vendus (version, langue…), remis tels quels si on annule la vente. */
@@ -120,7 +130,7 @@ export function useCollection() {
 export function addCard(card: Card, price: Price | null, set?: Followed, opts?: { scanned?: boolean; v?: string; lang?: string; cond?: Cond }) {
   const cur = state.owned[card.key]
   const lang = opts?.lang ?? cur?.lang ?? langFor(card)
-  const base: Owned = { ...cur, card, price: price ?? cur?.price ?? null, qty: cur?.qty ?? 0, addedAt: cur?.addedAt ?? Date.now(), buy: cur?.buy ?? null, grade: cur?.grade ?? null, lang: cur?.lang ?? lang }
+  const base: Owned = { ...cur, card, price: price ?? cur?.price ?? null, qty: cur?.qty ?? 0, addedAt: cur?.addedAt ?? Date.now(), buy: cur?.buy ?? null, grade: cur?.grade ? { ...cur.grade, n: gradedQty(cur) } : null, lang: cur?.lang ?? lang }
   const copies = addCopy(cur ? copiesOf(cur, defaultLang(card.game)) : [], { v: opts?.v ?? 'normal', lang, cond: opts?.cond, scanned: opts?.scanned })
   const owned = { ...state.owned, [card.key]: withCopies(base, copies) }
   let followed = state.followed
@@ -223,6 +233,17 @@ export function setGrade(key: string, grade: Grade | null) {
   const cur = state.owned[key]
   if (!cur) return
   save({ ...state, owned: { ...state.owned, [key]: { ...cur, grade } } })
+}
+
+/** Ajoute UN exemplaire gradé : les autres exemplaires de la même carte gardent leur prix brut.
+ *  Une fiche ne porte qu'une note : si une autre note y est déjà, la meilleure reste. false : la note existante a été gardée. */
+export function addGraded(card: Card, price: Price | null, grade: Grade, opts?: { lang?: string }): boolean {
+  const cur = state.owned[card.key], old = cur?.grade, n = cur ? gradedQty(cur) : 0
+  addCard(card, price, undefined, { scanned: true, lang: opts?.lang })
+  const same = old && old.by === grade.by && old.g === grade.g
+  if (old && !same && parseFloat(old.g) >= parseFloat(grade.g)) return false
+  setGrade(card.key, { ...grade, n: same ? n + 1 : 1 })
+  return true
 }
 
 /** Langue d'une carte par défaut : celle des données du jeu (Pokémon et Yu-Gi-Oh! en français, japonais pour Pokémon japonais, sinon anglais). */

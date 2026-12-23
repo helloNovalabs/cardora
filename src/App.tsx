@@ -1,7 +1,7 @@
 import { hasSession } from './lib/gateState'
+import { usePlus } from './lib/plus'
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { Gate } from './components/Gate'
-import { keepLaunchCards } from './lib/launch'
 import { useGate, useWelcome } from './lib/useGate'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { IBag, IBinder, IBox, ICards, IChart, IHeart, IHome, IList, IPie, IPlus, IReceipt, ISearch, IUser, IUsers } from './components/Icons'
@@ -119,6 +119,7 @@ function FriendsLink({ path }: { path: string }) {
 /** Ordinateur : la barre de menu, fixée en haut de la page. */
 function TopBar({ active, pathname }: { active: number; pathname: string }) {
   const acc = useAccount()
+  usePlus(acc.email) // la formule, lue une fois à l'ouverture
   return (
     <header className="topbar">
       <div className="tb-in">
@@ -161,8 +162,6 @@ export default function App() {
   const value = totals(col).total
   // Retient d'où l'on vient (collection ou investissement) : la page d'une carte s'adapte
   useMode(pathname, search)
-  // Les plus belles cartes, prêtes pour l'animation du prochain lancement
-  useEffect(() => { const id = window.setTimeout(() => keepLaunchCards(col.owned), 2500); return () => window.clearTimeout(id) }, [col.owned])
   // Une photo de la valeur par jour, pour la courbe de la page Investir
   useEffect(() => { const id = window.setTimeout(snapshot, 1500); return () => window.clearTimeout(id) }, [value])
   // Le scellé suivi : tout de suite et sur toutes les pages, pour que le total soit le même partout

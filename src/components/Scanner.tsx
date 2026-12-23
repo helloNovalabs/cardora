@@ -4,12 +4,12 @@ import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { identify, identifyPage, scanPhoto, warmScan, type Found, type PageCard } from '../lib/identify'
 import type { PackType, ScanMode, ScanRead, ScanReply } from '../lib/scanTypes'
-import { cardsOf, eyeOpen, openEye, pickSeen, seeCard, settle, MAYBE, SURE, warmShelf, type Seen } from '../lib/eyeClient'
+import { byTongue, cardsOf, eyeOpen, openEye, pickSeen, seeCard, settle, MAYBE, SURE, warmShelf, type Seen } from '../lib/eyeClient'
 import { toast } from '../lib/toast'
 import { AutoShutter, LOOK_W, toGray } from '../lib/autoScan'
 import { bestPack, byPack, noPromo, packOf } from '../lib/packs'
 import { JUMBO_SET, jumboOf, priceFor } from '../lib/games'
-import { addSealedItem, dropScans, editScan, fmt, logScans, toEur, useCollection, type ScanItem, type SealedKind } from '../lib/store'
+import { addSealedItem, dropScans, editScan, fmt, getState, logScans, toEur, useCollection, type Grade, type ScanItem, type SealedKind } from '../lib/store'
 import { guessKind } from '../lib/sealedKind'
 import type { TcgSealed } from '../lib/tcg'
 import type { Card, Price } from '../lib/types'
@@ -17,14 +17,19 @@ import { CardFace } from './CardFace'
 import { ICheck, IHeart } from './Icons'
 import { langRead, PageResult } from './PageResult'
 import { keepCard, keepWish } from './Scans'
+import { COMPANIES, NOTES, Slab } from './Slab'
+import type { GradedEstimate } from '../lib/graded'
+import { Locked } from './Locked'
+import { isOpen, useRights } from '../lib/plus'
+import { gradeValue, withValue } from '../lib/gradeValue'
 import { variantFr } from '../lib/frNames'
 
 type Err = NonNullable<ScanReply['error']> | 'nothing'
-type Phase = { at: 'live' } | { at: 'busy'; shot: string } | { at: 'found'; shot: string; found: Found; log?: string; pile?: number } | { at: 'pile' } | { at: 'page'; shot: string; cards: PageCard[]; logs: (string | undefined)[] } | { at: 'error'; shot?: string; err: Err }
+type Phase = { at: 'live' } | { at: 'busy'; shot: string } | { at: 'found'; shot: string; found: Found; log?: string; pile?: number; grade?: Grade } | { at: 'pile' } | { at: 'page'; shot: string; cards: PageCard[]; logs: (string | undefined)[] } | { at: 'error'; shot?: string; err: Err }
 
 /** Une carte reconnue, posée sur la pile en bas de l'écran. Elle n'est rangée que quand la personne le demande.
  *  `top` : les cartes possibles quand plusieurs ont la même image. */
-interface Piled { id: number; card: Card; top: Card[]; sure: boolean; shot: string; price?: Price | null; read: ScanRead | null; log?: string }
+interface Piled { id: number; card: Card; top: Card[]; sure: boolean; shot: string; price?: Price | null; read: ScanRead | null; log?: string; grade?: Grade }
 const NO_READ: ScanRead = { kind: 'card', game: 'autre', confidence: 0 }
 
 /** Le vrai scan : caméra plein écran, cadre carte ou boîte, l'IA reconnaît, la vraie carte s'affiche en grand.
@@ -36,7 +41,9 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
   onSealed?: (game: string, setName: string, item: TcgSealed, kind: SealedKind) => void
   onSearch?: (name: string) => void
 }) {
-  const [mode, setMode] = useState<ScanMode>(start)
+  const [mode, setMode] = useState<ScanMode>(start), rights = useRights()
+  /** Ce que la formule ne permet pas : on le dit au moment d'y toucher, sans prendre de photo */
+  const shut = (mode === 'slab' && !rights.graded) || (mode === 'page' && !rights.pages)
   const [phase, setPhase] = useState<Phase>({ at: 'live' })
   const [cam, setCam] = useState<'wait' | 'on' | 'off'>(() => (typeof navigator.mediaDevices?.getUserMedia === 'function' ? 'wait' : 'off'))
   const [left, setLeft] = useState<number | null>(null)
@@ -111,9 +118,9 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
   useEffect(() => { warmScan(game, mode === 'sealed') }, [game, mode])
   // L'œil : les empreintes du jeu en cours d'abord, puis les autres
   useEffect(() => {
-    if (mode !== 'card') return
+    if (mode !== 'card' && mode !== 'slab') return
     const first = [game, 'pokemon', 'onepiece', 'dbfw'].filter((g): g is string => !!g)
-    void openEye(first); warmShelf(first[0])
+    void openEye(first, [...new Set(Object.values(getState().owned).map(o => o.card.game))]); warmShelf(first[0])
   }, [game, mode])
 
   /** La carte qu'on vient de poser sur la pile : elle ne compte pas deux fois tant qu'elle reste devant la caméra.
@@ -122,10 +129,10 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
   const twice = (cards: Card[]) => Date.now() - kept1.current.at < 3000 && cards.some(c => kept1.current.cards.has(c.key))
 
   /** Pose une carte sur la pile : la caméra continue, la suivante peut arriver tout de suite */
-  const put = useCallback((cards: Card[], sure: boolean, shot: string, read: ScanRead | null): Piled => {
+  const put = useCallback((cards: Card[], sure: boolean, shot: string, read: ScanRead | null, grade?: Grade): Piled => {
     kept1.current.cards = new Set(cards.map(c => c.key)); kept1.current.at = Date.now()
-    const card = cards[0], [log] = logScans([{ card, lang: langRead(card, read) }])
-    const x: Piled = { id: ++pileId.current, card, top: cards, sure, shot, read, log }
+    const card = cards[0], [log] = logScans([{ card, lang: langRead(card, read), ...(grade ? { grade } : {}) }])
+    const x: Piled = { id: ++pileId.current, card, top: cards, sure, shot, read, log, grade }
     setPile(l => [x, ...l]); setHint(''); misses.current = 0
     navigator.vibrate?.(20)
     priceFor(card).catch(() => null).then(p => { setPile(l => l.map(y => (y.id === x.id && y.card.key === card.key ? { ...y, price: p ?? null } : y))); editScan(log, { price: p ?? null }) })
@@ -134,12 +141,14 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
 
   /** L'œil a reconnu : on montre la carte. Plusieurs cartes ont la même image : l'IA lit le numéro pendant ce temps pour choisir. */
   const accept = useCallback(async (seen: Seen[], blob: Blob, auto = false) => {
-    const cards = await cardsOf(seen)
+    const { main, other } = byTongue(seen), cards = await cardsOf(main)
     if (!cards.length) return false
     const same = auto && twice(cards)
     kept1.current.keys = new Set(seen.map(h => h.game + h.i)); kept1.current.at = Date.now()
     if (same) return true
     const shot = URL.createObjectURL(blob), x = put(cards, cards.length === 1, shot, null)
+    // La même carte en japonais : proposée à côté, sans rien demander à l'IA
+    if (other.length) void cardsOf(other.slice(0, 2)).then(l => { if (l.length) change(x.id, { top: [...cards, ...l] }) }).catch(() => {})
     if (cards.length > 1) void scanPhoto(blob, 'card', cards[0].game).then(r => {
       if (r.left != null && !r.error) setLeft(r.left)
       const hit = r.read && settle(r.read.number, cards, r.read.setCode?.toLowerCase())
@@ -155,9 +164,15 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
   const run = useCallback(async (blob: Blob, auto = false, guess: Seen[] = []) => {
     const shot = URL.createObjectURL(blob)
     setPhase({ at: 'busy', shot })
-    const open = (x: Piled) => setPhase({ at: 'found', shot, found: { kind: 'card', read: x.read ?? NO_READ, sure: x.sure ? x.card : null, top: x.top }, log: x.log, pile: x.id })
+    const open = (x: Piled) => setPhase({ at: 'found', shot, found: { kind: 'card', read: x.read ?? NO_READ, sure: x.sure ? x.card : null, top: x.top }, log: x.log, pile: x.id, grade: x.grade })
     // Jamais en automatique : une carte devinée ne doit pas se glisser dans la pile
-    const maybe = async () => { if (auto) return false; const l = await cardsOf(guess.slice(0, 6)); if (l.length) open(put(l, false, shot, null)); return l.length > 0 }
+    // En automatique, l'œil propose sans rien poser sur la pile : une carte devinée ne doit pas s'y glisser
+    const maybe = async () => {
+      const l = await cardsOf(mode === 'slab' ? await inSlab(blob, !!stream.current) : guess.slice(0, 6))
+      if (l.length && auto && mode === 'card') setPhase({ at: 'found', shot, found: { kind: 'card', read: NO_READ, sure: null, top: l } })
+      else if (l.length) open(put(l, false, shot, null, mode === 'slab' ? { by: 'PSA', g: '10' } : undefined))
+      return l.length > 0
+    }
     const r = await scanPhoto(blob, mode, game)
     if (r.left != null && !r.error) setLeft(r.left)
     if (r.error === 'limit') setLeft(0)
@@ -187,10 +202,13 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     const empty = !found || (found.kind === 'card' ? found.top.length === 0 : found.items.length === 0)
     if (empty) { if (!(await maybe())) setPhase({ at: 'error', shot, err: 'nothing' }); return }
     if (found!.kind === 'card') {
-      const { sure, top } = found!
+      let { sure, top } = found!
+      const read = found!.read, grade: Grade | undefined = read.gradeBy ? { by: read.gradeBy, g: read.grade ?? '10', ...(read.cert ? { cert: read.cert } : {}) } : mode === 'slab' ? { by: 'PSA', g: '10' } : undefined
+      // Dans un boîtier, l'œil aide à choisir entre plusieurs versions lues par l'IA
+      if (!sure && mode === 'slab') { const l = await cardsOf(await inSlab(blob, !!stream.current)); sure = top.find(c => l.some(x => x.key === c.key)) ?? null }
       if (auto && twice(sure ? [sure] : top)) { URL.revokeObjectURL(shot); setPhase({ at: 'live' }); return }
-      const x = put(sure ? [sure, ...top.filter(c => c.key !== sure.key)] : top, !!sure, shot, found!.read)
-      if (sure || auto) setPhase({ at: 'live' }); else open(x)
+      const x = put(sure ? [sure, ...top.filter(c => c.key !== sure.key)] : top, !!sure, shot, read, grade)
+      if (!grade && (sure || auto)) setPhase({ at: 'live' }); else open(x)
       return
     }
     const [log] = onSealed ? [] : logScans([{ item: itemOf(found!, found!.items[0]), price: found!.items[0].price }])
@@ -199,6 +217,7 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
 
   /** Une photo choisie dans l'appareil : l'œil d'abord, l'IA ensuite */
   const pickFile = async (f: File) => {
+    if (shut) return
     let seen: Seen[] = []
     if (mode === 'card' && eyeOpen()) {
       const q = await createImageBitmap(f).catch(() => null)
@@ -227,8 +246,8 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     return { v, sx, sy, sw, sh, at }
   }
   const shoot = async (auto = false) => {
-    if (shooting.current) return
-    const box = crop(mode === 'page' ? 0.04 : mode === 'card' && eyeOpen() ? 0.16 : 0.08)
+    if (shooting.current || shut) return
+    const box = crop(mode === 'page' || mode === 'slab' ? 0.04 : mode === 'card' && eyeOpen() ? 0.16 : 0.08)
     if (!box) return
     const { v, sx, sy, sw, sh, at } = box
     shooting.current = true
@@ -321,9 +340,9 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
   const again = (same = false) => { if (same) shutter.current.keep(null); setPhase(p => { if ('shot' in p && p.shot && !('pile' in p && p.pile)) URL.revokeObjectURL(p.shot); return { at: 'live' } }) }
   const busy = phase.at === 'busy'
   const total = pile.reduce((n, x) => n + (toEur(x.price ?? null) ?? 0), 0)
-  const see = (x: Piled) => setPhase({ at: 'found', shot: x.shot, found: { kind: 'card', read: x.read ?? NO_READ, sure: x.sure ? x.card : null, top: x.top }, log: x.log, pile: x.id })
+  const see = (x: Piled) => setPhase({ at: 'found', shot: x.shot, found: { kind: 'card', read: x.read ?? NO_READ, sure: x.sure ? x.card : null, top: x.top }, log: x.log, pile: x.id, grade: x.grade })
   const saveAll = () => {
-    for (const x of pile) { keepCard(x.card, x.price, langRead(x.card, x.read)); editScan(x.log, { done: 'owned' }) }
+    for (const x of pile) { keepCard(x.card, x.price, langRead(x.card, x.read), x.grade); editScan(x.log, { done: 'owned' }) }
     keep(pile.length, pile.every(x => x.price != null) ? total : null)
     toast(tn(pile.length, '{n} carte enregistrée', '{n} cartes enregistrées'), { img: pile[0]?.card.image })
     navigator.vibrate?.(25); setPile([]); setPhase({ at: 'live' })
@@ -347,30 +366,31 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
         </button> : <span />}
       </div>
 
-      {(busy || (cam !== 'off' && phase.at === 'live')) && (
+      {shut && phase.at === 'live' && <div className="scn-drop" data-close><b>{mode === 'slab' ? tr('Les cartes gradées') : tr('Une page d’un coup')}</b><Locked tier="plus">{mode === 'slab' ? tr('Scanner un boîtier et ranger la carte avec sa note est dans Plus.') : tr('Scanner 9 cartes en une photo est dans Plus.')}</Locked></div>}
+      {!shut && (busy || (cam !== 'off' && phase.at === 'live')) && (
         <div className={'scn-stage' + (busy ? ' busy' : '') + (pile.length && !busy ? ' piled' : '')}>
           <div ref={frame} className={'scn-frame ' + mode}>
             {phase.at === 'busy' ? <img className={cam === 'off' ? 'whole' : ''} src={phase.shot} alt="" />
               : <svg className="scn-ring" aria-hidden><rect width="100%" height="100%" rx="16" /><rect ref={ring} className="go" width="100%" height="100%" rx="16" pathLength={1} /></svg>}
           </div>
           <p className="scn-hint" role="status">
-            {busy ? (mode === 'page' ? tr('Je regarde toute la page, ça peut prendre 30 secondes…') : mode === 'card' ? tr('Je regarde ta carte…') : tr('Je regarde ton objet…'))
+            {busy ? (mode === 'page' ? tr('Je regarde toute la page, ça peut prendre 30 secondes…') : mode === 'card' ? tr('Je regarde ta carte…') : mode === 'slab' ? tr('Je lis l’étiquette et la carte…') : tr('Je regarde ton objet…'))
               : <><span className={'wait' + (hint ? ' say' : '')}>{cam === 'wait' ? tr('J’ouvre la caméra…')
                 : hint ? hint
                 : mode === 'page' && blurry ? tr('Pour lire les petits numéros, touche « Photo » en bas et prends la page entière, bien à plat.')
                 : mode === 'page' ? tr('Mets la page entière dans le cadre, bien à plat. Évite les reflets sur le plastique.')
-                : mode === 'card' ? tr('Mets la carte dans le cadre. La photo part toute seule.') : tr('Mets la face avant dans le cadre. La photo part toute seule.')}</span>
+                : mode === 'card' ? tr('Mets la carte dans le cadre. La photo part toute seule.') : mode === 'slab' ? tr('Mets tout le boîtier dans le cadre, étiquette en haut.') : tr('Mets la face avant dans le cadre. La photo part toute seule.')}</span>
                 <span className="hold">{tr('Ne bouge plus')}</span></>}
           </p>
         </div>
       )}
 
-      {cam === 'off' && phase.at === 'live' && (
+      {cam === 'off' && phase.at === 'live' && !shut && (
         <div className="scn-drop"
           onDragOver={e => e.preventDefault()}
           onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f?.type.startsWith('image/')) void (mode === 'card' ? pickFile(f) : run(f)) }}>
           <b>{tr('Dépose ta photo ou choisis-la')}</b>
-          <p>{mode === 'page' ? tr('La page de classeur entière, bien nette : 9 cartes d’un coup.') : mode === 'card' ? tr('Une seule carte par photo, bien nette.') : tr('Une photo de la face avant du produit.')}</p>
+          <p>{mode === 'page' ? tr('La page de classeur entière, bien nette : 9 cartes d’un coup.') : mode === 'card' ? tr('Une seule carte par photo, bien nette.') : mode === 'slab' ? tr('Le boîtier entier, avec son étiquette bien lisible.') : tr('Une photo de la face avant du produit.')}</p>
           <button type="button" className="btn primary" onClick={() => file.current?.click()}>{tr('Choisir une photo')}</button>
         </div>
       )}
@@ -386,7 +406,7 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
             <button type="button" className="scn-cards" onClick={() => setPhase({ at: 'pile' })} aria-label={tn(pile.length, 'Voir la carte scannée', 'Voir les {n} cartes scannées')}>
               {pile.slice(0, 3).reverse().map(x => <span key={x.id}><CardFace card={x.card} /></span>)}<b>{pile.length}</b>
             </button>
-            {cam !== 'off' && <button type="button" className="scn-shoot" onClick={() => { void shoot() }} disabled={cam !== 'on'} aria-label={tr('Scanner')}><span /></button>}
+            {cam !== 'off' && <button type="button" className="scn-shoot" onClick={() => { void shoot() }} disabled={cam !== 'on' || shut} aria-label={tr('Scanner')}><span /></button>}
             <button type="button" className="btn primary" onClick={saveAll}>{tr('Enregistrer')}{total > 0 && <small>{fmt(total)}</small>}</button>
           </div>
         </div>
@@ -409,9 +429,9 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
       {phase.at === 'live' && !(mode === 'card' && pile.length > 0) && (
         <div className="scn-bottom">
           <div className="scn-modes" role="tablist">
-            {(['card', 'page', 'sealed'] as const).map(m => (
+            {(['card', 'slab', 'page', 'sealed'] as const).map(m => (
               <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setHint(''); again(true) }}>
-                {m === 'card' ? tr('Carte') : m === 'page' ? tr('Page') : tr('Scellé')}
+                {m === 'card' ? tr('Carte') : m === 'slab' ? tr('Gradée') : m === 'page' ? tr('Page') : tr('Scellé')}
               </button>
             ))}
           </div>
@@ -419,14 +439,14 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
             <button type="button" className="scn-side" onClick={() => file.current?.click()}>
               <span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17 4.6-4 3.4 2.8 3.4-3.4 4.6 4" /></svg></span>{tr('Photo')}
             </button>
-            <button type="button" className="scn-shoot" onClick={() => { void shoot() }} disabled={cam !== 'on'} aria-label={tr('Scanner')}><span /></button>
+            <button type="button" className="scn-shoot" onClick={() => { void shoot() }} disabled={cam !== 'on' || shut} aria-label={tr('Scanner')}><span /></button>
             {onSealed ? <span aria-hidden /> : <button type="button" className="scn-side" onClick={() => leave('/ajouter#scans')}><span>{lastPic ? <img src={lastPic} alt="" /> : <i />}</span>{tr('Mes scans')}</button>}
           </>}
         </div>
       )}
 
       {phase.at === 'found' && phase.found.kind === 'card' && (
-        <CardResult key={phase.pile} found={phase.found} shot={phase.shot} log={phase.log} onKept={v => { keep(1, v); if (phase.pile) drop(phase.pile) }} onPick={(c, p) => { if (phase.pile) change(phase.pile, { card: c, sure: true, price: p }) }} onNext={() => again()} onSearch={name => { onSearch?.(name); onClose() }} />
+        <CardResult key={phase.pile} found={phase.found} graded={phase.grade} onGrade={g => { if (phase.pile) change(phase.pile, { grade: g ?? undefined }); editScan(phase.log, { grade: g ?? undefined }) }} shot={phase.shot} log={phase.log} onKept={v => { keep(1, v); if (phase.pile) drop(phase.pile) }} onPick={(c, p) => { if (phase.pile) change(phase.pile, { card: c, sure: true, price: p }) }} onNext={() => again()} onSearch={name => { onSearch?.(name); onClose() }} />
       )}
       {phase.at === 'found' && phase.found.kind === 'sealed' && (
         <SealedResult found={phase.found} shot={phase.shot} log={phase.log} onKept={(v, n) => keep(n, v)} onNext={() => again()} onRetry={() => again(true)} onHand={() => leave('/investir/scelle?voir=nouveau')} onPick={onSealed ? item => {
@@ -446,6 +466,17 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
   )
 }
 
+/** La carte au fond d'un boîtier gradé (82 × 136 mm, l'étiquette prend le haut) : ce que l'œil reconnaît. `framed` : la photo vient du cadre de l'appli. */
+async function inSlab(blob: Blob, framed: boolean): Promise<Seen[]> {
+  if (!eyeOpen()) return []
+  const q = await createImageBitmap(blob).catch(() => null)
+  if (!q) return []
+  const W = q.width, H = q.height, box = (k: number) => ({ x: W * (0.5 - 0.355 * k), y: H * (0.615 - 0.3 * k), w: W * 0.71 * k, h: H * 0.6 * k })
+  const seen = await seeCard(q, 0, 0, W, H, framed ? box(1) : null, [1, 1.1, 0.9])
+  q.close()
+  return pickSeen(seen, MAYBE)
+}
+
 /** La netteté d'une image : à quel point les détails voisins contrastent (sur une copie de 320 px, pour aller vite). */
 function sharpness(c: HTMLCanvasElement): number {
   const w = 320, h = Math.max(1, Math.round((c.height / c.width) * w)), s = document.createElement('canvas')
@@ -459,7 +490,7 @@ function sharpness(c: HTMLCanvasElement): number {
   return sum
 }
 
-function CardResult({ found, shot, log, onKept, onPick, onNext, onSearch }: { found: Extract<Found, { kind: 'card' }>; shot: string; log?: string; onKept: (value: number | null) => void; onPick: (c: Card, price: Price | null | undefined) => void; onNext: () => void; onSearch: (name: string) => void }) {
+function CardResult({ found, graded, onGrade, shot, log, onKept, onPick, onNext, onSearch }: { found: Extract<Found, { kind: 'card' }>; graded?: Grade; onGrade: (g: Grade | null) => void; shot: string; log?: string; onKept: (value: number | null) => void; onPick: (c: Card, price: Price | null | undefined) => void; onNext: () => void; onSearch: (name: string) => void }) {
   const col = useCollection()
   const [card, setCard] = useState<Card>(found.sure ?? found.top[0])
   const [others, setOthers] = useState(!found.sure)
@@ -471,25 +502,38 @@ function CardResult({ found, shot, log, onKept, onPick, onNext, onSearch }: { fo
   useEffect(() => { if (card.setId === JUMBO_SET) return; let ok = true; setPair(null); jumboOf(card).then(j => { if (ok && j) setPair({ normal: card, jumbo: j }) }).catch(() => {}); return () => { ok = false } }, [card])
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => { let ok = true; priceFor(card).catch(() => null).then(p => { if (ok) { setGot({ key: card.key, p: p ?? null }); editScan(log, { price: p ?? null }) } }); return () => { ok = false } }, [card, log])
+  // Dans un boîtier : la société, la note, et ce que vaut cette note
+  const [grade, setG] = useState<Grade | null>(graded ?? null), [byHand, setByHand] = useState(!!graded && !found.read.grade)
+  const [est, setEst] = useState<{ k: string; e: GradedEstimate | null } | null>(null), gk = grade ? `${card.key} ${grade.by} ${grade.g}` : ''
+  useEffect(() => { if (!grade || price === undefined) return; let ok = true; gradeValue(card, price, grade).catch(() => null).then(e => { if (ok) { setEst({ k: gk, e }); onGrade(withValue(grade, e)) } }); return () => { ok = false } }, [gk, price === undefined])
+  const canGrade = useRights().graded
+  const worth = est?.k === gk ? est.e : undefined
+  const mark = (g: Grade | null) => { setG(g); setByHand(!!g); onGrade(g) }
   const have = col.owned[card.key]?.qty ?? 0, wished = !!col.wish?.[card.key]
   const eur = toEur(price), lang = langRead(card, found.read)
   const pick = (c: Card) => { setCard(c); onPick(c, undefined); priceFor(c).catch(() => null).then(p => onPick(c, p ?? null)); setDone(null); editScan(log, { card: c, price: undefined, lang: langRead(c, found.read), done: undefined }); box.current?.scrollTo({ top: 0 }) }
-  const add = () => { keepCard(card, price, lang); editScan(log, { done: 'owned' }); setDone('owned'); setOthers(false); onKept(eur ?? null); navigator.vibrate?.(25) }
+  const add = () => { keepCard(card, price, lang, grade && withValue(grade, worth ?? null)); editScan(log, { done: 'owned' }); setDone('owned'); setOthers(false); setByHand(false); onKept((grade ? worth?.eur : eur) ?? null); navigator.vibrate?.(25) }
   const wish = () => { keepWish(card, price); editScan(log, { done: 'wish' }); setDone('wish'); setOthers(false); onKept(0); navigator.vibrate?.(25) }
   return (
     <div className="scn-res">
     <div className="scn-hero">
-      <div className={'scn-flip' + (done ? ' in' : '')}>
-        <div className="scn-face" key={card.key}><CardFace card={card} big /></div>
+      <div className={'scn-flip' + (done ? ' in' : '') + (grade ? ' slabbed' : '')} key={grade ? 'slab' : 'card'}>
+        {grade ? <div className="scn-face"><Slab grade={grade} card={card} shine><CardFace card={card} big /></Slab></div> : <div className="scn-face" key={card.key}><CardFace card={card} big /></div>}
         <img className="scn-back" src={shot} alt="" />
       </div>
     </div>
     <div className="scn-sheet" ref={box}>
       <div className="scn-info">
         <h2>{card.name}</h2>
-        <p className="scn-price">{price === undefined ? '…' : eur != null ? fmt(eur) : tr('Prix inconnu')}</p>
+        <p className="scn-price">{grade ? (worth === undefined ? '…' : worth ? (worth.from === 'sales' ? '' : '≈ ') + fmt(worth.eur) : tr('Prix inconnu')) : price === undefined ? '…' : eur != null ? fmt(eur) : tr('Prix inconnu')}</p>
         <p className="scn-sub">{[card.setName, card.number && `n° ${card.number}`, have > 0 && !done && tr('Tu en as déjà {n}', { n: have })].filter(Boolean).join(', ')}</p>
+        {grade && worth && <p className="scn-sub">{worth.from === 'sales' ? tn(worth.count ?? 1, 'D’après {n} vente eBay en {g}', 'D’après {n} ventes eBay en {g}', { g: `${grade.by} ${grade.g}` }) : worth.from === 'card' ? tr('Estimation, d’après ses ventes en {g}', { g: worth.base! }) : tr('Estimation, d’après la carte non gradée à {p}', { p: fmt(eur) })}</p>}
       </div>
+      {byHand && grade && !done && <div className="scn-gr">
+        {!found.read.grade && <p>{tr('Choisis la société et la note écrites sur l’étiquette.')}</p>}
+        <div role="group" aria-label={tr('Société de gradation')}>{COMPANIES.map(c => <button key={c} type="button" aria-pressed={grade.by === c} onClick={() => mark({ ...grade, by: c })}>{c}</button>)}</div>
+        <div role="group" aria-label={tr('Note')}>{[...NOTES, '5', '4', '3', '2', '1'].map(n => <button key={n} type="button" aria-pressed={grade.g === n} onClick={() => mark({ ...grade, g: n })}>{n}</button>)}</div>
+      </div>}
       {done && <p className="scn-done" role="status"><ICheck />{done === 'wish' ? tr('Enregistrée dans tes envies') : have > 1 ? tr('Enregistrée, tu en as {n}', { n: have }) : tr('Enregistrée dans ta collection')}</p>}
       {others && !done && (
         <div className="scn-packs">
@@ -506,16 +550,18 @@ function CardResult({ found, shot, log, onKept, onPick, onNext, onSearch }: { fo
       {!done && <div className="scn-links">
         {others ? <button type="button" className="link" onClick={() => onSearch(found.read.name ?? found.read.nameEn ?? '')}>{tr('Chercher à la main')}</button>
           : <button type="button" className="link" onClick={() => setOthers(true)}>{tr('Ce n’est pas ça')}</button>}
-        {pair && <button type="button" className="link" onClick={() => pick(card.setId === JUMBO_SET ? pair.normal : pair.jumbo)}>{card.setId === JUMBO_SET ? tr('C’est la taille normale') : tr('C’est une carte géante (XXL)')}</button>}
+        {grade ? <>{!byHand && <button type="button" className="link" onClick={() => setByHand(true)}>{tr('Changer la note')}</button>}<button type="button" className="link" onClick={() => mark(null)}>{tr('Elle n’est pas gradée')}</button></>
+          : canGrade && <button type="button" className="link" onClick={() => mark({ by: 'PSA', g: '10' })}>{tr('Elle est gradée')}</button>}
+        {pair && !grade && <button type="button" className="link" onClick={() => pick(card.setId === JUMBO_SET ? pair.normal : pair.jumbo)}>{card.setId === JUMBO_SET ? tr('C’est la taille normale') : tr('C’est une carte géante (XXL)')}</button>}
         <button type="button" className="link" onClick={onNext}>{tr('Continuer à scanner')}</button>
       </div>}
-      <div className={'scn-acts stick' + (done || wished ? '' : ' duo')}>
+      <div className={'scn-acts stick' + (done || wished || grade ? '' : ' duo')}>
         {done ? <>
           <button type="button" className="btn primary" onClick={onNext}>{tr('Scanner la suivante')}</button>
           {done === 'owned' && <button type="button" className="btn" onClick={add}>{tr('Ajouter un autre exemplaire')}</button>}
         </> : <>
           <button type="button" className="btn primary" onClick={add}>{tr('Enregistrer dans ma collection')}</button>
-          {!wished && <button type="button" className="btn wish" onClick={wish} aria-label={tr('Mettre dans mes envies')} title={tr('Mettre dans mes envies')}><IHeart /></button>}
+          {!wished && !grade && <button type="button" className="btn wish" onClick={wish} aria-label={tr('Mettre dans mes envies')} title={tr('Mettre dans mes envies')}><IHeart /></button>}
         </>}
       </div>
     </div>
@@ -615,7 +661,7 @@ function ErrorSheet({ err, onNext, onClose, onHand }: { err: Err; onNext: () => 
   const go = useNavigate()
   const text: Record<Err, string> = {
     login: tr('Je n’ai pas reconnu cette carte à son image. Avec un compte gratuit, l’IA peut lire son nom et son numéro.'),
-    limit: tr('Je n’ai pas reconnu cette carte, et tes lectures par l’IA sont finies pour aujourd’hui. Cherche-la à la main.'),
+    limit: isOpen() ? tr('Tes scans par IA du mois sont finis. Tu peux encore reconnaître les cartes à leur image, ou chercher à la main.') : tr('Je n’ai pas reconnu cette carte, et tes lectures par l’IA sont finies pour aujourd’hui. Cherche-la à la main.'),
     missing: tr('Le scan ne répond pas pour l’instant. Réessaie plus tard.'),
     source: tr('Le scan ne répond pas pour l’instant. Réessaie plus tard.'),
     unreadable: tr('Je n’ai pas reconnu. Reprends la photo de plus près, sans reflet.'),
@@ -633,6 +679,7 @@ function ErrorSheet({ err, onNext, onClose, onHand }: { err: Err; onNext: () => 
         ) : err !== 'limit' && (
           <button type="button" className="btn primary" onClick={onNext}>{tr('Reprendre la photo')}</button>
         )}
+        {err === 'limit' && isOpen() && <button type="button" className="btn primary" onClick={() => { onClose(); go('/formules') }}>{tr('Voir les formules')}</button>}
         {err === 'limit' && <button type="button" className="btn primary" onClick={() => { onClose(); go('/amis') }}>{tr('Inviter un ami, 50 scans chacun')}</button>}
         {onHand && <button type="button" className="btn" onClick={onHand}>{tr('Chercher à la main')}</button>}
       </div>

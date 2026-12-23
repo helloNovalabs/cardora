@@ -19,7 +19,7 @@ const hands = new Map<string, Hand>()
 let last = ''
 const url = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
-/** Mon cercle : inviter, puis tous les visages, et la personne choisie en grand avec ses cartes. */
+/** Mon cercle : ajouter, puis tous les visages, et la personne choisie en grand avec ses cartes. */
 export function Circle({ invite, group }: { invite: () => void; group?: () => void }) {
   const s = useFriends(), { chats } = useChats()
   const fresh = (id: string) => chats.find(c => c.room === id)?.fresh ?? 0
@@ -36,7 +36,7 @@ export function Circle({ invite, group }: { invite: () => void; group?: () => vo
   return (
     <section className="fr-circle">
       <div className="fr-row" ref={row} role="group" aria-label={tr('Choisir un ami')}>
-        <button type="button" className="new" onClick={invite}><span className="fr-pic"><i><IPlus /></i></span><b className="ellipsis">{tr('Inviter')}</b></button>
+        <button type="button" className="new" onClick={invite}><span className="fr-pic"><i><IPlus /></i></span><b className="ellipsis">{tr('Ajouter')}</b></button>
         {s.friends.map(x => <button key={x.id} type="button" aria-pressed={x.id === on} onClick={e => go(x.id, e.currentTarget)}><span className="fr-pic"><Face photo={x.photo} name={x.pseudo} size={72} />{news(x.id)}</span><b className="ellipsis">{x.pseudo}</b></button>)}
         {s.groups.map(x => <button key={x.id} type="button" className="g" aria-pressed={x.id === on} onClick={e => go(x.id, e.currentTarget)}><span className="fr-pic"><Cover pic={x.pic} />{news(x.id)}</span><b className="ellipsis">{x.name}</b></button>)}
         {group && <button type="button" className="new g" onClick={group}><span className="fr-pic"><i><IUsers /></i></span><b className="ellipsis">{tr('Nouveau groupe')}</b></button>}

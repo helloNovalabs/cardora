@@ -1,3 +1,4 @@
+import { useRights } from '../lib/plus'
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { t as tr, loc } from '../lib/i18n'
@@ -149,11 +150,11 @@ export function Origin({ s, title, note, action, onFill }: { s: Split; title: Re
 
 /** La tuile d'un objet : l'image en grand, ce qu'il vaut et ce qu'il a rapporté. */
 export function ObjTile({ p, by = 'achat', onEdit, onOpen, state }: { p: Position; by?: 'mois' | 'achat'; onEdit?: () => void; onOpen?: () => void; state?: ReactNode }) {
-  const v = by === 'mois' ? p.ch30 : p.pct
+  const { profit } = useRights(), v = by === 'mois' ? p.ch30 : p.pct
   const inner = <>
     <span className={'iv-tile-pic' + (p.card ? '' : ' iv-prod')}><PosPic p={p} />{p.qty > 1 && <i>×{p.qty}</i>}</span>
     <span className="iv-tile-name"><b>{p.name}</b><small>{p.owned?.grade && <GradeTag by={p.owned.grade.by} g={p.owned.grade.g} size="xs" />}<span>{p.sub}</span></small></span>
-    <span className="iv-tile-val"><b>{fmt(p.value)}</b><Pill v={v}>{by === 'achat' && p.gain != null && Math.abs(p.gain) >= 1 ? money(p.gain) : undefined}</Pill></span>
+    <span className="iv-tile-val"><b>{fmt(p.value)}</b>{(by === 'mois' || profit) && <Pill v={v}>{by === 'achat' && p.gain != null && Math.abs(p.gain) >= 1 ? money(p.gain) : undefined}</Pill>}</span>
   </>
   return (
     <article className="iv-tile" style={{ '--gc': gameColor(p.game) } as CSSProperties}>

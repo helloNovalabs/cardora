@@ -2,10 +2,10 @@
  * Cardora Plus, côté serveur : lire l'abonnement en base (table plus, SQL 011) et le remettre à jour depuis Stripe.
  * Pas de webhook : on redemande à Stripe au retour du paiement, à l'ouverture de la page des formules et quand la date payée est passée.
  */
-import { SELLER, type Period, type PlusState } from '../src/lib/plusInfo.js'
+import { PRICE, SELLER, type Paid, type Period, type PlusState, type Tier } from '../src/lib/plusInfo.js'
 
 const SB = 'https://rjnodshmmhdkfskmqwbf.supabase.co'
-export interface PlusRow { user_id: string; customer: string | null; until: string | null; cancel: boolean; period: Period | null }
+export interface PlusRow { user_id: string; customer: string | null; until: string | null; cancel: boolean; period: Period | null; tier: Paid }
 
 export function sbHeaders(key: string): Record<string, string> {
   const h: Record<string, string> = { apikey: key, 'Content-Type': 'application/json' }
@@ -42,7 +42,7 @@ export async function stripe<T>(path: string, body?: Record<string, unknown>, me
 
 /** undefined : la table n'existe pas encore ou la base ne répond pas. null : jamais abonné. */
 export async function readRow(key: string, user: string): Promise<PlusRow | null | undefined> {
-  const r = await fetch(`${SB}/rest/v1/plus?user_id=eq.${user}&select=user_id,customer,until,cancel,period`, { headers: sbHeaders(key) }).catch(() => null)
+  const r = await fetch(`${SB}/rest/v1/plus?user_id=eq.${user}&select=user_id,customer,until,cancel,period,tier`, { headers: sbHeaders(key) }).catch(() => null)
   if (!r?.ok) return undefined
   return ((await r.json()) as PlusRow[])[0] ?? null
 }
@@ -53,18 +53,21 @@ export async function writeRow(key: string, row: Partial<PlusRow> & { user_id: s
 
 export interface StripeSub {
   id: string; status: string; cancel_at_period_end?: boolean; cancel_at?: number | null; current_period_end?: number; metadata?: Record<string, string>
-  items: { data: { current_period_end?: number; price?: { recurring?: { interval?: string } } }[] }
+  items: { data: { current_period_end?: number; id?: string; price?: { unit_amount?: number | null; recurring?: { interval?: string } } }[] }
 }
 const DAY = 86_400_000
-/** Ce que vaut une liste d'abonnements Stripe : le plus loin payé gagne. Un paiement en retard garde 3 jours. */
-export function sumUp(subs: StripeSub[], now = Date.now()): Pick<PlusRow, 'until' | 'cancel' | 'period'> {
-  let best: { t: number; cancel: boolean; period: Period } | null = null
+/** Plus ou Ultra : ce qui est écrit sur l'abonnement, sinon son prix. */
+export const tierOfSub = (s: StripeSub): Paid => (s.metadata?.tier === 'ultra' || s.items.data[0]?.price?.unit_amount === PRICE.ultra ? 'ultra' : 'plus')
+/** Ce que vaut une liste d'abonnements Stripe : Ultra d'abord, puis le plus loin payé. Un paiement en retard garde 3 jours. */
+export function sumUp(subs: StripeSub[], now = Date.now()): Pick<PlusRow, 'until' | 'cancel' | 'period' | 'tier'> {
+  let best: { t: number; cancel: boolean; period: Period; tier: Paid } | null = null
   for (const s of subs) {
     const it = s.items.data[0], end = ((it?.current_period_end ?? s.current_period_end) ?? 0) * 1000
     const t = s.status === 'active' || s.status === 'trialing' ? end : s.status === 'past_due' ? Math.min(end, now + 3 * DAY) : 0
-    if (t > now && (!best || t > best.t)) best = { t, cancel: !!s.cancel_at_period_end || !!s.cancel_at, period: it?.price?.recurring?.interval === 'year' ? 'year' : 'month' }
+    const tier = tierOfSub(s)
+    if (t > now && (!best || (tier === best.tier ? t > best.t : tier === 'ultra'))) best = { tier, t, cancel: !!s.cancel_at_period_end || !!s.cancel_at, period: it?.price?.recurring?.interval === 'year' ? 'year' : 'month' }
   }
-  return best ? { until: new Date(best.t).toISOString(), cancel: best.cancel, period: best.period } : { until: null, cancel: false, period: null }
+  return best ? { until: new Date(best.t).toISOString(), cancel: best.cancel, period: best.period, tier: best.tier } : { until: null, cancel: false, period: null, tier: 'plus' }
 }
 export const subsOf = async (customer: string) => (await stripe<{ data: StripeSub[] }>(`subscriptions?customer=${encodeURIComponent(customer)}&status=all&limit=20`)).data
 
@@ -76,12 +79,12 @@ export async function refresh(key: string, row: PlusRow): Promise<PlusRow> {
   return next
 }
 export const alive = (row: PlusRow | null | undefined, now = Date.now()) => !!row?.until && Date.parse(row.until) > now
-export const stateOf = (row: PlusRow | null | undefined): PlusState | null => (alive(row) ? { until: row!.until!, cancel: row!.cancel, period: row!.period ?? 'month' } : null)
+export const stateOf = (row: PlusRow | null | undefined): PlusState | null => (alive(row) ? { tier: row!.tier ?? 'plus', until: row!.until!, cancel: row!.cancel, period: row!.period ?? 'month' } : null)
 
-/** Abonné en ce moment ? Si la date payée vient de passer, on demande à Stripe si le mois suivant est payé. */
-export async function hasPlus(key: string, user: string): Promise<boolean> {
-  const row = await readRow(key, user)
-  if (alive(row)) return true
-  if (!row?.until || !row.customer || !stripeKey()) return false
-  return alive(await refresh(key, row).catch(() => row))
+/** La formule en ce moment. undefined : la base ne la connaît pas encore (SQL 013). Si la date payée vient de passer, on demande si le mois suivant est payé. */
+export async function tierOf(key: string, user: string): Promise<Tier | undefined> {
+  let row = await readRow(key, user)
+  if (row === undefined) return undefined
+  if (!alive(row) && row?.until && row.customer && stripeKey()) { const old = row; row = await refresh(key, old).catch(() => old) }
+  return alive(row) ? row!.tier ?? 'plus' : 'free'
 }

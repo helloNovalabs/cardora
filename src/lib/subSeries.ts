@@ -1,3 +1,4 @@
+import { frPhoto } from './frPhotos'
 /* Les séries spéciales d'une extension Pokémon (Galerie Galaroise, Galerie de dresseurs, Coffre chromatique,
  * Collection Classique, Collection Zarbi ; les Énergies restent à part, comme sur Pokécardex) : rangées à la suite de leur extension, comme sur Pokécardex.
  * Photos : celles du site officiel Pokémon dans la langue choisie quand elles existent, sinon TCGplayer (anglais). */
@@ -59,7 +60,7 @@ const officialUrl = (code: string | undefined, cardId: string, lang: string) => 
 }
 /** La photo officielle d'une carte d'extension normale, dans une autre langue que l'anglais (TCGdex a déjà l'anglais). */
 export const mainPic = (cardId: string, lang: string): string | undefined =>
-  lang === 'en' ? undefined : officialUrl(MAIN[cardId.slice(0, cardId.lastIndexOf('-'))], cardId, lang)
+  (lang === 'fr' ? frPhoto(cardId) : undefined) ?? (lang === 'en' ? undefined : officialUrl(MAIN[cardId.slice(0, cardId.lastIndexOf('-'))], cardId, lang))
 
 /** Cartes que TCGdex n'a pas dans une langue alors que le site officiel de cette langue a leur photo (vérifié par sondage le 23/12/2026). */
 const GAPS: Record<string, string> = {

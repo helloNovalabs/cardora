@@ -4,7 +4,7 @@ import { tcgCover, tcgCoverCached, tcgSets } from '../lib/tcg'
 import type { GameId, SetInfo } from '../lib/types'
 
 /** Où chercher le booster : Pokémon Chine prend celui de la même extension japonaise (même code). */
-const catOf = (game: GameId) => (game === 'pokemonzh' ? 85 : gameMeta(game)?.tcg)
+export const catOf = (game: GameId) => (game === 'pokemonzh' ? 85 : gameMeta(game)?.tcg)
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
 const groupsWait = new Map<number, Promise<SetInfo[]>>()
 

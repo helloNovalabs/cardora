@@ -2,21 +2,22 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { priceFor } from '../lib/games'
 import { t as tr, tn } from '../lib/i18n'
-import { addCard, addSealedItem, dropScans, editScan, fmt, toEur, toggleWish, getState, updatePrices, useCollection, type ScanLog } from '../lib/store'
+import { addCard, addSealedItem, dropScans, editScan, fmt, toEur, toggleWish, getState, updatePrices, useCollection, type ScanLog, addGraded, type Grade } from '../lib/store'
 import { toast } from '../lib/toast'
 import type { Card, Price } from '../lib/types'
 import { CardFace } from './CardFace'
 import { ICheck } from './Icons'
 
 /** Range une carte scannée tout de suite ; son prix arrive après s'il n'est pas encore là. */
-export function keepCard(card: Card, price: Price | null | undefined, lang?: string) {
-  addCard(card, price ?? null, undefined, { scanned: true, lang })
+export function keepCard(card: Card, price: Price | null | undefined, lang?: string, grade?: Grade | null) {
+  if (grade) { if (!addGraded(card, price ?? null, grade, { lang })) toast(tr('Tu l’as déjà avec une meilleure note : la fiche garde la meilleure.')) }
+  else addCard(card, price ?? null, undefined, { scanned: true, lang })
   if (price === undefined) priceFor(card).then(p => { if (p) updatePrices({ [card.key]: p }) }).catch(() => {})
 }
 export function keepWish(card: Card, price: Price | null | undefined) { if (!getState().wish?.[card.key]) toggleWish(card, price ?? null) }
 
 const keep = (x: ScanLog) => {
-  if (x.card) { keepCard(x.card, x.price, x.lang); editScan(x.id, { done: 'owned' }) }
+  if (x.card) { keepCard(x.card, x.price, x.lang, x.grade); editScan(x.id, { done: 'owned' }) }
   else if (x.item) { addSealedItem(x.item, x.price, 1, null); editScan(x.id, { done: 'sealed' }) }
 }
 

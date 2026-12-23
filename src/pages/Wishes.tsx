@@ -1,4 +1,5 @@
 import { t as tr, tn } from '../lib/i18n'
+import { useAlertRoom } from '../lib/plus'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { priceFor } from '../lib/games'
@@ -24,7 +25,9 @@ const SORTS: [string, (a: Wish, b: Wish) => number][] = [
 const gap = (w: Wish) => { const p = toEur(w.price); return w.target != null && p != null ? ((p - w.target) / w.target) * 100 : Infinity }
 
 function Target({ w }: { w: Wish }) {
+  const room = useAlertRoom()
   const [v, setV] = useState(w.target != null ? String(w.target).replace('.', ',') : '')
+  if (w.target == null && !room) return <Link to="/formules" className="link small">{tr('Voir les formules')}</Link>
   return <input className="field" inputMode="decimal" placeholder="—" aria-label={tr('Prix cible pour {c}', { c: w.card.name })} value={v} onChange={e => { setV(e.target.value); setWishTarget(w.card.key, toNum(e.target.value)) }} />
 }
 

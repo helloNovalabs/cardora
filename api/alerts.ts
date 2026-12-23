@@ -16,6 +16,8 @@
  *   ALERT_FROM           adresse d'expéditeur vérifiée dans Brevo                              (alertes seulement)
  */
 import { cmPrices, FLAT, type CmRow } from './_cm.js'
+import { stripeKey } from './_plus.js'
+import { RIGHTS, type Tier } from '../src/lib/plusInfo.js'
 import { SITE, button, cards, esc, shell, title } from './_mail.js'
 
 export const maxDuration = 60
@@ -27,7 +29,7 @@ let USD_TO_EUR = 0.934
 const TCG: Record<string, number> = { riftbound: 89, pokemonjp: 85, dbfw: 80, swu: 79, digimon: 63, gundam: 86, fab: 62, unionarena: 81, weiss: 20, vanguard: 16, dbs: 27, fftcg: 24, sorcery: 77, grandarchive: 74, shadowverse: 73, hololive: 87, godzilla: 88, palworld: 91, cyberpunk: 92, cookierun: 90, battlespirits: 72, wixoss: 67, forceofwill: 17, metazoo: 66, elestrals: 83, universus: 25, swdestiny: 26, dbz: 23, buddyfight: 19, transformers: 57, alphaclash: 78, akora: 75, wow: 13, warhammer: 54, bakugan: 58, munchkin: 53, metax: 30, chronoclash: 60, gateruler: 65, argentsaga: 61, kryptik: 76, ikorr: 94, dragoborne: 28, caster: 37, exodus: 47, zombie: 36, onepiece: 68 }
 
 type Card = { key: string; game: string; id: string; setId: string; name: string; image: string; number?: string }
-type Wish = { card: Card; target: number | null }
+type Wish = { card: Card; target: number | null; addedAt?: number }
 type Own = { card: Card; sell?: number | null; grade?: { value?: number | null } | null }
 type Data = { owned?: Record<string, Own>; wish?: Record<string, Wish>; alerts?: { email?: boolean }
   followed?: { game: string; setId: string }[]; sealed?: { src?: string }[] }
@@ -44,7 +46,7 @@ export function goodEur(id: string, cm: (number | null)[], tp?: TPx): number | n
   const mk = n(tp?.marketPrice), low = n(tp?.lowPrice)
   const t = mk ? (low && low > 5 && mk < low / 2 ? low : mk) : n(tp?.midPrice)
   if (!t || !OLD.test(id) || /^exu/.test(id) || m < 2 || t * USD_TO_EUR <= m * 1.3) return m
-  return Math.round(((m + t * USD_TO_EUR) / 2) * 100) / 100
+  return Math.round((m * .4 + t * USD_TO_EUR * .6) * 100) / 100
 }
 
 /** Une ligne de cmPrices('pokefix') sous la forme des chiffres de TCGdex. Le même que dans src/lib/euPrices.ts. */
@@ -59,7 +61,7 @@ export function pokeEur(id: string, cm: Figs, tp?: TPx, wrong = false): { v: num
   const m = goodEur('', list), v = goodEur(id, list, tp)
   if (m == null || v == null) return t ? { v: t, m: t, us: true } : null
   if (t && Math.max(m, t) >= 2 && m > t * 3) return { v: t, m: t, us: true }
-  return { v: t && v > m * 2 ? Math.round(Math.min(v, Math.max(m * 2, Math.sqrt(m * t))) * 100) / 100 : v, m, us: false }
+  return { v: t && v > m * 5 ? Math.round(Math.min(v, Math.max(m * 5, Math.sqrt(m * t))) * 100) / 100 : v, m, us: false }
 }
 
 const n = (v: unknown): number | null => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : null }
@@ -270,6 +272,15 @@ export function mailHtml(hits: { card: Card; price: number; target: number }[]) 
   })
 }
 
+/** Garde les `n` premiers prix suivis : les envies d'abord, les plus anciennes en premier. Sans alerte dans la formule, pas non plus de « carte qui flambe ». */
+export function keepAlerts(d: Data, n: number): Data {
+  if (n === Infinity) return d
+  const wish = Object.entries(d.wish ?? {}).filter(([, w]) => w.target != null).sort((a, b) => (a[1].addedAt ?? 0) - (b[1].addedAt ?? 0)).slice(0, n)
+  let left = n - wish.length
+  const owned = n === 0 ? [] : Object.entries(d.owned ?? {}).map(([k, o]) => [k, o.sell != null && o.sell > 0 && left-- <= 0 ? { ...o, sell: null } : o] as const)
+  return { ...d, wish: Object.fromEntries(wish), owned: Object.fromEntries(owned) }
+}
+
 /** Même règle que l'appli (src/lib/sellAlerts.ts) : +25 % sur la moyenne 30 jours, et au moins 5 €. */
 export const HOT_PCT = 25, HOT_MIN = 5
 export type SellHit = { card: Card; price: number; target: number | null; hot: number | null }
@@ -374,9 +385,14 @@ export async function GET(req: Request) {
     }
     const priceOf = (k: string) => { const p = prices.get(k); return p ? eurOf(p) : null }
 
+    // Formules ouvertes : le nombre de prix suivis dépend de l'abonnement (aucun, 5 ou tous)
+    const plans = stripeKey(env) ? ((await sb(`/rest/v1/plus?select=user_id,tier,until`).catch(() => null)) as { user_id: string; tier: Tier; until: string | null }[] | null) : null
+    const room = (user: string) => { if (!plans) return Infinity; const p = plans.find(x => x.user_id === user); return RIGHTS[p?.until && Date.parse(p.until) > Date.now() ? p.tier : 'free'].alerts }
+
     for (const col of asked) {
       const email = mailOf.get(col.user_id)
       if (!email) continue
+      col.data = keepAlerts(col.data, room(col.user_id))
 
       // Cartes bonnes à vendre : un e-mail à part. Une même raison ne repart pas tant qu'elle reste vraie.
       const owned = Object.values(col.data.owned ?? {})
