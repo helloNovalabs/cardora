@@ -10,12 +10,12 @@ html.gate-boot, html.gate-boot body { margin: 0; background: #08080A; }
 .gate { --ink: 255, 255, 255; --paper: 8, 8, 10; position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; gap: clamp(10px, 2.2vh, 20px); padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 12px); background: #08080A; color: #fff; overflow: hidden auto; }
 .gate-top { position: relative; z-index: 30; flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; } .gate-top .brand { margin-right: auto; } .gate-top .soc { gap: 0; } .gate-top .soc a { border: 0; width: 42px; } .gate-top .brand { color: #fff; font-size: 26px; } .gate-top .lm-btn { color: #fff; border-color: rgba(255, 255, 255, .2); background: transparent; }
 .gate .flow { flex: 1 1 0; min-height: 190px; margin: 0 -20px; }
-.gate-bottom { flex: none; display: grid; gap: 10px; width: 100%; max-width: 420px; margin: 0 auto; text-align: center; }
+.gate-bottom { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; max-width: 420px; margin: 0 auto; text-align: center; }
 .gate-bottom h1 { margin: 0; font-family: var(--display); font-size: clamp(27px, 8.4vw, 36px); font-weight: 750; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
-.gate-bottom p { margin: 0 0 8px; color: rgba(255, 255, 255, .66); font-size: 15.5px; line-height: 1.4; text-wrap: balance; }
+.gate-bottom p { margin: 0 0 8px; color: rgba(255, 255, 255, .7); font-size: 15.5px; line-height: 1.4; text-wrap: balance; }
 .gate-btns { display: grid; gap: 10px; }
 .gate-btn { height: 54px; border: 1.5px solid rgba(255, 255, 255, .26); border-radius: 99px; background: none; color: #fff; font: 750 16.5px var(--font); cursor: pointer; transition: transform .15s; } .gate-btn:active { transform: scale(.98); } .gate-btn.gate-go { border-color: #fff; background: #fff; color: #08080A; }
-.gate-end { display: flex; align-items: center; justify-content: center; gap: 28px; } .gate-end button { min-height: 44px; padding: 0; border: 0; background: none; color: rgba(255, 255, 255, .8); font: 600 14.5px var(--font); text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .35); text-underline-offset: 4px; white-space: nowrap; cursor: pointer; }
+.gate-end { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 0 clamp(8px, 3.4vw, 24px); } .gate-end button { min-height: 44px; padding: 0; border: 0; background: none; color: rgba(255, 255, 255, .8); font: 600 14px var(--font); text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .35); text-underline-offset: 4px; white-space: nowrap; cursor: pointer; }
 .gate :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
 .soc { display: flex; gap: 8px; } .soc a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 50%; color: #fff; transition: background .2s; } .soc a:hover { background: rgba(255, 255, 255, .12); } .soc svg { width: 21px; height: 21px; }
@@ -49,9 +49,9 @@ html.gate-boot, html.gate-boot body { margin: 0; background: #08080A; }
 .flow-cap { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: baseline; justify-content: center; gap: 10px; height: 32px; margin: 0; padding: 0 20px; color: rgba(255, 255, 255, .72); font-size: 15.5px; animation: flow-cap .35s .15s both; } .flow-cap span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .flow-cap b { flex: none; color: #fff; font-size: 21px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 @keyframes flow-cap { from { opacity: 0; } }
 
-@media (max-width: 350px) { .gate-top { gap: 0; } .gate-top .brand { font-size: 21px; gap: 6px; } .gate-top .soc a { width: 38px; } .gate-end { gap: 18px; } }
-/* Petit téléphone : les deux boutons côte à côte, la phrase en moins, la place va aux cartes */
-@media (max-height: 640px) { .gate-bottom p { display: none; } .gate-btns { grid-template-columns: 1fr 1fr; } .gate-btn { height: 50px; font-size: 15px; } .gate-bottom h1 { font-size: 26px; margin-bottom: 4px; } }
+@media (max-width: 350px) { .gate-top { gap: 0; } .gate-top .brand { font-size: 21px; gap: 6px; } .gate-top .soc a { width: 38px; } .gate-end button { font-size: 12.5px; } }
+/* Petit téléphone : sans la phrase, la place va aux cartes */
+@media (max-height: 640px) { .gate-bottom p { display: none; } .gate-btn { height: 48px; font-size: 15px; } .gate-bottom h1 { font-size: 26px; margin-bottom: 4px; } }
 /* Téléphone couché : les cartes à gauche, le reste à droite */
 @media (max-height: 480px) and (orientation: landscape) { .gate { display: grid; grid-template: auto minmax(190px, 1fr) / 1fr 1fr; gap: 8px 28px; } .gate-top { grid-column: 1 / -1; } .gate .flow { height: 100%; margin: 0; } .gate-bottom { align-self: center; } }
 @media (prefers-reduced-motion: reduce) { .flow-c, .flow-cap, .flow.open .flow-shine { transition: none; animation: none; } }

@@ -71,7 +71,7 @@
       (function () {
         try {
           var h = document.documentElement
-          if (h.classList.contains('gate-boot') || sessionStorage.getItem('cardora-launch')) return
+          if (h.classList.contains('gate-boot') || location.pathname.indexOf('/compte') === 0 || sessionStorage.getItem('cardora-launch')) return
           sessionStorage.setItem('cardora-launch', '1')
           var pics = []; try { pics = JSON.parse(localStorage.getItem('cardora-launch-cards') || '[]') } catch (e) {}
           /* Peu de cartes : on complète avec une carte connue de chaque jeu */

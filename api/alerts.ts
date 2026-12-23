@@ -15,11 +15,11 @@
  *   BREVO_API_KEY        clé API Brevo (SMTP & API > API Keys)                                (alertes seulement)
  *   ALERT_FROM           adresse d'expéditeur vérifiée dans Brevo                              (alertes seulement)
  */
+import { SITE, button, cards, esc, shell, title } from './_mail.js'
 
 export const maxDuration = 60
 
 const SB = 'https://rjnodshmmhdkfskmqwbf.supabase.co'
-const SITE = 'https://cardora-ecru.vercel.app'
 /** 1 dollar en euros : le taux du jour est lu au début de chaque relevé (secours : 21/12/2026) */
 let USD_TO_EUR = 0.934
 /** Jeux suivis par TCGplayer (via TCGCSV) : numéro de catégorie. Le même tableau que src/lib/games.ts. */
@@ -202,28 +202,20 @@ export async function marketCards(): Promise<Card[]> {
   return out
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!)
 const eur = (v: number) => v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })
 const link = (c: Card) => `${SITE}/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
+const sub = (c: Card) => [c.setName, c.number && `n° ${c.number}`].filter(Boolean).join(', ')
+const STOP = 'Tu reçois cet e-mail parce que tu as coché « Me prévenir par e-mail » dans Cardora. Pour arrêter, décoche-le dans '
+
 export function mailHtml(hits: { card: Card; price: number; target: number }[]) {
-  const rows = hits.map(h => `
-    <tr><td style="padding:10px 0;border-bottom:1px solid #222">
-      <a href="${link(h.card)}" style="color:#fff;text-decoration:none;display:flex;gap:14px;align-items:center">
-        ${h.card.image ? `<img src="${esc(h.card.image.replace(/\.webp$/, '.png'))}" width="56" style="border-radius:4px;display:block" alt="">` : ''}
-        <span><b style="font-size:16px">${esc(h.card.name)}</b><br>
-        <span style="color:#3FB950;font-size:15px">${eur(h.price)}</span>
-        <span style="color:#8C8C92;font-size:13px">, ta cible : ${eur(h.target)}</span></span>
-      </a></td></tr>`).join('')
-  return `<!doctype html><html><body style="margin:0;background:#000;color:#fff;font-family:Helvetica,Arial,sans-serif">
-  <div style="max-width:520px;margin:0 auto;padding:28px 20px">
-    <p style="font-size:13px;letter-spacing:.14em;color:#8C8C92;margin:0 0 6px">CARDORA</p>
-    <h1 style="font-size:26px;margin:0 0 18px">${hits.length === 1 ? 'Une carte de tes envies est à ton prix' : `${hits.length} cartes de tes envies sont à ton prix`}</h1>
-    <table style="width:100%;border-collapse:collapse">${rows}</table>
-    <p style="font-size:13px;color:#8C8C92;margin:18px 0 0">Prix du jour (Cardmarket, ou TCGplayer converti en euros). Ce n'est pas un conseil d'achat : vérifie l'offre avant d'acheter.</p>
-    <p style="margin:20px 0"><a href="${SITE}/investir" style="background:#fff;color:#000;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700">Voir mes envies</a></p>
-    <p style="font-size:12px;color:#8C8C92">Tu reçois cet e-mail parce que tu as coché « Me prévenir par e-mail » dans Cardora. Pour arrêter, décoche-le dans Investir &gt; Mes envies.</p>
-  </div></body></html>`
+  const one = hits.length === 1, t = one ? 'Une carte de tes envies est à ton prix' : `${hits.length} cartes de tes envies sont à ton prix`
+  return shell({
+    name: t, peek: hits.slice(0, 3).map(h => `${esc(h.card.name)}, ${eur(h.price)}`).join('. '),
+    body: title(t) + SPACE + cards(hits.map(h => ({ name: h.card.name, sub: sub(h.card), price: eur(h.price), note: `Tu la voulais à ${eur(h.target)}`, href: link(h.card), image: h.card.image })))
+      + (one ? button('Voir la carte', link(hits[0].card)) : button('Voir mes envies', `${SITE}/envies`)),
+    foot: `Prix du jour (Cardmarket, ou TCGplayer converti en euros). Ce n'est pas un conseil d'achat : vérifie l'offre avant d'acheter.<br><br>${STOP}Investir, Mes envies.`,
+  })
 }
 
 /** Même règle que l'appli (src/lib/sellAlerts.ts) : +25 % sur la moyenne 30 jours, et au moins 5 €. */
@@ -247,26 +239,19 @@ export function sellHitsOf(owned: Own[], priceOf: (k: string) => number | null, 
   return out
 }
 
+const SPACE = '<tr><td style="height:24px;line-height:24px;font-size:0;">&nbsp;</td></tr>'
+
 export function sellMailHtml(hits: SellHit[]) {
   const why = (h: SellHit) => [h.target != null ? `ton prix est atteint (tu visais ${eur(h.target)})` : '', h.hot != null ? `+${Math.round(h.hot)} % sur 30 jours` : ''].filter(Boolean).join(', ')
-  const rows = hits.map(h => `
-    <tr><td style="padding:10px 0;border-bottom:1px solid #222">
-      <a href="${link(h.card)}" style="color:#fff;text-decoration:none;display:flex;gap:14px;align-items:center">
-        ${h.card.image ? `<img src="${esc(h.card.image.replace(/\.webp$/, '.png'))}" width="56" style="border-radius:4px;display:block" alt="">` : ''}
-        <span><b style="font-size:16px">${esc(h.card.name)}</b><br>
-        <span style="color:#3FB950;font-size:15px">${eur(h.price)}</span>
-        <span style="color:#8C8C92;font-size:13px">, ${esc(why(h))}</span></span>
-      </a></td></tr>`).join('')
-  return `<!doctype html><html><body style="margin:0;background:#000;color:#fff;font-family:Helvetica,Arial,sans-serif">
-  <div style="max-width:520px;margin:0 auto;padding:28px 20px">
-    <p style="font-size:13px;letter-spacing:.14em;color:#8C8C92;margin:0 0 6px">CARDORA</p>
-    <h1 style="font-size:26px;margin:0 0 18px">${hits.length === 1 ? 'Une de tes cartes est bonne à vendre' : `${hits.length} de tes cartes sont bonnes à vendre`}</h1>
-    <table style="width:100%;border-collapse:collapse">${rows}</table>
-    <p style="font-size:13px;color:#8C8C92;margin:18px 0 0">Prix du jour (Cardmarket, ou TCGplayer converti en euros). Ce n'est pas un conseil de vente : vérifie les offres avant de vendre.</p>
-    <p style="margin:20px 0"><a href="${SITE}/investir" style="background:#fff;color:#000;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700">Voir dans Cardora</a></p>
-    <p style="font-size:12px;color:#8C8C92">Tu reçois cet e-mail parce que tu as coché « Me prévenir par e-mail » dans Cardora. Pour arrêter, décoche-le dans Investissement.</p>
-  </div></body></html>`
+  const one = hits.length === 1, t = one ? 'Une de tes cartes est bonne à vendre' : `${hits.length} de tes cartes sont bonnes à vendre`
+  return shell({
+    name: t, peek: hits.slice(0, 3).map(h => `${esc(h.card.name)}, ${eur(h.price)}`).join('. '),
+    body: title(t) + SPACE + cards(hits.map(h => ({ name: h.card.name, sub: sub(h.card), price: eur(h.price), note: up(why(h)), href: link(h.card), image: h.card.image })))
+      + (one ? button('Voir la carte', link(hits[0].card)) : button('Voir dans Cardora', `${SITE}/investir`)),
+    foot: `Prix du jour (Cardmarket, ou TCGplayer converti en euros). Ce n'est pas un conseil de vente : vérifie les offres avant de vendre.<br><br>${STOP}Investir.`,
+  })
 }
+const up = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export async function GET(req: Request) {
   const env = process.env

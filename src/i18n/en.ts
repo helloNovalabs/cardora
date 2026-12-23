@@ -2722,5 +2722,6 @@ const d: Record<string, string> = {
   "Un booster ou un coffret": "A pack or a box",
   "Vise la face avant": "Aim at the front",
   "Sans caméra": "No camera",
+  "Scanne-les, suis leur valeur, complète tes classeurs. Plus de 60 jeux.": "Scan them, follow their value, complete your binders. Over 60 games.",
 }
 export default d

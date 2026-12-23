@@ -8,7 +8,7 @@ import '../gate.css'
 
 /**
  * L'écran d'entrée de l'appli au téléphone : un booster qu'on déchire du doigt (ou qui s'ouvre tout seul), des cartes
- * de plusieurs jeux qu'on fait glisser, puis Créer un compte ou Connexion, la visite, l'essai sans compte et les réseaux.
+ * de plusieurs jeux qu'on fait glisser, ce que fait l'appli en une phrase, puis Créer un compte ou Connexion, la visite, l'essai sans compte, la confidentialité et les réseaux.
  * Il se charge seul, avant le reste de l'appli : rien de lourd ne doit être importé ici.
  */
 export function Gate({ go }: { go: (to: string) => void }) {
@@ -20,14 +20,15 @@ export function Gate({ go }: { go: (to: string) => void }) {
       <CardFlow />
       <div className="gate-bottom">
         <h1>{tr('Tes cartes, et leur prix chaque jour')}</h1>
-        <p>{tr('Pokémon, One Piece, Magic, Yu‑Gi‑Oh! et bien d’autres jeux.')}</p>
+        <p>{tr('Scanne-les, suis leur valeur, complète tes classeurs. Plus de 60 jeux.')}</p>
         <div className="gate-btns">
-          <button type="button" className="gate-btn gate-go" onClick={() => go('/compte?creer=1')}>{tr('Créer un compte')}</button>
+          <button type="button" className="gate-btn gate-go" onClick={() => go('/compte?creer=1')}>{tr('Créer mon compte gratuit')}</button>
           <button type="button" className="gate-btn" onClick={() => go('/compte')}>{tr('Connexion')}</button>
         </div>
         <div className="gate-end">
-          <button type="button" onClick={() => go('/decouvrir')}>{tr('Découvrir l’appli')}</button>
+          <button type="button" onClick={() => go('/decouvrir')}>{tr('Découvrir')}</button>
           <button type="button" onClick={guest}>{tr('Essayer sans compte')}</button>
+          <button type="button" onClick={() => go('/confidentialite')}>{tr('Confidentialité')}</button>
         </div>
       </div>
     </div>

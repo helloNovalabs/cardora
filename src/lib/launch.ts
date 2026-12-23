@@ -22,7 +22,7 @@ export function openApp() {
   // Deux images après la vraie page, pas avant : sinon on ouvrirait sur du vide. Et jamais plus de 3 s.
   const began = performance.now()
   const wait = () => {
-    const page = document.querySelector('.main, .gate, .wl, .auth'), full = (page?.textContent?.length ?? 0) > 60
+    const page = document.querySelector('.main, .gate, .wl, .au'), full = (page?.textContent?.length ?? 0) > 60
     if (!full && performance.now() - began < 3000) { window.setTimeout(wait, 40); return }
     window.setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(go)), Math.max(0, LEAST - (performance.now() - Number(l.dataset.t ?? 0))))
   }
