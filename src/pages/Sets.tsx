@@ -1,6 +1,6 @@
 import { parentSet } from '../lib/subSeries'
 import { LangMenu } from '../components/LangMenu'
-import { POKE_LANGS, getPokeLang, setPokeLang } from '../lib/pokeLang'
+import { POKE_CARDS, getPokeLang, setPokeLang } from '../lib/pokeLang'
 import { monthName, t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -12,7 +12,7 @@ import { isSport, sportRegion } from '../lib/sport'
 import { GameFace } from '../components/GameFace'
 import { MiniPage } from '../components/MiniPage'
 import { SetLogo, setLabel, useSetNames } from '../components/SetLogo'
-import { POKE_REGIONS, fullCount, isPokemonGame } from '../lib/pokeRegions'
+import { fullCount, isPokemonGame } from '../lib/pokeRegions'
 
 type Sort = 'serie' | 'name' | 'mine'
 const SORTS: { id: Sort; label: string }[] = [
@@ -34,16 +34,11 @@ export default function Sets() {
 
   const isPokemon = isPokemonGame(game)
   const [pl, setPl] = useState(getPokeLang)
+  /** Une langue, un catalogue : le chinois et le japonais ont le leur. */
   const pickLang = (c: string) => {
+    if (c === 'zh') return nav('/jeux/pokemonzh', { replace: true })
     setPokeLang(c); setPl(c)
     nav(c === 'ja' ? '/jeux/pokemonjp' : '/jeux/pokemon', { replace: true })
-  }
-  /** International / Japon / Chine (comme Pokécardex) ; International reprend une langue occidentale */
-  const pickRegion = (id: string) => {
-    if (id === game) return
-    if (id === 'pokemonjp') return pickLang('ja')
-    if (id === 'pokemon') return pickLang(pl === 'ja' ? 'fr' : pl)
-    nav('/jeux/' + id, { replace: true })
   }
   useEffect(() => { if (game === 'pokemon' && getPokeLang() === 'ja') nav('/jeux/pokemonjp', { replace: true }) }, [game, nav])
 
@@ -134,7 +129,7 @@ export default function Sets() {
     <div className="stack" style={{ gap: 16, ...gc }}>
       <button className="back" onClick={() => nav('/jeux')}><IBack />{tr('Jeux')}</button>
       <header className="gt gm-hero">
-        <h1 className="gm-logo" aria-label={gameName(game)}>{meta && <GameFace g={meta} />}</h1>
+        <h1 className="gm-logo" aria-label={gameName(game)}>{meta && <GameFace g={meta} big />}</h1>
         {sets && (
           <p className="gm-facts">
             <span><b className="num">{seen.length.toLocaleString('fr-FR')}</b> {isSport(game) ? tr(seen.length > 1 ? 'collections' : 'collection') : tr(seen.length > 1 ? 'extensions' : 'extension')}</span>
@@ -143,14 +138,7 @@ export default function Sets() {
           </p>
         )}
       </header>
-      {isPokemon && (
-        <div className="row between wrap" style={{ gap: 10 }}>
-          <div className="poke-regions" role="tablist" aria-label={tr('Catalogue Pokémon')}>
-            {POKE_REGIONS.map(r => <button key={r.id} role="tab" aria-selected={game === r.id} className={game === r.id ? 'on' : ''} onClick={() => pickRegion(r.id)}>{tr(r.label)}</button>)}
-          </div>
-          {game === 'pokemon' && <LangMenu value={pl} options={POKE_LANGS.filter(l => l.code !== 'ja')} label={tr('Langue des cartes')} onChange={pickLang} />}
-        </div>
-      )}
+      {isPokemon && <div className="gm-lang"><LangMenu value={game === 'pokemonzh' ? 'zh' : game === 'pokemonjp' ? 'ja' : pl} options={POKE_CARDS.map(l => ({ code: l.code, label: tr(l.label), flag: l.code }))} label={tr('Langue des cartes')} onChange={pickLang} /></div>}
       {both && (
         <div className="poke-regions" role="tablist" aria-label={tr('Collections')}>
           {([['fr', 'Françaises et européennes'], ['us', 'Américaines']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={reg === id} className={reg === id ? 'on' : ''} onClick={() => { setReg(id); setShut({}) }}>{tr(label)}</button>)}

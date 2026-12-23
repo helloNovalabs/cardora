@@ -11,6 +11,11 @@ export const POKE_LANGS = [
 const KEY = 'cardora-pokemon-langue'
 let cur = 'fr'
 try { const s = localStorage.getItem(KEY); if (s && POKE_LANGS.some(l => l.code === s)) cur = s } catch { /* rien */ }
+/** Ce que propose la page Pokémon : une langue, un drapeau. Le japonais et le chinois ont leur propre catalogue. */
+export const POKE_CARDS = [
+  { code: 'fr', label: 'Français' }, { code: 'en', label: 'Anglais' }, { code: 'ja', label: 'Japonais' }, { code: 'zh', label: 'Chinois' },
+  { code: 'de', label: 'Allemand' }, { code: 'es', label: 'Espagnol' }, { code: 'it', label: 'Italien' }, { code: 'pt', label: 'Portugais' },
+]
 export const getPokeLang = () => cur
 export function setPokeLang(l: string) {
   cur = l

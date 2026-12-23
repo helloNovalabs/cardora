@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
+import { Flag } from './Flag'
 
-export type LangOption = { code: string; label: string; tag?: string }
+export type LangOption = { code: string; label: string; tag?: string; /** Le drapeau à montrer à côté du nom (voir Flag.tsx). */ flag?: string }
 
 /** Le seul choix de langue de Cardora : un bouton, une petite liste.
  *  La liste est posée au-dessus de toute la page (portail), collée au bouton, sans jamais sortir de l'écran :
@@ -19,11 +20,11 @@ export function LangMenu({ value, options, onChange, label, short = false, up = 
       const b = ref.current?.querySelector('.lm-btn')?.getBoundingClientRect()
       if (!b) return
       const vw = window.innerWidth, vh = window.innerHeight, w = 200, gap = 6, m = 8
-      const h = Math.min(300, listRef.current?.scrollHeight ?? 300)
+      const h = Math.min(380, listRef.current?.scrollHeight ?? 380)
       const below = vh - b.bottom - gap - m, above = b.top - gap - m
       const goUp = up ? above >= Math.min(h, 160) || above > below : below < Math.min(h, 160) && above > below
       const left = Math.max(m, Math.min(b.left, vw - w - m))
-      const maxHeight = Math.max(120, Math.min(300, goUp ? above : below))
+      const maxHeight = Math.max(120, Math.min(380, goUp ? above : below))
       setPos(goUp
         ? { left, bottom: vh - b.top + gap, maxHeight, minWidth: Math.max(168, b.width) }
         : { left, top: b.bottom + gap, maxHeight, minWidth: Math.max(168, b.width) })
@@ -51,7 +52,7 @@ export function LangMenu({ value, options, onChange, label, short = false, up = 
   return (
     <div className={'lm' + (up ? ' up' : '')} ref={ref}>
       <button type="button" className="lm-btn" aria-haspopup="listbox" aria-expanded={open} aria-label={`${label} : ${now.label}`} onClick={() => setOpen(o => !o)}>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3.8 6 3.8 9S15 18 12 21c-3-3-3.8-6-3.8-9S9 6 12 3Z" /></svg>
+        {now.flag ? <Flag code={now.flag} /> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3.8 6 3.8 9S15 18 12 21c-3-3-3.8-6-3.8-9S9 6 12 3Z" /></svg>}
         <span>{short ? now.tag ?? now.label : now.label}</span>
         <i aria-hidden />
       </button>
@@ -60,7 +61,7 @@ export function LangMenu({ value, options, onChange, label, short = false, up = 
           {options.map(o => (
             <li key={o.code}>
               <button type="button" role="option" aria-selected={o.code === value} onClick={() => { setOpen(false); if (o.code !== value) onChange(o.code) }}>
-                {o.tag && <b className="lm-tag">{o.tag}</b>}{o.label}
+                {o.flag ? <Flag code={o.flag} /> : o.tag && <b className="lm-tag">{o.tag}</b>}{o.label}
               </button>
             </li>
           ))}

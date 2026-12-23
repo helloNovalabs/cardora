@@ -57,9 +57,14 @@
 .gt.gm-hero { aspect-ratio: auto; height: clamp(170px, 19vw, 220px); display: grid; align-content: center; justify-items: start; gap: 14px; padding: 22px clamp(20px, 3vw, 34px); }
 .gt.gm-hero::after { display: none; }
 .gt.gm-hero .gm-logo { padding: 0; } .gt.gm-hero .gm-logo .glogo { position: static; transform: none; --gs: clamp(84px, 10vw, 116px); }
-.gt.gm-hero .gt-art, .gt.gm-hero:hover .gt-art { inset: 0 0 0 38%; filter: none; transform: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%); mask-image: linear-gradient(90deg, transparent, #000 55%); }
+.gt.gm-hero .gt-art, .gt.gm-hero:hover .gt-art { inset: 0 0 0 auto; width: min(56%, 540px); filter: none; transform: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%); mask-image: linear-gradient(90deg, transparent, #000 55%); }
 .gm-facts { position: static; justify-content: flex-start; color: var(--text-2); text-shadow: none; } .gm-facts b { color: var(--text); }
-@media (max-width: 720px) { .gt.gm-hero .gt-art, .gt.gm-hero:hover .gt-art { inset: 0 0 0 30%; opacity: .5; } }
+@media (max-width: 720px) { .gt.gm-hero .gt-art, .gt.gm-hero:hover .gt-art { width: 70%; opacity: .5; } }
+.gt.gm-hero .gt-art.card { background-size: 118% auto; background-position: 50% 22%; }
+/* La langue des cartes, avec son drapeau */
+.flag { flex: none; width: 24px; height: 16px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(17, 20, 28, .14); }
+.gm-lang .lm-btn { gap: 10px; height: 48px; padding: 0 20px 0 16px; font-size: 16px; }
+.lm-list button:has(> .flag) { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; }
 
 /* Page d'une carte : plus de cadre, la carte posée sur la lumière de ses couleurs */
 .cp-left { overflow: visible; background: none; border: 0; box-shadow: none; gap: 22px; }

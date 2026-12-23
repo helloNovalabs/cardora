@@ -1,11 +1,6 @@
 import type { SetInfo } from './types'
 
-/** Les trois catalogues Pokémon, comme sur Pokécardex : International (FR, EN…), Japon, Chine. */
-export const POKE_REGIONS = [
-  { id: 'pokemon', label: 'International' },
-  { id: 'pokemonjp', label: 'Japon' },
-  { id: 'pokemonzh', label: 'Chine' },
-] as const
+/** Pokémon a trois catalogues : le nôtre (français, anglais…), le japonais et le chinois. La langue choisie ouvre le bon. */
 export const isPokemonGame = (g: string) => g === 'pokemon' || g === 'pokemonjp' || g === 'pokemonzh'
 
 /** Les blocs japonais, du plus récent au plus ancien, avec leur date de début au Japon. */

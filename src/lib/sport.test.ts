@@ -35,3 +35,7 @@ describe('les sports', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 })
+
+it('chaque jeu de cartes a son illustration, en petit et en grand', () => {
+  for (const g of GAMES) if (g.art) for (const d of ['', 'grand/']) expect(existsSync(`public/arts/${d}${g.id}.webp`), d + g.id).toBe(true)
+})

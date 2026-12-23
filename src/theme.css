@@ -188,7 +188,7 @@ select.field { border-radius: 12px; }
 .lm-btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 13px; border-radius: var(--r-btn); border: 1px solid var(--line-2); background: transparent; color: rgb(var(--ink)); font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .lm-btn:hover { border-color: rgb(var(--ink)); }
 .lm-btn i { width: 6px; height: 6px; margin: -3px 1px 0 2px; border-right: 1.5px solid; border-bottom: 1.5px solid; rotate: 45deg; }
-.lm-list { position: absolute; z-index: 40; top: calc(100% + 6px); right: 0; min-width: 168px; max-height: 300px; overflow: auto; margin: 0; padding: 5px; list-style: none; border-radius: 12px; background: var(--card); border: 1px solid var(--line-2); box-shadow: 0 18px 44px rgba(0, 0, 0, .85); }
+.lm-list { position: absolute; z-index: 40; top: calc(100% + 6px); right: 0; min-width: 168px; max-height: 380px; overflow: auto; margin: 0; padding: 5px; list-style: none; border-radius: 12px; background: var(--card); border: 1px solid var(--line-2); box-shadow: 0 18px 44px rgba(0, 0, 0, .85); }
 .lm.up .lm-list { top: auto; bottom: calc(100% + 6px); left: 0; right: auto; }
 .lm-list.lm-float { position: fixed; z-index: 1000; right: auto; animation: lm-in .14s ease-out; }
 .lm-tag { display: inline-block; min-width: 26px; margin-right: 8px; font-size: 11px; font-weight: 800; letter-spacing: .04em; opacity: .55; }
