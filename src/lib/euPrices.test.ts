@@ -42,6 +42,12 @@ describe('prix européens', () => {
       expect(l.every(([a, b]) => a > 1000 && b > 1000)).toBe(true)
       expect(new Set(l.map(x => x[0])).size).toBe(l.length)
     }
+    // Les cartes géantes Pokémon : jamais la fiche de la carte normale (Raichu-GX SM90 : 315514)
+    const giants = new Map(cmIds('pokemon').map(([a, b]) => [a, b]))
+    expect(giants.size).toBeGreaterThan(280)
+    expect(new Set(giants.values()).size).toBe(giants.size)
+    expect([...giants.values()]).toContain(363943)
+    expect([...giants.values()]).not.toContain(315514)
     const [tcg, cm] = cmIds('onepiece')[0]
     expect(cmTable('onepiece', { priceGuides: [{ idProduct: cm, avg: 2, avg30: null, trend: 0, avg7: 3, low: 1, avg1: 2, 'avg-foil': null }] })).toEqual({ [tcg]: [2, 0, 0, 3, 1, 2] })
   })

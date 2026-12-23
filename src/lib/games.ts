@@ -14,6 +14,7 @@ import { pokeBadge, pokeLogo } from './pokeLogos'
 import { withExtLogo } from './extLogos'
 import { USD_TO_EUR } from './store'
 import { euPrice, euRows } from './euPrices'
+import { jumboCards, jumboEnPic, JUMBO_SET } from './jumbos'
 import { midPrice, pokePrice, saneMarket } from './priceAvg'
 import { SUBS, TCG_PHOTOS, isSubSeries, mainPic, matchTcg, officialPic, parentSet, rarityOf, subOf } from './subSeries'
 import { sortJp, sortZh } from './pokeRegions'
@@ -499,6 +500,13 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
     const name = POKE_TCG.find(x => String(x[0]) === g)?.[1] ?? (await listSets('pokemon').catch(() => [] as SetInfo[])).find(x => x.id === setId)?.name ?? r.set.name
     let cards: Card[] = r.cards.map(c => ({ ...c, setId, setName: name }))
     // En français : le nom du Pokémon ou de l'énergie, et la photo du site officiel quand elle existe
+    // Les géantes : le nom et la photo de la même carte en taille normale, dans chaque langue
+    if (setId === JUMBO_SET) {
+      cards = await jumboCards(cards, getPokeLang()).catch(() => cards)
+      // Celles qui ont leur photo dans la langue choisie d'abord ; les plus anciennes, restées en anglais, à la fin
+      if (getPokeLang() !== 'en') cards = [...cards.filter(c => !jumboEnPic(c)), ...cards.filter(jumboEnPic)]
+      return { ...r, set: { ...r.set, id: setId, name }, cards, enPics: getPokeLang() === 'en' ? 0 : cards.filter(jumboEnPic).length }
+    }
     if (getPokeLang() === 'fr') cards = await cardsToFr(cards).catch(() => cards)
     return { ...r, set: { ...r.set, id: setId, name }, cards, enPics: cards.filter(c => c.image.includes('tcgplayer')).length }
   }
@@ -788,7 +796,7 @@ export async function fillPrices(cards: Card[], prices: Record<string, Price>, o
 /** `number` (Pokémon, Yu-Gi-Oh!) : seulement les cartes qui portent ce numéro. */
 /** Les cartes géantes Pokémon : le mot qui les demande, et leur extension. */
 export const JUMBO = /(^|\s)(jumbos?|xxl|g[ée]antes?|oversized?)(?=\s|$)/i
-export const JUMBO_SET = 'tcg-1528'
+export { JUMBO_SET }
 /** La version géante (XXL) de cette carte, si elle existe : même numéro et même nom. */
 export async function jumboOf(c: Card): Promise<Card | null> {
   if (c.game !== 'pokemon' || c.setId === JUMBO_SET || !c.number) return null

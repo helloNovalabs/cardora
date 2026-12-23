@@ -48,7 +48,7 @@ function officialNum(code: string, n: string): string {
   return NEW_DIR.has(code) ? n.replace(/^0+(?=\d)/, '') : n
 }
 const LANG_DIR: Record<string, [dir: string, tag: string]> = {
-  fr: ['cms2-fr-fr', 'FR'], en: ['cms2', 'EN'], de: ['cms2-de-de', 'DE'], es: ['cms2-es-es', 'ES'], it: ['cms2-it-it', 'IT'], pt: ['cms2-pt-br', 'PT'],
+  fr: ['cms2-fr-fr', 'FR'], en: ['cms2', 'EN'], de: ['cms2-de-de', 'DE'], es: ['cms2-es-es', 'ES'], it: ['cms2-it-it', 'IT'], pt: ['cms2-pt-br', 'PT-BR'],
 }
 
 const officialUrl = (code: string | undefined, cardId: string, lang: string) => {

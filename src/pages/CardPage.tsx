@@ -21,7 +21,7 @@ import { PriceVerdict } from '../components/PriceVerdict'
 import { BoughtButton } from '../components/PurchaseSheet'
 import { annualize, pctTxt, since } from '../lib/portfolio'
 import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setSell, setGrade, toEur, totals, useCollection, USD_TO_EUR, type Grade, type Owned } from '../lib/store'
-import { LangPicker, buyLang, buyLinks } from '../components/Lang'
+import { LangPicker, buyLang, cardLinks } from '../components/Lang'
 import { VendorList } from '../components/Vendors'
 import { GradeCalc } from '../components/GradeCalc'
 import { cardsToFr, hasFr, isFr, loadMons, numberIn, rarityLabel } from '../lib/frNames'
@@ -375,7 +375,7 @@ function LangBox({ card, owned, lang, tcgId }: { card: Card; owned: boolean; lan
       <div className="sec-h"><h2 style={{ fontSize: 20 }}>{owned ? tr('Ma carte est en') : tr('Je la cherche en')}</h2></div>
       <LangPicker value={cur} onChange={pick} />
       <p className="muted tiny">{tr('Le prix au-dessus vaut pour toutes les langues. Une carte japonaise ou anglaise peut coûter bien plus ou bien moins : regarde les offres dans sa langue.')}</p>
-      <VendorList links={buyLinks(card.game, card.name, cur, numberIn(card, cur), tcgId, { en: card.en })} />
+      <VendorList links={cardLinks(card, cur, numberIn(card, cur), tcgId)} />
     </section>
   )
 }

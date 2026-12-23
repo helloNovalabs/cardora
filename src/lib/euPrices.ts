@@ -4,9 +4,10 @@ import { USD_TO_EUR } from './rate'
 import type { Price } from './types'
 
 /** Jeux dont la source donne des prix américains, mais que Cardmarket vend aussi : on affiche le prix européen (api/cm.ts). */
-const GAME: Record<number, string> = { 68: 'onepiece', 71: 'lorcana', 89: 'riftbound', 63: 'digimon', 86: 'gundam', 24: 'fftcg', 80: 'dbfw', 27: 'dbs', 79: 'swu', 62: 'fab', 92: 'cyberpunk', 2: 'yugioh' }
+const GAME: Record<number, string> = { 68: 'onepiece', 71: 'lorcana', 89: 'riftbound', 63: 'digimon', 86: 'gundam', 24: 'fftcg', 80: 'dbfw', 27: 'dbs', 79: 'swu', 62: 'fab', 92: 'cyberpunk', 2: 'yugioh', 3: 'pokemon' }
+/** Pokémon (3) : seulement les cartes géantes, les autres ont leur prix par TCGdex. */
 /** Jeux sans colonne « brillante » chez Cardmarket : on lit toujours les chiffres principaux. Le même que dans api/_cm.ts. */
-export const FLAT = new Set(['onepiece', 'digimon', 'fab', 'yugioh'])
+export const FLAT = new Set(['onepiece', 'digimon', 'fab', 'yugioh', 'pokemon'])
 /** Vrai si on lit la colonne « brillante » : la carte n'existe qu'ainsi, et Cardmarket la compte à part. */
 export const shinyOnly = (cat: number, normal?: boolean) => normal === false && !FLAT.has(GAME[cat])
 type Row = number[]

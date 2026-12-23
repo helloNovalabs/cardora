@@ -128,7 +128,9 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
   for (const c of cards) { const k = tcgGroup(c.game, c.setId); if (k && !out.has(c.key)) groups.set(k, [...(groups.get(k) ?? []), c]) }
   await pool([...groups.entries()], 6, async ([k, list]) => {
     const [best, eu] = await Promise.all([groupPrices(k), euTable(list[0].game)])
-    for (const c of list) { const b = best.get(Number(c.id)); if (b) out.set(c.key, euP(eu?.[c.id], b.v, !FLAT.has(list[0].game) && !b.normal)) }
+    for (const c of list) { const b = best.get(Number(c.id)); if (b) out.set(c.key, euP(eu?.[c.id], b.v, !FLAT.has(list[0].game) && !b.normal))
+      // Pas de prix américain (carte géante ancienne) : le prix européen seul, comme dans l'appli
+      else if (eu?.[c.id] && FLAT.has(c.game)) { const p = euP(eu[c.id], null, false); if (p) out.set(c.key, p) } }
   })
   return out
 }
@@ -184,10 +186,12 @@ async function ygoPrices(cards: Card[], out: Map<string, P>) {
 const eus = new Map<string, Promise<Record<string, CmRow> | null>>()
 const euTable = (game: string) => { let t = eus.get(game); if (!t) eus.set(game, t = cmPrices(game)); return t }
 /** Le prix européen d'une carte, sinon le prix américain : le même choix que euPrice dans src/lib/euPrices.ts. */
-export function euP(row: CmRow | undefined, usd: number, foil: boolean): P {
+export function euP(row: CmRow | undefined, usd: number, foil: boolean): P
+export function euP(row: CmRow | undefined, usd: number | null, foil: boolean): P | null
+export function euP(row: CmRow | undefined, usd: number | null, foil: boolean): P | null {
   const k = foil ? 6 : 0, f = (i: number) => n(row?.[k + i])
-  const p = row && pokeEur('eu', { avg: f(0), avg30: f(1), trend: f(2), avg7: f(3), low: f(4) }, { marketPrice: usd })
-  return p && !p.us ? { v: p.v, cur: 'EUR', raw: p.m } : { v: usd, cur: 'USD' }
+  const p = row && pokeEur('eu', { avg: f(0), avg30: f(1), trend: f(2), avg7: f(3), low: f(4) }, { marketPrice: usd ?? undefined })
+  return p && !p.us ? { v: p.v, cur: 'EUR', raw: p.m } : usd == null ? null : { v: usd, cur: 'USD' }
 }
 
 /** Le scellé suivi et toutes les cartes des classeurs suivis (jeux TCGplayer) : un fichier de prix par extension. */

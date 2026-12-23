@@ -123,7 +123,10 @@ def b36(n):
     s = ''
     while n: n, r = divmod(n, 36); s = '0123456789abcdefghijklmnopqrstuvwxyz'[r] + s
     return s
+# Les cartes géantes Pokémon viennent de scripts/jumbo.py : on garde leur ligne
+giants = re.search(r"  pokemon: '.*',\n", open(OUT).read()) if os.path.exists(OUT) else None
 with open(OUT, 'w') as f:
     f.write('/** Fait par scripts/cardmarket.py : « numéro TCGplayer:numéro Cardmarket » (puis la fiche de la brillante) en base 36. Ne pas modifier à la main. */\nexport const CM_IDS: Record<string, string> = {\n')
     for g, m in out.items(): f.write(f"  {g}: '{','.join(':'.join(b36(x) for x in (a, *(b if isinstance(b, tuple) else (b,))) if x) for a, b in sorted(m.items()))}',\n")
+    if giants: f.write(giants[0])
     f.write('}\n')

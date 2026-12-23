@@ -1,6 +1,8 @@
 import { cachedJson } from './cache'
 import { politeFetch } from './polite'
 import { getAppLang } from './i18n'
+import { isJumbo, jumboCards } from './jumbos'
+import { getPokeLang } from './pokeLang'
 import { mainPic } from './subSeries'
 import { tcgSets } from './tcg'
 import type { Card, GameId } from './types'
@@ -311,8 +313,10 @@ export async function cardsToFr(cards: Card[]): Promise<Card[]> {
   if (game === 'pokemon') {
     if (!cards.some(isTcgPoke)) return cards
     await loadMons()
+    const giants = cards.some(isJumbo) ? new Map((await jumboCards(cards.filter(isJumbo), getPokeLang())).map(c => [c.key, c])) : null
     return cards.map(c => {
       if (!isTcgPoke(c)) return c
+      if (giants?.has(c.key)) return giants.get(c.key)!
       const fr = TCG_FR[/^\d+$/.test(c.setId) ? 'tcg-' + c.setId : c.setId], n = parseInt(c.number, 10)
       const image = fr && n && n <= fr[1] ? mainPic(`${fr[0]}-${String(n).padStart(3, '0')}`, 'fr') : undefined
       return { ...c, en: c.en ?? c.name, name: pokeTcgFr(c.en ?? c.name), ...(image ? { image } : {}) }

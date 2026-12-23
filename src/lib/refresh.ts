@@ -1,5 +1,6 @@
 import { euDown } from './euPrices'
 import { gx } from './frNames'
+import { isJumbo } from './jumbos'
 import { isSport } from './sport'
 import { loadSet, pokemonDetail } from './games'
 import { getState, relabel, relabelSealed, toEur, updatePrices, updateSealedPrices, type Sealed } from './store'
@@ -20,7 +21,7 @@ export async function frenchNames() {
   const s = getState(), all = [...Object.values(s.owned), ...Object.values(s.wish ?? {}), ...(s.sales ?? [])].map(x => x.card).filter(canFr)
   for (const game of new Set(all.map(c => c.game))) {
     const sets = await frSets(game).catch(() => none)
-    const list = [...new Map(all.filter(c => c.game === game && (!c.en || (c.setName && sets.size && setToFr(c.setName, sets) !== c.setName))).map(c => [c.key, c])).values()]
+    const list = [...new Map(all.filter(c => c.game === game && (!c.en || (isJumbo(c) && c.image.includes('tcgplayer')) || (c.setName && sets.size && setToFr(c.setName, sets) !== c.setName))).map(c => [c.key, c])).values()]
     const done: typeof list = []
     for (let i = 0; i < Math.min(list.length, 120); i += 12) {
       const part = list.slice(i, i + 12), fr = await cardsToFr(part).catch(() => part)

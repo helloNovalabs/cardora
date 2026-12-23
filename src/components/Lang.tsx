@@ -3,7 +3,8 @@ import { LangMenu } from './LangMenu'
 import { gameMeta } from '../lib/games'
 import { defaultLang } from '../lib/store'
 import { monsToEn } from '../lib/frNames'
-import type { GameId } from '../lib/types'
+import { isJumbo, jumboName } from '../lib/jumbos'
+import type { Card, GameId } from '../lib/types'
 
 /** Un site où acheter : son nom, ce que c'est, et la recherche déjà faite. */
 export type Vendor = { name: string; about: string; url: string }
@@ -73,6 +74,12 @@ export function buyLinks(game: GameId, q: string, lang?: string, extra = '', tcg
     { name: 'Whatnot', about: 'Ventes en direct', url: `https://www.whatnot.com/${fr ? 'fr-FR/' : ''}search?query=${e(name)}` },
     fr && tcg,
   ].filter(Boolean) as Vendor[]
+}
+
+/** Où acheter cette carte. Une carte géante : « jumbo » dans la recherche (sinon on ne trouve que la normale), et sa fiche exacte chez TCGplayer. */
+export const cardLinks = (c: Card, lang?: string, number = c.number, tcgId?: string | number): Vendor[] => {
+  const big = isJumbo(c)
+  return buyLinks(c.game, big ? `${c.name.replace(/\s*\(.*\)$/, '')} jumbo` : c.name, lang, number, big ? c.id : tcgId, { en: big ? jumboName(c.en ?? c.name) : c.en })
 }
 
 /** Les jeux dont les cartes sortent aussi en français. */

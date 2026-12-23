@@ -15,7 +15,7 @@ import { applyFilters, canFind, findCards, nameSuggestions, setRanks, type Filte
 import { LangMenu } from '../components/LangMenu'
 import { VerdictPill } from '../components/PriceVerdict'
 import { BoughtButton } from '../components/PurchaseSheet'
-import { LangPicker, buyLang, buyLinks, frFirst } from '../components/Lang'
+import { LangPicker, buyLang, buyLinks, cardLinks, frFirst } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
 import { GameTop, MarketIndex, MarketTrends, SetTrends } from '../components/Market'
 import { ISearch } from '../components/Icons'
@@ -80,7 +80,7 @@ function WishShelf({ wishes, budget }: { wishes: Wish[]; budget: number | null }
               </div>
               <div className="prod-act">
                 <VendorButtons title={c.name} sub={[setName(c) ?? c.setId.toUpperCase(), c.number && `n° ${c.number}`].filter(Boolean).join(', ')} pic={<CardFace card={c} />} price={p != null && tr('{v}, prix du marché', { v: fmt(p) })}
-                  links={buyLinks(c.game, c.name, buyLang(c.game), c.number, isTcgOnly(c.game) ? c.id : undefined, { en: c.en })} />
+                  links={cardLinks(c, buyLang(c.game), c.number, isTcgOnly(c.game) ? c.id : undefined)} />
                 <BoughtButton card={c} price={w.price} />
               </div>
             </article>
@@ -342,7 +342,7 @@ export default function Shop() {
                     <div className="prod-price">{p === undefined ? <span className="tiny muted">{tr('Prix…')}</span> : toEur(p) != null ? <><b>{fmt(toEur(p))}</b><VerdictPill price={p} /></> : <span className="tiny muted">{tr('Pas de prix connu')}</span>}</div>
                     <div className="prod-act">
                       <VendorButtons title={name} sub={`${ext}, n° ${no}`} pic={<CardFace card={c} />} price={toEur(p) != null && tr('{v}, prix du marché', { v: fmt(toEur(p)) })}
-                        links={buyLinks(c.game, c.name, lang, no, isTcgOnly(c.game) ? c.id : undefined, { en: c.en })} />
+                        links={cardLinks(c, lang, no, isTcgOnly(c.game) ? c.id : undefined)} />
                       <BoughtButton card={c} price={p} />
                     </div>
                   </article>
