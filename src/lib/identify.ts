@@ -263,17 +263,41 @@ export function warmScan(game = 'pokemon', sealed = false) {
 
 /** Les jeux rangés par extension (One Piece, Dragon Ball, Star Wars…) : on ouvre l'extension écrite sur la carte. */
 async function inCatalogue(read: ScanRead, game: string, cat: number): Promise<{ sure: Card | null; top: Card[] }> {
-  const { tcgSets, tcgSet } = await import('./tcg')
+  const { tcgSets, tcgSet, tcgNames } = await import('./tcg')
   const sets = await tcgSets(cat).catch(() => [] as SetInfo[])
   const load = async (l: SetInfo[]) => (await Promise.all(l.map(s => tcgSet(game, cat, s.id).then(d => d.cards).catch(() => [] as Card[])))).flat()
-  const near = (c: Card) => sameNumber(read.number, c.number) || [read.name, read.nameEn].some(n => n && (alike(n, c.name.replace(/\s*[([].*$/, '')) >= 0.6 || norm(c.name).includes(norm(n))))
+  // Un nom écrit seulement en japonais ne se compare pas au catalogue, qui est en anglais
+  const names = ([read.name, read.nameEn].filter(Boolean) as string[]).filter(n => norm(n)), total = printedTotal(read.number)
+  const named = (c: { name: string }) => names.some(n => alike(n, c.name.replace(/\s*[([].*$/, '')) >= 0.6 || norm(c.name).includes(norm(n)))
+  const near = (c: Card) => sameNumber(read.number, c.number) || named(c)
+  /** Le numéro et le nom vont ensemble (et le total imprimé, quand on l'a des deux côtés) */
+  const good = (c: { number: string; name: string }) => sameNumber(read.number, c.number) && named(c) && (!total || !printedTotal(c.number) || printedTotal(c.number) === total)
   const want = setsToTry(read, sets)
   let list = (await load(want)).filter(near)
-  // Extension inconnue ou carte absente : les dernières sorties, seulement si le numéro et le nom vont ensemble
-  if (!list.length) list = (await load(sets.filter(s => !s.soon && !want.includes(s) && !/event|promo|deck/i.test(s.name)).slice(0, 8))).filter(c => near(c) && (!read.number || sameNumber(read.number, c.number)))
+  if (read.number && names.length && !list.some(good)) {
+    // Extension inconnue, ou carte absente de celle qu'on croyait : tout le jeu, les codes les plus proches du numéro puis les plus récentes
+    const todo = byCode(read.number, sets.filter(s => !s.soon && !want.includes(s))), hits: SetInfo[] = [], end = Date.now() + 9000
+    await Promise.all(Array.from({ length: 10 }, async () => {
+      for (let s = todo.shift(); s && !hits.length && Date.now() < end; s = todo.shift()) if ((await tcgNames(cat, s.id).catch(() => [])).some(good)) hits.push(s)
+    }))
+    const found = (await load(hits)).filter(good)
+    if (found.length) return rankCards(read, found)
+  }
+  // Rien d'exact : les dernières sorties, à vérifier
+  const guess = !list.length
+  if (guess) list = (await load(sets.filter(s => !s.soon && !want.includes(s) && !/event|promo|deck/i.test(s.name)).slice(0, 8))).filter(c => near(c) && (!read.number || sameNumber(read.number, c.number)))
   // Le bon numéro est là : pas la peine de proposer les autres
   if (list.some(c => sameNumber(read.number, c.number))) list = list.filter(c => sameNumber(read.number, c.number))
-  return rankCards(read, list)
+  const r = rankCards(read, list)
+  return guess && (read.name || read.nameEn) ? { ...r, sure: null } : r
+}
+
+/** Les extensions dont le code ressemble au début du numéro d'abord (« HNT129 » : HNT) ; les autres gardent leur ordre. */
+export function byCode<T extends { name: string; code?: string }>(number: string, sets: T[]): T[] {
+  const bare = (v = '') => v.toUpperCase().replace(/[^A-Z0-9]/g, ''), n = bare(number)
+  const start = (v: string) => { let i = 0; while (i < v.length && v[i] === n[i]) i++; return i > 1 ? i : 0 }
+  const rank = new Map(sets.map(s => [s, /^[A-Z]/.test(n) ? Math.max(start(bare(s.code)), start(bare(s.name.split(':')[0]))) : 0]))
+  return [...sets].sort((a, b) => rank.get(b)! - rank.get(a)!)
 }
 
 /** Pokémon : on cherche le nom avec le numéro (« Pikachu » seul donne plus de 200 cartes) ; nom mal lu : le numéro dans

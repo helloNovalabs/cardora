@@ -1090,6 +1090,8 @@ const d: Record<string, string> = {
   "Carte suivante": "Siguiente carta",
   "Reprendre la photo": "Repetir la foto",
   "Ce n’est pas ça": "No es esta",
+  "C’est une carte géante (XXL)": "Es una carta gigante (XXL)",
+  "C’est la taille normale": "Es el tamaño normal",
   "D’autres cartes possibles": "Otras cartas posibles",
   "Aucune ne va : chercher à la main": "Ninguna: buscar a mano",
   "Objet scellé": "Producto sellado",

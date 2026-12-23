@@ -80,6 +80,9 @@ export function isSealed(p: { num?: string; r?: string; name: string }): boolean
   return !p.r || SEALED_NAME.test(p.name) || (/^none$/i.test(p.r) && /^[^(]*\b(card game|pack|set|deck|kit)$/i.test(p.name.trim()))
 }
 
+/** Seulement les numéros et les noms d'une extension (sans les prix) : pour chercher vite une carte dans tout un jeu. */
+export const tcgNames = async (cat: number, group: string) => (await products(cat, group)).filter(p => p.num).map(p => ({ number: p.num!, name: p.name }))
+
 export async function tcgSet(game: GameId, cat: number, group: string) {
   const [list, pr, sets] = await Promise.all([products(cat, group), tcgPrices(cat, group).catch(() => ({} as Record<number, Fig>)), tcgSets(cat)])
   const info = sets.find(s => s.id === group) ?? { id: group, name: group, total: 0 }

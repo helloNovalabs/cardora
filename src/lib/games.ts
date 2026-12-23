@@ -781,8 +781,17 @@ export async function fillPrices(cards: Card[], prices: Record<string, Price>, o
 
 /** `number` (Pokémon, Yu-Gi-Oh!) : seulement les cartes qui portent ce numéro. */
 /** Les cartes géantes Pokémon : le mot qui les demande, et leur extension. */
-export const JUMBO = /(^|\s)(jumbos?|g[ée]antes?|oversized?)(?=\s|$)/i
+export const JUMBO = /(^|\s)(jumbos?|xxl|g[ée]antes?|oversized?)(?=\s|$)/i
 export const JUMBO_SET = 'tcg-1528'
+/** La version géante (XXL) de cette carte, si elle existe : même numéro et même nom. */
+export async function jumboOf(c: Card): Promise<Card | null> {
+  if (c.game !== 'pokemon' || c.setId === JUMBO_SET || !c.number) return null
+  const bare = (s = '') => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
+  const { sameNumber } = await import('./identify')
+  const mine = [c.name, c.en].map(bare).filter(Boolean)
+  const d = await loadSet('pokemon', JUMBO_SET).catch(() => null)
+  return d?.cards.find(x => sameNumber(x.number, c.number) && [x.name, x.en].map(n => bare(n?.replace(/\s*[([].*$/, '').replace(/\s-\s.*$/, ''))).some(n => n && mine.some(m => m.startsWith(n) || n.startsWith(m)))) ?? null
+}
 
 export async function searchCards(game: GameId, q: string, number?: string, fr = false): Promise<Card[]> {
   q = q.trim()

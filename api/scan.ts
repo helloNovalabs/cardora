@@ -38,6 +38,9 @@ const GAME_NAMES: Record<string, string> = {
   digimon: 'Digimon', gundam: 'Gundam', unionarena: 'Union Arena', fab: 'Flesh and Blood', weiss: 'Weiss Schwarz', vanguard: 'Cardfight!! Vanguard', fftcg: 'Final Fantasy',
   sorcery: 'Sorcery', grandarchive: 'Grand Archive', shadowverse: 'Shadowverse Evolve', hololive: 'hololive', godzilla: 'Godzilla', palworld: 'Palworld', cookierun: 'CookieRun Braverse',
   battlespirits: 'Battle Spirits Saga', wixoss: 'WIXOSS', forceofwill: 'Force of Will', metazoo: 'MetaZoo', elestrals: 'Elestrals', universus: 'UniVersus', swdestiny: 'Star Wars Destiny',
+  naruto: 'Naruto Card Game', cyberpunk: 'Cyberpunk', dbz: 'Dragon Ball Z (Panini)', buddyfight: 'Future Card Buddyfight', transformers: 'Transformers', alphaclash: 'Alpha Clash', akora: 'Akora', wow: 'World of Warcraft',
+  warhammer: 'Warhammer Champions', bakugan: 'Bakugan', munchkin: 'Munchkin', metax: 'MetaX (DC Comics)', chronoclash: 'Chrono Clash', gateruler: 'Gate Ruler', argentsaga: 'Argent Saga', kryptik: 'Kryptik',
+  ikorr: 'Rush of Ikorr', dragoborne: 'Dragoborne', caster: 'The Caster Chronicles', exodus: 'Exodus', zombie: 'Zombie World Order',
 }
 const GAMES = Object.keys(GAME_NAMES)
 const GAME_HELP = `un de ces codes : ${Object.entries(GAME_NAMES).map(([k, v]) => `"${k}" (${v})`).join(', ')}, ou "autre"`

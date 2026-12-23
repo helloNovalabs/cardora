@@ -8,7 +8,7 @@ import { cardsOf, eyeOpen, openEye, pickSeen, seeCard, settle, MAYBE, SURE, warm
 import { toast } from '../lib/toast'
 import { AutoShutter, LOOK_W, toGray } from '../lib/autoScan'
 import { bestPack, byPack, noPromo, packOf } from '../lib/packs'
-import { priceFor } from '../lib/games'
+import { JUMBO_SET, jumboOf, priceFor } from '../lib/games'
 import { addSealedItem, dropScans, editScan, fmt, logScans, toEur, useCollection, type ScanItem, type SealedKind } from '../lib/store'
 import { guessKind } from '../lib/sealedKind'
 import type { TcgSealed } from '../lib/tcg'
@@ -466,6 +466,9 @@ function CardResult({ found, shot, log, onKept, onPick, onNext, onSearch }: { fo
   const [got, setGot] = useState<{ key: string; p: Price | null } | null>(null)
   const price = got?.key === card.key ? got.p : undefined
   const [done, setDone] = useState<'owned' | 'wish' | null>(null)
+  // Une carte géante (XXL) a la même image que la normale : la caméra ne peut pas voir sa taille, la personne le dit
+  const [pair, setPair] = useState<{ normal: Card; jumbo: Card } | null>(null)
+  useEffect(() => { if (card.setId === JUMBO_SET) return; let ok = true; setPair(null); jumboOf(card).then(j => { if (ok && j) setPair({ normal: card, jumbo: j }) }).catch(() => {}); return () => { ok = false } }, [card])
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => { let ok = true; priceFor(card).catch(() => null).then(p => { if (ok) { setGot({ key: card.key, p: p ?? null }); editScan(log, { price: p ?? null }) } }); return () => { ok = false } }, [card, log])
   const have = col.owned[card.key]?.qty ?? 0, wished = !!col.wish?.[card.key]
@@ -503,6 +506,7 @@ function CardResult({ found, shot, log, onKept, onPick, onNext, onSearch }: { fo
       {!done && <div className="scn-links">
         {others ? <button type="button" className="link" onClick={() => onSearch(found.read.name ?? found.read.nameEn ?? '')}>{tr('Chercher à la main')}</button>
           : <button type="button" className="link" onClick={() => setOthers(true)}>{tr('Ce n’est pas ça')}</button>}
+        {pair && <button type="button" className="link" onClick={() => pick(card.setId === JUMBO_SET ? pair.normal : pair.jumbo)}>{card.setId === JUMBO_SET ? tr('C’est la taille normale') : tr('C’est une carte géante (XXL)')}</button>}
         <button type="button" className="link" onClick={onNext}>{tr('Continuer à scanner')}</button>
       </div>}
       <div className={'scn-acts stick' + (done || wished ? '' : ' duo')}>
