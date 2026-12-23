@@ -15,7 +15,7 @@
  *   BREVO_API_KEY        clé API Brevo (SMTP & API > API Keys)                                (alertes seulement)
  *   ALERT_FROM           adresse d'expéditeur vérifiée dans Brevo                              (alertes seulement)
  */
-import { cmPrices, type CmRow } from './_cm.js'
+import { cmPrices, FLAT, type CmRow } from './_cm.js'
 import { SITE, button, cards, esc, shell, title } from './_mail.js'
 
 export const maxDuration = 60
@@ -26,7 +26,7 @@ let USD_TO_EUR = 0.934
 /** Jeux suivis par TCGplayer (via TCGCSV) : numéro de catégorie. Le même tableau que src/lib/games.ts. */
 const TCG: Record<string, number> = { riftbound: 89, pokemonjp: 85, dbfw: 80, swu: 79, digimon: 63, gundam: 86, fab: 62, unionarena: 81, weiss: 20, vanguard: 16, dbs: 27, fftcg: 24, sorcery: 77, grandarchive: 74, shadowverse: 73, hololive: 87, godzilla: 88, palworld: 91, cyberpunk: 92, cookierun: 90, battlespirits: 72, wixoss: 67, forceofwill: 17, metazoo: 66, elestrals: 83, universus: 25, swdestiny: 26, dbz: 23, buddyfight: 19, transformers: 57, alphaclash: 78, akora: 75, wow: 13, warhammer: 54, bakugan: 58, munchkin: 53, metax: 30, chronoclash: 60, gateruler: 65, argentsaga: 61, kryptik: 76, ikorr: 94, dragoborne: 28, caster: 37, exodus: 47, zombie: 36, onepiece: 68 }
 
-type Card = { key: string; game: string; id: string; setId: string; name: string; image: string }
+type Card = { key: string; game: string; id: string; setId: string; name: string; image: string; number?: string }
 type Wish = { card: Card; target: number | null }
 type Own = { card: Card; sell?: number | null; grade?: { value?: number | null } | null }
 type Data = { owned?: Record<string, Own>; wish?: Record<string, Wish>; alerts?: { email?: boolean }
@@ -102,9 +102,11 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
     const d = await get('https://api.scryfall.com/cards/collection', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifiers: part.map(c => ({ id: c.id })) }) }).catch(() => null)
     for (const x of d?.data ?? []) { const v = n(x.prices?.eur) ?? n(x.prices?.eur_foil); if (v) out.set(`magic:${x.id}`, { v, cur: 'EUR' }) }
   }
-  // Yu-Gi-Oh! : YGOPRODeck, 50 codes par demande. Une carte = une impression (id « code~rareté », extension = setId) :
+  // Yu-Gi-Oh! : le prix de l'extension chez TCGplayer, ou en Europe quand la carte est reliée à Cardmarket (comme l'appli)
+  if (of('yugioh').length) await ygoPrices(of('yugioh'), out)
+  // Le reste : YGOPRODeck, 50 codes par demande. Une carte = une impression (id « code~rareté », extension = setId) :
   // le prix de cette édition (TCGplayer, en dollars), sinon le prix Cardmarket le plus bas (anciennes fiches « code » seul)
-  const ygo = of('yugioh'), code = (c: Card) => c.id.split('~')[0]
+  const ygo = of('yugioh').filter(c => !out.has(c.key)), code = (c: Card) => c.id.split('~')[0]
   for (const part of chunks([...new Set(ygo.map(code))], 50)) {
     const d = await get(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${part.map(encodeURIComponent).join(',')}`).catch(() => null)
     for (const x of d?.data ?? []) for (const c of ygo.filter(c => code(c) === String(x.id))) {
@@ -126,7 +128,7 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
   for (const c of cards) { const k = tcgGroup(c.game, c.setId); if (k && !out.has(c.key)) groups.set(k, [...(groups.get(k) ?? []), c]) }
   await pool([...groups.entries()], 6, async ([k, list]) => {
     const [best, eu] = await Promise.all([groupPrices(k), euTable(list[0].game)])
-    for (const c of list) { const b = best.get(Number(c.id)); if (b) out.set(c.key, euP(eu?.[c.id], b.v, list[0].game !== 'onepiece' && !b.normal)) }
+    for (const c of list) { const b = best.get(Number(c.id)); if (b) out.set(c.key, euP(eu?.[c.id], b.v, !FLAT.has(list[0].game) && !b.normal)) }
   })
   return out
 }
@@ -150,6 +152,34 @@ async function groupPrices(k: string): Promise<Map<number, { v: number; normal: 
   return best
 }
 
+type YRow = { id: number; num: string; r?: string }
+/** La carte TCGplayer d'une impression Yu-Gi-Oh! (numéro et rareté) ; plusieurs raretés et aucune n'est la bonne : pas de carte au hasard. Comme tpFor dans src/lib/ygo.ts. */
+export function ygoRow(rows: YRow[], number: string, rarity: string): YRow | null {
+  const end = (x: string) => x.toUpperCase().replace(/^[A-Z0-9]+-[A-Z]*/, '') || x.toUpperCase()
+  const same = rows.filter(x => end(x.num) === end(number))
+  return same.find(x => x.r?.toLowerCase() === rarity.toLowerCase()) ?? (same.length === 1 ? same[0] : null)
+}
+async function ygoPrices(cards: Card[], out: Map<string, P>) {
+  const names = ((await get('https://tcgcsv.com/tcgplayer/2/groups').catch(() => null))?.results ?? []) as { groupId: number; name: string }[]
+  const low = (s: string) => s.trim().toLowerCase(), short = (s: string) => low(s).replace(/^the /, ''), eu = await euTable('yugioh')
+  const sets = new Map<string, Card[]>()
+  for (const c of cards) sets.set(c.setId, [...(sets.get(c.setId) ?? []), c])
+  await pool([...sets.entries()], 6, async ([set, list]) => {
+    const g = names.find(x => low(x.name) === low(set)) ?? names.find(x => short(x.name) === short(set))
+    if (!g) return
+    const [prod, best] = await Promise.all([get(`https://tcgcsv.com/tcgplayer/2/${g.groupId}/products`), groupPrices(`2/${g.groupId}`)])
+    const rows = ((prod?.results ?? []) as { productId: number; extendedData: { name: string; value: string }[] }[]).flatMap(p => {
+      const ext = (k: string) => p.extendedData.find(e => e.name === k)?.value, num = ext('Number')
+      return num ? [{ id: p.productId, num, r: ext('Rarity') }] : []
+    })
+    for (const c of list) {
+      const id = c.id.startsWith('tcg-') ? Number(c.id.slice(4)) : c.id.includes('~') && c.number ? ygoRow(rows, c.number, c.id.slice(c.id.indexOf('~') + 1))?.id : undefined
+      const b = id ? best.get(id) : undefined
+      if (b) out.set(c.key, euP(eu?.[id!], b.v, false))
+    }
+  })
+}
+
 /** Les prix européens du jour, lus une seule fois par jeu. */
 const eus = new Map<string, Promise<Record<string, CmRow> | null>>()
 const euTable = (game: string) => { let t = eus.get(game); if (!t) eus.set(game, t = cmPrices(game)); return t }
@@ -170,7 +200,7 @@ export async function extraPrices(followed: { game: string; setId: string }[], s
   await pool([...want.entries()].slice(0, 300), 6, async ([k, w]) => {
     const best = await groupPrices(k), eu = new Map(await Promise.all([...w.games].map(async g => [g, await euTable(g)] as const)))
     for (const [id, { v, normal }] of best) {
-      for (const g of w.games) out.set(`${g}:${id}`, euP(eu.get(g)?.[id], v, g !== 'onepiece' && !normal))
+      for (const g of w.games) out.set(`${g}:${id}`, euP(eu.get(g)?.[id], v, !FLAT.has(g) && !normal))
       if (w.products.has(id)) out.set(`sealed:${k}/${id}`, { v, cur: 'USD' })
     }
   })

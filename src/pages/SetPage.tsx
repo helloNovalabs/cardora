@@ -164,7 +164,7 @@ export default function SetPage() {
   const pageCards = (i: number) => list.slice(i * PER_PAGE, (i + 1) * PER_PAGE)
   // Jamais 100 % tant qu'il en manque une
   const pct = ms ? (ms.all.total ? Math.floor((ms.all.have / ms.all.total) * 100) : 0) : data.cards.length ? Math.round((stats.haveCount / data.cards.length) * 100) : 0
-  const usd = Object.values(prices).some(x => x.currency === 'USD')
+  const usN = Object.values(prices).filter(x => x.currency === 'USD').length, usd = usN > Object.keys(prices).length / 2
   const sport = isSport(game)
   const sealedList = (data.sealed ?? []) as TcgSealed[]
   // Les chiffres du haut : versions en master set (cartes quand chacune n'en a qu'une), cartes sinon
@@ -358,7 +358,7 @@ export default function SetPage() {
             <h3>{tr('Pour avancer pas cher')}</h3>{rail(stats.cheapest, 'cheap')}
             <h3>{tr('Les plus chères qui te manquent')}</h3>{rail(stats.dearest, 'hot')}
           </div>
-          <p className="muted tiny">{tr(usd ? 'Prix TCGplayer convertis depuis le dollar.' : game === 'pokemon' ? 'Prix Cardmarket pour une carte en bon état.' : 'Prix Cardmarket du moment.')}</p>
+          <p className="muted tiny">{tr(usd ? 'Prix TCGplayer convertis depuis le dollar.' : game === 'pokemon' ? 'Prix Cardmarket pour une carte en bon état.' : usN ? 'Prix Cardmarket du moment. Quelques cartes gardent le prix américain, converti en euros.' : 'Prix Cardmarket du moment.')}</p>
         </section>)}
 
       {sealedList.length > 0 && (

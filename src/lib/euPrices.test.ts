@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { cmIds, cmTable } from '../../api/_cm'
-import { euPrice } from './euPrices'
+import { cmIds, cmTable, FLAT as FLAT_API } from '../../api/_cm'
+import { euPrice, FLAT, shinyOnly } from './euPrices'
+import { tpFor } from './ygo'
 import type { Price } from './types'
 
 const us = (value: number, foil?: number): Price => ({ value, currency: 'USD', source: 'TCGplayer', ...(foil ? { by: { foil } } : {}) })
@@ -35,13 +36,33 @@ describe('prix européens', () => {
     }
   })
   it('la table des liens est lisible, sans carte en double', () => {
-    for (const g of ['onepiece', 'lorcana', 'riftbound']) {
+    for (const g of ['onepiece', 'lorcana', 'riftbound', 'digimon', 'gundam', 'fftcg', 'dbfw', 'dbs', 'swu', 'fab', 'yugioh', 'cyberpunk']) {
       const l = cmIds(g)
-      expect(l.length).toBeGreaterThan(1000)
+      expect(l.length).toBeGreaterThan(g === 'cyberpunk' ? 300 : 1000)
       expect(l.every(([a, b]) => a > 1000 && b > 1000)).toBe(true)
       expect(new Set(l.map(x => x[0])).size).toBe(l.length)
     }
     const [tcg, cm] = cmIds('onepiece')[0]
     expect(cmTable('onepiece', { priceGuides: [{ idProduct: cm, avg: 2, avg30: null, trend: 0, avg7: 3, low: 1, avg1: 2, 'avg-foil': null }] })).toEqual({ [tcg]: [2, 0, 0, 3, 1, 2] })
+  })
+  it('les jeux sans colonne « brillante » sont les mêmes dans l’appli et dans le relevé', () => {
+    expect([...FLAT].sort()).toEqual([...FLAT_API].sort())
+    expect([shinyOnly(63, false), shinyOnly(2, false), shinyOnly(79, false), shinyOnly(79, true), shinyOnly(79)]).toEqual([false, false, true, false, false])
+  })
+  it('Flesh and Blood : la brillante a sa propre fiche Cardmarket, son prix est gardé à part', () => {
+    const [tcg, cm, shiny] = cmIds('fab').find(x => x[2])!
+    const row = (id: number, v: number) => ({ idProduct: id, avg: v, avg30: v, trend: v, avg7: v, low: v, avg1: v, 'avg-foil': null })
+    const t = cmTable('fab', { priceGuides: [row(cm, 2), row(shiny!, 9)] })[tcg]
+    expect(euPrice(t, us(2, 9))).toMatchObject({ value: 2, currency: 'EUR', by: { foil: 9 } })
+  })
+  it('Yu-Gi-Oh! : le relevé du matin retrouve la même carte que l’appli', async () => {
+    const file = new URL('../../api/alerts.ts', import.meta.url).pathname
+    const { ygoRow } = (await import(/* @vite-ignore */ file)) as { ygoRow: (rows: { id: number; num: string; r?: string }[], n: string, rarity: string) => { id: number } | null }
+    const rows = [{ id: 1, num: 'RA04-EN077', r: 'Super Rare' }, { id: 2, num: 'RA04-EN077', r: 'Ultra Rare' }, { id: 3, num: 'RA04-EN078', r: 'Common' }]
+    const tp = rows.map(x => ({ num: x.num, r: x.r, price: us(x.id) }))
+    for (const [n, r, id] of [['077', 'Ultra Rare', 2], ['077', 'Secret Rare', null], ['078', 'Rare', 3], ['099', 'Rare', null]] as const) {
+      expect(ygoRow(rows, n, r)?.id ?? null).toBe(id)
+      expect(tpFor(tp, `RA04-EN${n}`, r)?.value ?? null).toBe(id)
+    }
   })
 })

@@ -1,10 +1,14 @@
-import { cachedJson } from './cache'
+import { cachedMap } from './cache'
 import { pokePrice } from './priceAvg'
 import { USD_TO_EUR } from './rate'
 import type { Price } from './types'
 
 /** Jeux dont la source donne des prix américains, mais que Cardmarket vend aussi : on affiche le prix européen (api/cm.ts). */
-const GAME: Record<number, string> = { 68: 'onepiece', 71: 'lorcana', 89: 'riftbound' }
+const GAME: Record<number, string> = { 68: 'onepiece', 71: 'lorcana', 89: 'riftbound', 63: 'digimon', 86: 'gundam', 24: 'fftcg', 80: 'dbfw', 27: 'dbs', 79: 'swu', 62: 'fab', 92: 'cyberpunk', 2: 'yugioh' }
+/** Jeux sans colonne « brillante » chez Cardmarket : on lit toujours les chiffres principaux. Le même que dans api/_cm.ts. */
+export const FLAT = new Set(['onepiece', 'digimon', 'fab', 'yugioh'])
+/** Vrai si on lit la colonne « brillante » : la carte n'existe qu'ainsi, et Cardmarket la compte à part. */
+export const shinyOnly = (cat: number, normal?: boolean) => normal === false && !FLAT.has(GAME[cat])
 type Row = number[]
 const down = new Set<number>()
 /** Vrai si le prix européen de ce jeu n'a pas pu être lu : on garde alors l'ancien prix au lieu de repasser au prix américain. */
@@ -12,7 +16,7 @@ export const euDown = (game: string) => [...down].some(c => GAME[c] === game)
 
 export async function euRows(cat: number): Promise<Record<string, Row> | null> {
   if (!GAME[cat]) return null
-  try { const r = await cachedJson<Record<string, Row>>(`/api/cm?g=${GAME[cat]}`, 6); down.delete(cat); return r } catch { down.add(cat); return null }
+  try { const r = await cachedMap<Record<string, Row>, Record<string, Row>>(`/api/cm?g=${GAME[cat]}`, 6, d => d, false); down.delete(cat); return r } catch { down.add(cat); return null }
 }
 
 const nz = (x?: number) => x || null

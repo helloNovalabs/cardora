@@ -8,8 +8,8 @@ export async function cachedJson<T>(url: string, hours = 24): Promise<T> {
   return cachedMap<T, T>(url, hours, d => d)
 }
 
-/** Pareil, mais on ne garde que ce qui sert (`map`) : utile pour les gros fichiers. */
-export async function cachedMap<R, T>(url: string, hours: number, map: (raw: R) => T): Promise<T> {
+/** Pareil, mais on ne garde que ce qui sert (`map`) : utile pour les gros fichiers. `keep` à faux : pas de copie sur l'appareil (elle prendrait la place de la collection). */
+export async function cachedMap<R, T>(url: string, hours: number, map: (raw: R) => T, keep = true): Promise<T> {
   if (mem.has(url)) return mem.get(url) as T
   try {
     const raw = localStorage.getItem(PREFIX + url)
@@ -25,6 +25,7 @@ export async function cachedMap<R, T>(url: string, hours: number, map: (raw: R) 
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const d = map((await res.json()) as R)
   mem.set(url, d)
+  if (!keep) { try { localStorage.removeItem(PREFIX + url) } catch { /* pas de stockage */ } return d }
   try {
     localStorage.setItem(PREFIX + url, JSON.stringify({ t: Date.now(), d }))
   } catch {

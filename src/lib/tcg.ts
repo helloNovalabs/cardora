@@ -1,6 +1,6 @@
 import { saneMarket } from './priceAvg'
 import { cachedMap } from './cache'
-import { euPrice, euRows } from './euPrices'
+import { euPrice, euRows, shinyOnly } from './euPrices'
 import type { Card, GameId, Price, SetInfo } from './types'
 import { groupDate } from './tcgDate'
 import SEALED_PICS from '../data/sealedPics.json'
@@ -71,12 +71,10 @@ export async function tcgPrices(cat: number, group: string) {
 const priceOf = (x?: Fig): Price | null =>
   x && x.v != null ? { value: x.v, low: x.low, currency: 'USD', source: 'TCGplayer (via TCGCSV)', ...(x.foil != null ? { by: { foil: x.foil } } : {}) } : null
 
-/** Seuls One Piece et Riftbound passent ici avec un prix européen ; chez One Piece « Foil » n'est pas une version à part. */
-const foilOnly = (cat: number, x?: Fig) => cat !== 68 && x?.normal === false
 /** Le prix du jour d'une carte : européen quand on l'a, sinon américain. */
 export async function tcgCardPrice(cat: number, group: string, id: string): Promise<Price | null> {
   const [pr, eu] = await Promise.all([tcgPrices(cat, group), euRows(cat)])
-  return euPrice(eu?.[id], priceOf(pr[Number(id)]), foilOnly(cat, pr[Number(id)]))
+  return euPrice(eu?.[id], priceOf(pr[Number(id)]), shinyOnly(cat, pr[Number(id)]?.normal))
 }
 
 export const tcgImage = (id: number | string, size: '200w' | '400w' | 'in_1000x1000' = '400w') => `${IMG}${id}_${size}.jpg`
@@ -105,7 +103,7 @@ export async function tcgSet(game: GameId, cat: number, group: string) {
       continue
     }
     const key = `${game}:${p.id}`
-    const best = euPrice(eu?.[p.id], price, foilOnly(cat, pr[p.id]))
+    const best = euPrice(eu?.[p.id], price, shinyOnly(cat, pr[p.id]?.normal))
     if (best) prices[key] = best
     cards.push({ key, game, id: String(p.id), setId: group, setName: info.name, number: p.num ?? '', name: p.name, rarity: p.r, image: p.img ? tcgImage(p.id) : '', ...(p.wide ? { extra: { wide: true } } : {}) })
   }
