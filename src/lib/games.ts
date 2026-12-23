@@ -225,7 +225,7 @@ const POKE_TCG: [group: number, name: string, shelf: string][] = [
   [23330, 'Mon Premier Combat', 'tk'],
   [24938, 'Collection McDonald’s 2026', 'mc'],
   [24451, 'Promos Méga-Évolution', 'me'], [1729, 'Générations : Radiant Collection', 'xy'], [24529, 'Promos de classement (tournois)', 'promo'],
-  [24584, 'Collection Premiers Partenaires 2026', 'promo'], [2776, 'Pack Premiers Partenaires', 'promo'],
+  [2776, 'Pack Premiers Partenaires', 'promo'],
   [23561, 'Trick or Trade 2024', 'promo'], [23266, 'Trick or Trade 2023', 'promo'], [3179, 'Trick or Trade 2022', 'promo'],
   [23323, 'Pokémon TCG Classic', 'promo'], [2409, 'Détective Pikachu', 'promo'], [1938, 'Promos alternatives', 'promo'],
   [1840, 'Exclusivités des decks', 'promo'], [2289, 'Exclusivités des blisters', 'promo'], [2155, 'Calendrier de l’Avent 2008', 'promo'],
@@ -288,6 +288,11 @@ const POKE_SWAP: Record<string, [group: number, name?: string]> = {
   'tk-ex-latia': [1543, 'EX Kit du dresseur (Latias et Latios)'], 'tk-ex-latio': [1543],
   '2024sv': [24163], '2023sv': [23306], '2022swsh': [3150], '2021swsh': [2782], '2019sm-fr': [2555], '2018sm-fr': [2364],
   '2017sm': [2148], '2016xy': [3087], '2015xy': [1694], '2014xy': [1692], '2012bw': [1427], '2011bw': [1401],
+}
+/** Le vrai nombre de cartes de ces pages TCGplayer (les deux decks d'un kit, les cartes sorties en France), compté le 23/12/2026.
+ *  0 : pas de total sur la tuile, il change trop souvent (jumbo). */
+export const SWAP_TOTAL: Record<number, number> = {
+  2555: 12, 2364: 12, 1796: 60, 1536: 60, 2069: 60, 1533: 60, 1532: 60, 1538: 60, 1540: 60, 1541: 23, 1543: 20, 1542: 24, 1418: 70, 1528: 0,
 }
 /** Extensions à cacher : TCGdex les annonce mais n'a aucune de leurs cartes (vu le 23/12/2026). */
 const POKE_DROP = new Set<string>(['wp', 'sp'])
@@ -402,7 +407,7 @@ async function listSetsRaw(game: GameId): Promise<SetInfo[]> {
       if (used.has(sw[0])) { list.splice(i, 1); continue }
       used.add(sw[0])
       const named = Object.values(POKE_SWAP).find(v => v[0] === sw[0] && v[1])?.[1]
-      list[i] = { id: 'tcg-' + sw[0], name: named ?? x.name, total: x.total, group: x.group, serie: x.serie, lang: 'en', from: x.id, logo: pokeLogo(x.id, x.name, 'en') } as SetInfo
+      list[i] = { id: 'tcg-' + sw[0], name: named ?? x.name, total: SWAP_TOTAL[sw[0]] ?? x.total, group: x.group, serie: x.serie, lang: 'en', from: x.id, logo: pokeLogo(x.id, x.name, 'en') } as SetInfo
     }
     // Puis les kits, promos et événements de TCGplayer
     const groups = await tcgSets(3).catch(() => [] as SetInfo[])

@@ -130,7 +130,7 @@ export default function CardPage() {
 
   // Une version à motif (Reverse Pokéball…) a sa propre photo
   const vpic = ver.pic?.replace('_400w', '_in_1000x1000')
-  const face = vpic ? <HoloCard key={vpic} src={vpic} backup={async () => ver.pic ?? ''} alt={`${card.name}, ${tr(versionLabel(ver.v))}`} rare className="card-big" /> : ver.v.startsWith('reverse') && card.image ? <HoloCard src="" alt={`${card.name}, ${tr(versionLabel(ver.v))}`} className="card-big" face={<VersionPic card={{ ...card, image: imgLarge(card) }} v={ver.v} />} /> : <HoloCard src={card.image ? imgLarge(card) : ''} backup={() => picFallback({ ...card, image: imgLarge(card) })} face={card.image ? undefined : <CardFace card={card} big />} alt={card.name} rare={!/^(common|commune|c)$/i.test(card.rarity ?? '')} className={grade ? undefined : 'card-big'} />
+  const face = vpic ? <HoloCard key={vpic} src={vpic} backup={async () => ver.pic ?? ''} alt={`${card.name}, ${tr(versionLabel(ver.v))}`} rare className="card-big" /> : ver.v.startsWith('reverse') && card.image ? <HoloCard src="" alt={`${card.name}, ${tr(versionLabel(ver.v))}`} className="card-big" face={<VersionPic card={{ ...card, image: imgLarge(card) }} v={ver.v} />} /> : <HoloCard src={card.image ? imgLarge(card) : ''} backup={() => picFallback({ ...card, image: imgLarge(card) })} face={card.image ? undefined : <CardFace card={card} big />} alt={card.name} rare={!/^(common|commune|c)$/i.test(card.rarity ?? '')} className={[!grade && 'card-big', card.extra?.wide && 'wide'].filter(Boolean).join(' ')} />
   const invFirst = currentMode() === 'inv' && q > 0
   const pane = (tab === 'mine' || tab === 'inv') && q === 0 ? 'price' : tab
   const invTab: [Tab, string][] = q > 0 ? [['inv', tr('Investissement')]] : []
@@ -250,7 +250,7 @@ export default function CardPage() {
           {grade ? (
             <div className="slab card-big">
               <div className={'slab-label ' + grade.by.toLowerCase() + (grade.by === 'BGS' && grade.g === '10' ? ' b10' : '')}>
-                <div style={{ minWidth: 0 }}><div className="co">{grade.by}</div><div className="nm">{card.name}, n° {card.number}</div></div>
+                <div style={{ minWidth: 0 }}><div className="co">{grade.by}</div><div className="nm">{card.name}{card.number && `, n° ${card.number}`}</div></div>
                 <div className="g">{grade.g}<small>{GRADE_WORD[grade.g] ?? ''}</small></div>
               </div>
               {face}
@@ -266,7 +266,7 @@ export default function CardPage() {
           <h1>{card.name}</h1>
           <p className="cp-meta">
             <Link to={`/jeux/${game}/${encodeURIComponent(card.setId)}`} className="cp-set"><SetMark game={game} setId={card.setId} name={card.setName} big /><span>{card.setName ?? card.setId}</span></Link>
-            <span>n° {card.number}</span>
+            {card.number && <span>n° {card.number}</span>}
             {!phone && card.rarity && <span>{rarityLabel(card.rarity)}</span>}
             {fromTwin(card) && <span>{!card.extra?.tw ? tr('Photo d’une autre édition') : card.extra.tw.startsWith('*') ? tr('Photo du joueur sur une autre carte') : tr('Photo d’une autre version')}</span>}
           </p>

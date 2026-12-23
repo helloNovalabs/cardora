@@ -130,7 +130,7 @@ function Fix({ item, current, shot, game, index, onPick, onSkip, onBack }: {
               <button key={c.key} type="button" className={'pg-choice' + (c.key === current?.key ? ' on' : '')} onClick={() => onPick(c)}>
                 <span className="pg-face"><CardFace card={c} /></span>
                 <b>{c.name}</b>
-                <small>{[c.setName ?? c.setId.toUpperCase(), `n° ${c.number}`].join(', ')}</small>
+                <small>{[c.setName ?? c.setId.toUpperCase(), c.number && `n° ${c.number}`].filter(Boolean).join(', ')}</small>
               </button>
             ))}
           </div>

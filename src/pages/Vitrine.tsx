@@ -38,7 +38,7 @@ function Wall({ title, list, prices }: { title: string; list: Shown[]; prices: b
         <Link key={x.card.key} className="mini vi-big" to={`/carte/${x.card.game}/${encodeURIComponent(x.card.setId)}/${encodeURIComponent(x.card.id)}`} aria-label={x.card.name}>
           <div className="pic"><CardFace card={x.card} big />{x.tag && <GradeTag by={x.tag.split(' ')[0]} g={x.tag.split(' ').slice(1).join(' ')} className="on-card" />}</div>
         </Link>
-        <p className="vi-cap"><b>{x.card.name}</b><small>{x.card.setName ?? x.card.setId}, n° {x.card.number}</small>{prices && x.v != null && <strong className="num">{fmt(x.v)}</strong>}</p>
+        <p className="vi-cap"><b>{x.card.name}</b><small>{x.card.setName ?? x.card.setId}{x.card.number && `, n° ${x.card.number}`}</small>{prices && x.v != null && <strong className="num">{fmt(x.v)}</strong>}</p>
       </div>
       <div className="vi-grid">
         {list.map((y, i) => <button key={y.card.key} className={i === at ? 'on' : ''} aria-pressed={i === at} aria-label={y.card.name} onClick={() => setAt(i)}><CardFace card={y.card} /></button>)}

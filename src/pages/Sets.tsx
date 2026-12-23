@@ -124,7 +124,7 @@ export default function Sets() {
             {total > 0 && <div className="bar"><span style={{ width: pct + '%' }} /></div>}
           </>
         ) : (
-          <div className="meta"><span>{total ? tr('{n} cartes', { n: total }) : s.logo ? s.code ?? '' : ''}</span><span>{fmtDate(s.date)}</span></div>
+          <div className="meta"><span>{total ? tr(total > 1 ? '{n} cartes' : '{n} carte', { n: total }) : s.logo ? s.code ?? '' : ''}</span><span>{fmtDate(s.date)}</span></div>
         )}
       </Link>
     )

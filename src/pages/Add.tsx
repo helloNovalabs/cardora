@@ -149,7 +149,7 @@ export default function Add() {
               <button key={c.key} className={'slot' + (qn ? ' have' : '')} onClick={() => add(c)} aria-label={tr('Ajouter {c}', { c: c.name })}>
                 <CardFace card={c} />
                 {qn > 0 ? <span className="qty">×{qn}</span> : <span className="add"><IPlus /></span>}
-                <span className="tag">{c.game === 'yugioh' ? c.number : `${c.setId === JUMBO_SET ? 'Jumbo' : c.setId.toUpperCase()} n° ${c.number}`}</span>
+                <span className="tag">{c.game === 'yugioh' ? c.number : `${c.setId === JUMBO_SET ? 'Jumbo' : c.setId.toUpperCase()}${c.number ? ` n° ${c.number}` : ''}`}</span>
               </button>
             )
           })}

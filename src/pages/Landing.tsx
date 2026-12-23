@@ -81,7 +81,7 @@ function SetShelf({ game }: { game: GameId }) {
               {/* Le logo de l'extension, sinon son code ou son nom en grand : jamais de booster */}
               <SetLogo game={game} set={s} name={fr(s.name)} />
             </span>
-            <figcaption><b>{setLabel(s, fr)}</b>{(s.soon || s.date || s.total > 0) && <small>{[s.soon ? t('À venir') : '', s.date?.slice(0, 4), s.total > 0 ? t('{n} cartes', { n: s.total }) : ''].filter(Boolean).join(', ')}</small>}</figcaption>
+            <figcaption><b>{setLabel(s, fr)}</b>{(s.soon || s.date || s.total > 0) && <small>{[s.soon ? t('À venir') : '', s.date?.slice(0, 4), s.total > 0 ? t(s.total > 1 ? '{n} cartes' : '{n} carte', { n: s.total }) : ''].filter(Boolean).join(', ')}</small>}</figcaption>
           </figure>
         ) : <span key={i} className="wl-set skel" />)}
       </div>

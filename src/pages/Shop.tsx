@@ -71,7 +71,7 @@ function WishShelf({ wishes, budget }: { wishes: Wish[]; budget: number | null }
             <article key={c.key} className={'prod hunt-card' + (hit ? ' hit' : '')}>
               <Link to={cardUrl(c)} className="hunt-pic"><CardFace card={c} /></Link>
               <h3 title={c.name}>{c.name}</h3>
-              <span className="tiny muted set-line"><SetMark game={c.game} setId={c.setId} name={setName(c)} />{setName(c) ?? c.setId.toUpperCase()}, n° {c.number}</span>
+              <span className="tiny muted set-line"><SetMark game={c.game} setId={c.setId} name={setName(c)} />{setName(c) ?? c.setId.toUpperCase()}{c.number && `, n° ${c.number}`}</span>
               <div className="prod-price">
                 {p != null ? <b>{fmt(p)}</b> : <span className="tiny muted">{tr('Pas de prix connu')}</span>}
                 {w.target != null
@@ -79,7 +79,7 @@ function WishShelf({ wishes, budget }: { wishes: Wish[]; budget: number | null }
                   : <Link to="/envies" className="tiny muted">{tr('Fixer ma cible')}</Link>}
               </div>
               <div className="prod-act">
-                <VendorButtons title={c.name} sub={`${setName(c) ?? c.setId.toUpperCase()}, n° ${c.number}`} pic={<CardFace card={c} />} price={p != null && tr('{v}, prix du marché', { v: fmt(p) })}
+                <VendorButtons title={c.name} sub={[setName(c) ?? c.setId.toUpperCase(), c.number && `n° ${c.number}`].filter(Boolean).join(', ')} pic={<CardFace card={c} />} price={p != null && tr('{v}, prix du marché', { v: fmt(p) })}
                   links={buyLinks(c.game, c.name, buyLang(c.game), c.number, isTcgOnly(c.game) ? c.id : undefined, { en: c.en })} />
                 <BoughtButton card={c} price={w.price} />
               </div>

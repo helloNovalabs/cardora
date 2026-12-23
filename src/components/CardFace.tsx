@@ -21,7 +21,7 @@ export function CardFace({ card: given }: { card: Card; big?: boolean }) {
     return () => { live = false }
   }, [bare, given.key])
   if (bare && alt.of === given.key && alt.src) return <img src={alt.src} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setAlt({ of: '', src: '' })} />
-  if (card.image && bad !== card.image) return <img src={card.image} alt="" loading="lazy" draggable={false} onError={() => {
+  if (card.image && bad !== card.image) return <img src={card.image} alt="" loading="lazy" draggable={false} onLoad={e => { const i = e.currentTarget; i.classList.toggle('lying', i.naturalWidth > i.naturalHeight) }} onError={() => {
     const of = card.image
     setBad(of)
     picFallback(card).then(src => { if (src) setAlt({ of, src }) })

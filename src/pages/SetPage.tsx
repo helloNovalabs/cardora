@@ -192,7 +192,7 @@ export default function SetPage() {
     // Flèche hausse / baisse sur 30 jours, seulement pour mes cartes
     const ch = q > 0 && !col.owned[c.key]?.grade?.value ? change30(pr?.avg30 ? pr : col.owned[c.key]?.price) : null
     return (
-      <button key={c.key} className={'slot ' + (q ? 'have' : 'miss') + (popped === c.key && q ? ' pop' : '')} onClick={() => tap(c)} aria-label={`${c.name} n° ${c.number}${q ? tr(', dans ta collection') : tr(', manquante')}`}>
+      <button key={c.key} className={'slot ' + (q ? 'have' : 'miss') + (popped === c.key && q ? ' pop' : '')} onClick={() => tap(c)} aria-label={`${c.name}${c.number ? ` n° ${c.number}` : ''}${q ? tr(', dans ta collection') : tr(', manquante')}`}>
         <CardFace card={c} />
         {q > 0 && col.owned[c.key]?.lang && col.owned[c.key].lang !== defaultLang(game) && <span className="slot-lang"><LangTag code={col.owned[c.key].lang} small /></span>}
         {col.owned[c.key]?.grade && <GradeTag by={col.owned[c.key].grade!.by} g={col.owned[c.key].grade!.g} size="xs" className="on-card" />}
@@ -200,7 +200,7 @@ export default function SetPage() {
         {q > 0 && <ScanBadge o={col.owned[c.key]} small />}
         {q > 0 && <VersionTags o={col.owned[c.key]} slot />}
         {q > 1 && <span className="qty">×{q}</span>}
-        {!sport && <span className="tag" title={ch != null ? tr('{p} sur 30 jours', { p: pctTxt(ch) }) : undefined}>{pr?.value != null ? fmt(pr.value, pr.currency) : `n° ${c.number}`}{ch != null && Math.abs(ch) >= 2 && <i className={'tag-ch ' + (ch > 0 ? 'up' : 'down')} aria-label={tr('{p} sur 30 jours', { p: pctTxt(ch) })}>{ch > 0 ? '▲' : '▼'}</i>}</span>}
+        {!sport && <span className="tag" title={ch != null ? tr('{p} sur 30 jours', { p: pctTxt(ch) }) : undefined}>{pr?.value != null ? fmt(pr.value, pr.currency) : c.number ? `n° ${c.number}` : '–'}{ch != null && Math.abs(ch) >= 2 && <i className={'tag-ch ' + (ch > 0 ? 'up' : 'down')} aria-label={tr('{p} sur 30 jours', { p: pctTxt(ch) })}>{ch > 0 ? '▲' : '▼'}</i>}</span>}
       </button>
     )
   }
@@ -225,7 +225,7 @@ export default function SetPage() {
         {!sport && <span className="sh-logo"><SetLogo game={game} set={data.set} /></span>}
         <div className="sh-main">
           <h1>{fr(data.set.name)}</h1>
-          <p className="sh-count"><b className="num">{have}</b> {tr(asVersions ? 'sur {n} versions' : 'sur {n} cartes', { n: goal })}<span className="num">{pct} %</span></p>
+          <p className="sh-count"><b className="num">{have}</b> {tr(asVersions ? 'sur {n} versions' : goal > 1 ? 'sur {n} cartes' : 'sur {n} carte', { n: goal })}<span className="num">{pct} %</span></p>
           <span className="bar"><span style={{ width: `${pct}%` }} /></span>
           {parts.length > 1 && !asVersions && <p className="sh-sec">{parts.join(', ')}</p>}
           <div className="sh-act">
@@ -241,7 +241,7 @@ export default function SetPage() {
           <dl className="sh-money">
             <div>
               <dt>{tr('Pour finir')}{!ms && <button className="help" onClick={() => setTip(t => !t)} aria-label={tr("Comment c'est calculé ?")} aria-expanded={tip}>?</button>}</dt>
-              <dd className="num">{have === goal ? tr('Complet') : <CountUp value={cost} className="num" />}</dd>
+              <dd className="num">{have === goal ? tr('Complet') : cost === 0 && unknown > 0 ? '–' : <CountUp value={cost} className="num" />}</dd>
               {cheaper && <dd className="sh-less">{tr(cheaper.n > 1 ? '{p} sans les {n} plus chères' : '{p} sans la plus chère', { p: fmt(cheaper.rest), n: cheaper.n })}</dd>}
             </div>
             <div><dt>{tr('Ce que tu as')}</dt><dd className="num sub">{value > 0 ? fmt(value) : '0 €'}</dd></div>
@@ -273,7 +273,7 @@ export default function SetPage() {
       {ms && <MasterSet key={data.set.id} pics={patterns.pics} cards={cards} infos={full} stats={ms} loading={loadingPrices} set={followedInfo ?? undefined} url={cardUrl} />}
       {!ms && <>
       {data.cards.length === 0 ? (
-        <section className="panel"><p className="small">{tr('La liste des cartes de cette extension n’est pas encore publiée. Elle apparaîtra ici dès qu’elle le sera.')}</p></section>
+        <section className="panel"><p className="small">{tr(sealedList.length > 0 && !data.set.soon && !(Date.parse(data.set.date ?? '') > Date.now() - 90 * 864e5) ? 'Cette extension n’a pas de liste de cartes. Ses boîtes et ses boosters sont plus bas.' : 'La liste des cartes de cette extension n’est pas encore publiée. Elle apparaîtra ici dès qu’elle le sera.')}</p></section>
       ) : sport ? (
         <section className="panel">
           <span className="kicker">{tr('Les prix')}</span>
@@ -289,7 +289,7 @@ export default function SetPage() {
       ) : null}
 
       {/* La barre reste collée en haut seulement le temps des cartes */}
-      <div className="stack" style={{ gap: 14, minWidth: 0 }}>
+      {(data.cards.length > 0 || data.otherLang) && <div className="stack" style={{ gap: 14, minWidth: 0 }}>
       <div className="toolbar">
         <Seg value={filter} onChange={v => { setFilter(v); setPage(0) }} options={[['all', tr('Toutes')], ['have', tr("J'ai {n}", { n: stats.haveCount })], ['miss', tr('Manquantes {n}', { n: stats.missing.length })], ...(secrets > 0 ? [['secret', tr('Secrètes {n}', { n: secrets })] as [Filter, string]] : [])]} />
         <button className={'btn sm check-btn' + (check ? ' on' : '')} onClick={() => setCheck(v => !v)}>
@@ -345,7 +345,7 @@ export default function SetPage() {
         </section>
       )}
 
-      </div>
+      </div>}
 
       {priced && stats.cheapest.length > 0 && (
         <section className="panel finish">

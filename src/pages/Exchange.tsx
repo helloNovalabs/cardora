@@ -118,7 +118,7 @@ function Row({ x, max, onChange, onDel }: { x: Item; max: number; onChange: (p: 
       <span className={x.card ? 'ec-th' : 'ec-th box'}><Pic x={x} /></span>
       <div className="ec-nm">
         {x.card ? <Link to={`/carte/${x.card.game}/${encodeURIComponent(x.card.setId)}/${encodeURIComponent(x.card.id)}`} className="ellipsis"><b>{x.card.name}</b></Link> : <b className="ellipsis">{x.sealed!.name}</b>}
-        <small className="ellipsis">{x.card ? `${x.card.setName ?? x.card.setId}, n° ${x.card.number}` : x.sealed!.setName ?? gameName(x.sealed!.game)}</small>
+        <small className="ellipsis">{x.card ? [x.card.setName ?? x.card.setId, x.card.number && `n° ${x.card.number}`].filter(Boolean).join(', ') : x.sealed!.setName ?? gameName(x.sealed!.game)}</small>
         {x.tag && <GradeTag by={x.tag.split(' ')[0]} g={x.tag.split(' ').slice(1).join(' ')} size="xs" />}
       </div>
       <span className="ec-qty">

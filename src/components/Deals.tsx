@@ -92,7 +92,7 @@ export function Deals({ wishes }: { wishes: Wish[] }) {
                   <span className="dl-p">{c ? <CardFace card={c} /> : d.image ? <img src={d.image} alt="" loading="lazy" /> : <i aria-hidden>?</i>}</span>
                   <span className="dl-n">
                     <b>{d.ad.title}</b>
-                    {c ? <Link to={`/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`} className="link">{c.name}, {c.setName ?? c.setId.toUpperCase()}, n° {c.number}</Link> : d.label && <small>{d.label}</small>}
+                    {c ? <Link to={`/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`} className="link">{c.name}, {c.setName ?? c.setId.toUpperCase()}{c.number && `, n° ${c.number}`}</Link> : d.label && <small>{d.label}</small>}
                     {d.ad.condition && <small>{tr('État annoncé : {e}', { e: d.ad.condition })}</small>}
                     {why && <small>{why}</small>}
                   </span>

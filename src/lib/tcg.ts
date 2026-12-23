@@ -14,7 +14,10 @@ type P = { productId: number; name: string; imageCount: number; extendedData: { 
 type Pr = { productId: number; marketPrice: number | null; lowPrice: number | null; midPrice: number | null; subTypeName: string }
 
 /** Ce qu'on garde d'un produit (le fichier complet est lourd). */
-interface Lite { id: number; name: string; num?: string; r?: string; img: boolean }
+interface Lite { id: number; name: string; num?: string; r?: string; img: boolean; wide?: boolean }
+/** Carte qui se joue à l'horizontale, mais photographiée debout : les Sites de Sorcery, les champs de bataille de Riftbound. */
+export const isWide = (cat: number, ext: { name: string; value: string }[] = []) =>
+  ext.some(e => (cat === 77 && e.name === 'CardCategory' && e.value === 'Site') || (cat === 89 && e.name === 'Card Type' && /battlefield/i.test(e.value)))
 export interface TcgSealed { id: number; name: string; image: string; price: Price | null; src: string }
 
 /** TCGplayer laisse parfois des codes de page web dans les noms (« Yugi&apos;s »). */
@@ -41,7 +44,7 @@ async function products(cat: number, group: string) {
   const all = await cachedMap<{ results: P[] }, Lite[]>(`${BASE}/${cat}/${group}/products`, 24, d =>
     d.results.map(p => {
       const ext = (n: string) => p.extendedData?.find(e => e.name === n)?.value
-      return { id: p.productId, name: plain(p.name), num: ext('Number'), r: ext('Rarity'), img: p.imageCount > 0 }
+      return { id: p.productId, name: plain(p.name), num: ext('Number'), r: ext('Rarity'), img: p.imageCount > 0, ...(isWide(cat, p.extendedData) ? { wide: true } : {}) }
     }))
   // Après le cache : une liste gardée avant ce tri est triée aussi
   return all.filter(p => !isCodeCard(p))
@@ -91,7 +94,7 @@ export async function tcgSet(game: GameId, cat: number, group: string) {
     }
     const key = `${game}:${p.id}`
     if (price) prices[key] = price
-    cards.push({ key, game, id: String(p.id), setId: group, setName: info.name, number: p.num ?? '', name: p.name, rarity: p.r, image: p.img ? tcgImage(p.id) : '' })
+    cards.push({ key, game, id: String(p.id), setId: group, setName: info.name, number: p.num ?? '', name: p.name, rarity: p.r, image: p.img ? tcgImage(p.id) : '', ...(p.wide ? { extra: { wide: true } } : {}) })
   }
   // Sans photo : celle de la même carte dans l'extension (variante « Master Ball », « Foil »…),
   // sinon dans l'autre édition de l'extension (« 2nd Edition », « Unlimited »…)
