@@ -9,7 +9,7 @@ import { toggleWish, useCollection } from '../lib/store'
 import { tcgCover, tcgCoverCached, tcgSet, tcgSets } from '../lib/tcg'
 import { toast } from '../lib/toast'
 import type { Card, Price } from '../lib/types'
-import { NEW_GAMES, pickUpcoming, type Upcoming as U } from '../lib/upcoming'
+import { NEW_GAMES, NOISE, SET_PICS, pickUpcoming, type Upcoming as U } from '../lib/upcoming'
 import { calendarFile, toggleWaiting, useWaiting } from '../lib/waiting'
 import { CardFace } from './CardFace'
 import { IBell, ICal, ICheck, IChevron, IHeart, ISend } from './Icons'
@@ -56,7 +56,7 @@ export function useUpcoming() {
 }
 
 /** Ce qu'on sait déjà de l'extension : ses produits en photo et ses cartes révélées. */
-interface Peek { shots: { src: string; name: string }[]; cards: Card[]; prices: Record<string, Price>; total: number }
+interface Peek { shots: { src: string; name: string; wide?: boolean }[]; cards: Card[]; prices: Record<string, Price>; total: number }
 const RANK = [/booster (display|box)/i, /booster pack/i, /elite trainer|collector/i, /bundle|starter|deck/i, /collection|gift|premium/i]
 const peeks = new Map<string, Promise<Peek>>()
 function peek(u: U): Promise<Peek> {
@@ -66,7 +66,9 @@ function peek(u: U): Promise<Peek> {
     const own = u.game === 'pokemon' && pokeTcgGroups().has(u.id!)
     const [d, mine] = await Promise.all([tcgSet(u.game, cat, u.id!), own ? loadSet('pokemon', 'tcg-' + u.id).catch(() => null) : null])
     const at = (n: string) => { const i = RANK.findIndex(r => r.test(n)); return i < 0 ? 9 : i }
-    const shots = d.sealed.filter(s => s.image && !/case|lot of|\[set of|code card/i.test(s.name)).sort((a, b) => at(a.name) - at(b.name)).slice(0, 6).map(s => ({ src: s.image, name: s.name }))
+    const shots = d.sealed.filter(s => s.image && !/case|lot of|\[set of|code card/i.test(s.name)).sort((a, b) => at(a.name) - at(b.name)).slice(0, 6).map((s): Peek['shots'][number] => ({ src: s.image, name: s.name }))
+    const official = SET_PICS[`${cat}/${u.id}`]
+    if (!shots.length && official) shots.push({ ...official, name: u.name })
     if (!mine && u.game === 'pokemon' && isFr()) d.cards = await cardsToFr(d.cards).catch(() => d.cards)
     const from = mine ?? d, prices = (mine?.prices ?? d.prices) as Record<string, Price>
     const seen = new Set<string>()
@@ -83,8 +85,33 @@ function usePeek(u: U) {
 
 const Name = ({ u }: { u: U }) => { const s = splitCode(u.name); return <>{s.code && <i className="up-code">{s.code}</i>}{s.name}</> }
 
-/** La pochette Cardora, dessinée tant que l'éditeur n'a rien montré. */
-const Pack = ({ u }: { u: U }) => <span className="cpack" aria-hidden><span><GameLogo game={u.game} /></span><b>{splitCode(u.name).name}</b></span>
+/** De vraies cartes du jeu (les plus belles de sa dernière extension sortie), pour habiller le fond. */
+const walls = new Map<string, Promise<string[]>>()
+function wall(game: string): Promise<string[]> {
+  const cat = gameMeta(game)?.tcg
+  if (!cat) return Promise.resolve([])
+  if (!walls.has(game)) walls.set(game, (async () => {
+    const today = new Date().toISOString().slice(0, 10)
+    const sets = (await tcgSets(cat)).filter(s => s.date && s.date <= today && !NOISE.test(s.name)).slice(0, 4)
+    for (const s of sets) {
+      const d = await tcgSet(game, cat, s.id)
+      const pics = [...new Set(d.cards.filter(c => c.image).sort((a, b) => (d.prices[b.key]?.value ?? 0) - (d.prices[a.key]?.value ?? 0)).map(c => c.image.replace('_400w', '_200w')))]
+      if (pics.length >= 10) return pics.slice(0, 10)
+    }
+    return []
+  })().catch(() => { walls.delete(game); return [] }))
+  return walls.get(game)!
+}
+/** Tant que l'éditeur n'a rien montré : le logo du jeu devant, de vraies cartes du jeu très pâles derrière, comme à l'ouverture de l'appli. */
+function Pale({ u }: { u: U }) {
+  const [pics, setPics] = useState<string[]>([])
+  useEffect(() => { let live = true; wall(u.game).then(p => { if (live) setPics(p) }); return () => { live = false } }, [u.game])
+  return (
+    <span className="pale" aria-hidden>
+      {pics.length > 0 && <span>{[0, 1, 2, 3, 4].map(i => <i key={i}>{pics.slice(i * 2, i * 2 + 2).map(src => <img key={src} src={src} alt="" loading="lazy" draggable={false} onError={e => { e.currentTarget.style.visibility = 'hidden' }} />)}</i>)}</span>}
+      <GameLogo game={u.game} />
+    </span>)
+}
 
 /** Le compte à rebours, qui avance tout seul. */
 function Count({ date }: { date: string }) {
@@ -111,12 +138,12 @@ function Stage({ u }: { u: U }) {
   const inApp = !['magic', 'yugioh', 'lorcana'].includes(u.game) && !(u.game === 'pokemon' && !pokeTcgGroups().has(u.id ?? ''))
   return (
     <article className="ur" style={{ '--gc': gameColor(u.game) } as CSSProperties}>
-      <div className="ur-top">
+      <div className={'ur-top' + (p && !now && !fan.length ? ' no-pic' : now?.wide ? ' is-wide' : '')}>
         <div className="ur-art">
           {!p && <span className="ur-wait" role="status" aria-label={tr('Chargement…')} />}
-          {now && <img key={now.src} className="ur-shot" src={big(now.src)} alt={now.name} draggable={false} onError={() => setBad(b => [...b, now.src])} />}
+          {now && <img key={now.src} className={'ur-shot' + (now.wide ? ' wide' : '')} src={big(now.src)} alt={now.name} draggable={false} onError={() => setBad(b => [...b, now.src])} />}
           {fan.length > 0 && <span className="ur-fan">{fan.map(c => <span key={c.key} className="cframe"><CardFace card={{ ...c, image: big(c.image) }} /></span>)}</span>}
-          {p && !now && !fan.length && <Pack u={u} />}
+          {p && !now && !fan.length && <Pale u={u} />}
           {shots.length > 1 && <div className="ur-thumbs" role="group" aria-label={tr('Les produits')}>{shots.map((s, i) => <button key={s.src} type="button" aria-pressed={s === now} aria-label={s.name} onClick={() => setShot(i)}><img src={s.src} alt="" loading="lazy" /></button>)}</div>}
         </div>
         <div className="ur-tx">
@@ -136,7 +163,6 @@ function Stage({ u }: { u: U }) {
         <h4>{tn(p.total, '{n} carte déjà révélée', '{n} cartes déjà révélées')}</h4>
         <div>{p.cards.map(c => <button key={c.key} type="button" onClick={() => setZoom(c)} aria-label={c.name}><span className="cframe"><CardFace card={c} /></span></button>)}</div>
       </div>}
-      {p && p.cards.length === 0 && u.id && <div className="ur-cards none"><span className="cframe" aria-hidden><CardFace card={{ key: 'soon', game: u.game, id: 'soon', setId: u.id, number: '', name: tr('Carte mystère'), image: '', extra: { soon: u.date } }} /></span><p>{tr('Aucune carte révélée pour l’instant. Elles s’affichent ici dès leur annonce.')}</p></div>}
       {share && <ShareTo set={set} onClose={() => setShare(false)} />}
       {send && <ShareTo card={send} onClose={() => setSend(null)} />}
       {zoom && <Sheet title={zoom.name} onClose={() => setZoom(null)}>
@@ -149,10 +175,11 @@ function Stage({ u }: { u: U }) {
 
 /** Une petite image nette : le produit, sinon une carte révélée, sinon le logo du jeu. */
 function Pic({ u }: { u: U }) {
-  const cat = gameMeta(u.game)?.tcg
+  const cat = gameMeta(u.game)?.tcg, own = SET_PICS[`${cat}/${u.id}`]
   const [src, setSrc] = useState(() => (cat && u.id ? tcgCoverCached(cat, u.id) ?? '' : '')), [bad, setBad] = useState(false)
   useEffect(() => { if (!cat || !u.id || src) return; let live = true; tcgCover(cat, u.id).then(x => { if (live) setSrc(x) }).catch(() => {}); return () => { live = false } }, [cat, u.id, src])
-  return src && !bad ? <img src={src.replace('_200w', '_400w')} alt="" loading="lazy" draggable={false} onError={() => setBad(true)} /> : <Pack u={u} />
+  const pic = src || own?.src
+  return pic && !bad ? <img className={!src && own?.wide ? 'wide' : undefined} src={pic.replace('_200w', '_400w')} alt="" loading="lazy" draggable={false} onError={() => setBad(true)} /> : <Pale u={u} />
 }
 export function Later({ u, on, onPick }: { u: U; on: boolean; onPick: () => void }) {
   const n = days(u.date), mine = useWaiting().includes(upId(u))

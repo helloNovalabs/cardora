@@ -100,3 +100,9 @@ describe('Plus récentes par vraie date', () => {
     expect(applyFilters(cards, {}, { sort: 'new' }).map(x => x.id)).toEqual(['a', 'b', 'c', 'd', 'e'])
   })
 })
+
+it('le mot « jumbo » demande les cartes géantes, sans gêner les noms qui y ressemblent', async () => {
+  const { JUMBO } = await import('./games')
+  for (const q of ['dracaufeu jumbo', 'Jumbo ronflex', 'pikachu géante']) expect(JUMBO.test(q)).toBe(true)
+  for (const q of ['dracaufeu', 'jumbotron', 'gant']) expect(JUMBO.test(q)).toBe(false)
+})

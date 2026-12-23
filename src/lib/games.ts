@@ -766,6 +766,10 @@ export async function fillPrices(cards: Card[], prices: Record<string, Price>, o
 // ---------- Recherche ----------
 
 /** `number` (Pokémon, Yu-Gi-Oh!) : seulement les cartes qui portent ce numéro. */
+/** Les cartes géantes Pokémon : le mot qui les demande, et leur extension. */
+export const JUMBO = /(^|\s)(jumbos?|g[ée]antes?|oversized?)(?=\s|$)/i
+export const JUMBO_SET = 'tcg-1528'
+
 export async function searchCards(game: GameId, q: string, number?: string, fr = false): Promise<Card[]> {
   q = q.trim()
   if (q.length < 2) return []
@@ -782,6 +786,13 @@ export async function searchCards(game: GameId, q: string, number?: string, fr =
     const want = bare(q).split(/\s+/)
     const hit = all.filter(c => want.every(w => bare(`${c.name} ${c.en ?? ''}`).includes(w)))
     return (hit.length ? hit : all).slice(0, 60)
+  }
+  if (game === 'pokemon' && !number && JUMBO.test(q)) {
+    // « Dracaufeu jumbo » : les cartes géantes, qui ont leur propre extension
+    const bare = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    const want = bare(q.replace(JUMBO, ' ')).split(/\s+/).filter(Boolean)
+    const d = await loadSet('pokemon', JUMBO_SET).catch(() => null)
+    return (d?.cards ?? []).filter(c => want.every(w => bare(`${c.name} ${c.en ?? ''}`).includes(w))).sort((a, b) => Number(!!b.image) - Number(!!a.image)).slice(0, 60)
   }
   if (game === 'pokemon') {
     type C = { id: string; localId: string; name: string; image?: string }

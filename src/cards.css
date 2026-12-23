@@ -118,11 +118,8 @@ img.sc-photo { display: block; width: 100%; height: 100%; aspect-ratio: 63 / 88;
 .news-x:hover { background: rgba(var(--ink), .07); color: var(--text); }
 
 /* Carte sans image (pas encore révélée, ou photo introuvable) : le dessin Cardora, aux couleurs du jeu */
-.np .sk-art { display: grid; place-items: center; background: linear-gradient(150deg, color-mix(in srgb, var(--team) 26%, #fff), color-mix(in srgb, var(--team) 70%, #fff)); }
-.np .sk-art::before { content: ''; position: absolute; inset: 7cqw; border: .7cqw solid rgba(255, 255, 255, .7); border-radius: 4cqw; }
+.np .sk-art { display: grid; place-items: center; background: #F1F2F5; }
 .np.sk .sk-art .glogo { --gs: 34cqw; position: relative; right: auto; bottom: auto; width: 62cqw; height: 26cqw; }
 .np.sk .sk-art .glogo img { position: static; width: 100%; height: 100%; object-fit: contain; filter: none; }
 .np.sk .sk-txt small { max-width: 100%; opacity: 1; }
-.np.soon .sk-art::after { content: ''; position: absolute; inset: -20%; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .65) 50%, transparent 60%); background-size: 260% 100%; animation: np-sheen 4.5s ease-in-out infinite; }
-@keyframes np-sheen { 0%, 35% { background-position: 130% 0; } 75%, 100% { background-position: -60% 0; } }
-@media (prefers-reduced-motion: reduce) { .np.soon .sk-art::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { 

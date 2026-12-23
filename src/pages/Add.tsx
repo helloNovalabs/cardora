@@ -6,7 +6,7 @@ import type { ScanMode } from '../lib/scanTypes'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { canSearch, priceFor, searchCards } from '../lib/games'
+import { canSearch, JUMBO, JUMBO_SET, priceFor, searchCards } from '../lib/games'
 import { addCard, fmt, unitValue, useCollection } from '../lib/store'
 import type { Card, GameId } from '../lib/types'
 import { gameColor } from '../lib/games'
@@ -47,10 +47,17 @@ export default function Add() {
   useEffect(() => {
     window.clearTimeout(t.current)
     if (!canSearch(game) || q.trim().length < 2) { setRes(null); return }
+    let live = true
     setBusy(true)
     t.current = window.setTimeout(() => {
-      searchCards(game, q).then(setRes).catch(() => setRes([])).finally(() => setBusy(false))
+      searchCards(game, q).catch(() => [] as Card[]).then(l => {
+        if (!live) return
+        setRes(l); setBusy(false)
+        // La même carte existe parfois en géante : on l'ajoute à la fin
+        if (game === 'pokemon' && !JUMBO.test(q)) searchCards(game, q + ' jumbo').then(j => { if (live && j.length) setRes([...l, ...j.slice(0, 12)]) }).catch(() => {})
+      })
     }, 350)
+    return () => { live = false }
   }, [q, game])
 
   const [scanning, setScanning] = useState<ScanMode | null>(null)
@@ -142,7 +149,7 @@ export default function Add() {
               <button key={c.key} className={'slot' + (qn ? ' have' : '')} onClick={() => add(c)} aria-label={tr('Ajouter {c}', { c: c.name })}>
                 <CardFace card={c} />
                 {qn > 0 ? <span className="qty">×{qn}</span> : <span className="add"><IPlus /></span>}
-                <span className="tag">{c.game === 'yugioh' ? c.number : `${c.setId.toUpperCase()} n° ${c.number}`}</span>
+                <span className="tag">{c.game === 'yugioh' ? c.number : `${c.setId === JUMBO_SET ? 'Jumbo' : c.setId.toUpperCase()} n° ${c.number}`}</span>
               </button>
             )
           })}
