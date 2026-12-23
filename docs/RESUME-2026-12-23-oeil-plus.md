@@ -17,7 +17,7 @@ La caméra continue, les cartes s'empilent, un bouton enregistre tout, toucher u
 - Prix et limites : src/lib/plusInfo.ts (3,99 €/mois, 29,99 €/an, 300 lectures IA par jour au lieu de 30). Proposés par Claude, à valider.
 - Serveur : api/abonnement.ts, api/_plus.ts (pas de webhook). Page /formules. Base : supabase/011_plus.sql.
 - Supprimer son compte arrête l'abonnement.
-- Pour ouvrir : 1) lancer le SQL 011 ; 2) compte Stripe, clé sk_test_ collée par l'utilisateur dans Vercel, essai avec une carte de test ; 3) SIRET et médiateur dans plusInfo.ts (sans SIRET, le serveur refuse la clé sk_live_) ; 4) clé sk_live_.
+- Pour ouvrir : 1) SQL 011 FAIT le 23/12 (vérifié : fermé aux visiteurs) ; 2) compte Stripe, clé sk_test_ collée par l'utilisateur dans Vercel, essai avec une carte de test ; 3) SIRET et médiateur dans plusInfo.ts (sans SIRET, le serveur refuse la clé sk_live_) ; 4) clé sk_live_.
 - Jamais testé avec le vrai Stripe, seulement avec un faux.
 
 ## Après publication, vérifier

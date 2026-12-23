@@ -14,15 +14,16 @@ const url = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${enco
 const toNum = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null }
 
 /** Le cœur sur la fiche d'une carte, et le prix auquel on veut l'acheter. */
-export function WishBox({ card, price }: { card: Card; price: Price | null }) {
+/** `compact` : le cœur seul (téléphone). */
+export function WishBox({ card, price, compact }: { card: Card; price: Price | null; compact?: boolean }) {
   const col = useCollection()
   const w = col.wish?.[card.key]
   const [v, setV] = useState(w?.target != null ? String(w.target) : '')
   return (
-    <div className="wish-box">
-      <button className={'wish-btn' + (w ? ' on' : '')} aria-pressed={!!w} onClick={() => { toggleWish(card, price); toast(w ? tr('Retirée de tes envies') : tr('Ajoutée à tes envies'), { img: card.image }) }}>
+    <div className={'wish-box' + (compact ? ' heart' : '')}>
+      <button className={'wish-btn' + (w ? ' on' : '')} aria-pressed={!!w} aria-label={compact ? tr('Je la veux') : undefined} onClick={() => { toggleWish(card, price); toast(w ? tr('Retirée de tes envies') : tr('Ajoutée à tes envies'), { img: card.image }) }}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path d="M12 20.5S3.5 15.4 3.5 9A4.7 4.7 0 0 1 12 6.4 4.7 4.7 0 0 1 20.5 9c0 6.4-8.5 11.5-8.5 11.5Z" /></svg>
-        {w ? tr('Dans mes envies') : tr('Je la veux')}
+        {!compact && (w ? tr('Dans mes envies') : tr('Je la veux'))}
       </button>
       {w && <label className="wish-target">{tr('Mon prix cible')}<input className="field" inputMode="decimal" placeholder="€" value={v} onChange={e => { setV(e.target.value); setWishTarget(card.key, toNum(e.target.value)) }} /></label>}
     </div>

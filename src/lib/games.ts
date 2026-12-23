@@ -941,3 +941,24 @@ export const imgLarge = (c: Card) => ((c.game === 'pokemon' || c.game === 'pokem
 
 /** Recherche possible directement par nom ? (sinon on passe par les extensions) */
 export const canSearch = (g: GameId) => ['pokemon', 'magic', 'yugioh', 'lorcana'].includes(g)
+
+/** Le scan a reconnu une illustration : toutes les éditions qui portent cette même image, la moins chère d'abord
+ *  (la plus courante, en général), celles sans prix connu à la fin. C'est le numéro de la carte, ou la personne, qui choisit ensuite. */
+export async function samePicture(game: 'magic' | 'yugioh', setId: string, ref: string): Promise<Card[]> {
+  const cheap = (l: { card: Card; v: number | null }[]) => l.sort((a, b) => (a.v ?? 1e9) - (b.v ?? 1e9)).slice(0, 60).map(x => x.card)
+  if (game === 'yugioh') {
+    const url = (l: string) => `${YGO}/cardinfo.php?id=${ref}${l}`
+    const d = await cachedJson<{ data: YCard[] }>(url('&language=fr'), 24).catch(() => cachedJson<{ data: YCard[] }>(url(''), 24))
+    return cheap(d.data.flatMap(c => ygoPrints(c).map(r => ({ card: r.card, v: r.price.source.includes('cette édition') ? r.price.value : null }))))
+  }
+  type F = { illustration_id?: string; image_uris?: { normal: string } }
+  type C = F & { id: string; name: string; collector_number: string; rarity: string; set: string; set_name: string; prints_search_uri: string; digital?: boolean; card_faces?: F[]; prices: Record<string, string | null> }
+  const art = (c: C) => c.illustration_id ?? c.card_faces?.[0]?.illustration_id
+  const one = await cachedJson<C>(`${SCRY}/cards/${encodeURIComponent(setId)}/${encodeURIComponent(ref)}`, 24)
+  const all = await cachedJson<{ data: C[] }>(one.prints_search_uri, 24).catch(() => ({ data: [one] }))
+  const same = all.data.filter(c => !c.digital && art(c) === art(one))
+  return cheap((same.length ? same : [one]).map(c => ({
+    v: num(c.prices.eur) ?? num(c.prices.eur_foil),
+    card: { key: `magic:${c.id}`, game, id: c.id, setId: c.set, setName: c.set_name, number: c.collector_number, name: c.name, rarity: c.rarity, image: c.image_uris?.normal ?? c.card_faces?.[0]?.image_uris?.normal ?? '' },
+  })))
+}

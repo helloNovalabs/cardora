@@ -1,0 +1,52 @@
+/* Classeurs et page d'une carte, allégés (23/12/2026) */
+
+/* Un classeur : couverture unie le dos à gauche, une vraie carte dans la pochette */
+.bdr { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; container-type: inline-size; border-radius: 3px 9px 9px 3px; background: linear-gradient(90deg, rgba(0, 0, 0, .3) 0 7%, rgba(0, 0, 0, .5) 7% 7.8%, rgba(255, 255, 255, .13) 7.8% 8.6%, transparent 8.6%), var(--c, transparent); }
+.bdr-in { display: grid; place-items: center; width: 64%; aspect-ratio: 63 / 88; margin-left: 7%; border-radius: 4.8% / 3.45%; overflow: hidden; background: rgba(255, 255, 255, .1); box-shadow: 0 0 0 1.6cqw rgba(255, 255, 255, .13); }
+.bdr-in > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bdr-logo { display: grid; place-items: center; width: 84%; height: 60%; } .bdr-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.bdr-logo .sl-plate { padding: 0; background: none; color: #fff; } .bdr-logo .sl-plate::before, .bdr-logo .sl-plate small { display: none; } .bdr-logo .sl-plate b, .bdr-logo .sl-plate.is-name b, .bdr-logo .sl-plate.long b { color: #fff; font-size: 11cqi; line-height: 1.1; white-space: normal; text-align: center; }
+
+.bs-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.bs-top p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; } .bs-top p b { font-size: clamp(30px, 4vw, 40px); line-height: 1.05; letter-spacing: -.035em; } .bs-top em { font-style: normal; font-weight: 700; } .bs-top p span { flex-basis: 100%; color: var(--muted); font-size: 15px; }
+.bs-top select { flex: none; width: auto; max-width: 46%; height: 42px; font-size: 14.5px; }
+.bs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 30px 24px; }
+.bs { display: grid; align-content: start; min-width: 0; color: inherit; text-decoration: none; }
+.bs > b { margin-top: 12px; font-size: 15.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bs-bar { height: 4px; margin: 9px 0 6px; border-radius: 9px; background: rgba(var(--ink), .1); overflow: hidden; } .bs-bar i { display: block; height: 100%; min-width: 4px; border-radius: inherit; background: var(--up); }
+.bs small { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 13.5px; font-weight: 600; } .bs small span + span { color: var(--text); }
+.bs-new .bdr { background: none; border: 1.5px dashed var(--line-2); color: var(--muted); } .bs-new svg { width: 28px; height: 28px; } .bs-new > b { color: var(--muted); }
+.bs:focus-visible { outline: 2px solid var(--act); outline-offset: 5px; border-radius: 6px; } @media (hover: hover) { .bs:hover > b { text-decoration: underline; text-underline-offset: 3px; } }
+.cp-more .co .sec-h { display: none; }
+
+/* Accueil : le même classeur, à côté de son texte */
+.hb > .bdr { align-self: center; }
+
+@media (max-width: 899px) {
+  .bs-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 16px; }
+
+  /* La carte, son prix, un bouton ; le reste derrière une ligne par sujet */
+  .cp { gap: 6px; } .cp-nav { border: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .cp-grid { gap: 18px; } .cp-stage { padding: 4px 0 0; } .cp .cp-stage .card-big { width: min(62vw, 270px); box-shadow: 0 10px 26px rgba(0, 0, 0, .2); }
+  .cp-info { gap: 0; } .cp-info h1 { font-size: 25px; line-height: 1.15; letter-spacing: -.025em; }
+  .cp-meta { margin: 4px 0 0; gap: 2px 10px; font-size: 14.5px; color: var(--muted); } .cp-meta .set-mark { display: none; } .cp-meta .cp-set, .cp-meta .cp-set span { color: var(--muted); font-weight: 600; text-decoration-color: rgba(var(--ink), .22); }
+  .cp-price { margin-top: 14px; gap: 2px 14px; } .cp-price strong { font-size: 42px; line-height: 1.05; }
+  .cp-line { display: flex; align-items: baseline; gap: 10px; margin: 4px 0 0; color: var(--muted); font-size: 15px; } .cp-line b { font-weight: 700; } .cp-line button { padding: 8px 0; border: 0; background: none; font: inherit; }
+  .cp-mine, .cp-noprice { margin-top: 10px; }
+  .cp-act { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; margin-top: 18px; }
+  .cp-act > .btn.primary { height: 52px !important; } .cp-act .qty-ctl { border-radius: 99px; padding: 4px; } .cp-act .qty-ctl .btn { width: 42px; height: 42px; border-radius: 50%; } .cp-act .qty-ctl .q { font-size: 12px; } .cp-act .qty-ctl .q b { font-size: 19px; }
+  .cp-act .wish-btn { justify-content: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; } .cp-act .wish-btn svg { width: 21px; height: 21px; }
+  .wish-box.heart { display: contents; } .wish-box.heart .wish-target { order: 9; grid-column: 1 / -1; margin: 4px 0 0; }
+  .cp-rows { margin-top: 22px; border-top: 1px solid var(--line); } .cp-rows > section { border-bottom: 1px solid var(--line); }
+  .cp-rows h2 { margin: 0; font-size: 16px; letter-spacing: 0; } .cp-rows h2 > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 0 2px; border: 0; background: none; color: var(--text); font: 650 16px var(--font); text-align: left; cursor: pointer; } .cp-rows h2 span { flex: 1; } .cp-rows h2 small { color: var(--muted); font-size: 15px; font-weight: 600; }
+  .cp-rows h2 > button::after { content: ''; flex: none; width: 8px; height: 8px; margin: -4px 6px 0 4px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); } .cp-rows h2 > button[aria-expanded='true']::after { margin-top: 5px; transform: rotate(-135deg); }
+  .cp-rows .cp-pane { min-height: 0; padding: 4px 0 22px; } .cp-rows .cp-facts { padding: 0; border: 0; background: none; } .cp-rows .cp-facts > div:first-child { border-top: 0; } .cp-rows .cv > h2, .cp-rows .ph > h2, .cp-rows .ph > h3 { display: none; }
+  .cp-menu { gap: 0; } .cp-menu > button, .cp-menu > a { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); font: 650 16.5px var(--font); text-decoration: none; cursor: pointer; } .cp-menu svg { width: 21px; height: 21px; } .cp-menu > .cp-close { justify-content: center; border: 0; color: var(--muted); }
+
+  /* L'intérieur d'un classeur : le titre et la progression sans boîte, les cartes plus haut */
+  .set-hero.panel { overflow: visible; border-radius: 0 !important; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .set-hero .sh-logo { display: grid; place-items: center; width: 84px; height: 62px; margin: 0; } .set-hero .sh-logo img { max-width: 84px; max-height: 62px; } .set-hero .sh-main { display: contents; } .set-hero h1 { grid-column: 2; align-self: center; margin: 0; font-size: 23px; line-height: 1.15; text-align: left; } .set-hero:not(:has(.sh-logo)) h1 { grid-column: 1 / -1; }
+  .set-hero .sh-main > :not(h1), .set-hero .sh-money, .set-hero .sh-foot { grid-column: 1 / -1; }
+  .set-hero .sh-count { margin: 16px 0 8px; } .set-hero .sh-act { margin-top: 14px; } .set-hero .sh-act .btn { width: auto; height: 40px; } .set-hero .sh-money { margin: 16px 0 0; padding: 14px 0 0; }
+  .set-hero .sh-money dd { font-size: 22px; } .set-hero .sh-less { font-size: 13px !important; }
+}

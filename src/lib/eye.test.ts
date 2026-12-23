@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DIM, cells, find, type Album, type Lens } from './eye'
-import { pickSeen, settle } from './eyeClient'
+import { pickSeen, settle, shareOut } from './eyeClient'
 import type { Card } from './types'
 
 /** Des « cartes » de taches de couleur, dessinées dans une image avec de la table autour */
@@ -51,4 +51,14 @@ describe('reconnaître une carte à son image', () => {
     expect(settle('99', two)).toBeNull()
     expect(settle('25', [two[0], c('d', '25', 's3')])).toBeNull()
   })
+})
+
+describe('le partage du travail', () => {
+  it('chaque jeu va à un seul ouvrier, les parts sont proches et les premiers jeux restent devant', () => {
+    const parts = shareOut([['pokemon', 20], ['onepiece', 7], ['swu', 9], ['magic', 50], ['fab', 11]], 2)
+    expect(parts.flat().sort()).toEqual(['fab', 'magic', 'onepiece', 'pokemon', 'swu'])
+    expect(parts).toContainEqual(['magic'])
+    expect(parts.find(p => p.length > 1)![0]).toBe('pokemon')
+  })
+  it('jamais d’ouvrier sans travail', () => expect(shareOut([['pokemon', 1]], 3)).toEqual([['pokemon']]))
 })

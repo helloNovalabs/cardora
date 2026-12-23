@@ -2,6 +2,14 @@
 type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-23-calme',
+    date: '23 décembre 2026, plus tard',
+    parts: [
+      { title: 'Des pages plus calmes', items: ['La page d’une carte va à l’essentiel sur téléphone : touche une ligne pour ouvrir le reste.', 'Tes classeurs ressemblent à de vrais classeurs, avec ta plus belle carte sur la couverture.'] },
+      { title: 'Le scan reconnaît Magic et Yu-Gi-Oh!', items: ['Il rate aussi moins de cartes dans les autres jeux. Si une carte existe dans plusieurs éditions, choisis la tienne.'] },
+    ],
+  },
+  {
     id: '2026-12-23-scan',
     date: '23 décembre 2026',
     parts: [

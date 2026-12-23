@@ -1,3 +1,4 @@
+import { usePhone } from '../lib/usePhone'
 import { subLabel, subOf } from '../lib/subSeries'
 import { getPokeLang } from '../lib/pokeLang'
 import { loadPatterns, NO_PATTERNS, type Patterns } from '../components/Versions'
@@ -59,6 +60,7 @@ export default function SetPage() {
   const [party, setParty] = useState(false)
   const [tip, setTip] = useState(false)
   const [order, setOrder] = useState<Order>('num')
+  const phone = usePhone()
   const [rar, setRar] = useState('')
   const [view, setView] = useState<View>(savedView)
   const pickView = (v: View) => { setView(v); setPage(0); try { localStorage.setItem(VIEW, v) } catch { /* rien */ } }
@@ -295,7 +297,11 @@ export default function SetPage() {
         </button>
       </div>
       <div className="chips" role="group" aria-label={tr('Trier les cartes')}>
-        {ORDERS.filter(([o]) => !sport || o === 'num' || o === 'name').map(([o, l]) => <button key={o} className="chip-btn" aria-pressed={order === o} onClick={() => { setOrder(o); setPage(0) }}>{tr(l)}</button>)}
+        {phone ? (
+          <select className="field chip-select" value={order} onChange={e => { setOrder(e.target.value as Order); setPage(0) }} aria-label={tr('Trier les cartes')}>
+            {ORDERS.filter(([o]) => !sport || o === 'num' || o === 'name').map(([o, l]) => <option key={o} value={o}>{o === 'num' ? tr('Par numéro') : tr(l)}</option>)}
+          </select>
+        ) : ORDERS.filter(([o]) => !sport || o === 'num' || o === 'name').map(([o, l]) => <button key={o} className="chip-btn" aria-pressed={order === o} onClick={() => { setOrder(o); setPage(0) }}>{tr(l)}</button>)}
         {rarities.length > 1 && rarities.length <= 30 && (
           <select className="field chip-select" value={rar} onChange={e => { setRar(e.target.value); setPage(0) }} aria-label={tr('Filtrer par rareté')}>
             <option value="">{sport ? tr('Tous les types') : tr('Toutes les raretés')}</option>

@@ -131,7 +131,7 @@ function Head({ title, text, id }: { title: string; text?: string; id?: string }
 }
 
 const FAQ: [string, string][] = [
-  ['Cardora est-il gratuit ?', 'Oui. Ranger tes cartes, suivre leur prix et ton scellé ne coûte rien. Une carte se scanne sans compte et sans limite dans dix jeux, dont Pokémon, One Piece et Lorcana. Avec un compte gratuit, l’IA lit aussi les autres jeux, les pages de classeur et les boosters, 30 fois par jour.'],
+  ['Cardora est-il gratuit ?', 'Oui. Ranger tes cartes, suivre leur prix et ton scellé ne coûte rien. Une carte se scanne sans compte et sans limite dans douze jeux, dont Pokémon, Magic et Yu-Gi-Oh!. Avec un compte gratuit, l’IA lit aussi les autres jeux, les pages de classeur et les boosters, 30 fois par jour.'],
   ['D’où viennent les prix ?', 'Ils sont relevés chaque jour sur Cardmarket pour Pokémon, Yu-Gi-Oh! et Magic, et sur TCGplayer pour les autres jeux, convertis en euros. Quand on n’a pas de prix fiable, on te le dit.'],
   ['Quels jeux sont dans Cardora ?', 'Pokémon (en français, anglais et japonais), One Piece, Yu-Gi-Oh!, Magic, Lorcana, Riftbound, Dragon Ball, Star Wars Unlimited, Digimon et une quarantaine d’autres, plus les albums de foot et la Formule 1.'],
   ['Et sur téléphone ?', 'Cardora marche dans le navigateur de ton téléphone et peut s’ajouter à ton écran d’accueil comme une appli. Ton compte garde ta collection sur tous tes appareils.'],

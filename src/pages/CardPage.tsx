@@ -7,6 +7,7 @@ import { estimateGraded, type GradedEstimate } from '../lib/graded'
 import { ScanBadge } from '../components/ScanBadge'
 import { t as tr, loc } from '../lib/i18n'
 import { useMemo, useEffect, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { gameColor, imgLarge, isTcgOnly, loadCard, loadSet, picFallback, pokemonDetail, type PokeDetail } from '../lib/games'
 import { FEES, SellSheet } from '../components/SellSheet'
@@ -28,12 +29,14 @@ import { fromTwin } from '../lib/twins'
 import { CardFace, PortraitCredit } from '../components/CardFace'
 import type { Card, GameId, Price, SetInfo } from '../lib/types'
 import { ShareTo } from '../components/ShareTo'
-import { IBack, IGrade, ILeft, IPlus, IRight, ISend, IShare } from '../components/Icons'
+import { IBack, IGrade, ILeft, IPlus, IRight, ISend, IShare, ISwap } from '../components/Icons'
 import { HoloCard, PriceChart } from '../components/Visuals'
 import { toast } from '../lib/toast'
+import { usePhone } from '../lib/usePhone'
 import { GameMark } from '../components/Logos'
 
 type Tab = 'price' | 'inv' | 'buy' | 'mine' | 'grade'
+type Row = Tab | 'versions' | 'facts'
 const cardUrl = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
 export default function CardPage() {
@@ -46,6 +49,9 @@ export default function CardPage() {
   const [tell, setTell] = useState(false)
   const [tab, setTab] = useState<Tab>('price')
   const [bump, setBump] = useState(0)
+  const phone = usePhone()
+  const [row, setRow] = useState<Row | null>(null)
+  const [more, setMore] = useState(false)
   const [selling, setSelling] = useState(false)
   const [detail, setDetail] = useState<PokeDetail | null>(null)
   const [around, setAround] = useState<{ prev?: Card; next?: Card; idx: number; count: number; set: SetInfo } | null>(null)
@@ -67,6 +73,7 @@ export default function CardPage() {
   useEffect(() => {
     setCard(null); setErr(false); setDetail(null)
     setTab(location.hash === '#ma-carte' && col.owned[`${game}:${id}`] ? 'mine' : currentMode() === 'inv' && col.owned[`${game}:${id}`] ? 'inv' : 'price')
+    setRow(location.hash === '#ma-carte' && col.owned[`${game}:${id}`] ? 'mine' : null); setMore(false)
     let same = true
     loadCard(game, setId, id).then(async r => {
       // En français : le nom et l'image de la version française, quand elle existe
@@ -157,101 +164,8 @@ export default function CardPage() {
   }
   const figures: [string, number | null | undefined][] = price ? [[tr('La moins chère'), price.low], [tr('Moyenne 7 jours'), price.avg7], [tr('Moyenne 30 jours'), price.avg30]] : []
 
-  return (
-    <div className="cp fade-in" style={{ '--gc': gameColor(game) } as CSSProperties}>
-      <div className="cp-top">
-        <button className="back" onClick={() => nav(-1)}><IBack />{tr('Retour')}</button>
-        {around && around.count > 1 && (
-          <nav className="cp-nav" aria-label={tr('Cartes de l’extension')}>
-            {around.prev ? <Link to={cardUrl(around.prev)} replace title={`${around.prev.number}  ${around.prev.name}`} aria-label={tr('Carte d’avant : {c}', { c: around.prev.name })}><ILeft /></Link> : <span className="off"><ILeft /></span>}
-            <Link to={`/jeux/${game}/${encodeURIComponent(card.setId)}`} className="cp-nav-pos">{tr('{i} sur {n}', { i: around.idx, n: around.count })}</Link>
-            {around.next ? <Link to={cardUrl(around.next)} replace title={`${around.next.number}  ${around.next.name}`} aria-label={tr('Carte d’après : {c}', { c: around.next.name })}><IRight /></Link> : <span className="off"><IRight /></span>}
-          </nav>
-        )}
-      </div>
-      <div className="cp-grid">
-        <div className="cp-left">
-        <div className="cp-stage">
-          {grade ? (
-            <div className="slab card-big">
-              <div className={'slab-label ' + grade.by.toLowerCase() + (grade.by === 'BGS' && grade.g === '10' ? ' b10' : '')}>
-                <div style={{ minWidth: 0 }}><div className="co">{grade.by}</div><div className="nm">{card.name}, n° {card.number}</div></div>
-                <div className="g">{grade.g}<small>{GRADE_WORD[grade.g] ?? ''}</small></div>
-              </div>
-              {face}
-            </div>
-          ) : face}
-        </div>
-        {ver.v && <p className="cv-now">{tr(versionLabel(ver.v))}{detail?.master?.prices[ver.v] ? <span className="num">{fmt(toEur(detail.master.prices[ver.v]))}</span> : null}</p>}
-        {!card.image && <PortraitCredit card={card} />}
-        {facts.length > 0 && (
-          <dl className="cp-facts">
-            {facts.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}
-          </dl>
-        )}
-        </div>
-
-        <div className="cp-info">
-          <h1>{card.name}</h1>
-          <p className="cp-meta">
-            <Link to={`/jeux/${game}/${encodeURIComponent(card.setId)}`} className="cp-set"><SetMark game={game} setId={card.setId} name={card.setName} big /><span>{card.setName ?? card.setId}</span></Link>
-            <span>n° {card.number}</span>
-            {card.rarity && <span>{rarityLabel(card.rarity)}</span>}
-            {fromTwin(card) && <span>{!card.extra?.tw ? tr('Photo d’une autre édition') : card.extra.tw.startsWith('*') ? tr('Photo du joueur sur une autre carte') : tr('Photo d’une autre version')}</span>}
-          </p>
-
-          {price?.value != null && (
-            <div className="cp-price">
-              <strong>{fmt(price.value, price.currency)}</strong>
-              <StockHead pts={hist} price={price} brief />
-              {price?.unsure && <p className="small unsure">{tr('Prix peu sûr : l’Europe et les États-Unis ne sont pas d’accord sur cette carte. Regarde les annonces avant d’acheter ou de vendre.')}</p>}
-            </div>
-          )}
-          {price?.value != null && col.owned[card.key]?.grade?.value != null ? (
-            <p className="cp-mine">
-              <span>{tr('Prix sans gradation. La tienne vaut')}</span><GradeTag by={col.owned[card.key]!.grade!.by} g={col.owned[card.key]!.grade!.g} />
-              <b className="num">{fmt(col.owned[card.key]!.grade!.value)}</b>
-            </p>
-          ) : null}
-          {mine && (
-            <button type="button" className="cp-own" onClick={() => setTab('mine')}>
-              <span className="cp-own-k">{tr('Ta carte')}</span>
-              <span>{mine.qty > 1 ? tr('{n} exemplaires', { n: mine.qty }) : tr('1 exemplaire')}</span><ScanBadge o={mine} />{mine.grade && <GradeTag by={mine.grade.by} g={mine.grade.g} size="xs" />}
-              {mine.buy != null ? <span>{tr('payée {p}', { p: fmt(mine.buy) })}</span> : <span className="link">{tr('Note ton prix d’achat')}</span>}
-              {mineGain != null && <b className={mineGain >= 0 ? 'up' : 'down'}>{mineGain >= 0 ? '+' : '−'}{fmt(Math.abs(mineGain))}{mine.buy ? ` (${pctTxt(((mineValue! - mine.buy) / mine.buy) * 100)})` : ''}</b>}
-              <span className="muted">{tr('depuis {d}', { d: since(Math.max(0, Math.floor((Date.now() - (mine.boughtAt ?? mine.addedAt)) / 864e5)), tr) })}</span>
-            </button>
-          )}
-          {price?.value != null ? null : (
-            <p className="cp-noprice">{tr('Pas de prix fiable pour cette carte. On préfère ne rien inventer.')}</p>
-          )}
-
-          <div className="cp-act">
-            {q > 0 ? (
-              <div className="qty-ctl">
-                <button className="btn" onClick={() => { const back = mine ? nextToRemove(copiesOf(mine, defaultLang(card.game))) : null; removeCard(card.key); toast(q > 1 ? tr('Un exemplaire de moins') : tr('Retirée de ta collection'), { action: { label: tr('Annuler'), run: () => { addCard(card, price, undefined, back ?? undefined); setBump(b => b + 1) } } }) }} aria-label={tr('En retirer une')}>−</button>
-                <div className="q"><b key={bump} className="fade-in" style={{ display: 'block' }}>{q}</b>{tr('dans ta collection')}</div>
-                <button className="btn primary" onClick={add} aria-label={tr('En ajouter une')}><IPlus /></button>
-              </div>
-            ) : (
-              <button className="btn primary" style={{ height: 56, fontSize: 16 }} onClick={add}><IPlus />{tr('Ajouter à ma collection')}</button>
-            )}
-            <div className="cp-row">
-              <WishBox card={card} price={price} />
-              <button type="button" className="wish-btn cp-share" onClick={share}><IShare />{tr('Partager')}</button>
-              <button type="button" className="wish-btn cp-share" onClick={() => setTell(true)}><ISend />{tr('Envoyer à un ami')}</button>
-              {tell && <ShareTo card={card} onClose={() => setTell(false)} />}
-              {mine && <Link to={'/echange?je=' + encodeURIComponent(card.key)} className="wish-btn cp-share">{tr('Échanger')}</Link>}
-            </div>
-          </div>
-
-          {detail?.master && <VersionStrip card={card} info={detail.master} price={price} now={ver.v || detail.master.versions[0]} onPick={(v, pic) => setVer({ v: v === detail.master!.versions[0] ? '' : v, pic })} />}
-
-          <div className={'cp-tabs' + (tabs.length > 4 ? ' many' : '')} role="tablist" aria-label={tr('Détails de la carte')}>
-            {tabs.map(([k, label]) => <button key={k} role="tab" aria-selected={pane === k} onClick={() => setTab(k)}>{label}</button>)}
-          </div>
-
-          <div className="cp-pane" role="tabpanel" key={pane}>
+  const paneOf = (pane: Tab) => (
+    <>
             {pane === 'price' && (price?.value == null ? (
               <>
                 <p className="muted small">{tr('Tu peux quand même regarder les offres dans l’onglet Acheter.')}</p>
@@ -302,9 +216,149 @@ export default function CardPage() {
               </>
             )}
             {pane === 'grade' && <GradeCalc card={card} price={price} graded={graded?.grades ?? null} />}
+    </>
+  )
+  const strip = detail?.master && <VersionStrip card={card} info={detail.master} price={price} now={ver.v || detail.master.versions[0]} onPick={(v, pic) => setVer({ v: v === detail.master!.versions[0] ? '' : v, pic })} />
+  const sheet = facts.length > 0 && (
+          <dl className="cp-facts">
+            {facts.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}
+          </dl>
+        )
+  // Au téléphone : une ligne par sujet, fermée. On n'ouvre que ce qu'on cherche.
+  const nVer = detail?.master?.versions.length ?? 0
+  const rows = ([
+    ['price', tr('Historique du prix')],
+    ...(q > 0 ? [['mine', tr('Ma carte')], ['inv', tr('Investissement')]] : []),
+    ...(nVer > 1 ? [['versions', tr('Versions'), String(nVer)]] : []),
+    ['buy', tr('Acheter')], ['grade', tr('Gradation')], ['facts', tr('Fiche de la carte')],
+  ] as [Row, string, string?][])
+  return (
+    <div className="cp fade-in" style={{ '--gc': gameColor(game) } as CSSProperties}>
+      <div className="cp-top">
+        <button className="back" onClick={() => nav(-1)}><IBack />{tr('Retour')}</button>
+        {around && around.count > 1 && (
+          <nav className="cp-nav" aria-label={tr('Cartes de l’extension')}>
+            {around.prev ? <Link to={cardUrl(around.prev)} replace title={`${around.prev.number}  ${around.prev.name}`} aria-label={tr('Carte d’avant : {c}', { c: around.prev.name })}><ILeft /></Link> : <span className="off"><ILeft /></span>}
+            <Link to={`/jeux/${game}/${encodeURIComponent(card.setId)}`} className="cp-nav-pos">{tr('{i} sur {n}', { i: around.idx, n: around.count })}</Link>
+            {around.next ? <Link to={cardUrl(around.next)} replace title={`${around.next.number}  ${around.next.name}`} aria-label={tr('Carte d’après : {c}', { c: around.next.name })}><IRight /></Link> : <span className="off"><IRight /></span>}
+          </nav>
+        )}
+      </div>
+      <div className="cp-grid">
+        <div className="cp-left">
+        <div className="cp-stage">
+          {grade ? (
+            <div className="slab card-big">
+              <div className={'slab-label ' + grade.by.toLowerCase() + (grade.by === 'BGS' && grade.g === '10' ? ' b10' : '')}>
+                <div style={{ minWidth: 0 }}><div className="co">{grade.by}</div><div className="nm">{card.name}, n° {card.number}</div></div>
+                <div className="g">{grade.g}<small>{GRADE_WORD[grade.g] ?? ''}</small></div>
+              </div>
+              {face}
+            </div>
+          ) : face}
+        </div>
+        {ver.v && <p className="cv-now">{tr(versionLabel(ver.v))}{detail?.master?.prices[ver.v] ? <span className="num">{fmt(toEur(detail.master.prices[ver.v]))}</span> : null}</p>}
+        {!card.image && <PortraitCredit card={card} />}
+        {!phone && sheet}
+        </div>
+
+        <div className="cp-info">
+          <h1>{card.name}</h1>
+          <p className="cp-meta">
+            <Link to={`/jeux/${game}/${encodeURIComponent(card.setId)}`} className="cp-set"><SetMark game={game} setId={card.setId} name={card.setName} big /><span>{card.setName ?? card.setId}</span></Link>
+            <span>n° {card.number}</span>
+            {!phone && card.rarity && <span>{rarityLabel(card.rarity)}</span>}
+            {fromTwin(card) && <span>{!card.extra?.tw ? tr('Photo d’une autre édition') : card.extra.tw.startsWith('*') ? tr('Photo du joueur sur une autre carte') : tr('Photo d’une autre version')}</span>}
+          </p>
+
+          {price?.value != null && (
+            <div className="cp-price">
+              <strong>{fmt(price.value, price.currency)}</strong>
+              <StockHead pts={hist} price={price} brief />
+              {price?.unsure && <p className="small unsure">{tr('Prix peu sûr : l’Europe et les États-Unis ne sont pas d’accord sur cette carte. Regarde les annonces avant d’acheter ou de vendre.')}</p>}
+            </div>
+          )}
+          {price?.value != null && col.owned[card.key]?.grade?.value != null ? (
+            <p className="cp-mine">
+              <span>{tr('Prix sans gradation. La tienne vaut')}</span><GradeTag by={col.owned[card.key]!.grade!.by} g={col.owned[card.key]!.grade!.g} />
+              <b className="num">{fmt(col.owned[card.key]!.grade!.value)}</b>
+            </p>
+          ) : null}
+          {phone && mine && (
+            <p className="cp-line">
+              {mine.buy != null ? tr('Payée {p}', { p: fmt(mine.buy) }) : <button type="button" className="link" onClick={() => setRow('mine')}>{tr('Note ton prix d’achat')}</button>}
+              {mineGain != null && <b className={mineGain >= 0 ? 'up' : 'down'}>{mineGain >= 0 ? '+' : '−'}{fmt(Math.abs(mineGain))}</b>}
+            </p>
+          )}
+          {!phone && mine && (
+            <button type="button" className="cp-own" onClick={() => setTab('mine')}>
+              <span className="cp-own-k">{tr('Ta carte')}</span>
+              <span>{mine.qty > 1 ? tr('{n} exemplaires', { n: mine.qty }) : tr('1 exemplaire')}</span><ScanBadge o={mine} />{mine.grade && <GradeTag by={mine.grade.by} g={mine.grade.g} size="xs" />}
+              {mine.buy != null ? <span>{tr('payée {p}', { p: fmt(mine.buy) })}</span> : <span className="link">{tr('Note ton prix d’achat')}</span>}
+              {mineGain != null && <b className={mineGain >= 0 ? 'up' : 'down'}>{mineGain >= 0 ? '+' : '−'}{fmt(Math.abs(mineGain))}{mine.buy ? ` (${pctTxt(((mineValue! - mine.buy) / mine.buy) * 100)})` : ''}</b>}
+              <span className="muted">{tr('depuis {d}', { d: since(Math.max(0, Math.floor((Date.now() - (mine.boughtAt ?? mine.addedAt)) / 864e5)), tr) })}</span>
+            </button>
+          )}
+          {price?.value != null ? null : (
+            <p className="cp-noprice">{tr('Pas de prix fiable pour cette carte. On préfère ne rien inventer.')}</p>
+          )}
+
+          <div className="cp-act">
+            {q > 0 ? (
+              <div className="qty-ctl">
+                <button className="btn" onClick={() => { const back = mine ? nextToRemove(copiesOf(mine, defaultLang(card.game))) : null; removeCard(card.key); toast(q > 1 ? tr('Un exemplaire de moins') : tr('Retirée de ta collection'), { action: { label: tr('Annuler'), run: () => { addCard(card, price, undefined, back ?? undefined); setBump(b => b + 1) } } }) }} aria-label={tr('En retirer une')}>−</button>
+                <div className="q"><b key={bump} className="fade-in" style={{ display: 'block' }}>{q}</b>{tr('dans ta collection')}</div>
+                <button className="btn primary" onClick={add} aria-label={tr('En ajouter une')}><IPlus /></button>
+              </div>
+            ) : (
+              <button className="btn primary" style={{ height: 56, fontSize: 16 }} onClick={add}><IPlus />{tr('Ajouter à ma collection')}</button>
+            )}
+            {phone ? <>
+              <WishBox card={card} price={price} compact />
+              <button type="button" className="wish-btn cp-dots" aria-haspopup="dialog" aria-label={tr('Partager ou échanger')} onClick={() => setMore(true)}><IShare /></button>
+            </> : (
+            <div className="cp-row">
+              <WishBox card={card} price={price} />
+              <button type="button" className="wish-btn cp-share" onClick={share}><IShare />{tr('Partager')}</button>
+              <button type="button" className="wish-btn cp-share" onClick={() => setTell(true)}><ISend />{tr('Envoyer à un ami')}</button>
+              {mine && <Link to={'/echange?je=' + encodeURIComponent(card.key)} className="wish-btn cp-share">{tr('Échanger')}</Link>}
+            </div>
+            )}
           </div>
+
+          {phone ? (
+            <div className="cp-rows">
+              {rows.map(([k, label, note]) => (
+                <section key={k} id={'cp-' + k}>
+                  <h2><button type="button" aria-expanded={row === k} onClick={() => setRow(row === k ? null : k)}><span>{label}</span>{note && <small>{note}</small>}</button></h2>
+                  {row === k && <div className="cp-pane">{k === 'versions' ? strip : k === 'facts' ? sheet : paneOf(k)}</div>}
+                </section>
+              ))}
+            </div>
+          ) : <>
+          {strip}
+
+          <div className={'cp-tabs' + (tabs.length > 4 ? ' many' : '')} role="tablist" aria-label={tr('Détails de la carte')}>
+            {tabs.map(([k, label]) => <button key={k} role="tab" aria-selected={pane === k} onClick={() => setTab(k)}>{label}</button>)}
+          </div>
+
+          <div className="cp-pane" role="tabpanel" key={pane}>
+            {paneOf(pane)}
+          </div>
+          </>}
         </div>
       </div>
+      {tell && <ShareTo card={card} onClose={() => setTell(false)} />}
+      {more && createPortal(
+        <div className="sheet-bg" onClick={() => setMore(false)}>
+          <div className="sheet cp-menu" role="dialog" aria-modal="true" aria-label={tr('Partager ou échanger')} onClick={e => { e.stopPropagation(); setMore(false) }}>
+            <div className="sheet-grip" />
+            <button type="button" onClick={share}><IShare />{tr('Partager')}</button>
+            <button type="button" onClick={() => setTell(true)}><ISend />{tr('Envoyer à un ami')}</button>
+            {mine && <Link to={'/echange?je=' + encodeURIComponent(card.key)}><ISwap />{tr('Échanger')}</Link>}
+            <button type="button" className="cp-close">{tr('Fermer')}</button>
+          </div>
+        </div>, document.body)}
       {selling && col.owned[card.key] && <SellSheet o={{ ...col.owned[card.key], price: price ?? col.owned[card.key].price }} onClose={() => setSelling(false)} />}
     </div>
   )

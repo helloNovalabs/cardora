@@ -30,14 +30,26 @@
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#F3F3F0" />
-    <script>try{if(localStorage.getItem('cardora-theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=theme-color]').content='#000000'}}catch(e){}
+    <meta name="theme-color" content="#FFFFFF" />
+    <script>try{if(localStorage.getItem('cardora-theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=theme-color]').content='#0B0E14'}}catch(e){}
       /* Premier écran, avant même le code : noir si l'écran d'entrée va suivre (même règle que src/lib/gateState.ts), sinon la couleur de l'appli. */
       try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||(matchMedia('(max-width: 767px)').matches&&matchMedia('(pointer: coarse)').matches))&&!localStorage.getItem('cardora-guest')&&!Object.keys(localStorage).some(function(k){return/^sb-.*-auth-token$/.test(k)})&&!/^\/(compte|decouvrir|confidentialite)/.test(location.pathname)){document.documentElement.classList.add('gate-boot')}}catch(e){}</script>
     <style>
-      html{background:#F3F3F0}html[data-theme=dark]{background:#000}html.gate-boot,html.gate-boot body{background:#08080A}
+      html{background:#fff}html[data-theme=dark]{background:#0B0E14}html.gate-boot,html.gate-boot body{background:#08080A}
       #boot{position:fixed;inset:0;display:grid;place-items:center;color:#0B0B0C;animation:boot .3s .15s both}
-      [data-theme=dark] #boot,.gate-boot #boot{color:#fff}@keyframes boot{from{opacity:0}}
+      html.launching #boot{display:none}[data-theme=dark] #boot,.gate-boot #boot{color:#fff}@keyframes boot{from{opacity:0}}
+      /* Le lancement : une main de cartes (les tiennes, gardées par src/lib/launch.ts) s'ouvre en éventail, puis redescend. Seulement transform et opacity : ça reste fluide pendant que l'appli se charge. */
+      #launch{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none;color:#0B0B0C}[data-theme=dark] #launch{color:#fff}
+      #launch>i{position:absolute;inset:0;background:#fff}[data-theme=dark] #launch>i{background:#0B0E14}
+      #launch b{--w:min(42vw,28vh,220px);position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:63/88;margin:calc(var(--w)*-.74) 0 0 calc(var(--w)*-.5);transform-origin:50% 135%;transform:rotate(calc(var(--ln-a)*1deg));animation:ln-in .62s calc(var(--ln-d)*1ms) cubic-bezier(.2,.9,.25,1.08) both}
+      #launch b>span{position:absolute;inset:0;overflow:hidden;border-radius:5%/3.6%;background:#E4E6EA;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 10px 26px rgba(0,0,0,.2)}[data-theme=dark] #launch b>span{background:#1B2130}
+      #launch img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .16s}#launch img.ok{opacity:1}
+      @keyframes ln-in{from{transform:translateY(62vh) rotate(0deg)}}
+      /* La main se referme et redescend : l'appli apparaît derrière. Pas de zoom ni de flash. */
+      #launch.go>i{opacity:0;transition:opacity .3s .12s}
+      #launch.go b{animation:ln-out .44s calc(var(--ln-d)*.3ms) cubic-bezier(.5,0,.85,.5) both}
+      @keyframes ln-out{from{transform:rotate(calc(var(--ln-a)*1deg))}to{transform:translateY(95vh) rotate(calc(var(--ln-a)*.35deg))}}
+      @media (prefers-reduced-motion:reduce){#launch b{animation:none}#launch.go{opacity:0;transition:opacity .2s}#launch.go b{animation:none;transform:rotate(calc(var(--ln-a)*1deg))}}
     </style>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -49,6 +61,32 @@
     <title>Cardora</title>
   </head>
   <body>
+    <script>
+      /* Une fois par ouverture de l'appli : recharger la page ou suivre un lien ne la rejoue pas. */
+      (function () {
+        try {
+          var h = document.documentElement
+          if (h.classList.contains('gate-boot') || sessionStorage.getItem('cardora-launch')) return
+          sessionStorage.setItem('cardora-launch', '1')
+          var pics = []; try { pics = JSON.parse(localStorage.getItem('cardora-launch-cards') || '[]') } catch (e) {}
+          /* Pas encore 3 cartes : une main de plusieurs jeux */
+          if (pics.length < 3) pics = ['pokemon', 'onepiece', 'yugioh', 'lorcana', 'magic'].map(function (g) { return '/etoiles/' + g + '.webp' })
+          var l = document.createElement('div'), n = pics.length < 5 ? 3 : 5
+          l.id = 'launch'; l.setAttribute('aria-hidden', 'true'); l.dataset.t = String(performance.now()); l.innerHTML = '<i></i>'
+          for (var i = 0; i < n; i++) {
+            var k = i - (n - 1) / 2, b = document.createElement('b'), s = document.createElement('span'), im = new Image()
+            b.style.setProperty('--ln-a', k * 9); b.style.zIndex = 9 - Math.abs(k); b.style.setProperty('--ln-d', i * 45)
+            /* La plus belle au milieu, les suivantes de chaque côté */
+            im.alt = ''; im.onload = function () { this.className = 'ok' }; im.referrerPolicy = 'no-referrer'
+            im.src = pics[k === 0 ? 0 : k < 0 ? -k * 2 - 1 : k * 2]
+            s.appendChild(im); b.appendChild(s); l.appendChild(b)
+          }
+          document.body.appendChild(l); h.classList.add('launching')
+          /* Quoi qu'il arrive, elle ne bloque jamais l'appli */
+          setTimeout(function () { if (l.parentNode) l.remove() }, 7000)
+        } catch (e) {}
+      })()
+    </script>
     <div id="root"><div id="boot"><svg width="72" height="72" viewBox="0 0 32 32" role="img" aria-label="Cardora"><rect x="4.5" y="6" width="14" height="20" rx="3" transform="rotate(-14 11.5 16)" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="5" width="14" height="20" rx="3" transform="rotate(9 19 15)" fill="currentColor"/></svg></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

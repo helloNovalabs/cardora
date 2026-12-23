@@ -6,6 +6,7 @@ Ne modifier aucun fichier de `src/` pendant le calcul : la page se recharge et l
 
 1. Listes : `node lists.mjs` (TCGplayer), puis `node lor2.mjs` pour les images de Lorcana.
    Pokémon : enregistrer `https://api.tcgdex.net/v2/fr/cards` dans `fr.json` et `…/v2/en/cards` dans `en.json`, puis en faire `pokemon.list.json` : `[{ "id", "url": image + "/low.webp" }]`, l'anglais seulement quand le français n'a pas d'image.
+   Magic et Yu-Gi-Oh! : télécharger « unique_artwork » (https://api.scryfall.com/bulk-data) et https://db.ygoprodeck.com/api/v7/cardinfo.php, puis `python3 -I magicygo.py …`. Pour Yu-Gi-Oh!, rester sous 20 images par seconde (une seule page à la fois dans `grab.mjs`).
 2. Pour chaque jeu : `node grab.mjs <jeu>.list.json <jeu>` (télécharge et réduit chaque image).
 3. `node pack.mjs` apprend la lentille et écrit `public/empreintes/`.
 4. `node real.mjs pokemon 96 150` mesure la réussite sur de fausses photos.

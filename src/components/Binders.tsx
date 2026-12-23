@@ -17,13 +17,13 @@ export function BinderTiles({ s, max }: { s: State; max: number }) {
   const mixed = new Set(s.followed.map(f => f.game)).size > 1
   return (
     <div className="hm-binders">
-      {list.map(f => {
+      {list.map((f, tone) => {
         const mine = ownedInSet(s, f.game, f.setId)
         const { value: worth, gain } = binderMoney(mine, 0)
         const pct = f.total ? Math.min(100, (mine.length / f.total) * 100) : 0
         return (
           <Link key={f.game + f.setId} to={`/jeux/${f.game}/${encodeURIComponent(f.setId)}`} className={'hb' + (pct >= 100 ? ' done' : '')}>
-            <Book mine={mine} game={f.game} set={{ id: f.setId, name: f.name, total: f.total, logo: f.logo }} />
+            <Book mine={mine} game={f.game} set={{ id: f.setId, name: f.name, total: f.total, logo: f.logo }} tone={tone} />
             <span className="hb-t">
               {mixed && <GameMark game={f.game} size="xs" />}
               <b>{f.name}</b>
@@ -73,9 +73,9 @@ function Suggested({ s, room, only }: { s: State; room: number; only?: boolean }
   const sets = startedSets(s).slice(0, only || room < 2 ? room : room - 1)
   return (
     <>
-      {sets.map(g => (
+      {sets.map((g, i) => (
         <Link key={g.game + g.setId} to={`/jeux/${g.game}/${encodeURIComponent(g.setId)}`} className="hb new">
-          <Book mine={g.cards} game={g.game} set={{ id: g.setId, name: g.name, total: 0 }} />
+          <Book mine={g.cards} game={g.game} set={{ id: g.setId, name: g.name, total: 0 }} tone={i + 3} />
           <span className="hb-t">
             <b>{g.name}</b>
             <small>{tr(g.cards.length > 1 ? 'Tu as déjà {n} cartes de cette extension' : 'Tu as déjà {n} carte de cette extension', { n: g.cards.length })}</small>

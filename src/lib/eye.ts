@@ -45,8 +45,8 @@ function print(l: Lens, c: Float32Array, out: Float32Array) {
   return out
 }
 const against = (X: Int8Array, i: number, q: Float32Array, K: number) => { let x = 0; for (let k = 0, o = i * K; k < K; k++) x += X[o + k] * q[k]; return x / 127 }
-/** Premier tri : les 32 premières directions suffisent à écarter presque toutes les cartes */
-const FIRST = 32, SHORT = 10
+/** Premier tri : sur 32 directions, on garde les 48 cartes les plus proches (avec 10, la bonne était souvent écartée trop tôt : mesuré le 23/12/2026) */
+const FIRST = 32, SHORT = 48
 
 /** Les cartes qui ressemblent le plus, de la plus proche à la moins proche. `at` : où la carte devrait être.
  *  On essaie plusieurs cadrages, puis on affine les meilleurs : la carte peut être un peu penchée, trop près ou décalée. */
@@ -58,7 +58,7 @@ export function find(px: Uint8ClampedArray | Uint8Array, W: number, H: number, a
   }
   for (const place of tries) {
     print(lens, cells(px, W, H, place, c), q)
-    // Les 10 meilleures au premier tri, puis notées en entier
+    // Les meilleures au premier tri, puis notées en entier
     const best = new Float32Array(SHORT).fill(-1e9), who = new Int32Array(SHORT), where = new Uint8Array(SHORT)
     albums.forEach(({ X, n }, album) => {
       for (let i = 0, o = 0; i < n; i++, o += lens.K) {

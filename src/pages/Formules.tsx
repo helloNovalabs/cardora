@@ -31,7 +31,7 @@ export default function Formules() {
         <thead><tr><td /><th scope="col">{tr('Gratuit')}</th><th scope="col" className="on">Plus</th></tr></thead>
         <tbody>
           <tr><th scope="row">{tr('Cartes, classeurs et scellé')}</th><td>{tr('Sans limite')}</td><td className="on">{tr('Sans limite')}</td></tr>
-          <tr><th scope="row">{tr('Scan d’une carte par son image')}<small>{tr('Pokémon, One Piece, Dragon Ball, Lorcana et six autres jeux')}</small></th><td>{tr('Sans limite')}</td><td className="on">{tr('Sans limite')}</td></tr>
+          <tr><th scope="row">{tr('Scan d’une carte par son image')}<small>{tr('Pokémon, One Piece, Dragon Ball, Magic et sept autres jeux')}</small></th><td>{tr('Sans limite')}</td><td className="on">{tr('Sans limite')}</td></tr>
           <tr><th scope="row">{tr('Lectures par l’IA')}<small>{tr('Pages de classeur, boosters et blisters, annonces, conseils, cartes que l’image ne suffit pas à reconnaître')}</small></th><td>{tr('{n} par jour', { n: FREE_READS })}</td><td className="on"><b>{tr('{n} par jour', { n: PLUS_READS })}</b></td></tr>
         </tbody>
       </table>

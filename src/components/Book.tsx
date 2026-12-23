@@ -1,24 +1,18 @@
-import { useState } from 'react'
-import { picInLang } from '../lib/games'
+import type { CSSProperties } from 'react'
 import { unitValue, type Owned } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
-import { MiniPage } from './MiniPage'
+import { CardFace } from './CardFace'
 import { SetLogo } from './SetLogo'
 
-/** Un classeur en vrai : sa couverture (ta plus belle carte et le logo de l'extension) s'ouvre sur ta page de pochettes. */
-export function Book({ mine, game, set }: { mine: Owned[]; game: GameId; set: SetInfo }) {
-  const [open, setOpen] = useState(false)
+/** Des couleurs de vrais classeurs. `tone` : la place du classeur dans la liste, pour que deux voisins ne se ressemblent pas. */
+const TONES = ['#26324F', '#6E2B3A', '#24534A', '#33353C', '#4A3A66', '#1E5566']
+
+/** Un classeur fermé, avec ta plus belle carte de l'extension glissée dans la couverture. */
+export function Book({ mine, game, set, tone = 0 }: { mine: Owned[]; game: GameId; set: SetInfo; tone?: number }) {
   const best = [...mine].sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).find(o => o.card.image)
   return (
-    <span className={'bk' + (open ? ' open' : '')} aria-hidden onClick={e => {
-      // Au doigt, pas de survol : le premier appui ouvre la couverture, le second ouvre le classeur
-      if (!open && matchMedia('(hover: none)').matches) { e.preventDefault(); setOpen(true) }
-    }}>
-      <MiniPage mine={mine} />
-      <span className="bk-cover">
-        {best && <img className={'bk-art ' + game} src={picInLang(best.card)} alt="" loading="lazy" draggable={false} onError={e => { e.currentTarget.style.display = 'none' }} />}
-        <span className="bk-logo"><SetLogo game={game} set={set} /></span>
-      </span>
+    <span className="bdr" aria-hidden style={{ '--c': TONES[tone % TONES.length] } as CSSProperties}>
+      <span className="bdr-in">{best ? <CardFace card={best.card} /> : <span className="bdr-logo"><SetLogo game={game} set={set} /></span>}</span>
     </span>
   )
 }

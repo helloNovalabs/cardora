@@ -142,7 +142,7 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     const shot = URL.createObjectURL(blob), x = put(cards, cards.length === 1, shot, null)
     if (cards.length > 1) void scanPhoto(blob, 'card', cards[0].game).then(r => {
       if (r.left != null && !r.error) setLeft(r.left)
-      const hit = r.read && settle(r.read.number, cards)
+      const hit = r.read && settle(r.read.number, cards, r.read.setCode?.toLowerCase())
       if (!hit) return
       setPile(l => l.map(y => (y.id === x.id && !y.sure ? { ...y, card: hit, sure: true, read: r.read, ...(hit.key === y.card.key ? {} : { price: undefined }) } : y)))
       editScan(x.log, { card: hit, lang: langRead(hit, r.read) })

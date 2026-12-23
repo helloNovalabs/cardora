@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Gate } from './components/Gate'
 import { gateAtStart } from './lib/gateState'
 import { langReady } from './lib/i18n'
+import { openApp } from './lib/launch'
 
 const root = createRoot(document.getElementById('root')!)
 const full = () => import('./full')
@@ -21,7 +22,7 @@ const atGate = gateAtStart()
 if (atGate) langReady.then(gate)
 else {
   document.documentElement.classList.remove('gate-boot')
-  Promise.all([full(), langReady]).then(([m]) => m.mount(root))
+  Promise.all([full(), langReady]).then(([m]) => { m.mount(root); openApp() })
 }
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
