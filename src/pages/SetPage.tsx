@@ -58,6 +58,8 @@ export default function SetPage() {
   const [dir, setDir] = useState<'next' | 'prev'>('next')
   const [popped, setPopped] = useState('')
   const [party, setParty] = useState(false)
+  const [tries, setTry] = useState(0)
+  const [slow, setSlow] = useState(false)
   const [tip, setTip] = useState(false)
   const [order, setOrder] = useState<Order>('num')
   const phone = usePhone()
@@ -89,8 +91,10 @@ export default function SetPage() {
         fillPrices([...d.cards, ...(d.otherLang?.cards ?? [])], acc, p => { if (alive) { setPrices(p); setInfos({ ...vers }); updatePrices(p) } }, vers).finally(() => alive && setLoadingPrices(false))
       }
     }).catch(() => alive && setErr(true))
-    return () => { alive = false }
-  }, [game, setId])
+    setSlow(false)
+    const wait = window.setTimeout(() => setSlow(true), 6000)
+    return () => { alive = false; window.clearTimeout(wait) }
+  }, [game, setId, tries])
 
   // Master set : seulement les extensions Pokémon dont on connaît les versions (pas les kits et promos TCGplayer)
   const canMaster = game === 'pokemon' && !!data && !data.set.id.startsWith('tcg-') && data.cards.length > 0
@@ -129,9 +133,10 @@ export default function SetPage() {
     return { missing, cost, left, unknown, cheapest: priced.slice(0, 8), dearest: priced.slice(-6).reverse(), haveCount, value }
   }, [data, prices, col.owned])
 
-  if (err) return <div className="stack"><button className="back" onClick={() => nav(-1)}><IBack />{tr('Retour')}</button><p className="down">{tr('Impossible de charger cette extension. Réessaie dans un instant.')}</p></div>
+  if (err) return <div className="stack"><button className="back" onClick={() => nav(-1)}><IBack />{tr('Retour')}</button><p className="down">{tr('Impossible de charger cette extension. Réessaie dans un instant.')}</p><button className="btn" style={{ justifySelf: 'start' }} onClick={() => setTry(n => n + 1)}>{tr('Réessayer')}</button></div>
   if (!data || !stats) return (
     <div className="stack" style={{ gap: 16 }}>
+      {slow && <p className="muted small" role="status">{tr('Ça prend un peu plus de temps que d’habitude. Reste ici, les cartes arrivent.')}</p>}
       <div className="skel" style={{ height: 60 }} /><div className="skel" style={{ height: 220 }} /><div className="skel" style={{ height: 420 }} />
     </div>
   )

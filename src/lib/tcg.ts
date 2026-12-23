@@ -21,7 +21,7 @@ export const isWide = (cat: number, ext: { name: string; value: string }[] = [])
 export interface TcgSealed { id: number; name: string; image: string; price: Price | null; src: string }
 
 /** TCGplayer laisse parfois des codes de page web dans les noms (« Yugi&apos;s »). */
-const plain = (s: string) => s.replace(/&(apos|#39);/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+export const plain = (s: string) => s.replace(/&(apos|#39);/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')
 const today = () => new Date().toISOString().slice(0, 10)
 const year = (d: string) => d.slice(0, 4)
 

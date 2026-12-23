@@ -4,7 +4,7 @@ import { versionsOf, type TcgdexVariants, canonVersion } from './versions'
 import { allStamped, byVersion, masterVersions, tpVersion, type MasterInfo } from './master'
 import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
-import { tcgImage, tcgSet, tcgSetByName, tcgSets, type TcgSealed } from './tcg'
+import { plain, tcgImage, tcgSet, tcgSetByName, tcgSets, type TcgSealed } from './tcg'
 import { sportSet, sportSets, SPORT_SETS } from './sport'
 import { fillPics } from './twins'
 import { sortByShelf } from './shelves'
@@ -329,9 +329,12 @@ export function missingFromTcg(have: SetInfo[], tcg: SetInfo[]): SetInfo[] {
 export const pokeTcgGroups = () => new Set(POKE_TCG.map(x => String(x[0])))
 const isPokeTcgCard = (id: string) => /^\d+$/.test(id)
 
+/** Vieilles extensions sans aucune carte ni aucun produit chez TCGplayer (vu le 23/12/2026) : rien à montrer. */
+const NOTHING = new Set(['yugioh:tcg-1844', 'yugioh:tcg-574', 'yugioh:tcg-586', 'yugioh:tcg-585', 'yugioh:tcg-229', 'yugioh:tcg-579', 'yugioh:tcg-199', 'akora:23422'])
+
 /** Les extensions d'un jeu, avec leur vrai logo quand on l'a (One Piece et Lorcana : pris sur les sites officiels). */
 export async function listSets(game: GameId): Promise<SetInfo[]> {
-  return (await listSetsRaw(game)).map(s => withExtLogo(game, s))
+  return (await listSetsRaw(game)).filter(s => !NOTHING.has(`${game}:${s.id}`)).map(s => withExtLogo(game, s))
 }
 
 async function listSetsRaw(game: GameId): Promise<SetInfo[]> {
@@ -440,7 +443,7 @@ async function listSetsRaw(game: GameId): Promise<SetInfo[]> {
     const seen = new Set<string>()
     const list: SetInfo[] = d
       .filter(s => s.num_of_cards > 0 && !seen.has(s.set_name) && seen.add(s.set_name))
-      .map(s => ({ id: s.set_name, name: s.set_name, total: s.num_of_cards, date: s.tcg_date, code: s.set_code, logo: s.set_image, soon: !!s.tcg_date && s.tcg_date > new Date().toISOString().slice(0, 10) }))
+      .map(s => ({ id: plain(s.set_name), name: plain(s.set_name), total: s.num_of_cards, date: s.tcg_date, code: s.set_code, logo: s.set_image, soon: !!s.tcg_date && s.tcg_date > new Date().toISOString().slice(0, 10) }))
     // Les extensions récentes que la source Yu-Gi-Oh! n'a pas encore (Speed Duel, promos…) : prises chez TCGplayer
     list.push(...missingFromTcg(list, tcg.filter(t => t.code !== 'SEALED')))
     return sortByShelf('yugioh', list)

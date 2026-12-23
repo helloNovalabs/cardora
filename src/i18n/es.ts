@@ -93,6 +93,7 @@ const d: Record<string, string> = {
   "Master set": "Master set",
   "versions": "versiones",
   "sur {n} cartes": "de {n} cartas",
+  "Ça prend un peu plus de temps que d’habitude. Reste ici, les cartes arrivent.": "Está tardando un poco más de lo habitual. Quédate aquí, las cartas ya llegan.",
   "sur {n} carte": "de {n} carta",
   "Combien pour finir le master set ?": "¿Cuánto para terminar el master set?",
   "Master set complet.": "Master set completo.",

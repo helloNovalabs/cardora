@@ -1,4 +1,5 @@
 import { cachedJson } from './cache'
+import { politeFetch } from './polite'
 import { getAppLang } from './i18n'
 import { mainPic } from './subSeries'
 import { tcgSets } from './tcg'
@@ -267,7 +268,7 @@ const at = (set: string, n: string) => `${set.toLowerCase()}|${n}`
 export async function magicFrSearch(q: string): Promise<Card[]> {
   const d = await cachedJson<{ data: SC[] }>(`${SCRY}/cards/search?q=${encodeURIComponent(`${q} lang:fr`)}&unique=prints&order=released&dir=desc`, 6)
   const fr = d.data.slice(0, 40)
-  const r = await fetch(`${SCRY}/cards/collection`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifiers: fr.map(c => ({ set: c.set, collector_number: c.collector_number })) }) })
+  const r = await politeFetch(`${SCRY}/cards/collection`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifiers: fr.map(c => ({ set: c.set, collector_number: c.collector_number })) }) })
   if (!r.ok) throw new Error('HTTP ' + r.status)
   const en = new Map(((await r.json()) as { data: SC[] }).data.map(c => [at(c.set, c.collector_number), c]))
   return fr.flatMap(f => {

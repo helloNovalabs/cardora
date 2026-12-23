@@ -1,3 +1,5 @@
+import { politeFetch } from './polite'
+
 const mem = new Map<string, unknown>()
 const PREFIX = 'cardora-cache:'
 
@@ -19,7 +21,7 @@ export async function cachedMap<R, T>(url: string, hours: number, map: (raw: R) 
       }
     }
   } catch { /* pas de stockage : on ignore */ }
-  const res = await fetch(url)
+  const res = await politeFetch(url)
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const d = map((await res.json()) as R)
   mem.set(url, d)
