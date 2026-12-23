@@ -5,7 +5,7 @@ import { groupDate } from './tcgDate'
 import SEALED_PICS from '../data/sealedPics.json'
 
 /** Données TCGplayer (via TCGCSV, mis à jour chaque jour) pour tous les jeux qui n'ont pas d'API à eux.
- *  Le site passe par /tcg/… (renvoyé vers tcgcsv.com par Vercel, et par Vite en local). */
+ *  Le site passe par /tcg/… (relayé par api/tcg.ts en ligne, et par Vite en local). */
 const BASE = '/tcg'
 const IMG = 'https://tcgplayer-cdn.tcgplayer.com/product/'
 
