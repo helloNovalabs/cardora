@@ -16,8 +16,8 @@ import { ICards, IChevron, IDown, IGlobe, IInsta, ILock, IMail, IMoon, IOut, IPl
 import { ShowCards, Switch } from '../components/Switch'
 import { exportCsv } from '../components/InvestTools'
 import { GameLogo } from '../components/Logos'
-import { PhotoPanel } from '../components/PhotoPanel'
-import { knownPseudo, savePerson, useFriends } from '../lib/friends'
+import { BannerPanel, PhotoPanel } from '../components/PhotoPanel'
+import { knownPseudo, savePerson, useBanner, useFriends } from '../lib/friends'
 import { usePlus } from '../lib/plus'
 import { ThemeToggle } from '../components/ThemeToggle'
 
@@ -48,7 +48,7 @@ function Me() {
   const acc = useAccount(), col = useCollection(), p = acc.profile
   const plus = usePlus(acc.email)
   const circle = useFriends(), photo = circle.me?.photo ?? null
-  const [open, setOpen] = useState<'info' | 'face' | null>(useSearchParams()[0].has('photo') ? 'face' : null)
+  const [open, setOpen] = useState<'info' | 'face' | 'ban' | null>(useSearchParams()[0].has('photo') ? 'face' : null)
   const top = useMemo(() => Object.values(col.owned).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)), [col.owned])
   const nb = top.reduce((n, o) => n + o.qty, 0), sealedN = (col.sealed ?? []).reduce((n, x) => n + x.qty, 0)
   const name = p.pseudo || [p.first, p.last].filter(Boolean).join(' ') || acc.email!.split('@')[0]
@@ -57,11 +57,13 @@ function Me() {
   const face = (p.face && col.owned[p.face]?.card) || top[0]?.card
   const fan = top.filter(o => o.card.image).slice(0, 5)
   const fresh = useMemo(() => top.filter(o => o.card.image).sort((a, b) => b.addedAt - a.addedAt).slice(0, 14), [top])
-  const flip = (k: 'info' | 'face') => setOpen(o => (o === k ? null : k))
+  const ban = useBanner()
+  const flip = (k: 'info' | 'face' | 'ban') => setOpen(o => (o === k ? null : k))
   const nums: [string, number, string][] = [['/collection', nb, 'Cartes'], ['/classeurs', col.followed.length, 'Classeurs suivis'], ['/envies', Object.keys(col.wish ?? {}).length, 'Envies'], ['/investir/scelle', sealedN, 'Scellé']]
   return (
     <div className="stack fade-in moi">
-      <section className="mo-top">
+      <section className={'mo-top' + (ban ? ' has-ban' : '')}>
+        {ban && <button type="button" className="ban-b" onClick={() => flip('ban')} aria-label={tr('Changer ma bannière')}><img className="ban" src={ban} alt="" draggable={false} referrerPolicy="no-referrer" /></button>}
         <div className="mo-me">
           <button className={'mo-face' + (photo ? ' real' : '')} onClick={() => flip('face')} aria-expanded={open === 'face'} aria-label={tr('Changer ma photo')}>
             {photo ? <img src={photo} alt="" draggable={false} /> : face ? <CardFace card={face} /> : <b>{name[0].toUpperCase()}</b>}
@@ -79,12 +81,14 @@ function Me() {
           <span>
             {nb > 0 && <Link to="/vitrine" className="btn primary"><IShare />{tr('Montrer mes cartes')}</Link>}
             <button className="btn" aria-expanded={open === 'info'} onClick={() => flip('info')}>{open === 'info' ? tr('Fermer') : tr('Modifier mon profil')}</button>
+            {ban !== undefined && <button className="btn" aria-expanded={open === 'ban'} onClick={() => flip('ban')}>{ban ? tr('Changer ma bannière') : tr('Mettre une bannière')}</button>}
           </span>
         </div>
         <nav className="mo-nums" aria-label={tr('Raccourcis')}>{nums.map(([to, n, l]) => <Link key={to} to={to}><b className="num">{n}</b><span>{tr(l)}</span></Link>)}</nav>
       </section>
 
       {open === 'info' && <MyInfo />}
+      {open === 'ban' && <BannerPanel list={top} now={ban ?? null} done={() => setOpen(null)} />}
       {open === 'face' && <PhotoPanel list={top} now={face?.key} photo={photo} done={() => setOpen(null)} />}
 
       {fresh.length > 3 && <section className="mo-sec">

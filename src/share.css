@@ -207,3 +207,14 @@ body:has(.sh) :is(.toaster, .toast) { z-index: 80; }
 .page-nav { max-width: 100%; } .page-nav > .stack { flex: 0 1 auto; min-width: 0; } .page-nav > .btn { flex: none; } .page-nav .dots { flex-wrap: wrap; max-width: 100%; }
 .page-nav .lbl { white-space: nowrap; }
 @media (max-width: 600px) { .bq-a { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .bq-a .btn { width: 100%; min-width: 0; } }
+/* La bannière en haut d'un profil : bord à bord, sous les marges du bloc */
+.ban { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 26%; }
+.has-ban > :is(.ban, .ban-b) { --mx: 36px; --mt: 34px; width: calc(100% + 2 * var(--mx)); max-width: none; height: clamp(116px, 21vw, 230px); margin: calc(-1 * var(--mt)) calc(-1 * var(--mx)) 0; padding: 0; border: 0; background: var(--card-2); }
+.ban-b { cursor: pointer; } .has-ban > :is(.ban, .ban-b) { grid-column: 1 / -1; order: -2; }
+.af-top.has-ban { flex-wrap: wrap; } .af-top.has-ban > .ban { --mx: 30px; --mt: 30px; flex: none; }
+.af-top.has-ban > .pp, .mo-top.has-ban .mo-face { position: relative; margin-top: -58px; box-shadow: 0 0 0 5px var(--card); }
+.ph-crop.wide { width: 100%; border-radius: var(--r-lg); } .ph-crop.sq { border-radius: var(--r-lg); }
+.gr-cover.shot img { inset: 0 !important; width: 100% !important; height: 100%; object-fit: cover; transform: none !important; }
+@media (max-width: 640px) { .has-ban > :is(.ban, .ban-b), .af-top.has-ban > .ban { --mx: 18px; --mt: 22px; } .af-top.has-ban > .pp, .mo-top.has-ban .mo-face { margin-top: -44px; } }
+/* Pendant le cadrage, un seul bouton pour valider : « Garder cette photo » */
+:has(> .sh-body .ph-crop) > .sh-foot { display: none; }

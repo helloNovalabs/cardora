@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { t as tr } from '../lib/i18n'
 import { cropPhoto, drawn, hold, MAX_ZOOM, START, zoomAt, type View } from '../lib/crop'
-import { savePerson } from '../lib/friends'
+import { MAX_BANNER, safePic } from '../lib/friendData'
+import { saveBanner, savePerson } from '../lib/friends'
 import { saveFace } from '../lib/sync'
 import type { Owned } from '../lib/store'
 import { CardFace } from './CardFace'
@@ -41,14 +42,43 @@ export function PhotoPanel({ list, now, photo, done }: { list: Owned[]; now?: st
   )
 }
 
+/** Ma bannière, celle que voient mes amis : une photo de la galerie à cadrer, ou une de mes cartes. */
+export function BannerPanel({ list, now, done }: { list: Owned[]; now: string | null; done: () => void }) {
+  const [src, setSrc] = useState<string | null>(null), [cards, setCards] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState<string | null>(null)
+  const file = useRef<HTMLInputElement>(null), top = useRef<HTMLElement>(null)
+  useEffect(() => () => { if (src) URL.revokeObjectURL(src) }, [src])
+  useEffect(() => { top.current?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }, [src])
+  const save = async (v: string) => { setBusy(true); setMsg(null); const e = await saveBanner(v); setBusy(false); if (e) setMsg(e); else done() }
+  // L'image de la carte en grand : la petite serait floue sur toute la largeur
+  const pics = list.flatMap(o => { const u = safePic(o.card.image).replace(/\/low\.webp$/, '/high.webp'); return u ? [{ o, u }] : [] }).slice(0, 60)
+  return (
+    <section ref={top} className="box stack ph" style={{ gap: 14 }}>
+      <div className="row between"><b>{src ? tr('Place ta photo dans le cadre') : tr('Ma bannière')}</b><button className="link" onClick={done}>{tr('Fermer')}</button></div>
+      <input ref={file} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setMsg(null); setCards(false); setSrc(URL.createObjectURL(f)) } }} />
+      {src
+        ? <Crop key={src} src={src} busy={busy} side={1080} ratio={3} max={MAX_BANNER} onOther={() => file.current?.click()} onBad={() => { setSrc(null); setMsg('Cette image ne s’ouvre pas. Essaie avec une photo JPG ou PNG.') }} onSave={save} />
+        : <>
+          <div className="ph-acts">
+            <button className="btn primary" disabled={busy} onClick={() => file.current?.click()}>{tr('Choisir dans ma galerie')}</button>
+            {pics.length > 0 && <button className="btn" aria-expanded={cards} disabled={busy} onClick={() => setCards(c => !c)}>{tr('Prendre une de mes cartes')}</button>}
+            {now && <button className="btn" disabled={busy} onClick={() => save('')}>{tr('Retirer ma bannière')}</button>}
+          </div>
+          <p className="small muted">{tr('Tes amis et les membres de tes groupes la voient en haut de ta page.')}</p>
+          {cards && <div className="ec-grid">{pics.map(({ o, u }) => <button key={o.card.key} className={u === now ? 'on' : ''} aria-pressed={u === now} disabled={busy} onClick={() => save(u)} aria-label={o.card.name}><CardFace card={o.card} /></button>)}</div>}
+        </>}
+      {msg && <p className="small" role="alert" style={{ color: 'var(--down)' }}>{tr(msg)}</p>}
+    </section>
+  )
+}
+
 type Pt = { x: number; y: number }
 /** Le cadrage : la photo se glisse au doigt ou à la souris, et se zoome avec deux doigts, la molette, le curseur ou le clavier. */
-function Crop({ src, busy, onSave, onOther, onBad }: { src: string; busy: boolean; onSave: (photo: string) => void; onOther: () => void; onBad: () => void }) {
+export function Crop({ src, busy, side, ratio = 1, max, square, onSave, onOther, onBad }: { src: string; busy: boolean; side?: number; ratio?: number; max?: number; square?: boolean; onSave: (photo: string) => void; onOther: () => void; onBad: () => void }) {
   const [v, setV] = useState<View>(START)
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   const img = useRef<HTMLImageElement>(null), box = useRef<HTMLDivElement>(null)
   const pts = useRef(new Map<number, Pt>())
-  const w = size?.w ?? 1, h = size?.h ?? 1, d = drawn(w, h, v.z)
+  const w = size?.w ?? 1, h = (size?.h ?? 1) * ratio, d = drawn(w, h, v.z)
   /** Un point de l'écran, mesuré depuis le centre du cadre (1 = la largeur du cadre). */
   const at = (p: Pt): Pt => { const r = box.current!.getBoundingClientRect(); return { x: (p.x - r.left) / r.width - 0.5, y: (p.y - r.top) / r.height - 0.5 } }
 
@@ -56,10 +86,10 @@ function Crop({ src, busy, onSave, onOther, onBad }: { src: string; busy: boolea
   useEffect(() => {
     const el = box.current
     if (!el || !size) return
-    const on = (e: WheelEvent) => { e.preventDefault(); const p = at({ x: e.clientX, y: e.clientY }); setV(o => zoomAt(size.w, size.h, o, o.z * Math.exp(-e.deltaY * 0.002), p.x, p.y)) }
+    const on = (e: WheelEvent) => { e.preventDefault(); const p = at({ x: e.clientX, y: e.clientY }); setV(o => zoomAt(size.w, size.h * ratio, o, o.z * Math.exp(-e.deltaY * 0.002), p.x, p.y)) }
     el.addEventListener('wheel', on, { passive: false })
     return () => el.removeEventListener('wheel', on)
-  }, [size])
+  }, [size, ratio])
 
   const move = (e: React.PointerEvent) => {
     const old = pts.current.get(e.pointerId)
@@ -76,11 +106,11 @@ function Crop({ src, busy, onSave, onOther, onBad }: { src: string; busy: boolea
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
     if (step) { e.preventDefault(); setV(o => hold(w, h, { ...o, x: o.x + step[0] * 0.03, y: o.y + step[1] * 0.03 })) }
   }
-  const save = () => { const p = img.current && cropPhoto(img.current, v); if (p) onSave(p); else onBad() }
+  const save = () => { const p = img.current && cropPhoto(img.current, v, side, ratio, max); if (p) onSave(p); else onBad() }
 
   return (
     <>
-      <div ref={box} className="ph-crop" tabIndex={0} role="group" aria-label={tr('Glisse la photo pour la placer. Les flèches du clavier marchent aussi.')}
+      <div ref={box} className={'ph-crop' + (ratio > 1 ? ' wide' : square ? ' sq' : '')} style={ratio > 1 ? { aspectRatio: ratio } : undefined} tabIndex={0} role="group" aria-label={tr('Glisse la photo pour la placer. Les flèches du clavier marchent aussi.')}
         onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); if (pts.current.size < 2) pts.current.set(e.pointerId, at({ x: e.clientX, y: e.clientY })) }}
         onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}>
         <img ref={img} src={src} alt="" draggable={false} style={{ width: d.w * 100 + '%', height: d.h * 100 + '%', left: (0.5 + v.x - d.w / 2) * 100 + '%', top: (0.5 + v.y - d.h / 2) * 100 + '%', opacity: size ? 1 : 0 } as CSSProperties}
@@ -88,8 +118,8 @@ function Crop({ src, busy, onSave, onOther, onBad }: { src: string; busy: boolea
       </div>
       <label className="ph-zoom"><span>{tr('Zoom')}</span><input type="range" min={1} max={MAX_ZOOM} step={0.01} value={v.z} onChange={e => { const z = Number(e.target.value); setV(o => zoomAt(w, h, o, z)) }} /></label>
       <div className="ph-acts">
-        <button className="btn primary" disabled={!size || busy} onClick={save}>{busy ? tr('Enregistrement…') : tr('Garder cette photo')}</button>
-        <button className="btn" disabled={busy} onClick={onOther}>{tr('Choisir une autre photo')}</button>
+        <button type="button" className="btn primary" disabled={!size || busy} onClick={save}>{busy ? tr('Enregistrement…') : tr('Garder cette photo')}</button>
+        <button type="button" className="btn" disabled={busy} onClick={onOther}>{tr('Choisir une autre photo')}</button>
       </div>
     </>
   )

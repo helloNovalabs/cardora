@@ -33,6 +33,11 @@ export function suggestPseudo(v?: string) {
   return okPseudo(s) ? s : ''
 }
 export const MAX_PHOTO = 60000
+/** Une bannière : 1 080 × 360, ou l'image d'une carte. */
+export const MAX_BANNER = 150000
+export const readBanner = (v: unknown): string | null => (typeof v === 'string' && v.length <= MAX_BANNER && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : safePic(v) || null)
+/** L'image d'un groupe : une carte, ou une petite photo recadrée. */
+export const readCover = (v: unknown): string => (okPhoto(v) ? v : safePic(v))
 export const okPhoto = (v: unknown): v is string => typeof v === 'string' && v.length <= MAX_PHOTO && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v)
 
 const person = (v: unknown): Person | null => {
@@ -67,11 +72,11 @@ export function readBonus(v: unknown): Bonus | null {
 export interface Peek { id: string; name: string; n: number; inside: boolean; pic: string }
 export function readPeek(v: unknown): Peek | null {
   const x = bag(v), name = text(x.name, 40)
-  return isUuid(x.id) && name ? { id: x.id, name, n: Math.max(1, Math.floor(num(x.n) ?? 1)), inside: x.in === true, pic: safePic(x.pic) } : null
+  return isUuid(x.id) && name ? { id: x.id, name, n: Math.max(1, Math.floor(num(x.n) ?? 1)), inside: x.in === true, pic: readCover(x.pic) } : null
 }
 
 export function readBands(v: unknown, pics?: unknown): Bands {
-  const pic = (id: string) => { const u = safePic(bag(pics)[id]); return u ? { pic: u } : {} }
+  const pic = (id: string) => { const u = readCover(bag(pics)[id]); return u ? { pic: u } : {} }
   const x = bag(v), count = (n: unknown) => (typeof n === 'number' && n > 0 ? Math.min(99, Math.floor(n)) : 0)
   return {
     groups: some(list(x.groups, 20).map((g): Group | null => { const r = bag(g), name = text(r.name, 40); return isUuid(r.id) && name ? { id: r.id, name, boss: isUuid(r.boss) ? r.boss : '', show: r.show === true, members: list(r.members, 60).filter(isUuid), waiting: count(r.waiting), ...pic(r.id) } : null })),

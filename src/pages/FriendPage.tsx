@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { t as tr, tn } from '../lib/i18n'
 import { arrange, friendValue, type FriendCard, type FriendCards } from '../lib/friendData'
-import { askFriend, friendCards, personOf, removeFriend, useFreshFriends, useFriends } from '../lib/friends'
+import { askFriend, friendCards, personOf, removeFriend, useBanner, useFreshFriends, useFriends } from '../lib/friends'
 import { fmt, unitValue, useCollection, type Owned } from '../lib/store'
 import type { Card } from '../lib/types'
 import { toast } from '../lib/toast'
@@ -45,6 +45,7 @@ export default function FriendPage() {
     friendCards(f.id).then(r => { if (live) setHis(r) })
     return () => { live = false }
   }, [f?.id, f?.show, again])
+  const ban = useBanner(id)
   const open = his && typeof his === 'object' ? his : null
   const deal = useMemo(() => (open ? arrange<Owned>(open, Object.values(col.owned), new Set(Object.keys(col.wish ?? {}))) : { get: [], give: [] }), [open, col.owned, col.wish])
 
@@ -64,7 +65,8 @@ export default function FriendPage() {
   return (
     <div className="stack fade-in am">
       <Link to="/amis" className="back link"><IBack />{tr('Mes amis')}</Link>
-      <section className="af-top">
+      <section className={'af-top' + (ban ? ' has-ban' : '')}>
+        {ban && <img className="ban" src={ban} alt="" draggable={false} referrerPolicy="no-referrer" />}
         <Face photo={f.photo} name={p} size={96} />
         <div className="am-id"><h1>{p}</h1>{open && <p>{[tn(n, '{n} carte', '{n} cartes'), tn(open.wish.length, '{n} envie', '{n} envies')].join(', ')}</p>}</div>
         <div className="af-do">{friend && chat.status === 'ok' && <><Link to={`/amis/${f.id}/discussion`} className="btn primary"><IBubble />{tr('Écrire')}</Link><CallButtons id={f.id} name={p} /></>}<Link to={`/echange?ami=${f.id}`} className={'btn' + (friend && chat.status === 'ok' ? '' : ' primary')}>{tr('Échanger')}</Link></div>

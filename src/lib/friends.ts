@@ -1,5 +1,5 @@
-import { useEffect, useSyncExternalStore } from 'react'
-import { NOBODY, NO_BANDS, newsCount, okPhoto, readBonus, readPeek, readBands, readCircle, readFriendCards, readGroup, readGroupCards, type Bands, type Bonus, type Circle, type FriendCards, type GroupCard, type GroupData, type Peek } from './friendData'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { NOBODY, NO_BANDS, newsCount, okPhoto, readBanner, readBonus, readPeek, readBands, readCircle, readFriendCards, readGroup, readGroupCards, type Bands, type Bonus, type Circle, type FriendCards, type GroupCard, type GroupData, type Peek } from './friendData'
 import { getAccount, onAccount } from './sync'
 
 /**
@@ -63,7 +63,7 @@ export function startFriends() {
     const e = getAccount().email
     if (e === email) return
     turn++
-    email = e
+    email = e; banners.clear()
     const photo = e ? savedPhoto(e) : null
     if (!e) write(PHOTO, null)
     set({ ...NOBODY, ...NO_BANDS, hasGroups: false, bonus: null, status: e ? 'load' : 'off', me: photo ? { pseudo: null, photo, show: true, code: '' } : null })
@@ -95,6 +95,29 @@ export async function savePerson(p: { pseudo?: string; photo?: string; show?: bo
   if (r.data === 'pris') return 'Ce pseudo est déjà pris. Essaies-en un autre.'
   if (r.data === 'photo') return 'Cette photo ne passe pas. Essaies-en une autre.'
   await loadFriends()
+  return null
+}
+
+/** Les bannières déjà lues. Clé '' : la mienne. Relues au plus une fois par minute. */
+const banners = new Map<string, { at: number; v: string | null }>()
+const bannerSubs = new Set<() => void>()
+/** La bannière de quelqu'un (sans id : la mienne). undefined : pas encore lue, ou la base ne les connaît pas encore (supabase/012_banniere.sql). */
+export function useBanner(id = ''): string | null | undefined {
+  const on = useFriends().status === 'ok', [, draw] = useState(0)
+  useEffect(() => { const f = () => draw(n => n + 1); bannerSubs.add(f); return () => { bannerSubs.delete(f) } }, [])
+  useEffect(() => {
+    if (!on || Date.now() - (banners.get(id)?.at ?? 0) < 60000) return
+    const who = email
+    rpc('person_banner', id ? { p_id: id } : {}).then(r => { if (!r.bad && who === email) { banners.set(id, { at: Date.now(), v: readBanner(r.data) }); bannerSubs.forEach(f => f()) } })
+  }, [on, id])
+  return banners.get(id)?.v
+}
+/** Change ma bannière ('' la retire). Renvoie un message d'erreur ou null. */
+export async function saveBanner(v: string): Promise<string | null> {
+  const r = await rpc('save_banner', { p_banner: v })
+  if (r.bad) return oops(r.bad)
+  if (r.data !== 'ok') return 'Cette photo ne passe pas. Essaies-en une autre.'
+  banners.set('', { at: Date.now(), v: readBanner(v) }); bannerSubs.forEach(f => f())
   return null
 }
 

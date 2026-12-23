@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { t as tr, tn } from '../lib/i18n'
 import { safePic, type Group, type Person } from '../lib/friendData'
-import { answerGroup, groupLink, newGroup, useFriends } from '../lib/friends'
+import { answerGroup, groupLink, newGroup, useBanner, useFriends } from '../lib/friends'
 import { shareUrl } from '../lib/share'
 import { unitValue, useCollection } from '../lib/store'
 import { toast } from '../lib/toast'
 import { Face } from './Face'
+import { Crop } from './PhotoPanel'
 import { Go } from './Go'
 import { ICheck, ISearch, IUsers } from './Icons'
 import { Sheet } from './Sheet'
@@ -33,18 +34,28 @@ export function PickFriends({ list, on, set }: { list: Person[]; on: Set<string>
 /** L'image d'un groupe : une carte vue de près, ou un fond simple. */
 export function Cover({ pic }: { pic?: string }) {
   const [bad, setBad] = useState('')
-  return <span className={'gr-cover' + (pic && bad !== pic ? '' : ' none')} aria-hidden>{pic && bad !== pic ? <img src={pic} alt="" draggable={false} referrerPolicy="no-referrer" onError={() => setBad(pic)} /> : <IUsers />}</span>
+  return <span className={'gr-cover' + (pic && bad !== pic ? (pic.startsWith('data:') ? ' shot' : '') : ' none')} aria-hidden>{pic && bad !== pic ? <img src={pic} alt="" draggable={false} referrerPolicy="no-referrer" onError={() => setBad(pic)} /> : <IUsers />}</span>
 }
-/** Choisir l'image parmi mes plus belles cartes. */
+/** Choisir l'image : une photo de ma galerie, ou une de mes plus belles cartes. */
 export function PickCover({ value, set }: { value: string; set: (v: string) => void }) {
   const owned = useCollection().owned
   const pics = useMemo(() => [...new Map(Object.values(owned).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).flatMap(o => { const u = safePic(o.card.image); return u ? [[u, o.card.name] as const] : [] })).entries()].slice(0, 24), [owned])
-  if (!pics.length) return null
+  // La galerie attend que la base accepte les photos (supabase/012_banniere.sql)
+  const gallery = useBanner() !== undefined, file = useRef<HTMLInputElement>(null)
+  const [src, setSrc] = useState<string | null>(null), [bad, setBad] = useState(false)
+  useEffect(() => () => { if (src) URL.revokeObjectURL(src) }, [src])
+  if (!pics.length && !gallery) return null
+  const input = <input ref={file} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setBad(false); setSrc(URL.createObjectURL(f)) } }} />
+  if (src) return <div className="stack ph" style={{ gap: 14 }}>{input}<Crop key={src} src={src} busy={false} side={400} square onOther={() => file.current?.click()} onBad={() => { setSrc(null); setBad(true) }} onSave={p => { set(p); setSrc(null) }} /></div>
   return (
+    <>
+    {gallery && <div className="ph-acts">{input}<button type="button" className="btn" onClick={() => file.current?.click()}>{tr('Choisir dans ma galerie')}</button></div>}
+    {bad && <p className="small" role="alert" style={{ color: 'var(--down)' }}>{tr('Cette image ne s’ouvre pas. Essaie avec une photo JPG ou PNG.')}</p>}
     <div className="gr-pics" role="group" aria-label={tr('Image du groupe')}>
       <button type="button" aria-pressed={!value} onClick={() => set('')}><Cover /><span className="sr-only">{tr('Sans image')}</span></button>
       {pics.map(([u, n]) => <button key={u} type="button" aria-pressed={value === u} aria-label={n} onClick={() => set(u)}><Cover pic={u} /></button>)}
     </div>
+    </>
   )
 }
 

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { arrange, flipTrade, friendValue, newsCount, okPhoto, readCard, readCircle, readFriendCards, safePic, suggestPseudo, tradeOf } from './friendData'
+import { arrange, flipTrade, friendValue, newsCount, okPhoto, readBanner, readCover, readCard, readCircle, readFriendCards, safePic, suggestPseudo, tradeOf } from './friendData'
 import { drawn, hold, START, zoomAt } from './crop'
 import { packTrade } from './share'
 
@@ -74,4 +74,12 @@ it('la photo couvre toujours le cadre', () => {
   const v = zoomAt(200, 200, START, 2, 0.25, 0)
   expect(v).toEqual({ z: 2, x: -0.25, y: 0 })
   expect(zoomAt(200, 200, v, 1, 0.25, 0)).toEqual(START)
+})
+
+it('une bannière ou une image de groupe : une photo JPEG pas trop lourde, ou une image d’un site de cartes', () => {
+  const jpg = (n: number) => 'data:image/jpeg;base64,' + 'A'.repeat(n), card = 'https://assets.tcgdex.net/fr/sv/sv1/1/high.webp'
+  expect(readBanner(jpg(100000))).toBe(jpg(100000)); expect(readBanner(card)).toBe(card)
+  expect(readCover(jpg(50000))).toBe(jpg(50000)); expect(readCover(card)).toBe(card)
+  expect(readBanner(jpg(150000))).toBeNull(); expect(readCover(jpg(60000))).toBe('')
+  for (const bad of ['https://mechant.fr/x.png', 'data:image/svg+xml;base64,AAAA', 'javascript:alert(1)', '', null]) { expect(readBanner(bad)).toBeNull(); expect(readCover(bad)).toBe('') }
 })

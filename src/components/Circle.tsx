@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { t as tr, tn } from '../lib/i18n'
 import { arrange, friendValue, type Friend, type FriendCards, type Group } from '../lib/friendData'
-import { friendCards, useFriends } from '../lib/friends'
+import { friendCards, useBanner, useFriends } from '../lib/friends'
 import { useChats } from '../lib/chat'
 import { fmt, useCollection, type Owned } from '../lib/store'
 import type { Card } from '../lib/types'
@@ -50,7 +50,7 @@ export function Circle({ invite, group }: { invite: () => void; group?: () => vo
 function OneFriend({ f }: { f: Friend }) {
   const col = useCollection(), chat = useChats().status === 'ok', p = f.pseudo
   const [his, setHis] = useState<Hand | null>(() => hands.get(f.id) ?? null)
-  const [again, setAgain] = useState(0)
+  const [again, setAgain] = useState(0), ban = useBanner(f.id)
   useEffect(() => {
     let live = true
     friendCards(f.id).then(r => { if (r !== 'error') hands.set(f.id, r); if (live) setHis(h => (r === 'error' && h ? h : r)) })
@@ -65,8 +65,9 @@ function OneFriend({ f }: { f: Friend }) {
   const side = (l: Card[], title: string) => l.length > 0 && (
     <span><span className="fr-mini" aria-hidden>{l.slice(0, 3).map(c => <i key={c.key}><CardFace card={c} /></i>)}</span><b>{title}</b></span>)
   return (
-    <div className="fr-one">
-      {top[0] && <span className="fr-glow" aria-hidden><CardFace card={top[0].card} /></span>}
+    <div className={'fr-one' + (ban ? ' has-ban' : '')}>
+      {ban && <img className="ban" src={ban} alt="" draggable={false} referrerPolicy="no-referrer" />}
+      {!ban && top[0] && <span className="fr-glow" aria-hidden><CardFace card={top[0].card} /></span>}
       <div className="fr-who">
         <h2><Link to={`/amis/${f.id}`}>{p}</Link></h2>
         <p>{open ? [tn(n, '{n} carte', '{n} cartes'), tn(open.wish.length, '{n} envie', '{n} envies')].join(', ') : his === 'ferme' ? tr('Ses cartes sont privées') : his === 'error' ? tr('Pas de connexion') : ' '}</p>
