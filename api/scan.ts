@@ -5,7 +5,8 @@
  *     ou { mode: 'advice', question: string, facts: string } (un conseil, sans photo)
  * « deals » : une capture d'écran d'annonces (Leboncoin, Vinted…), lue annonce par annonce.
  * Une page de classeur (mode 'page', 12 cartes au plus) compte pour un seul scan.
- * Réservé aux comptes, 30 scans par jour et par personne (table scans, SQL 006).
+ * Réservé aux comptes, 30 lectures par jour et par personne (table scans, SQL 006), 300 avec Cardora Plus (table plus, SQL 011).
+ * Une carte reconnue à son image (src/lib/eye.ts) ne passe pas par ici et ne compte pas.
  * Un scan raté (l'IA ne répond pas ou ne lit rien) est rendu : on ne compte que les scans utiles.
  *
  * Réglages Vercel : GEMINI_API_KEY (clé Gemini à part de Luxie), SUPABASE_SECRET_KEY.
@@ -19,13 +20,14 @@ const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite',
 const FAST = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-flash-lite']
 /** Le moins de réflexion possible (sinon l'IA réfléchit plusieurs secondes avant de lire un numéro) */
 const thinking = (model: string) => (model === 'gemini-3.8-flash' ? 'low' : 'minimal')
-const PER_DAY = 30
 const MAX_IMAGE = 4_000_000
 const MAX_CARDS = 12
 const MAX_DEALS = 30
 /** Au-delà, on arrête d'attendre Gemini : il reste le temps de rendre le scan. */
 const PATIENCE = 50_000
 
+import { FREE_READS, PLUS_READS } from '../src/lib/plusInfo.js'
+import { hasPlus } from './_plus.js'
 import type { AskMode, DealRead, PackType, PageRead, ProductType, ScanKind, ScanRead, ScanReply } from '../src/lib/scanTypes'
 export type { ProductType, ScanKind, ScanRead, ScanReply }
 
@@ -255,7 +257,8 @@ export async function POST(req: Request): Promise<Response> {
   // Un scan de moins pour aujourd'hui (null : plus aucun). La lecture part en même temps, pour ne pas attendre le compteur
   const h: Record<string, string> = { apikey: key, 'Content-Type': 'application/json' }
   if (key.startsWith('eyJ')) h.Authorization = `Bearer ${key}`
-  const counting = fetch(`${SB}/rest/v1/rpc/take_scan`, { method: 'POST', headers: h, body: JSON.stringify({ p_user: user.id, p_limit: PER_DAY }) }).catch(() => null)
+  const counting = hasPlus(key, user.id).catch(() => false)
+    .then(plus => fetch(`${SB}/rest/v1/rpc/take_scan`, { method: 'POST', headers: h, body: JSON.stringify({ p_user: user.id, p_limit: plus ? PLUS_READS : FREE_READS }) })).catch(() => null)
   const reading = race(single ? FAST : MODELS, ask, { useful, solid: single ? isSolid : useful, every: single ? 1500 : 20_000, patience: PATIENCE })
   const took = await counting
   if (!took?.ok) { stop.abort(); console.log('Cardora scan : compteur indisponible', took?.status); return reply({ read: null, left: 0, error: 'source' }) }

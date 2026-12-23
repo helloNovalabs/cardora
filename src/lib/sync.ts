@@ -119,6 +119,8 @@ export const useFavGames = () => useAccount().profile.games ?? []
 /** Supprime le compte et sa collection en ligne (fonction SQL 002). Renvoie un message d'erreur ou null. */
 export async function deleteAccount() {
   window.clearTimeout(timer)
+  // L'abonnement d'abord : sans compte, on ne pourrait plus l'arrêter
+  if (!(await (await import('./plus')).stopPlus())) return 'La suppression n’a pas marché. Vérifie ta connexion internet et réessaie.'
   const { error } = await (await sb()).rpc('delete_my_account')
   if (error) return 'La suppression n’a pas marché. Vérifie ta connexion internet et réessaie.'
   await (await sb()).auth.signOut({ scope: 'local' })

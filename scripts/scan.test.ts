@@ -1,3 +1,4 @@
+// À lancer avec : node --import ./scripts/ts.mjs scripts/scan.test.ts
 import assert from 'node:assert/strict'
 import { parseDeals, parsePage, parseScan, readPrice } from '../api/scan.ts'
 // JSON propre

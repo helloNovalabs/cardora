@@ -20,11 +20,20 @@
       "destination": "https://tcgcsv.com/tcgplayer/:path*"
     },
     {
-      "source": "/((?!assets/|tcg/|photo/|api/|.*\\.(?:js|css|map|png|jpe?g|webp|avif|gif|svg|ico|json|webmanifest|txt|xml|woff2?|mp4)$).*)",
+      "source": "/((?!assets/|empreintes/|tcg/|photo/|api/|.*\\.(?:js|css|map|png|jpe?g|webp|avif|gif|svg|ico|json|webmanifest|txt|xml|woff2?|mp4)$).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/empreintes/((?!index).*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
     {
       "source": "/tcg/(.*)",
       "headers": [

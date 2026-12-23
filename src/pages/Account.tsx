@@ -18,6 +18,7 @@ import { exportCsv } from '../components/InvestTools'
 import { GameLogo } from '../components/Logos'
 import { PhotoPanel } from '../components/PhotoPanel'
 import { knownPseudo, savePerson, useFriends } from '../lib/friends'
+import { usePlus } from '../lib/plus'
 import { ThemeToggle } from '../components/ThemeToggle'
 
 const STATUS = {
@@ -45,6 +46,7 @@ const Said = ({ msg }: { msg: string | null }) => msg && <span className="small"
 /** Mon profil : la page du collectionneur. Ses cartes d'abord, les réglages rangés en dessous. */
 function Me() {
   const acc = useAccount(), col = useCollection(), p = acc.profile
+  const plus = usePlus(acc.email)
   const circle = useFriends(), photo = circle.me?.photo ?? null
   const [open, setOpen] = useState<'info' | 'face' | null>(useSearchParams()[0].has('photo') ? 'face' : null)
   const top = useMemo(() => Object.values(col.owned).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)), [col.owned])
@@ -115,6 +117,7 @@ function Me() {
           </div>
           <div>
             <h3>Cardora</h3>
+            {(plus?.open || plus?.plus) && <Link to="/formules" className="ln"><IReceipt /><span>Cardora Plus<small>{plus.plus ? tr('Gérer mon abonnement') : tr('Voir les formules')}</small></span><IChevron /></Link>}
             <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="ln"><IInsta /><span>Instagram<small>@cardoratcg</small></span><IChevron /></a>
             <Link to="/nouveautes" className="ln"><IStar /><span>{tr('Nouveautés')}</span><IChevron /></Link>
             <button className="ln" onClick={() => signOut()}><IOut /><span>{tr('Se déconnecter')}<small>{tr('Tes cartes restent sur cet appareil')}</small></span></button>

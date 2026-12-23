@@ -51,15 +51,17 @@ export class AutoShutter {
   private still = 0
   /** De 0 à 1 : où on en est avant la photo (le trait qui fait le tour du cadre) */
   progress = 0
+  /** L'objet déjà scanné est toujours là, au même endroit */
+  same = false
   /** Même objet que la dernière fois : on ne le rescanne pas tant qu'il n'a pas bougé. */
   keep(g: Uint8Array | null) { this.done = g; this.still = 0 }
   last() { return this.prev }
   /** 'none' : rien dans le cadre ; 'seen' : vu, il faut encore un instant ; 'shoot' : maintenant */
   see(g: Uint8Array, w: number, h: number): 'none' | 'seen' | 'shoot' {
-    this.progress = 0
+    this.progress = 0; this.same = false
     const moved = this.prev ? change(g, this.prev) : 255
     this.prev = g
-    if (this.done) { if (change(g, this.done) < 14) return 'none'; this.done = null }
+    if (this.done) { if (change(g, this.done) < 14) { this.same = true; return 'none' } this.done = null }
     const l = look(g, w, h)
     if (l.detail < 9) { this.still = 0; return 'none' }
     this.still = moved < 9 ? this.still + 1 : 0

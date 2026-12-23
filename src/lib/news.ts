@@ -2,6 +2,20 @@
 type Update = { id: string; date: string; parts: { title: string; items: string[] }[] }
 export const UPDATES: Update[] = [
   {
+    id: '2026-12-23-scan',
+    date: '23 décembre 2026',
+    parts: [
+      {
+        title: 'Un scan plus rapide, qui s’enchaîne',
+        items: [
+          'Cardora reconnaît la carte à son image, sans attendre l’IA, dans dix jeux dont Pokémon, One Piece et Lorcana.',
+          'La caméra ne s’arrête plus : passe tes cartes une par une, elles s’empilent en bas avec leur prix.',
+          'Un seul bouton enregistre toute la pile. Touche une carte pour la corriger.',
+        ],
+      },
+    ],
+  },
+  {
     id: '2026-12-22-bourse',
     date: '22 décembre 2026, tard le soir',
     parts: [

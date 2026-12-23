@@ -40,7 +40,7 @@ export function Deals({ wishes }: { wishes: Wish[] }) {
   }, [])
   const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); void run([...e.dataTransfer.files].find(x => x.type.startsWith('image/'))) }
   const cap = Number(max.replace(',', '.')) || null
-  const text = { login: tr('Il faut un compte pour utiliser l’IA : c’est gratuit.'), limit: tr('Tu as utilisé tes 30 lectures du jour. Reviens demain.'), unreadable: tr('Je n’ai trouvé aucune annonce avec un prix sur cette image. Prends la page de résultats, avec les titres et les prix visibles.'), source: tr('L’IA ne répond pas pour l’instant. Réessaie dans une minute.'), missing: tr('L’IA n’est pas encore branchée.') }
+  const text = { login: tr('Il faut un compte pour utiliser l’IA : c’est gratuit.'), limit: tr('Tu as utilisé toutes tes lectures du jour. Reviens demain.'), unreadable: tr('Je n’ai trouvé aucune annonce avec un prix sur cette image. Prends la page de résultats, avec les titres et les prix visibles.'), source: tr('L’IA ne répond pas pour l’instant. Réessaie dans une minute.'), missing: tr('L’IA n’est pas encore branchée.') }
   const good = found?.list.filter(d => d.verdict === 'super' || d.verdict === 'bon').length ?? 0
 
   return (
