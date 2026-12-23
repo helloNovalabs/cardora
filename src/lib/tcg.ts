@@ -34,12 +34,17 @@ export async function tcgSets(cat: number): Promise<SetInfo[]> {
     .map(s => ({ ...s, soon: (s.date ?? '') > t, group: !s.date ? 'Autres' : s.date > t ? 'À venir' : year(s.date) }))
 }
 
+/** Une carte à code pour le jeu en ligne (« Code Card - … ») : ni une carte à collectionner ni du scellé, jamais montrée. */
+export const isCodeCard = (p: { name: string; r?: string }) => /\bcode card\b/i.test(p.name) || /^code card$/i.test(p.r ?? '')
+
 async function products(cat: number, group: string) {
-  return cachedMap<{ results: P[] }, Lite[]>(`${BASE}/${cat}/${group}/products`, 24, d =>
+  const all = await cachedMap<{ results: P[] }, Lite[]>(`${BASE}/${cat}/${group}/products`, 24, d =>
     d.results.map(p => {
       const ext = (n: string) => p.extendedData?.find(e => e.name === n)?.value
       return { id: p.productId, name: plain(p.name), num: ext('Number'), r: ext('Rarity'), img: p.imageCount > 0 }
     }))
+  // Après le cache : une liste gardée avant ce tri est triée aussi
+  return all.filter(p => !isCodeCard(p))
 }
 
 /** Prix du marché de chaque produit (normal d'abord, sinon foil / holo). */
@@ -174,7 +179,7 @@ export function tcgCover(cat: number, group: string): Promise<string> {
       if (!res.ok) throw new Error('HTTP ' + res.status)
       const all = ((await res.json()) as { results: P[] }).results
       const official = SEALED_PICS as Record<string, string | number>
-      const sealedOnly = all.filter(p => (p.imageCount > 0 || official[p.productId]) && !p.extendedData.some(e => e.name === 'Number' || e.name === 'Rarity'))
+      const sealedOnly = all.filter(p => !isCodeCard(p) && (p.imageCount > 0 || official[p.productId]) && !p.extendedData.some(e => e.name === 'Number' || e.name === 'Rarity'))
       // Jamais une carte (choix de l'utilisateur) : le booster, sinon la boîte, sinon rien (logo du jeu et nom)
       const pick = [/booster pack/i, /\bpack\b/i, /booster (box|display)/i, /./]
         .map(re => sealedOnly.find(p => re.test(p.name) && !/case|bundle of|lot/i.test(p.name))).find(Boolean)

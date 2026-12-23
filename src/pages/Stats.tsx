@@ -202,7 +202,7 @@ function Block({ title, rows, total, unit, note }: { title: string; rows: [strin
       <div className="sec-h"><h2>{tr(title)}</h2>{note && <span className="muted small">{note}</span>}</div>
       <div className="box st-bars">
         {rows.map(([k, n, to, game, withName]) => {
-          const inner = <><span className="ellipsis">{game && <GameMark game={game} name={withName ? undefined : k} size={withName ? 'xs' : 'sm'} />}{(withName || !game) && <> {k}</>}</span><i><u style={{ width: (n / top) * 100 + '%' }} /></i><b className="num">{n.toLocaleString('fr-FR')}</b><small className="muted">{unit ? tr(unit) : `${Math.round(total ? (n / total) * 100 : 0)} %`}</small></>
+          const inner = <><span className="ellipsis">{game && <GameMark game={game} name={withName ? undefined : k} size={withName ? 'xs' : 'sm'} />}{(withName || !game) && <> {k}</>}</span><i><u style={{ width: (n / top) * 100 + '%' }} /></i><b className="num">{n.toLocaleString('fr-FR')}</b><small className="muted">{unit ? tr(n > 1 ? unit : unit.replace(/s$/, '')) : `${Math.round(total ? (n / total) * 100 : 0)} %`}</small></>
           return to ? <Link key={k} to={to}>{inner}</Link> : <div key={(game ?? '') + k}>{inner}</div>
         })}
       </div>

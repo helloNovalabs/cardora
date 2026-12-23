@@ -59,9 +59,11 @@ export function monsToEn(s: string): string {
 
 const ENERGY: Record<string, string> = { Grass: 'Plante', Fire: 'Feu', Water: 'Eau', Lightning: 'Électrique', Psychic: 'Psy', Fighting: 'Combat', Darkness: 'Obscurité', Metal: 'Métal', Fairy: 'Fée' }
 /** Le nom TCGplayer d'une carte Pokémon : « Mega Greninja ex - 081 » → « Méga-Amphinobi-ex », « Basic Grass Energy - 009 (30th Celebration) » → « Énergie Plante de base (30ᵉ Anniversaire) ». */
-export const pokeTcgFr = (n: string) => monsToFr(n.replace(/\s+-\s+[A-Z]*\d+[a-z]?(\/[A-Z]*\d+)?(?=\s|$)/g, ''))
+/** Une seule écriture : « Mewtwo-GX », « Lugia-EX » (la source écrit tantôt un espace, tantôt un tiret). */
+export const gx = (n: string) => n.replace(/ (GX|EX)(?=$| \()/, '-$1')
+export const pokeTcgFr = (n: string) => gx(monsToFr(n.replace(/\s+-\s+[A-Z]*\d+[a-z]?(\/[A-Z]*\d+)?(?=\s|$)/g, ''))
   .replace(/\b(?:Basic )?(\w+) Energy\b/g, (m, e: string) => (ENERGY[e] ? `Énergie ${ENERGY[e]}${/^Basic/.test(m) ? ' de base' : ''}` : m))
-  .replace(/\(30th Celebration\)/i, '(30ᵉ Anniversaire)').replace(/\(Pok[eé] ?Ball Pattern\)/i, '(Reverse Pokéball)').replace(/\(Master Ball Pattern\)/i, '(Reverse Masterball)')
+  .replace(/\(30th Celebration\)/i, '(30ᵉ Anniversaire)').replace(/\(Pok[eé] ?Ball Pattern\)/i, '(Reverse Pokéball)').replace(/\(Master Ball Pattern\)/i, '(Reverse Masterball)'))
 /** Extensions TCGplayer dont le site officiel a les photos françaises : le code TCGdex et le dernier numéro vérifié. */
 const TCG_FR: Record<string, [string, number]> = { 'tcg-24461': ['mee', 16], 'tcg-24382': ['sve', 8], 'tcg-24451': ['mep', 114] }
 const isTcgPoke = (c: Card) => c.game === 'pokemon' && /^\d+$/.test(c.id)

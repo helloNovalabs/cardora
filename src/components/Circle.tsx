@@ -10,7 +10,7 @@ import { CallButtons } from './CallHost'
 import { CardFace } from './CardFace'
 import { Face } from './Face'
 import { Cover, Faces, useMembers } from './Groups'
-import { IBubble, ISwap } from './Icons'
+import { IBubble, IPlus, ISwap, IUsers } from './Icons'
 
 type Hand = FriendCards | 'ferme' | 'error'
 /** Les cartes déjà lues pendant cette visite : repasser sur un ami est immédiat. */
@@ -19,8 +19,8 @@ const hands = new Map<string, Hand>()
 let last = ''
 const url = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
-/** Mon cercle : tous les visages en haut, et la personne choisie en grand avec ses cartes. */
-export function Circle() {
+/** Mon cercle : inviter, puis tous les visages, et la personne choisie en grand avec ses cartes. */
+export function Circle({ invite, group }: { invite: () => void; group?: () => void }) {
   const s = useFriends(), { chats } = useChats()
   const fresh = (id: string) => chats.find(c => c.room === id)?.fresh ?? 0
   const [pick, setPick] = useState(last)
@@ -36,8 +36,10 @@ export function Circle() {
   return (
     <section className="fr-circle">
       <div className="fr-row" ref={row} role="group" aria-label={tr('Choisir un ami')}>
+        <button type="button" className="new" onClick={invite}><span className="fr-pic"><i><IPlus /></i></span><b className="ellipsis">{tr('Inviter')}</b></button>
         {s.friends.map(x => <button key={x.id} type="button" aria-pressed={x.id === on} onClick={e => go(x.id, e.currentTarget)}><span className="fr-pic"><Face photo={x.photo} name={x.pseudo} size={72} />{news(x.id)}</span><b className="ellipsis">{x.pseudo}</b></button>)}
         {s.groups.map(x => <button key={x.id} type="button" className="g" aria-pressed={x.id === on} onClick={e => go(x.id, e.currentTarget)}><span className="fr-pic"><Cover pic={x.pic} />{news(x.id)}</span><b className="ellipsis">{x.name}</b></button>)}
+        {group && <button type="button" className="new g" onClick={group}><span className="fr-pic"><i><IUsers /></i></span><b className="ellipsis">{tr('Nouveau groupe')}</b></button>}
       </div>
       {one ? <OneFriend key={one.id} f={one} /> : band && <OneGroup key={band.id} g={band} />}
     </section>
@@ -56,12 +58,15 @@ function OneFriend({ f }: { f: Friend }) {
   }, [f.id, f.show, again])
   const open = his && typeof his === 'object' ? his : null
   const deal = useMemo(() => (open ? arrange<Owned>(open, Object.values(col.owned), new Set(Object.keys(col.wish ?? {}))) : { get: [], give: [] }), [open, col.owned, col.wish])
-  const fan = open?.cards.filter(x => x.card.image).slice(0, 5) ?? [], n = open ? open.cards.reduce((a, c) => a + c.qty, 0) : 0
+  const top = open?.cards.filter(x => x.card.image).slice(0, 5) ?? [], n = open ? open.cards.reduce((a, c) => a + c.qty, 0) : 0
+  // La plus belle au milieu, les suivantes de chaque côté
+  const fan = [3, 1, 0, 2, 4].flatMap(i => top[i] ?? [])
   const swap = deal.get.length + deal.give.length > 0
   const side = (l: Card[], title: string) => l.length > 0 && (
-    <Link to={`/echange?ami=${f.id}&arranger=1`} className="fr-deal"><span className="fr-mini" aria-hidden>{l.slice(0, 4).map(c => <i key={c.key}><CardFace card={c} /></i>)}</span><b>{title}</b></Link>)
+    <span><span className="fr-mini" aria-hidden>{l.slice(0, 3).map(c => <i key={c.key}><CardFace card={c} /></i>)}</span><b>{title}</b></span>)
   return (
     <div className="fr-one">
+      {top[0] && <span className="fr-glow" aria-hidden><CardFace card={top[0].card} /></span>}
       <div className="fr-who">
         <h2><Link to={`/amis/${f.id}`}>{p}</Link></h2>
         <p>{open ? [tn(n, '{n} carte', '{n} cartes'), tn(open.wish.length, '{n} envie', '{n} envies')].join(', ') : his === 'ferme' ? tr('Ses cartes sont privées') : his === 'error' ? tr('Pas de connexion') : ' '}</p>
@@ -70,15 +75,16 @@ function OneFriend({ f }: { f: Friend }) {
           <Link to={`/echange?ami=${f.id}${swap ? '&arranger=1' : ''}`} className={'btn' + (chat ? '' : ' primary')}><ISwap />{tr('Échanger')}</Link>
           <CallButtons id={f.id} name={p} />
         </div>
-        {swap && <div className="fr-deals">
+        {swap && <Link to={`/echange?ami=${f.id}&arranger=1`} className="fr-deal">
           {side(deal.get.map(x => x.card), tn(deal.get.length, '{p} a {n} carte que tu veux', '{p} a {n} cartes que tu veux', { p }))}
           {side(deal.give.map(o => o.card), tn(deal.give.length, 'Tu as {n} carte que {p} veut', 'Tu as {n} cartes que {p} veut', { p }))}
-        </div>}
+          {deal.get.length > 0 && deal.give.length > 0 && <ISwap />}
+        </Link>}
       </div>
       <div className="fr-stage">
         {his === null ? <div className="fr-fan wait" role="status" aria-label={tr('Chargement…')}>{[-2, -1, 0, 1, 2].map(i => <i key={i} style={{ '--i': i } as CSSProperties} />)}</div>
           : his === 'error' ? <button className="btn" onClick={() => { setHis(null); setAgain(a => a + 1) }}>{tr('Réessayer')}</button>
-          : fan.length ? <><div className="fr-fan">{fan.map((x, i) => <Link key={x.card.key} to={url(x.card)} style={{ '--i': i - (fan.length - 1) / 2 } as CSSProperties} aria-label={x.card.name}><CardFace card={x.card} />{friendValue(x) != null && <b className="num">{fmt(friendValue(x))}</b>}</Link>)}</div>
+          : fan.length ? <><div className="fr-fan">{fan.map((x, i) => <Link key={x.card.key} to={url(x.card)} className={x === top[0] ? 'best' : undefined} style={{ '--i': i - (fan.length - 1) / 2, zIndex: 5 - Math.abs(Math.round(i - (fan.length - 1) / 2)) } as CSSProperties} aria-label={x.card.name}><CardFace card={x.card} />{friendValue(x) != null && <b className="num">{fmt(friendValue(x))}</b>}</Link>)}</div>
             <Link to={`/amis/${f.id}`} className="link">{tr('Voir toutes ses cartes')}</Link></>
           : <div className="fr-lone"><Face photo={f.photo} name={p} size={132} /><Link to={`/amis/${f.id}`} className="link">{tr('Voir son profil')}</Link></div>}
       </div>

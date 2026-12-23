@@ -20,18 +20,18 @@ const keep = (x: ScanLog) => {
   else if (x.item) { addSealedItem(x.item, x.price, 1, null); editScan(x.id, { done: 'sealed' }) }
 }
 
-/** Mes derniers scans : ce qui est rangé, et ce qui attend encore. */
+/** Mes derniers scans : ce qui attend encore d'abord, puis ce qui est rangé, au même prix que dans la collection. */
 export function Scans() {
-  const all = useCollection().scans ?? []
+  const col = useCollection(), all = col.scans ?? []
   const [more, setMore] = useState(false)
   if (!all.length) return null
-  const wait = all.filter(x => !x.done), shown = more ? all : all.slice(0, 5)
+  const wait = all.filter(x => !x.done), sorted = [...wait, ...all.filter(x => x.done)], shown = more ? sorted : sorted.slice(0, 5)
   return (
     <section className="msc" id="scans">
       <div className="gr-h"><h2>{tr('Mes scans')}</h2>{wait.length > 1 && <button type="button" className="btn sm" onClick={() => { wait.forEach(keep); toast(tr('{n} scans enregistrés', { n: wait.length })) }}>{tr('Tout enregistrer ({n})', { n: wait.length })}</button>}</div>
       <p className="muted small">{wait.length ? tn(wait.length, '{n} scan attend d’être enregistré.', '{n} scans attendent d’être enregistrés.') : tr('Tout est enregistré.')}</p>
       <ul className="msc-list">{shown.map(x => {
-        const eur = toEur(x.price), name = x.card?.name ?? x.item!.name
+        const eur = toEur((x.card && col.owned[x.card.key]?.price) ?? x.price), name = x.card?.name ?? x.item!.name
         const to = x.card ? `/carte/${x.card.game}/${encodeURIComponent(x.card.setId)}/${encodeURIComponent(x.card.id)}` : '/investir/scelle'
         return (
           <li key={x.id}>

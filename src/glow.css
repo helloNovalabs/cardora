@@ -139,7 +139,7 @@ h2 { letter-spacing: .01em; }
 }
 
 /* Chargement : la forme du contenu qui brille, plus des blocs vides */
-.skel { border-radius: var(--r-lg); background: linear-gradient(100deg, var(--card) 30%, var(--card-2) 45%, rgba(var(--ink), .06) 50%, var(--card-2) 55%, var(--card) 70%); background-size: 300% 100%; animation: sk2 1.4s ease-in-out infinite; }
+.skel { border-radius: var(--r-lg); background: linear-gradient(100deg, var(--card-2) 30%, rgba(var(--ink), .1) 50%, var(--card-2) 70%); background-size: 300% 100%; animation: sk2 1.4s ease-in-out infinite; }
 @keyframes sk2 { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 @media (prefers-reduced-motion: reduce) {

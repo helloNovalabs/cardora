@@ -116,8 +116,8 @@ export function summary(s: State) {
 }
 
 export const KIND_LABEL: Record<PosKind, string> = { card: 'Cartes brutes', graded: 'Cartes gradées', sealed: 'Scellé' }
-export const signed = (n: number, f: (v: number) => string) => (n >= 0 ? '+' : '−') + f(Math.abs(n))
-export const pctTxt = (n: number | null) => n == null ? '—' : `${n >= 0 ? '+' : '−'}${Math.abs(n).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(n) < 10 ? 1 : 0 })} %`
+export const signed = (n: number, f: (v: number) => string) => (Math.abs(n) < .005 ? '' : n >= 0 ? '+' : '−') + f(Math.abs(n))
+export const pctTxt = (n: number | null) => n == null ? '—' : `${Math.abs(n) < .05 ? '' : n >= 0 ? '+' : '−'}${Math.abs(n).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(n) < 10 ? 1 : 0 })} %`
 export const posUrl = (p: Position) => p.card ? `/carte/${p.card.game}/${encodeURIComponent(p.card.setId)}/${encodeURIComponent(p.card.id)}` : `/investir/scelle?voir=${p.id}`
 
 /** « 3 mois », « 1 an et 2 mois », « 12 jours » */

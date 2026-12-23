@@ -1,3 +1,4 @@
+import { hasSession } from './lib/gateState'
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { Gate } from './components/Gate'
 import { keepLaunchCards } from './lib/launch'
@@ -141,11 +142,20 @@ function TopBar({ active, pathname }: { active: number; pathname: string }) {
   )
 }
 
+/** Déjà connecté en ouvrant l'appli : /compte montre le profil, même si une invitation attend encore. */
+let wasIn = hasSession()
+
 export default function App() {
   const { pathname, search } = useLocation()
   const nav = useNavigate(), email = useAccount().email
   // Un lien d'invitation ouvert avant de se connecter : une fois dans l'appli, on y revient
-  useEffect(() => { if (email && pathname === '/compte' && (pendingInvite() || pendingBand())) nav('/amis', { replace: true }) }, [email])
+  const before = useRef(email)
+  useEffect(() => {
+    if (before.current && !email) wasIn = false
+    before.current = email
+    if (email && !wasIn && pathname === '/compte' && (pendingInvite() || pendingBand())) nav('/amis', { replace: true })
+    if (email) wasIn = true
+  }, [email])
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   const col = useCollection()
   const value = totals(col).total
@@ -162,6 +172,8 @@ export default function App() {
   useEffect(() => { const id = window.setTimeout(() => { import('./lib/refresh').then(m => m.frenchNames()).catch(() => {}) }, 600); return () => window.clearTimeout(id) }, [nSealed, nSales])
   // Les prix de toutes les cartes, remis à jour une fois par jour
   useEffect(() => { const id = window.setTimeout(() => { import('./lib/refresh').then(m => m.refreshPrices()).catch(() => {}) }, 4000); return () => window.clearTimeout(id) }, [])
+  // Les pages les plus ouvertes, chargées d'avance : elles s'affichent sans page blanche
+  useEffect(() => { const id = window.setTimeout(() => { for (const f of [() => import('./pages/Collection'), () => import('./pages/Explore'), () => import('./pages/Sets'), () => import('./pages/SetPage'), () => import('./pages/Binders'), () => import('./pages/CardPage')]) f().catch(() => {}) }, 2000); return () => window.clearTimeout(id) }, [])
   const active = MENU.findIndex(x => x.match(pathname))
   const dock = MENU
   const dockOn = dock.findIndex(x => x.match(pathname))

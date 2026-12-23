@@ -78,7 +78,7 @@ export const UPDATES: Update[] = [
         ],
       },
       {
-        title: 'Invite un ami, gagnez 50 scans chacun',
+        title: 'Invite un ami : 50 scans chacun',
         items: [
           'Ton ami crée son compte avec ton lien. Dès que vous êtes amis, vous recevez chacun 50 scans, jusqu’à 10 amis.',
           'Ils servent après tes 30 scans du jour, et n’ont pas de date limite.',

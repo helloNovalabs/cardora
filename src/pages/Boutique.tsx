@@ -155,7 +155,7 @@ export default function Boutique() {
                   <div className="bq-p">{p.price != null ? <><b className="num">{fmt(p.price)}</b><small>{p.us && french ? tr('prix constaté aux États-Unis') : tr('prix du marché')}</small></> : <small>{p.price === undefined ? tr('Prix…') : tr('Compare chez les vendeurs')}</small>}</div>
                   <div className="bq-a">
                     <VendorButtons title={p.name} sub={p.sub} pic={<img src={p.small ?? p.img} alt="" />} price={p.price != null && tr('{v}, prix du marché', { v: fmt(p.price) })} links={buyLinks(game, p.q, frFirst(game), '', p.src?.split('/')[2], { sealed: true, en: p.en })} />
-                    <button className="btn sm ghost" disabled={have} onClick={() => add(p)}>{have ? tr('Dans mon scellé') : tr("Je l'ai")}</button>
+                    <button className="btn sm ghost" disabled={have} onClick={() => add(p)}>{have ? tr('Dans mon scellé') : tr('Je l’ai')}</button>
                   </div>
                 </article>
               )

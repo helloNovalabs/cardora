@@ -243,7 +243,7 @@ export default function Shop() {
         <div className="prod-act">
           <VendorButtons title={name} sub={i.setName} price={price && tr('{v}, prix du marché', { v: price })} pic={<img src={x.image} alt="" />}
             links={buyLinks(game, i.q, lang ?? frFirst(game), '', x.id, { sealed: true, en: x.name.replace(/\s*\[.*?\]\s*/g, ' ').trim() })} />
-          <button className="btn sm ghost" disabled={have} onClick={() => addMine(i)} title={tr("L'ajouter à ton scellé")}>{have ? tr('✓ Dans mon scellé') : tr("Je l'ai")}</button>
+          <button className="btn sm ghost" disabled={have} onClick={() => addMine(i)} title={tr("L'ajouter à ton scellé")}>{have ? tr('✓ Dans mon scellé') : tr('Je l’ai')}</button>
         </div>
       </article>
     )
@@ -378,7 +378,7 @@ export default function Shop() {
         )
       })}
       {((!asking && !frenchBoxes && !!shelves?.length) || (asking && sealedShown.length > 0)) && (
-        <p className="muted tiny">{isFr() && <>{tr('Les photos montrent l’édition anglaise : l’emballage français est le même dessin, avec les textes en français.')} </>}{tr("Prix TCGplayer (via TCGCSV) convertis en euros, mis à jour chaque jour. Sur Cardmarket le prix peut être différent. « Je l'ai » range le produit dans ton scellé, sur la page")} <Link to="/investir/scelle">{tr('Scellé')}</Link>.</p>
+        <p className="muted tiny">{isFr() && <>{tr('Les photos montrent l’édition anglaise : l’emballage français est le même dessin, avec les textes en français.')} </>}{tr("Prix TCGplayer (via TCGCSV) convertis en euros, mis à jour chaque jour. Sur Cardmarket le prix peut être différent. « Je l’ai » range le produit dans ton scellé, sur la page")} <Link to="/investir/scelle">{tr('Scellé')}</Link>.</p>
       )}
       {q.trim().length < 2 && game === 'pokemon' && <><MarketIndex /><MarketTrends /><SetTrends /></>}
       {q.trim().length < 2 && game !== 'pokemon' && <GameTop game={game} onPick={setQ} />}

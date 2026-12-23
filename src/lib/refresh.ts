@@ -1,3 +1,4 @@
+import { gx } from './frNames'
 import { isSport } from './sport'
 import { loadSet, pokemonDetail } from './games'
 import { getState, relabel, relabelSealed, toEur, updatePrices, updateSealedPrices, type Sealed } from './store'
@@ -26,6 +27,8 @@ export async function frenchNames() {
     }
     relabel(done)
   }
+  // Pokémon : « Mewtwo GX » déjà rangé devient « Mewtwo-GX »
+  relabel([...Object.values(getState().owned), ...Object.values(getState().wish ?? {}), ...(getState().sales ?? [])].map(x => x.card).filter(c => c.game === 'pokemon' && gx(c.name) !== c.name).map(c => ({ ...c, name: gx(c.name) })))
   const names: Record<string, { name: string; setName: string }> = {}
   for (const x of s.sealed ?? []) {
     if (x.game === 'pokemon') await loadMons().catch(() => {})

@@ -14,7 +14,7 @@ import { CountUp } from './CountUp'
    les plus grosses cartes, la tuile d'un objet, les pastilles. Styles dans src/money.css. */
 
 export const money = (n: number) => signed(n, fmt)
-export const tone = (n: number | null | undefined) => (n == null ? '' : n >= 0 ? 'up' : 'down')
+export const tone = (n: number | null | undefined) => (n == null || Math.abs(n) < .005 ? '' : n >= 0 ? 'up' : 'down')
 const dayTxt = (d: string) => new Date(d + 'T12:00').toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' })
 const dayShort = (d: string) => new Date(d + 'T12:00').toLocaleDateString(loc(), { day: 'numeric', month: 'short' })
 
@@ -54,7 +54,7 @@ export function Hero({ total, days, ranges, range, setRange, noBuy }: { total: n
       <b className="iv-total">{on ? fmt(on.v) : <CountUp value={total} />}</b>
       {on ? <p className="iv-hero-sub">{dayTxt(on.d)}{on.paid > 0 && <>, {tr('{p} payés', { p: fmt(on.paid) })}</>}</p>
         : still ? days.length < 2 && !noBuy && <p className="iv-hero-sub">{tr('La courbe se remplit chaque jour où tu ouvres l’appli.')}</p>
-        : cur?.ch != null ? <p className="iv-hero-sub"><Badge v={cur.pct ?? cur.ch}>{cur.pct != null ? pctTxt(cur.pct) : money(cur.ch)}</Badge> {cur.pct != null && <span className={'iv-hero-ch ' + tone(cur.ch)}>{money(cur.ch)}</span>} {tr(cur.label)}</p>
+        : cur?.ch != null && Math.abs(cur.ch) >= .005 ? <p className="iv-hero-sub"><Badge v={cur.pct ?? cur.ch}>{cur.pct != null ? pctTxt(cur.pct) : money(cur.ch)}</Badge> {cur.pct != null && <span className={'iv-hero-ch ' + tone(cur.ch)}>{money(cur.ch)}</span>} {tr(cur.label)}</p>
         : null}
       {noBuy && !on && <Link to="/investir/positions?voir=sans" className="btn primary iv-add-paid">{tr('Ajoute tes prix d’achat')}</Link>}
       {days.length > 1 && <Curve days={days} at={at} setAt={setAt} dir={still ? null : cur?.ch ?? null} />}

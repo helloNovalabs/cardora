@@ -1,10 +1,12 @@
-import { useCollection } from '../lib/store'
-import { useEffect, useState, type ReactNode } from 'react'
+import { unitValue, useCollection } from '../lib/store'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { loc, t as tr, tn } from '../lib/i18n'
 import { GIFT, GIFT_FRIENDS, isUuid, okPseudo, suggestPseudo, tradeOf, type Bonus, type FriendTrade, type Mine, type Peek } from '../lib/friendData'
 import { answerFriend, askFriend, joinGroup, keepBand, keepInvite, loadFriends, peekGroup, pendingBand, pendingInvite, personOf, removeFriend, savePerson, seeTrades, useFreshFriends, useFriends } from '../lib/friends'
 import { useChats, type Msg } from '../lib/chat'
+import { Logo } from '../components/Brand'
+import { CardFace } from '../components/CardFace'
 import { Circle } from '../components/Circle'
 import { saveProfile, useAccount } from '../lib/sync'
 import { shareUrl } from '../lib/share'
@@ -13,7 +15,7 @@ import { ShareTiles } from '../components/ShareTiles'
 import { Face } from '../components/Face'
 import { Go } from '../components/Go'
 import { Cover, GroupAsks, NewGroup } from '../components/Groups'
-import { IPlus, IScan, IShare, ISwap, IUsers } from '../components/Icons'
+import { IScan, IShare, ISwap } from '../components/Icons'
 import { Pile } from '../components/Pile'
 import { Sheet } from '../components/Sheet'
 import { ShowCards } from '../components/Switch'
@@ -39,11 +41,11 @@ export default function Friends() {
   const forget = () => { keepInvite(null); setCode(null); keepBand(null); setBand(null) }
 
   const cards = Object.keys(useCollection().owned).length > 0
-  const page = (body: ReactNode, acts?: ReactNode) => (
+  const page = (body: ReactNode, full = false) => (
     <div className="stack fade-in am">
-      <header className="fr-h"><h1>{tr('Mes amis')}</h1>{acts}</header>
+      <h1>{tr('Mes amis')}</h1>
       {body}
-      {cards && !acts && <ShareTiles />}
+      {cards && !full && <ShareTiles />}
       <p className="small muted am-priv"><Link to="/confidentialite" className="link">{tr('Ce que tes amis voient, et ce que Cardora garde')}</Link></p>
     </div>
   )
@@ -73,7 +75,8 @@ export default function Friends() {
         <GroupAsks />
       </section>}
 
-      {alone ? <section className="box fr-first"><Invite me={me} bonus={s.bonus} /></section> : <Circle />}
+      {alone ? <section className="box fr-first"><Meet /><Invite me={me} bonus={s.bonus} />{s.hasGroups && <button className="link fr-more" onClick={() => setSheet('group')}>{tr('Créer un groupe')}</button>}</section>
+        : <Circle invite={() => setSheet('invite')} group={s.hasGroups ? () => setSheet('group') : undefined} />}
 
       <div className="fr-two"><Talks /><Trades /></div>
 
@@ -82,7 +85,15 @@ export default function Friends() {
       {sheet === 'invite' && <Sheet title={tr('Inviter un ami')} onClose={() => setSheet(null)}><Invite me={me} bonus={s.bonus} /></Sheet>}
       {sheet === 'group' && <NewGroup onClose={() => setSheet(null)} />}
     </>,
-    <span className="fr-acts">{s.hasGroups && <button className="btn" onClick={() => setSheet('group')}><IUsers />{tr('Créer un groupe')}</button>}{!alone && <button className="btn primary" onClick={() => setSheet('invite')}><IPlus />{tr('Inviter')}</button>}</span>)
+    true)
+}
+
+/** Pas encore d'ami : mes plus belles cartes d'un côté, une place vide de l'autre. */
+function Meet() {
+  const top = Object.values(useCollection().owned).filter(o => o.card.image).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 3)
+  const mine = top.length === 3 ? [top[1], top[0], top[2]].map(o => <CardFace card={o.card} />) : ['onepiece', 'pokemon', 'lorcana'].map(g => <img src={`/etoiles/${g}.webp`} alt="" />)
+  const hand = (l: ReactNode[], c = '') => <span className={'fr-hand' + c}>{l.map((x, i) => <i key={i} style={{ '--i': i - 1 } as CSSProperties}>{x}</i>)}</span>
+  return <div className="fr-meet" aria-hidden>{hand(mine)}<ISwap />{hand([null, <Logo size={40} />, null], ' none')}</div>
 }
 
 /** Nos échanges, avec les cartes de chaque côté. Ceux qui attendent ma réponse passent en premier. */
@@ -198,7 +209,7 @@ function Invite({ me, bonus }: { me: Mine; bonus: Bonus | null }) {
   return (
     <div className="am-inv">
       <div className="am-ih">
-        <h2>{bonus && !full ? tr('Invite un ami, gagnez {n} scans chacun', { n: GIFT }) : tr('Envoie ton lien')}</h2>
+        <h2>{bonus && !full ? tr('Invite un ami : {n} scans chacun', { n: GIFT }) : tr('Envoie ton lien')}</h2>
         <p>{bonus && !full ? tr('Il crée son compte avec ton lien. Dès que vous êtes amis, les scans arrivent chez vous deux.') : full ? tr('Tu as eu tous tes cadeaux. Tes nouveaux amis gagnent encore {n} scans chacun.', { n: GIFT }) : tr('Envoie ton lien à un ami, ou écris son pseudo : il recevra ta demande.')}</p>
       </div>
       <button className="btn primary" onClick={() => invite(me.code)}><IShare />{tr('Envoyer mon lien')}</button>

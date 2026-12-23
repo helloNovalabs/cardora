@@ -239,7 +239,7 @@ export default function CardPage() {
         {around && around.count > 1 && (
           <nav className="cp-nav" aria-label={tr('Cartes de l’extension')}>
             {around.prev ? <Link to={cardUrl(around.prev)} replace title={`${around.prev.number}  ${around.prev.name}`} aria-label={tr('Carte d’avant : {c}', { c: around.prev.name })}><ILeft /></Link> : <span className="off"><ILeft /></span>}
-            <Link to={`/jeux/${game}/${encodeURIComponent(card.setId)}`} className="cp-nav-pos">{tr('{i} sur {n}', { i: around.idx, n: around.count })}</Link>
+            <Link to={`/jeux/${game}/${encodeURIComponent(card.setId)}`} className="cp-nav-pos">{around.set.total && around.set.total !== around.count && /^\d+$/.test(card?.number ?? '') ? `${card!.number}/${String(around.set.total).padStart(card!.number.length, '0')}` : tr('{i} sur {n}', { i: around.idx, n: around.count })}</Link>
             {around.next ? <Link to={cardUrl(around.next)} replace title={`${around.next.number}  ${around.next.name}`} aria-label={tr('Carte d’après : {c}', { c: around.next.name })}><IRight /></Link> : <span className="off"><IRight /></span>}
           </nav>
         )}
@@ -296,7 +296,7 @@ export default function CardPage() {
               <span>{mine.qty > 1 ? tr('{n} exemplaires', { n: mine.qty }) : tr('1 exemplaire')}</span><ScanBadge o={mine} />{mine.grade && <GradeTag by={mine.grade.by} g={mine.grade.g} size="xs" />}
               {mine.buy != null ? <span>{tr('payée {p}', { p: fmt(mine.buy) })}</span> : <span className="link">{tr('Note ton prix d’achat')}</span>}
               {mineGain != null && <b className={mineGain >= 0 ? 'up' : 'down'}>{mineGain >= 0 ? '+' : '−'}{fmt(Math.abs(mineGain))}{mine.buy ? ` (${pctTxt(((mineValue! - mine.buy) / mine.buy) * 100)})` : ''}</b>}
-              <span className="muted">{tr('depuis {d}', { d: since(Math.max(0, Math.floor((Date.now() - (mine.boughtAt ?? mine.addedAt)) / 864e5)), tr) })}</span>
+              <span className="muted">{(d => (d < 1 ? tr('depuis aujourd’hui') : tr('depuis {d}', { d: since(d, tr) })))(Math.floor((Date.now() - (mine.boughtAt ?? mine.addedAt)) / 864e5))}</span>
             </button>
           )}
           {price?.value != null ? null : (
@@ -481,7 +481,7 @@ function BuyPrice({ cardKey, qty, buy, now, boughtAt, addedAt }: { cardKey: stri
         <p className="muted tiny">{tr('Note ton prix d’achat : Cardora calcule ta plus-value ici et dans Investissement.')}</p>
       )}
       <p className="muted tiny">
-        {tr('Tu l’as depuis {d}.', { d: since(days, tr) })}
+        {days < 1 ? tr('Tu l’as depuis aujourd’hui.') : tr('Tu l’as depuis {d}.', { d: since(days, tr) })}
         {yearly != null && <> {tr('Ça fait {p} par an.', { p: pctTxt(yearly) })}</>}
         {boughtAt == null && <> {tr('Pour l’instant, c’est la date où tu l’as ajoutée dans Cardora.')}</>}
       </p>
@@ -539,7 +539,7 @@ function InvestPane({ o, price, graded, onSell }: { o: Owned; price: Price | nul
         <div><span>{tr('Payé')}</span><b className="num">{paid != null ? fmt(paid) : '—'}</b>{paid == null && <small className="muted">{tr('prix d’achat non noté')}</small>}</div>
         <div><span>{tr('Plus-value')}</span><b className={'num ' + (gain == null ? '' : gain >= 0 ? 'up' : 'down')}>{gain != null ? `${sign(gain)}${fmt(Math.abs(gain))}` : '—'}</b>{gain != null && paid ? <small className={gain >= 0 ? 'up' : 'down'}>{pct((gain / paid) * 100)}</small> : null}</div>
         <div><span>{tr('Par an')}</span><b className={'num ' + (yearly == null ? '' : yearly >= 0 ? 'up' : 'down')}>{yearly != null ? pct(yearly) : '—'}</b><small className="muted">{yearly == null ? tr('après 3 mois') : tr('rendement annuel')}</small></div>
-        <div><span>{tr('Gardée depuis')}</span><b className="num">{since(days, tr)}</b><small className="muted">{o.boughtAt ? tr('date d’achat') : tr('date d’ajout')}</small></div>
+        <div><span>{tr('Gardée depuis')}</span><b className="num">{days < 1 ? tr('Aujourd’hui').toLowerCase() : since(days, tr)}</b><small className="muted">{o.boughtAt ? tr('date d’achat') : tr('date d’ajout')}</small></div>
         <div><span>{tr('Poids')}</span><b className="num">{weight != null ? `${weight.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %` : '—'}</b><small className="muted">{tr('de ton portefeuille')}</small></div>
       </section>
 
@@ -570,7 +570,7 @@ function InvestPane({ o, price, graded, onSell }: { o: Owned; price: Price | nul
         <h2 style={{ fontSize: 20 }}>{tr('Le marché de cette carte')}</h2>
         <ul className="inv-signals">
           {vs30 != null && <li><b className={vs30 >= 0 ? 'up' : 'down'}>{pct(vs30)}</b><span>{vs30 >= 0 ? tr('au-dessus de sa moyenne sur 30 jours : plutôt un moment pour vendre.') : tr('sous sa moyenne sur 30 jours : plutôt un moment pour acheter.')}</span></li>}
-          {vs7 != null && <li><b className={vs7 >= 0 ? 'up' : 'down'}>{pct(vs7)}</b><span>{vs7 >= 0 ? tr('la semaine passée était plus chère que le mois : ça monte.') : tr('la semaine passée était moins chère que le mois : ça baisse.')}</span></li>}
+          {vs7 != null && <li><b className={vs7 >= 0 ? 'up' : 'down'}>{pct(vs7)}</b><span>{vs7 >= 0 ? tr('les prix ont monté cette semaine.') : tr('les prix ont baissé cette semaine.')}</span></li>}
           {price?.low != null && raw != null && price.value ? <li><b>{fmt(price.low, price.currency)}</b><span>{tr('l’offre la moins chère en ligne, {p} sous le prix du jour.', { p: `${Math.max(0, Math.round((1 - price.low / price.value) * 100))} %` })}</span></li> : null}
           {psa10 != null && raw ? <li><GradeTag by="PSA" g="10" /><span>{tr('vaut {p}, soit {x} fois le prix brut.', { p: fmt(psa10), x: (psa10 / raw).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) })}</span></li> : null}
         </ul>
