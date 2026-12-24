@@ -20,6 +20,25 @@ export function fitOf(p: Place, k: number): Fit {
   const c = Math.cos(p.a), s = Math.sin(p.a), a = p.w * k / CW, b = p.h * k / CH
   return [a * c, -b * s, p.cx * k - a * c * CW / 2 + b * s * CH / 2, a * s, b * c, p.cy * k - a * s * CW / 2 - b * c * CH / 2, 0, 0]
 }
+/** La même chose à partir des quatre coins de la carte (x, y, depuis le haut à gauche, dans le sens des aiguilles d'une montre), vue de biais */
+export function quadFit(q: number[]): Fit | null {
+  const A: number[][] = [], b: number[] = []
+  ;[[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([x, y], i) => { const u = q[i * 2], v = q[i * 2 + 1]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(u, v) })
+  const f = solve(A, b)
+  return f && [f[0] / CW, f[1] / CH, f[2], f[3] / CW, f[4] / CH, f[5], f[6] / CW, f[7] / CH]
+}
+/** La carte remise à plat, en couleur, avec un bord de `m` pixels autour. `d` : les pixels de la photo */
+export function straighten(d: Uint8ClampedArray, w: number, h: number, f: Fit, cw: number, ch: number, m: number): Uint8ClampedArray<ArrayBuffer> {
+  const W = cw + 2 * m, H = ch + 2 * m, out = new Uint8ClampedArray(W * H * 4)
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) {
+    const X = (x + 0.5 - m) * CW / cw, Y = (y + 0.5 - m) * CH / ch, z = 1 / (f[6] * X + f[7] * Y + 1)
+    const u = Math.min(w - 1.001, Math.max(0, (f[0] * X + f[1] * Y + f[2]) * z - 0.5)), v = Math.min(h - 1.001, Math.max(0, (f[3] * X + f[4] * Y + f[5]) * z - 0.5))
+    const a = u | 0, b = v | 0, p = u - a, q = v - b, o = (b * w + a) * 4, n = o + w * 4
+    for (let c = 0; c < 3; c++) out[i + c] = (d[o + c] * (1 - p) + d[o + 4 + c] * p) * (1 - q) + (d[n + c] * (1 - p) + d[n + 4 + c] * p) * q
+    out[i + 3] = 255
+  }
+  return out
+}
 /** La carte redressée, telle qu'elle est imprimée, à la taille w × h */
 export function flatten(g: Gray, f: Fit, w: number, h: number): Gray {
   const px = new Float32Array(w * h), sx = CW / w, sy = CH / h

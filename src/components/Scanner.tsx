@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { identify, identifyPage, scanPhoto, warmScan, type Found, type PageCard } from '../lib/identify'
 import type { PackType, ScanMode, ScanRead, ScanReply } from '../lib/scanTypes'
-import { byTongue, cardsOf, eyeOpen, openEye, pickSeen, seeCard, seeFar, settle, withPatterns, MAYBE, SURE, warmShelf, type Seen } from '../lib/eyeClient'
+import { byTongue, cardsOf, eyeOpen, openEye, pickSeen, scout, seeCard, seeFar, settle, withPatterns, MAYBE, SURE, warmShelf, type Seen } from '../lib/eyeClient'
 import { toast } from '../lib/toast'
 import { AutoShutter, LOOK_W, outline, toGray } from '../lib/autoScan'
 import { locate } from '../lib/locate'
@@ -250,9 +250,10 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
         // La recherche peut durer quelques secondes sur une photo difficile : on montre qu'elle est en cours
         const shot = URL.createObjectURL(f)
         setPhase({ at: 'busy', shot })
+        const places = scout(q, q.width, q.height)
         seen = await seeCard(q, 0, 0, q.width, q.height, null)
         const src = { c: q, w: q.width, h: q.height }
-        const ok = await accept(seen, f, false, src) || await seeFar(q, q.width, q.height, l => accept(l, f, false, src, true))
+        const ok = await accept(seen, f, false, src) || await seeFar(q, q.width, q.height, (l, flat) => accept(l, f, false, flat, true), 6000, places)
         q.close(); URL.revokeObjectURL(shot)
         if (ok) { setPhase({ at: 'live' }); return }
       }
@@ -300,7 +301,7 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     if (blob && mode === 'card' && eyeOpen()) {
       seen = await seeCard(best!, 0, 0, best!.width, best!.height, { x: at.x - sx, y: at.y - sy, w: at.w, h: at.h }, [1, 1.2, 0.8])
       const src = { c: best!, w: best!.width, h: best!.height }
-      if (await accept(seen, blob, auto, src) || (!auto && await seeFar(src.c, src.w, src.h, l => accept(l, blob, false, src, true), 2500))) { shooting.current = false; return }
+      if (await accept(seen, blob, auto, src) || (!auto && await seeFar(src.c, src.w, src.h, (l, flat) => accept(l, blob, false, flat, true), 2500))) { shooting.current = false; return }
     }
     shooting.current = false
     if (blob && stream.current) void run(blob, auto, ruled.current ? [] : pickSeen(seen, MAYBE))

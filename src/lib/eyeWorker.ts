@@ -3,7 +3,7 @@ import { DIM, find, type Album, type Lens, type Place } from './eye'
 
 let lens: Lens | null = null
 const albums: Album[] = []
-type Ask = { load: { K: number; url: string; games: { game: string; url: string }[] } } | { id: number; px: ArrayBuffer; W: number; H: number; at: Place[] }
+type Ask = { load: { K: number; url: string; games: { game: string; url: string }[] } } | { id: number; px: ArrayBuffer; W: number; H: number; at: Place[]; known?: boolean }
 const bytes = async (url: string) => { const r = await fetch(url); if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer() }
 
 self.onmessage = async (e: MessageEvent<Ask>) => {
@@ -21,7 +21,7 @@ self.onmessage = async (e: MessageEvent<Ask>) => {
   const px = new Uint8ClampedArray(m.px)
   let hits: { game: string; i: number; score: number; at: Place }[] = []
   if (lens && albums.length) for (const at of m.at) {
-    const got = find(px, m.W, m.H, at, lens, albums, 60).map(h => ({ game: albums[h.album].game, i: h.i, score: h.score, at: h.place }))
+    const got = find(px, m.W, m.H, at, lens, albums, 60, m.known).map(h => ({ game: albums[h.album].game, i: h.i, score: h.score, at: h.place }))
     if (!hits.length || (got[0]?.score ?? 0) > hits[0].score) hits = got
     if ((hits[0]?.score ?? 0) > 0.85) break
   }

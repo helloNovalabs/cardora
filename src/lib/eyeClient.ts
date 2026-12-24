@@ -1,8 +1,9 @@
 import type { Card } from './types'
 import type { Place } from './eye'
 import { sameNumber } from './identify.ts'
-import { locate, locateFar } from './locate'
-import { toGray } from './autoScan'
+import { locate } from './locate'
+import { toGray, vivid } from './autoScan'
+import { quadFit, straighten } from './closeUp'
 
 /** Reconnaître une carte à son image : ce que le scan utilise d'abord. L'IA (api/scan.ts) ne sert que si l'œil hésite. */
 /** `at` : où est la carte, dans une image ramenée à EYE_W pixels de large */
@@ -82,7 +83,7 @@ export const eyeOpen = () => crew.some(c => c.ready > 0)
 
 /** `sizes` : la taille de la carte par rapport au cadre (1,2 : tenue trop près ; 0,8 : trop loin).
  *  Regarde une image. `frame` : le cadre, dans les mêmes pixels que la source. Sans cadre (photo choisie), on essaie plusieurs places. */
-export function seeCard(src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, frame: { x: number; y: number; w: number; h: number } | null, sizes: number[] = [1], turn?: number): Promise<Seen[]> {
+export function seeCard(src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, frame: { x: number; y: number; w: number; h: number } | null, sizes: number[] = [1], known = false): Promise<Seen[]> {
   const on = crew.filter(c => c.ready > 0)
   if (!on.length) return Promise.resolve([])
   const W = EYE_W, H = Math.max(40, Math.min(420, Math.round((sh / sw) * W)))
@@ -100,37 +101,64 @@ export function seeCard(src: CanvasImageSource, sx: number, sy: number, sw: numb
   // D'abord là où on voit les bords d'une carte (elle est rarement pile dans le cadre), sinon à la place attendue
   const q = document.createElement('canvas'), z = q.getContext('2d', { willReadFrequently: true })!
   q.width = 96; q.height = Math.round(H * 96 / W); z.imageSmoothingQuality = 'high'; z.drawImage(mid, 0, 0, q.width, q.height)
-  // `turn` donné : les bords viennent d'être trouvés, inutile de les chercher encore
-  const e = W / 96, edges = turn != null ? [] : locate(toGray(z.getImageData(0, 0, q.width, q.height).data), q.width, q.height, 2).map(p => ({ cx: p.cx * e, cy: p.cy * e, w: p.w * e * 1.04, h: p.h * e * 1.04, a: p.a }))
-  const at = [...edges, ...(!frame ? [fit(0.98), fit(0.84), fit(0.7)] : sizes.map(k => ({ cx: (frame.x + frame.w / 2 - sx) * W / sw, cy: (frame.y + frame.h / 2 - sy) * H / sh, w: k * frame.w * W / sw, h: k * frame.h * H / sh, a: turn ?? 0 })))]
+  const e = W / 96, edges = locate(toGray(z.getImageData(0, 0, q.width, q.height).data), q.width, q.height, known ? 1 : 2).map(p => ({ cx: p.cx * e, cy: p.cy * e, w: p.w * e * 1.04, h: p.h * e * 1.04, a: p.a }))
+  const spots = !frame ? [fit(0.98), fit(0.84), fit(0.7)] : sizes.map(k => ({ cx: (frame.x + frame.w / 2 - sx) * W / sw, cy: (frame.y + frame.h / 2 - sy) * H / sh, w: k * frame.w * W / sw, h: k * frame.h * H / sh, a: 0 }))
+  // `known` : carte remise à plat. Sa place d'abord ; un bord vu à l'intérieur ensuite (c'était celui de la pochette)
+  const at = known ? [...spots, ...edges] : [...edges, ...spots]
   const id = nextId++
   return new Promise(done => {
     waiting.set(id, { left: on.length, hits: [], done })
-    for (const c of on) c.w.postMessage({ id, px, W, H, at })
+    for (const c of on) c.w.postMessage({ id, px, W, H, at, known })
     window.setTimeout(() => { if (waiting.delete(id)) done([]) }, 6000)
   })
 }
 
-/** Rien reconnu à la place attendue (photo choisie dans le téléphone) : la carte est peut-être petite, décalée ou de biais. On cherche ses bords partout.
- *  `fits` compare de près ce que l'œil a vu à chaque place, et dit si c'est la bonne : l'œil seul se trompe de place. true : trouvée. */
-export async function seeFar(src: CanvasImageSource, w: number, h: number, fits: (seen: Seen[]) => Promise<boolean>, ms = 6000): Promise<boolean> {
-  const k = Math.min(1, 640 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })
-  if (!x) return false
+/** Rien reconnu à la place attendue (photo choisie dans le téléphone) : la carte est peut-être petite, décalée ou de biais.
+ *  On cherche ses bords partout, on la remet à plat à chaque place, et l'œil les regarde toutes. Puis `fits` compare de près, la plus ressemblante d'abord :
+ *  l'œil seul se trompe de place. `fits` reçoit la carte remise à plat. true : trouvée. */
+export interface Flat { c: HTMLCanvasElement; w: number; h: number }
+const FW = 600, FH = 838, EDGE = 75
+const drawn = (src: CanvasImageSource, w: number, h: number, max: number) => {
+  const k = Math.min(1, max / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })
+  if (!x) return null
   c.width = W; c.height = H; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, W, H)
-  const d = document.createElement('canvas'), z = d.getContext('2d', { willReadFrequently: true })!
-  const places = locateFar(W, H, (sx, sy, sw, sh, tw, th) => { d.width = tw; d.height = th; z.imageSmoothingQuality = 'high'; z.drawImage(c, sx, sy, sw, sh, 0, 0, tw, th); return toGray(z.getImageData(0, 0, tw, th).data) })
-  // Au premier scan, les images à comparer se téléchargent encore : on essaie toujours au moins quatre places, sans dépasser le double du temps
-  const end = Date.now() + ms
-  let tried = 0
-  for (const p of places) {
-    if (Date.now() > end && (tried >= 4 || Date.now() > end + ms)) break
-    tried++
-    // Un morceau de la photo autour de cette place, avec un bord
-    const cw = Math.min(w, p.w / k * 1.3), ch = Math.min(h, p.h / k * 1.2), sx = Math.max(0, Math.min(w - cw, p.cx / k - cw / 2)), sy = Math.max(0, Math.min(h - ch, p.cy / k - ch / 2)), e = cw / EYE_W
-    const seen = await seeCard(src, sx, sy, cw, ch, { x: (p.cx - p.w / 2) / k, y: (p.cy - p.h / 2) / k, w: p.w / k, h: p.h / k }, [1.04], p.a)
-    if ((seen[0]?.score ?? 0) < 0.48) continue
-    const m = EYE_W / w
-    if (await fits(seen.map(s => (s.at ? { ...s, at: { cx: (sx + s.at.cx * e) * m, cy: (sy + s.at.cy * e) * m, w: s.at.w * e * m, h: s.at.h * e * m, a: s.at.a } } : s)))) return true
+  return { d: x.getImageData(0, 0, W, H).data, W, H, k }
+}
+let finder: Worker | null = null
+/** Les places possibles, dans les pixels de `src`. Peut partir avant de savoir si on en aura besoin : c'est autant de temps gagné. */
+export function scout(src: CanvasImageSource, w: number, h: number): Promise<Place[]> {
+  const s = typeof Worker === 'undefined' ? null : drawn(src, w, h, 640)
+  if (!s) return Promise.resolve([])
+  finder ??= new Worker(new URL('./locateWorker.ts', import.meta.url), { type: 'module' })
+  const f = finder, id = nextId++
+  return new Promise(done => {
+    const end = (l: Place[]) => { f.removeEventListener('message', hear); done(l.map(p => ({ ...p, quad: p.quad?.map(v => v / s.k) }))) }
+    const hear = (e: MessageEvent<{ id: number; places: Place[] }>) => { if (e.data.id === id) end(e.data.places) }
+    f.addEventListener('message', hear); f.postMessage({ id, views: [toGray(s.d), vivid(s.d)], W: s.W, H: s.H }); window.setTimeout(() => end([]), 8000)
+  })
+}
+export async function seeFar(src: CanvasImageSource, w: number, h: number, fits: (seen: Seen[], flat: Flat) => Promise<boolean>, ms = 6000, places: Promise<Place[]> = scout(src, w, h)): Promise<boolean> {
+  const big = drawn(src, w, h, 1800)
+  if (!big) return false
+  const end = Date.now() + ms, fw = FW + 2 * EDGE, fh = FH + 2 * EDGE, list = await places
+  let rest: { seen: Seen[]; flat: Flat }[] = [], tried = 0
+  for (const [n, p] of list.entries()) {
+    const f = p.quad && quadFit(p.quad.map(v => v * big.k))
+    if (f) {
+      const c = document.createElement('canvas'); c.width = fw; c.height = fh
+      c.getContext('2d')!.putImageData(new ImageData(straighten(big.d, big.W, big.H, f, FW, FH, EDGE), fw, fh), 0, 0)
+      const flat = { c, w: fw, h: fh }, seen = await seeCard(c, 0, 0, fw, fh, { x: EDGE, y: EDGE, w: FW, h: FH }, [1.04], true)
+      if ((seen[0]?.score ?? 0) >= 0.48) rest.push({ seen, flat })
+    }
+    // Très ressemblante, ou plutôt ressemblante une fois les trois meilleures places vues : on vérifie sans regarder les autres. À la fin, on vérifie tout
+    const last = n === list.length - 1, bar = last ? 0 : n < 2 ? 0.8 : 0.62
+    rest.sort((x, y) => y.seen[0].score - x.seen[0].score)
+    while (rest.length && rest[0].seen[0].score >= bar) {
+      // Au premier scan, les images à comparer se téléchargent encore : on essaie toujours au moins trois places, sans dépasser le double du temps
+      if (Date.now() > end && (tried >= 3 || Date.now() > end + ms)) return false
+      const l = rest[0]; rest = rest.slice(1); tried++
+      if (await fits(l.seen, l.flat)) return true
+    }
   }
   return false
 }

@@ -5,7 +5,7 @@
 /** L'image est ramenée à une grille de 16 × 22 cases en couleur */
 export const GW = 16, GH = 22, DIM = GW * GH * 3
 /** Où est la carte dans l'image : son centre, sa taille (en pixels) et son angle (en radians) */
-export interface Place { cx: number; cy: number; w: number; h: number; a: number }
+export interface Place { cx: number; cy: number; w: number; h: number; a: number; /** Prise de biais : ses quatre coins (x, y), en partant d'en haut à gauche, dans le sens des aiguilles d'une montre */ quad?: number[] }
 
 /** Les couleurs moyennes de chaque case, sans ce qui vient de la lumière (moyenne et contraste retirés). */
 export function cells(px: Uint8ClampedArray | Uint8Array, W: number, H: number, p: Place, out = new Float32Array(DIM)): Float32Array {
@@ -49,11 +49,12 @@ const against = (X: Int8Array, i: number, q: Float32Array, K: number) => { let x
 const FIRST = 32, SHORT = 48
 
 /** Les cartes qui ressemblent le plus, de la plus proche à la moins proche. `at` : où la carte devrait être.
- *  On essaie plusieurs cadrages, puis on affine les meilleurs : la carte peut être un peu penchée, trop près ou décalée. */
-export function find(px: Uint8ClampedArray | Uint8Array, W: number, H: number, at: Place, lens: Lens, albums: Album[], keep = 12): Hit[] {
+ *  On essaie plusieurs cadrages, puis on affine les meilleurs : la carte peut être un peu penchée, trop près ou décalée.
+ *  `known` : la carte vient d'être remise à plat, elle n'est plus penchée. */
+export function find(px: Uint8ClampedArray | Uint8Array, W: number, H: number, at: Place, lens: Lens, albums: Album[], keep = 12, known = false): Hit[] {
   const c = new Float32Array(DIM), q = new Float32Array(lens.K), pool: Hit[] = []
   const tries: Place[] = []
-  for (const s of [0.86, 0.94, 1.02]) for (const dx of [-0.05, 0, 0.05]) for (const dy of [-0.05, 0, 0.05]) for (const a of [-0.05, 0, 0.05]) {
+  for (const s of [0.86, 0.94, 1.02]) for (const dx of [-0.05, 0, 0.05]) for (const dy of [-0.05, 0, 0.05]) for (const a of known ? [0] : [-0.05, 0, 0.05]) {
     tries.push({ cx: at.cx + dx * at.w, cy: at.cy + dy * at.h, w: at.w * s, h: at.h * s, a: at.a + a })
   }
   for (const place of tries) {

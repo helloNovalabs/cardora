@@ -1,6 +1,6 @@
 import { CH, CW } from './closeUp'
 import type { Job } from './closeUpWorker'
-import { EYE_W, picturesOf, type Seen } from './eyeClient'
+import { EYE_W, picturesOf, SURE, type Seen } from './eyeClient'
 
 /** Après l'œil : plusieurs cartes ont le même dessin (réédition, japonaise, anglaise…). On les regarde de près, sans IA :
  *  la langue d'abord, puis le numéro et le code de l'extension en bas de la carte. */
@@ -65,8 +65,8 @@ export function lookClose(src: CanvasImageSource, w: number, h: number, seen: Se
 }
 
 interface Try { hit: Seen; lang?: string; url: string }
-async function look(src: CanvasImageSource, w: number, h: number, seen: Seen[], deep: boolean): Promise<Close | null> {
-  const top = seen[0]
+async function look(src: CanvasImageSource, w: number, h: number, seen: Seen[], unsure: boolean): Promise<Close | null> {
+  const top = seen[0], deep = unsure && top?.score < SURE
   if (!top?.at || typeof Worker === 'undefined') return null
   const near = seen.filter(s => top.score - s.score < GAP), east = near.filter(s => s.game === 'pokemonjp').slice(0, WEST), jp = east.slice(0, JAPAN), west = near.filter(s => s.game !== 'pokemonjp').slice(0, deep ? 2 * WEST : WEST)
   // 1 600 px de large suffisent pour lire le bas de la carte

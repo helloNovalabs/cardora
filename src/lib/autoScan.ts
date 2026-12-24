@@ -8,6 +8,12 @@ export function toGray(d: Uint8ClampedArray): Uint8Array {
   for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8
   return g
 }
+/** La force des couleurs (gris : 0, couleur vive : 255) : une carte grise se détache d'un tapis jaune aussi clair qu'elle */
+export function vivid(d: Uint8ClampedArray): Uint8Array {
+  const g = new Uint8Array(d.length / 4)
+  for (let i = 0, o = 0; i < g.length; i++, o += 4) g[i] = Math.max(d[o], d[o + 1], d[o + 2]) - Math.min(d[o], d[o + 1], d[o + 2])
+  return g
+}
 /** De combien l'image a changé (0 : pareil, 255 : tout), sans compter une lumière qui varie d'un bloc. */
 export function change(a: Uint8Array, b: Uint8Array): number {
   if (a.length !== b.length) return 255
