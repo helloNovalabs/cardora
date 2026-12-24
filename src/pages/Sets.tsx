@@ -176,7 +176,7 @@ export default function Sets() {
       )}
       <div className="search">
         <ISearch />
-        <input className="field" placeholder={tr(isSport(game) ? 'Chercher une collection, une année' : 'Chercher une extension, un code (ex. OP09, SV8)')} value={q} onChange={e => setQ(e.target.value)} />
+        <input className="field" placeholder={tr(isSport(game) ? 'Chercher une collection, une année' : 'Chercher une extension')} value={q} onChange={e => setQ(e.target.value)} />
       </div>
       {!phone && <div className="chips" role="group" aria-label={tr('Ranger les extensions')}>
         {SORTS.map(s => <button key={s.id} className="chip-btn" aria-pressed={sort === s.id} onClick={() => setSort(s.id)}>{tr(s.label)}</button>)}

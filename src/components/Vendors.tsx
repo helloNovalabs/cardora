@@ -43,14 +43,12 @@ function VendorSheet({ links, title, sub, pic, price, onClose }: { links: Vendor
   )
 }
 
-/** Sur une tuile : le premier vendeur, et le bouton qui ouvre tous les autres. */
+/** Sur une tuile : un seul bouton, avec les logos des premiers sites, qui ouvre la liste de tous les vendeurs. */
 export function VendorButtons(p: { links: Vendor[]; title: string; sub?: ReactNode; pic: ReactNode; price?: ReactNode }) {
   const [open, setOpen] = useState(false)
-  const first = p.links[0]
   return (
     <>
-      <button className="btn sm buy" onClick={() => setOpen(true)} aria-haspopup="dialog">{tr('Où l’acheter ({n} sites)', { n: p.links.length })}</button>
-      {first && <a className="btn sm" href={first.url} target="_blank" rel="noreferrer"><ShopLogo name={first.name} />{first.name}</a>}
+      <button className="btn sm buy" onClick={() => setOpen(true)} aria-haspopup="dialog"><span className="buy-l" aria-hidden>{p.links.slice(0, 3).map(l => <ShopLogo key={l.name} name={l.name} />)}</span>{tr('Où l’acheter')}</button>
       {open && createPortal(<VendorSheet {...p} onClose={() => setOpen(false)} />, document.body)}
     </>
   )

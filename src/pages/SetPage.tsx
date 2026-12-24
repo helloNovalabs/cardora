@@ -10,7 +10,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fillPrices, gameColor, loadSet, type SetData } from '../lib/games'
 import { masterStats, withPatternPrices, type MasterInfo, withoutDear } from '../lib/master'
 import { MasterSet } from '../components/MasterSet'
-import { addCard, fmt, follow, refreshFollowed, removeCard, saveSealed, toEur, unfollow, updatePrices, useCollection, ownedInSet, guessKind, defaultLang } from '../lib/store'
+import { addCard, fmt, follow, getState, refreshFollowed, removeCard, saveSealed, toEur, unfollow, updatePrices, useCollection, ownedInSet, guessKind, defaultLang } from '../lib/store'
 import { CardFace } from '../components/CardFace'
 import { LangTag } from '../components/Lang'
 import { isSport } from '../lib/sport'
@@ -92,7 +92,7 @@ export default function SetPage() {
       if (!alive) return
       const d = game === 'pokemon' && getPokeLang() === 'fr' ? frOnly(all, c => !!ownedNow.current[c.key]) : all
       setData(d); setPrices(d.prices); updatePrices(d.prices)
-      refreshFollowed({ game, setId: d.set.id, name: d.set.name, total: d.cards.length, logo: d.set.logo })
+      refreshFollowed({ game, setId: d.set.id, name: getState().followed.find(f => f.game === game && f.setId === d.set.id)?.name ?? d.set.name, total: d.cards.length, logo: d.set.logo })
       // Magic et Lorcana : les noms et les photos en français arrivent juste après (mêmes cartes, mêmes prix)
       if (isFr() && hasFr(game)) frCards(d.cards).then(cards => { if (alive) setData(x => (x ? { ...x, cards } : x)) }).catch(() => { /* on garde l'anglais */ })
       if (game === 'pokemon') {
@@ -124,7 +124,7 @@ export default function SetPage() {
   const ms = useMemo(() => (inMaster ? masterStats(cards, full, col.owned, defaultLang(game), toEur) : null), [inMaster, cards, full, col.owned, game])
   const pickMaster = (on: boolean) => { setMaster(on); try { localStorage.setItem(MASTER, on ? '1' : '0') } catch { /* rien */ } }
 
-  const followedInfo = data && { game, setId: data.set.id, name: data.set.name, total: data.cards.length, logo: data.set.logo }
+  const followedInfo = data && { game, setId: data.set.id, name: fr(data.set.name), total: data.cards.length, logo: data.set.logo }
   const isFollowed = col.followed.some(f => f.game === game && f.setId === (data?.set.id ?? setId))
   const has = (c: Card) => col.owned[c.key]?.qty ?? 0
 
@@ -221,6 +221,11 @@ export default function SetPage() {
     )
   }
 
+  const checker = (
+    <button className={'btn sm check-btn' + (check ? ' on' : '')} onClick={() => setCheck(v => !v)}>
+      {check ? <><ICheck />{tr('Terminé')}</> : tr('Cocher mes cartes')}
+    </button>
+  )
   const rail = (cards: Card[], kind: 'cheap' | 'hot') => (
     <div className="rail">
       {cards.map(c => (
@@ -235,7 +240,7 @@ export default function SetPage() {
 
   return (
     <div className="stack" style={{ gap: 20, '--gc': gameColor(game) } as CSSProperties}>
-      <button className="back" onClick={() => nav(`/jeux/${game}`)}><IBack /><GameMark game={game} size="xs" /></button>
+      <button className="back" onClick={() => nav(`/jeux/${game}`)}><IBack /><GameMark game={game} size="sm" /></button>
 
       <section className="panel set-hero">
         {!sport && <span className="sh-logo"><SetLogo game={game} set={data.set} /></span>}
@@ -308,11 +313,9 @@ export default function SetPage() {
       {(data.cards.length > 0 || data.otherLang) && <div className="stack" style={{ gap: 14, minWidth: 0 }}>
       <div className="toolbar">
         <Seg value={filter} onChange={v => { setFilter(v); setPage(0) }} options={[['all', tr('Toutes')], ['have', tr("J'ai {n}", { n: stats.haveCount })], ['miss', tr('Manquantes {n}', { n: stats.missing.length })], ...(secrets > 0 ? [['secret', tr('Secrètes {n}', { n: secrets })] as [Filter, string]] : [])]} />
-        <button className={'btn sm check-btn' + (check ? ' on' : '')} onClick={() => setCheck(v => !v)}>
-          {check ? <><ICheck />{tr('Terminé')}</> : tr('Cocher mes cartes')}
-        </button>
+        {!phone && checker}
       </div>
-      <div className="chips" role="group" aria-label={tr('Trier les cartes')}>
+      <div className="chips set-sort" role="group" aria-label={tr('Trier les cartes')}>
         {phone ? (
           <select className="field chip-select" value={order} onChange={e => { setOrder(e.target.value as Order); setPage(0) }} aria-label={tr('Trier les cartes')}>
             {ORDERS.filter(([o]) => !sport || o === 'num' || o === 'name').map(([o, l]) => <option key={o} value={o}>{o === 'num' ? tr('Par numéro') : tr(l)}</option>)}
@@ -324,6 +327,7 @@ export default function SetPage() {
             {rarities.map(r => <option key={r} value={r}>{rarityLabel(r)}</option>)}
           </select>
         )}
+        {phone && checker}
         {list.length > PER_PAGE && <span className="view-pick"><Seg value={view} onChange={pickView} options={[['pages', tr('Classeur')], ['all', tr('Tout voir')]]} /></span>}
       </div>
       {check && <p className="check-hint"><ICheck />{tr("Touche une carte pour l'ajouter, retouche-la pour la retirer.")}</p>}

@@ -138,10 +138,38 @@ def name_fr(kind, raw, game, brand, tr):
     return re.sub(r'\s+', ' ', title).strip(), ', '.join(notes), n
 
 
+# Les mots anglais restés au milieu d'un nom (les noms de gammes comme « XenoSkin » ou « Sidewinder » ne se traduisent pas)
+LAST = [(r'sleeves (.*?),? ?elite trainer box', r"Sleeves du Coffret Dresseur d'Élite \1"), (r'elite trainer box', "Coffret Dresseur d'Élite"), (r'japan championships? (\d{4})', r'Championnats du Japon \1'),
+        (r'full[- ]view', 'vue intégrale'), (r'alternate art|alt art', 'illustration alternative'), (r'borderless', 'sans bordure'), (r'special collection', 'Collection spéciale'),
+        (r'summer (\d{4})', r'été \1'), (r'winter (\d{4})', r'hiver \1'), (r'spring (\d{4})', r'printemps \1'), (r'(?:fall|autumn) (\d{4})', r'automne \1'), (r'inspired by', 'inspiré par'),
+        (r'(\d+)(?:th|st|nd|rd) anniversary', r'\1e anniversaire'), (r'poke ball', 'Poké Ball'), (r'great ball', 'Super Ball'), (r'ultra ball', 'Hyper Ball'),
+        (r'(mana \d+:?,?) mountain', r'\1 Montagne'), (r'(mana \d+:?,?) island', r'\1 Île'), (r'(mana \d+:?,?) swamp', r'\1 Marais'), (r'(mana \d+:?,?) plains', r'\1 Plaine'), (r'(mana \d+:?,?) forest', r'\1 Forêt'), (r'(hybrid mana,) mountain', r'\1 Montagne'), (r'(hybrid mana,) island', r'\1 Île'), (r'(hybrid mana,) swamp', r'\1 Marais'), (r'(hybrid mana,) plains', r'\1 Plaine'), (r'(hybrid mana,) forest', r'\1 Forêt'),
+        (r'(?:the )?lord of the rings', 'Le Seigneur des Anneaux'), (r'(?:the )?hobbit', 'Le Hobbit'), (r'avatar:? the last airbender', "Avatar, le dernier maître de l'air"), (r'teenage mutant ninja turtles', 'Les Tortues Ninja'),
+        (r"pikachu's gift", 'cadeau de Pikachu'), (r'assortment (\d+)', r'assortiment \1'), (r'limited vol\.? ?(\d+)', r'édition limitée, vol. \1')]
+
+
+def last_words(n, game, tr_sets):
+    if game == 'magic':
+        r, d = tr_sets
+        n = r.sub(lambda m: d[m[0].lower()], n)
+    for a, b in LAST: n = re.sub(r"(?<![\w'])(" + a + r')(?!\w)', lambda m, b=b: re.sub(r'\\(\d)', lambda k: m.group(int(k[1]) + 1), b), n, flags=re.I)
+    return n
+
+
+def magic_sets():
+    """Les extensions Magic qui ont un nom français : « Edge of Eternities » → …, sauf les noms d'un seul mot (« Tempest »), qu'on retrouve dans des noms de cartes."""
+    fr = json.loads((ROOT / 'public/data/sets-fr.json').read_text())['magic']
+    en = json.load(urllib.request.urlopen(urllib.request.Request('https://api.scryfall.com/sets', headers={**UA, 'Accept': 'application/json'}), timeout=25))['data']
+    d = {x['name'].lower(): fr[x['code']] for x in en if fr.get(x['code']) and ' ' in x['name'] and x['name'] != fr[x['code']]}
+    for k, v in list(d.items()):
+        if k.startswith('the '): d.setdefault(k[4:], v)
+    return re.compile(r'(?<!\w)(' + '|'.join(re.escape(k) for k in sorted(d, key=len, reverse=True)) + r')(?!\w)', re.I), d
+
+
 def main():
     src = next((a for a in sys.argv[1:] if a.endswith('.json')), None)
     raw = json.loads(Path(src).read_text()) if src else fetch()
-    tr = translator()
+    tr, magic = translator(), magic_sets()
     out, seen = [], set()
     for kind, group, gid, pid, name, img, price, _ in raw:
         if not img or not price or price > 400 or DROP.search(name) or re.search(r'\b(case|display)\b(?! )*$|\bcase of\b|lot of|\[set', name, re.I) and kind != 'boxes': continue
@@ -154,6 +182,7 @@ def main():
         # Sans jeu écrit : on garde les produits neutres des marques d'accessoires, pas les tapis d'une licence inconnue
         if not game and (brand == 'Bandai' or kind == 'mats'): continue
         n, d, c = name_fr(kind, name, game, brand, tr)
+        n = last_words(n, game, magic)
         key = (n.lower(), brand, d, c)
         if len(n) > 110 or key in seen: continue
         seen.add(key)

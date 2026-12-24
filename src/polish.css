@@ -1,0 +1,59 @@
+/* Dernière passe de dessin (24 décembre 2026) : un seul bleu pour ce qui se mesure et se touche, rien de coupé sur téléphone. */
+
+/* Statistiques */
+.stt-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 28px 32px; overflow: hidden; border: 1px solid var(--line); border-radius: 28px; background: var(--card); }
+.stt-main { display: grid; gap: 8px; min-width: 0; } .stt-main > span { font-size: 16px; font-weight: 600; color: var(--text-2); } .stt-main > b { font-size: clamp(42px, 7vw, 68px); line-height: 1; letter-spacing: -.02em; } .stt-main p { margin: 0; color: var(--text-2); font-size: 16px; } .stt-main .chg.big { font-size: 20px; }
+.stt-fan { position: relative; width: 300px; height: 210px; margin-bottom: -44px; } .stt-fan span { position: absolute; left: 50%; bottom: 0; width: 138px; margin-left: -69px; border-radius: 8px; overflow: hidden; box-shadow: 0 10px 24px rgba(0, 0, 0, .2); transform-origin: 50% 120%; } .stt-fan span > * { display: block; width: 100%; }
+.stt-fan span:nth-child(1) { z-index: 3; } .stt-fan span:nth-child(2) { transform: rotate(-13deg); z-index: 2; } .stt-fan span:nth-child(3) { transform: rotate(13deg); z-index: 1; }
+.stt-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: -10px; } .stt-tiles > * { display: grid; align-content: center; gap: 4px; min-height: 96px; padding: 16px 20px; border-radius: 22px; background: var(--card-2); color: var(--text); } .stt-tiles b { font-size: 28px; line-height: 1.1; } .stt-tiles span { font-size: 14.5px; line-height: 1.25; color: var(--text-2); }
+.stt-tiles a { background: var(--act-soft); } .stt-tiles a span { color: var(--act); font-weight: 600; }
+.stt-cols { columns: 2; column-gap: 26px; } .stt-cols > section { break-inside: avoid; margin-bottom: 26px; }
+.shell .st-bars i, .shell .st-bands i { height: 10px; border-radius: 99px; background: var(--card-2); } .shell .st-bars u, .shell .st-bands u { border-radius: 99px; background: var(--act); } .shell .st-bars > * { padding-block: 9px; font-size: 15.5px; } .shell .st-bars > .btn { display: inline-flex; justify-self: start; margin-top: 6px; }
+.shell .st-months i { width: min(100%, 40px); border-radius: 10px; background: color-mix(in srgb, var(--act) 24%, var(--card)); } .shell .st-months > div:hover i, .shell .st-months > .top i { background: var(--act); } .shell .st-months em { font-size: 13px; } .shell .st-months span { font-size: 12.5px; }
+@media (max-width: 760px) {
+  .stt-hero { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 22px 20px 0; } .stt-fan { justify-self: center; height: 190px; margin-bottom: -40px; } .stt-tiles { grid-template-columns: 1fr 1fr; } .stt-tiles > * { min-height: 88px; padding: 14px 16px; } .stt-tiles b { font-size: 25px; }
+  .stt-cols { columns: 1; } .shell .st-bars > * { grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 10px; } .shell .st-bars > * > i { grid-column: 1 / -1; order: 9; } .shell .st-months em { font-size: 11.5px; }
+}
+
+/* Marché : un produit, un prix, un bouton */
+.mk-go { display: flex; gap: 8px; }
+.shell .btn.buy, .sheet-bg .btn.buy { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 44px; } .buy-l { display: flex; } .buy-l .shop-l { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--card); background: #fff; object-fit: cover; } .buy-l .shop-l + .shop-l { margin-left: -8px; }
+.shop .prod-act { grid-template-columns: 1fr; gap: 4px; } .shop .prod-act .btn:not(.buy) { min-height: 36px; font-size: 14px; }
+.shell .shop .prod { padding: 14px; } .shell .shop .prod h3 { min-height: 0; font-size: 15px; } .shell .shop .prod .set-line { min-height: 0; }
+@media (max-width: 720px) {
+  .mk-go { width: 100%; } .mk-go .btn { flex: 1 1 auto; padding-inline: 12px; font-size: 15px; white-space: nowrap; }
+  .shop .hunt-wish { display: flex; gap: 10px; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; overflow-anchor: none; scrollbar-width: none; } .shop .hunt-wish::-webkit-scrollbar { display: none; } .shop .hunt-wish > .prod { flex: 0 0 172px; }
+  .fb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; } .fb-c:nth-child(n + 7) { display: none; } .fb-c .fb-t { padding: 12px !important; gap: 6px; } .fb-c h3 { font-size: 15px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .fb-c .fb-t > p { font-size: 13px; }
+  .fb-c .fb-b { display: grid; gap: 2px; justify-items: start; } .fb-c .fb-b .btn { padding-inline: 0; min-height: 34px; } .shop .buy-l .shop-l:nth-child(n + 2) { display: none; } .shop .btn.buy { padding-inline: 8px; font-size: 14px; gap: 7px; }
+}
+.stt-fan span:nth-child(2) { transform: translateX(-46px) rotate(-12deg); } .stt-fan span:nth-child(3) { transform: translateX(46px) rotate(12deg); }
+.shell .st-months { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+@media (max-width: 760px) { .shell .st-records { grid-template-columns: 1fr; } .shell .st-rec { grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; align-content: center; } .shell .st-rec .st-pic { grid-row: 1 / 4; width: 64px; margin: 0; } .shell .st-months { gap: 4px; padding-inline: 10px; } .shell .st-months span { font-size: 11px; } }
+
+/* Un seul dessin pour les choix : rail gris, case blanche ; et pour les listes déroulantes */
+.shell .seg { border-color: transparent; background: var(--card-2); box-shadow: none; } .shell .seg button { height: 40px; font-size: 14.5px; color: var(--text-2); } .shell .seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .14); }
+:root[data-theme='dark'] .shell .seg button.on { background: rgba(var(--ink), .16); }
+.shell select.field { appearance: none; -webkit-appearance: none; padding-right: 40px; border-radius: 99px; font-family: inherit; font-weight: 700; text-overflow: ellipsis; background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23788399' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 16px center; }
+
+/* Pages d'extension */
+.shell .set-hero .sh-foot { margin: 8px 0 0; padding: 0; border: 0; background: none; }
+.shell .slot img.lying { position: absolute; left: 50%; top: 50%; width: 139.7%; max-width: none; height: 71.6%; object-fit: cover !important; transform: translate(-50%, -50%) rotate(90deg); }
+@media (min-width: 900px) { .set-hero:has(.set-cover) .sh-logo img { border-radius: 14px; } }
+@media (max-width: 899px) {
+  .shell .back .gmark, .shell .back img { max-height: 28px; }
+  .shell .set-hero.panel { gap: 0 16px; } .shell .set-hero .sh-money { padding-top: 16px; }
+  .shell .set-hero .sh-act .btn { width: 100%; height: 48px; }
+  .shell .toolbar { padding: 8px 0; } .shell .toolbar > .seg { display: flex; width: 100%; } .shell .toolbar > .seg button { flex: 1 0 auto; }
+  .set-sort { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow: visible; margin-inline: 0; padding: 0; } .set-sort > * { width: 100% !important; height: 46px !important; min-width: 0; margin: 0 !important; } .set-sort .view-pick .seg { display: flex; width: 100%; height: 46px; } .set-sort .view-pick .seg button { flex: 1; height: 100%; padding: 0 4px; } .set-sort > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* Boutique : un bouton sur une ligne, et le choix actif en bleu comme partout */
+.bq-a .buy-l .shop-l:nth-child(n + 2) { display: none; } .bq-a .btn.buy { padding-inline: 8px; font-size: 14px; gap: 7px; white-space: nowrap; }
+.shell .bq-f.on { background: var(--act); border-color: var(--act); color: var(--act-ink); } .shell .bq-soon input, .shell input[type='checkbox'] { accent-color: var(--act); }
+
+/* L'avancement est bleu partout ; vert seulement quand c'est fini (et pour les gains) */
+.shell .bs-bar i, .shell .cs-bar i, .shell .set-hero .bar span, .shell .ms-ver .bar span, .shell :is(.bd, .hb):not(.done) .bar > span { background: var(--act); }
+/* Dans l'en-tête, l'image est trop petite pour porter en plus le code de l'extension */
+.shell .set-hero .sl-plate.art b, .shell .set-hero .sl-badge b { display: none; }
+.shell .poke-regions { border-color: transparent; background: var(--card-2); } .shell .poke-regions button { color: var(--text-2); } .shell .poke-regions button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .14); }
+:root[data-theme='dark'] .shell .poke-regions button.on { background: rgba(var(--ink), .16); }

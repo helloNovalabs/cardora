@@ -2834,5 +2834,7 @@ const d: Record<string, string> = {
   "Prix instable : il a beaucoup bougé ce mois-ci.": "Unstable price: it moved a lot this month.",
   "Blister français, sans carte promo. Estimé d’après le booster emballé en Europe.": "French blister, no promo card. Estimated from the packaged booster in Europe.",
   "Sans carte promo": "No promo card",
+  "{n} jeu": "{n} game",
+  "Tout voir ({n})": "See all ({n})",
 }
 export default d

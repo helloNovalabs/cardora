@@ -28,6 +28,9 @@ const lorcana = () => file<LorFile>('/data/lorcana-fr.json').then(f => {
   if (!chars) { chars = new Map(); for (const [fr, , en] of Object.values(f.cards)) { const e = en.split(' - ')[0]; if (e && !chars.has(low(e))) chars.set(low(e), fr.split(' - ')[0]) } }
   return f
 })
+/** Star Wars (nom anglais → français), Final Fantasy (numéro → nom), Flesh and Blood (nom anglais → nom et photo) : scripts/autres-fr.py */
+type MoreFile = { swu: { sets: Record<string, string>; cards: Record<string, string> }; fftcg: { cards: Record<string, string> }; fab: { cards: Record<string, [name: string, image: string]> } }
+const more = () => file<MoreFile>('/data/autres-fr.json')
 const charToFr = (s: string) => chars?.get(low(s)) ?? s
 
 // ---------- Pokémon : le nom de chaque Pokémon ----------
@@ -63,7 +66,19 @@ export function monsToEn(s: string): string {
 const ENERGY: Record<string, string> = { Grass: 'Plante', Fire: 'Feu', Water: 'Eau', Lightning: 'Électrique', Psychic: 'Psy', Fighting: 'Combat', Darkness: 'Obscurité', Metal: 'Métal', Fairy: 'Fée' }
 /** Le nom TCGplayer d'une carte Pokémon : « Mega Greninja ex - 081 » → « Méga-Amphinobi-ex », « Basic Grass Energy - 009 (30th Celebration) » → « Énergie Plante de base (30ᵉ Anniversaire) ». */
 /** Une seule écriture : « Mewtwo-GX », « Lugia-EX » (la source écrit tantôt un espace, tantôt un tiret). */
-export const gx = (n: string) => n.replace(/ (GX|EX)(?=$| \()/, '-$1')
+export const gx = (n: string) => energyName(n.replace(/ (GX|EX)(?=$| \()/, '-$1'))
+/** La source laisse le type en anglais : « Énergie Psychic de base », « Énergie Amalgamée GrassFirePsychicDarkness ». */
+const TYPE_WORDS = ['Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Fairy', 'Colorless']
+const TYPE_IN: [RegExp, string][] = [
+  [/^(Énergie|Amulette Féerique) /, 'Plante Feu Eau Électrique Psy Combat Obscurité Métal Fée Incolore'],
+  [/^Energía /, 'Planta Fuego Agua Rayo Psíquica Lucha Oscura Metálica Hada Incolora'],
+  [/^Energia /, 'Erba Fuoco Acqua Lampo Psico Lotta Oscurità Metallo Folletto Incolore'],
+  [/-Energie( |$)/, 'Pflanzen Feuer Wasser Elektro Psycho Kampf Finsternis Metall Feen Farblos'],
+]
+function energyName(n: string): string {
+  const to = TYPE_IN.find(([re]) => re.test(n))?.[1].split(' ')
+  return to ? n.replace(/(?:Grass|Fire|Water|Lightning|Psychic|Fighting|Darkness|Metal(?![a-zà-ÿ])|Fairy|Colorless)+(?![a-zà-ÿ])/g, m => (m.match(/[A-Z][a-z]+/g) ?? []).map(w => to[TYPE_WORDS.indexOf(w)] ?? w).join(' ')) : n
+}
 export const pokeTcgFr = (n: string) => gx(monsToFr(n.replace(/\s+-\s+[A-Z]*\d+[a-z]?(\/[A-Z]*\d+)?(?=\s|$)/g, ''))
   .replace(/\b(?:Basic )?(\w+) Energy\b/g, (m, e: string) => (ENERGY[e] ? `Énergie ${ENERGY[e]}${/^Basic/.test(m) ? ' de base' : ''}` : m))
   .replace(/\(30th Celebration\)/i, '(30ᵉ Anniversaire)').replace(/\(Pok[eé] ?Ball Pattern\)/i, '(Reverse Pokéball)').replace(/\(Master Ball Pattern\)/i, '(Reverse Masterball)'))
@@ -113,9 +128,18 @@ export async function markFr(game: GameId, sets: SetInfo[]): Promise<SetInfo[]> 
   return sets.map(s => ({ ...s, region: is(s) ? 'fr' as const : 'us' as const }))
 }
 
+/** Extensions annoncées, pas encore dans les listes : noms lus sur les sites officiels français (décembre 2026). */
+const SOON_FR: Partial<Record<GameId, Record<string, string>>> = {
+  pokemon: { 'Flowing Fists': 'Poings Fluides' },
+  yugioh: { 'Immortal Phoenix': 'Le Phénix Éternel', 'Maze of Machines': 'Le Labyrinthe des Machines' },
+  swu: { 'Legacy of Skywalker': 'L’Héritage des Skywalker', 'Galactic Championship 2026': 'Championnat Galactique 2026' },
+  // Noms officiels de Riot (playriftbound.com/fr-fr) ; « Radiance », « Vendetta » et « Proving Grounds » ne changent pas
+  riftbound: { Origins: 'Origines', 'Origins: Proving Grounds': 'Origines : Proving Grounds', Spiritforged: 'Armes spirituelles', Unleashed: 'Déchaînement', Legacy: 'Héritage', 'The Reckoning': 'Avènement', 'Gift of the Rift Bundle': 'Coffret Gift of the Rift', 'Riftbound Bundles': 'Lots Riftbound' },
+  magic: { 'Nauctis: The Sunken Realm': 'Nauctis : le royaume des profondeurs', 'Commander: Nauctis: The Sunken Realm': 'Commander Nauctis : le royaume des profondeurs' },
+}
 /** Les extensions d'un jeu, anglais → français (vide si on ne connaît pas de nom français). */
 export async function frSets(game: GameId): Promise<Map<string, string>> {
-  const out = new Map<string, string>()
+  const out = new Map(Object.entries(SOON_FR[game] ?? {}).map(([e, f]) => [clean(e), f]))
   if (game === 'pokemon') {
     type S = { id: string; name: string }
     const [en, fr] = await Promise.all(['en', 'fr'].map(l => cachedJson<S[]>(`https://api.tcgdex.net/v2/${l}/sets`, 72)))
@@ -124,6 +148,7 @@ export async function frSets(game: GameId): Promise<Map<string, string>> {
     for (const s of en) if (by.has(s.id) && !/^[A-Z]/.test(s.id)) out.set(clean(s.name), by.get(s.id)!)
   } else if (game === 'lorcana') for (const [e, f] of Object.entries((await lorcana()).sets)) out.set(clean(e), f)
   else if (game === 'onepiece') for (const s of await tcgSets(68)) { const f = opSetFr(s.name); if (f) out.set(clean(s.name), f) }
+  else if (game === 'swu') for (const [e, f] of Object.entries((await more()).swu.sets)) out.set(clean(e), f)
   else if (game === 'yugioh') for (const [e, f] of Object.entries((await setsFile()).yugioh)) out.set(clean(e), f)
   else if (game === 'magic') {
     const { magic } = await setsFile()
@@ -139,6 +164,8 @@ const SET_WORDS: [RegExp, string][] = [
   [/^Riftbound Judge Promotional Cards$/i, 'Promos des arbitres'], [/^Riftbound Organized Play Promotional Cards$/i, 'Promos des tournois'], [/ promotional cards?$/i, ' (cartes promo)'],
   [/^Historic Pack 1 Blitz Deck: /i, 'Deck Blitz History Pack 1 : '], [/^Promo Pack: /i, 'Boosters promo '], [/^Art Series: /i, 'Cartes illustration '], [/^Commander: /i, 'Commander '],
   [/ Release Event Cards$/i, ' (cartes d’avant-première)'], [/ Pre-?Release Cards$/i, ' (cartes d’avant-première)'], [/ \((1st|First) Edition\)$/i, ' (1re édition)'], [/ \(2nd Edition\)$/i, ' (2e édition)'],
+  [/^(\d{4}) Gift Box$/i, 'Coffret cadeau $1'], [/^(\d{4}) Convention Exclusive$/i, 'Exclusivités des salons $1'], [/^Custom Starter Set:? /i, 'Deck de démarrage personnalisé : '], [/^Starter Set: /i, 'Deck de démarrage : '], [/^Starter Set /i, 'Deck de démarrage '],
+  [/^Boss Deck: /i, 'Deck Boss : '], [/^World Champion Decks /i, 'Decks des champions du monde '], [/^(FF|Flesh and Blood): Promo Cards$/i, 'Cartes promo'], [/ Promo Cards$/i, ' (cartes promo)'], [/^Demo Deck: /i, 'Deck de démonstration : '],
   [/\bPromotion Cards$/i, 'Cartes promo'], [/\bPromos$/i, 'Promos'], [/ \(All Foil Edition\)$/i, ' (tout en brillant)'],
 ]
 export const setToFr = (name: string, sets: Map<string, string>) => sets.get(clean(name)) ?? SET_WORDS.reduce((s, [re, to]) => s.replace(re, to), bareSet(name))
@@ -148,6 +175,7 @@ const VARIANTS: [RegExp, string][] = [
   [/Pok[eé] Ball Pattern/i, 'Reverse Pokéball'], [/Master Ball Pattern/i, 'Reverse Masterball'],
   [/alternate art/gi, 'illustration alternative'], [/full art/gi, 'pleine illustration'], [/extended art/gi, 'illustration étendue'], [/borderless/gi, 'sans bordure'], [/reverse holo(foil)?/gi, 'reverse'],
   [/\bgold\b/gi, 'dorée'], [/\bsilver\b/gi, 'argentée'], [/\bfoil\b/gi, 'brillante'], [/\bparallel\b/gi, 'parallèle'], [/\bpromo\b/gi, 'promo'], [/box topper/gi, 'dessus de boîte'], [/signature/gi, 'signée'], [/overnumbered/gi, 'surnumérotée'],
+  [/^\(Red\)$/i, '(rouge)'], [/^\(Yellow\)$/i, '(jaune)'], [/^\(Blue\)$/i, '(bleu)'], [/hyperspace/gi, 'hyperespace'], [/showcase/gi, 'vitrine'],
 ]
 export const variantFr = (n: string) => n.replace(/[([][^)\]]*[)\]]/g, p => VARIANTS.reduce((s, [re, to]) => s.replace(re, to), p))
 
@@ -321,12 +349,15 @@ export async function lorcanaEnNames(q: string): Promise<string[]> {
 const tcgBase = (n: string) => n.replace(/(\s*[([][^)\]]*[)\]])+\s*$/, '').trim()
 const tcgTail = (n: string) => n.slice(tcgBase(n).length)
 
+const inMore = (g: GameId) => g === 'swu' || g === 'fftcg' || g === 'fab'
 /** Les jeux dont on connaît des versions françaises à poser sur les cartes trouvées en anglais. */
-export const hasFr = (g: GameId) => g === 'magic' || g === 'lorcana' || g === 'onepiece'
+export const hasFr = (g: GameId) => g === 'magic' || g === 'lorcana' || g === 'onepiece' || g === 'yugioh' || g === 'riftbound' || inMore(g)
 /** Une carte rangée avec un nom américain : ces jeux-là, et les promos Pokémon venues de TCGplayer. */
 export const canFr = (c: Card) => hasFr(c.game) || isTcgPoke(c)
 /** One Piece : le nom français officiel d'après le code imprimé (« OP18-001 »). La variante entre parenthèses est gardée. */
-export function onePieceFr(c: Card, names: Record<string, string>): Card {
+export function onePieceFr(c: Card, names: Record<string, string>, pics: Record<string, string> = {}): Card {
+  // La photo de la carte française (site officiel), quand cette version précise a été reconnue
+  if (pics[c.id]) c = { ...c, image: `/fr/op/${pics[c.id]}.webp` }
   const set = c.setName && opSetFr(c.setName)
   if (set) c = { ...c, setName: set }
   if (/^DON!! Card\b/.test(c.name)) return { ...c, en: c.en ?? c.name, name: variantFr(c.name.replace(/^DON!! Card/, 'Carte DON!!')).replace('Double Pack Set', 'Double pack') }
@@ -338,6 +369,8 @@ export function onePieceFr(c: Card, names: Record<string, string>): Card {
 }
 
 /** Nom et image en français pour des cartes Magic, Lorcana ou Yu-Gi-Oh! trouvées en anglais. Une carte sans version française reste telle quelle. */
+/** « Zed, Master of Shadows (Signature) » → « Zed, Master of Shadows (signée) ». */
+const variantOnly = (c: Card): Card => { const name = variantFr(c.name); return name === c.name ? c : { ...c, en: c.en ?? c.name, name } }
 export async function cardsToFr(cards: Card[]): Promise<Card[]> {
   const game = cards[0]?.game
   if (game === 'pokemon') {
@@ -353,8 +386,19 @@ export async function cardsToFr(cards: Card[]): Promise<Card[]> {
     })
   }
   if (game === 'onepiece') {
-    const names = await file<Record<string, string>>('/data/onepiece-fr.json')
-    return cards.map(c => onePieceFr(c, names))
+    const [names, pics] = await Promise.all([file<Record<string, string>>('/data/onepiece-fr.json'), file<Record<string, string>>('/data/onepiece-photos.json').catch(() => ({}))])
+    return cards.map(c => onePieceFr(c, names, pics))
+  }
+  if (game === 'swu' || game === 'fftcg' || game === 'fab') {
+    const f = await more(), sets = game === 'swu' ? await frSets('swu') : null
+    return cards.map(c => {
+      const en = c.en ?? c.name, base = tcgBase(en), key = low(game === 'fab' ? en : base)
+      const pic = game === 'fab' && /^1H/.test(c.number) ? f.fab.cards[key] ?? f.fab.cards[low(base)] : undefined
+      const name = game === 'fftcg' ? f.fftcg.cards[c.number.match(/^(?:\d+|B|C|Re|PR)-\d+/)?.[0] ?? ''] : game === 'swu' ? f.swu.cards[key] : pic?.[0]
+      const setName = sets && c.setName ? setToFr(c.setName, sets) : c.setName
+      if (!name) return variantOnly(setName === c.setName ? c : { ...c, setName })
+      return { ...c, en, setName, name: name.replace(' - ', ' – ') + variantFr(tcgTail(en)), ...(pic ? { image: `/fr/fab/${pic[1]}.webp` } : {}) }
+    })
   }
   if (game === 'lorcana') {
     const f = await lorcana()
@@ -378,21 +422,53 @@ export async function cardsToFr(cards: Card[]): Promise<Card[]> {
     const by = new Map(d.data.map(c => [at(c.set, c.collector_number), c]))
     return cards.map((c, i) => { const w = where[i], f = w && by.get(at(w.set, w.n)); return f ? { ...c, en: c.en ?? c.name, name: scName(f) + (/^\d+$/.test(c.id) ? tcgTail(c.name) : ''), image: scPic(f) || c.image } : c })
   }
-  if (game === 'yugioh' && cards.some(c => /^\d+$/.test(c.id) && c.image.includes('tcgplayer'))) {
+  if (game === 'yugioh') {
+    // Les cartes récentes que YGOPRODeck n'a pas encore en français (scripts/autres-fr.py)
+    const mine = await file<Record<string, string>>('/data/yugioh-fr.json').catch(() => ({} as Record<string, string>))
+    cards = cards.map(c => { const n = mine[low(tcgBase(c.name))]; return n ? { ...c, en: c.en ?? c.name, name: n + variantFr(tcgTail(c.name)) } : c })
+    const left = cards.filter(c => !c.en && /^\d+$/.test(c.id) && c.image.includes('tcgplayer'))
+    if (!left.length) return cards
     type Y = { data: { id: number; name: string }[] }
     const API = 'https://db.ygoprodeck.com/api/v7/cardinfo.php'
-    const en = await cachedJson<Y>(`${API}?name=${encodeURIComponent([...new Set(cards.map(c => tcgBase(c.name)))].join('|'))}`, 24)
-    const fr = await cachedJson<Y>(`${API}?id=${en.data.map(x => x.id).join(',')}&language=fr`, 24)
+    const en = await cachedJson<Y>(`${API}?name=${encodeURIComponent([...new Set(left.map(c => tcgBase(c.name)))].join('|'))}`, 24).catch(() => ({ data: [] } as Y))
+    if (!en.data.length) return cards
+    const fr = await cachedJson<Y>(`${API}?id=${en.data.map(x => x.id).join(',')}&language=fr`, 24).catch(() => ({ data: [] } as Y))
     const frBy = new Map(fr.data.map(x => [x.id, x.name])), by = new Map(en.data.map(x => [low(x.name), frBy.get(x.id)]))
-    return cards.map(c => { const n = by.get(low(tcgBase(c.name))); return n ? { ...c, en: c.name, name: n + tcgTail(c.name) } : c })
+    return cards.map(c => { const n = c.en ? undefined : by.get(low(tcgBase(c.name))); return n ? { ...c, en: c.name, name: n + variantFr(tcgTail(c.name)) } : c })
+  }
+  // Riftbound : les noms des cartes imprimées en français, par le nom anglais (toutes les versions d'une carte ont le même)
+  if (game === 'riftbound') {
+    const [names, sets] = await Promise.all([file<Record<string, string>>('/data/riftbound-fr.json'), frSets('riftbound')])
+    return cards.map(c => {
+      const en = c.en ?? c.name, setName = c.setName ? setToFr(c.setName, sets) : c.setName, base = tcgBase(en)
+      // Un jeton a deux faces : « Bird // Gold » → « Oiseau // PO »
+      const hit = names[low(base)] ?? (base.includes(' // ') ? base.split(' // ').map(x => names[low(tcgBase(x))] ?? x).join(' // ') : undefined)
+      if (!hit) return variantOnly(setName === c.setName ? c : { ...c, setName })
+      const name = hit + variantFr(tcgTail(en))
+      return { ...c, setName, name, ...(name === en ? {} : { en }) }
+    })
   }
   return cards
+}
+
+/** Des cartes de plusieurs jeux à la fois (celles d'un ami, d'un groupe) avec leur nom français. Les appels se font par douze, et une source en panne laisse le nom d'origine. */
+export async function mixToFr(cards: Card[]): Promise<Map<string, Card>> {
+  const out = new Map<string, Card>()
+  if (!isFr()) return out
+  const by = new Map<GameId, Card[]>()
+  for (const c of cards) if (!c.en && canFr(c)) by.set(c.game, [...(by.get(c.game) ?? []), c])
+  await Promise.all([...by].map(async ([g, l]) => {
+    // Magic et Yu-Gi-Oh! demandent à un site : au plus 60 cartes, les plus chères arrivent en premier
+    const size = g === 'magic' || g === 'yugioh' ? 12 : 400, max = size === 12 ? 60 : l.length
+    for (let i = 0; i < max && i < l.length; i += size) for (const c of await cardsToFr(l.slice(i, i + size)).catch(() => [])) out.set(c.key, c)
+  }))
+  return out
 }
 
 /** Toutes les cartes d'une extension en français (nom et photo) quand elles existent. Les identifiants et les prix ne changent pas. */
 export async function setCardsToFr(game: GameId, setId: string, cards: Card[]): Promise<Card[]> {
   if (!cards.length) return cards
-  if (game !== 'magic') return game === 'lorcana' || game === 'onepiece' ? cardsToFr(cards) : cards
+  if (game !== 'magic') return hasFr(game) ? cardsToFr(cards) : cards
   type P = { data: SC[]; has_more: boolean; next_page?: string }
   const by = new Map<string, SC>()
   let url: string | undefined = `${SCRY}/cards/search?q=${encodeURIComponent(`e:${setId} lang:fr`)}&unique=prints&order=set`

@@ -70,6 +70,17 @@ describe('recherche TCGplayer', () => {
     expect(got.length).toBe(48) // 12 extensions × 4 Luffy
     expect(prices['onepiece:100-1']).toBeTruthy()
   })
+  it('en français, le nom français trouve la carte (« chapeau de paille » : traduit d\'après son code)', async () => {
+    const fr = await import('./frNames')
+    const spy = vi.spyOn(fr, 'cardsToFr').mockImplementation(async l => l.map(x => x.name === 'Roronoa Zoro' ? { ...x, en: x.name, name: 'Sabreur ronchon' } : x))
+    const got: Card[] = []
+    await findCards('onepiece', 'ronchon', cs => { got.push(...cs) }, new AbortController().signal, true)
+    expect(got.length).toBe(48)
+    spy.mockClear()
+    await findCards('onepiece', 'ronchon', cs => { got.push(...cs) }, new AbortController().signal)
+    expect(got.length).toBe(48); expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
+  })
   it('s\'arrête à 60 cartes', async () => {
     const got: Card[] = []
     await findCards('onepiece', 'on', cs => { got.push(...cs) }, new AbortController().signal)

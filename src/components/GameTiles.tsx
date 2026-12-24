@@ -42,10 +42,9 @@ export default function GameTiles() {
   // Pokémon Chine s'ouvre depuis la page Pokémon (choix de la langue)
   const pick = pickGames()
   const shown = pick.filter(g => !t || g.name.toLowerCase().includes(t))
-  // Au téléphone, chaque jeu une seule fois : ceux où j'ai des cartes et mes favoris en haut, le reste dans les rayons
+  // Chaque jeu une seule fois : ceux où j'ai des cartes et mes favoris en haut, le reste dans les rayons
   // Un jeu où j'ai des cartes mais qui n'est plus proposé dans cette langue y reste aussi
-  const kept = Object.keys(per).filter(id => !pick.some(g => g.id === id))
-  const ids = phone ? [...new Set([...Object.keys(per).sort((a, b) => per[b] - per[a]), ...favs])] : [...new Set([...favs, ...kept])]
+  const ids = [...new Set([...Object.keys(per).sort((a, b) => per[b] - per[a]), ...favs])]
   const mine = ids.map(id => GAMES.find(g => g.id === id)).filter((g): g is GameMeta => !!g)
   return (
     <div className="stack" style={{ gap: 22 }}>
@@ -60,7 +59,7 @@ export default function GameTiles() {
           </section>
       )}
       {(getAppLang() === 'fr' ? SHELVES_FR : SHELVES).map(sh => {
-        const list = shown.filter(g => sh.has(g) && (!phone || t || !mine.includes(g)))
+        const list = shown.filter(g => sh.has(g) && (t || !mine.includes(g)))
         // En anglais, les sports américains d'abord
         if (sh.id === 'sport' && sportRegion() === 'us') { const at = (g: GameMeta) => { const i = US_FIRST.indexOf(g.id); return i < 0 ? 9 : i }; list.sort((a, b) => at(a) - at(b)) }
         if (!list.length) return null
@@ -69,7 +68,7 @@ export default function GameTiles() {
           <section key={sh.id} className="stack" style={{ gap: 10 }}>
             <div className="sec-h"><h2>{tr(sh.title)}</h2><span className="muted small">{list.length}</span></div>
             {sh.hint && <p className="muted tiny" style={{ marginTop: -4 }}>{tr(sh.hint)}</p>}
-            <div className={'gt-grid' + (sh.id === 'more' ? ' small' : sh.id === 'sport' ? ' five' : list.length % 4 === 1 && list.length > 4 ? ' lead' : '')}>{list.slice(0, cut).map(g => tile(g))}</div>
+            <div className={'gt-grid' + (sh.id === 'more' ? ' small' : sh.id === 'sport' || list.length === 5 ? ' five' : list.length % 4 === 1 && list.length > 4 ? ' lead' : '')}>{list.slice(0, cut).map(g => tile(g))}</div>
             {cut < list.length && <button type="button" className="btn" onClick={() => setAll(a => ({ ...a, [sh.id]: true }))}>{tr('Tout voir')} ({list.length})</button>}
           </section>
         )

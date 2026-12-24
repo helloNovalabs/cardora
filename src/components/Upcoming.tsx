@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom'
 import type { SharedSet } from '../lib/chat'
 import { gameColor, gameMeta, loadSet, pickGames, pokeTcgGroups } from '../lib/games'
 import { dayMonth, getAppLang, monthName, t as tr, tn } from '../lib/i18n'
-import { cardsToFr, frSets, isFr, markFr, setToFr } from '../lib/frNames'
+import { cardsToFr, frSets, hasFr, isFr, markFr, setToFr } from '../lib/frNames'
 import { splitCode } from '../lib/setMark'
 import { toggleWish, useCollection } from '../lib/store'
 import { tcgCover, tcgCoverCached, tcgSet, tcgSets } from '../lib/tcg'
 import { toast } from '../lib/toast'
-import type { Card, Price } from '../lib/types'
+import type { Card, GameId, Price } from '../lib/types'
 import { NEW_GAMES, NOISE, SET_PICS, pickUpcoming, type Upcoming as U } from '../lib/upcoming'
 import { calendarFile, toggleWaiting, useWaiting } from '../lib/waiting'
 import { CardFace } from './CardFace'
@@ -40,8 +40,9 @@ async function fetchUpcoming() {
   if (!isFr()) return l
   // Le nom français de l'extension quand il est déjà annoncé
   const none = new Map<string, string>()
-  const [pk, lo] = await Promise.all([frSets('pokemon').catch(() => none), frSets('lorcana').catch(() => none)])
-  return l.map(u => { const m = u.game === 'pokemon' ? pk : u.game === 'lorcana' ? lo : null; if (!m || u.newGame) return u; const n = setToFr(u.name, m); const code = u.name.match(/^[A-Z]{2,4}\d+: /)?.[0] ?? ''; return { ...u, name: code + n } })
+  const games = [...new Set(l.filter(u => !u.newGame).map(u => u.game as GameId))]
+  const by = new Map(await Promise.all(games.map(async g => [g as string, await frSets(g).catch(() => none)] as const)))
+  return l.map(u => { const m = by.get(u.game); if (!m || u.newGame) return u; const n = setToFr(u.name, m); const code = u.name.match(/^[A-Z]{2,4}\d+: /)?.[0] ?? ''; return { ...u, name: n.startsWith(code) ? n : code + n } })
 }
 export function useUpcoming() {
   const [list, setList] = useState<U[] | null>(null)
@@ -69,7 +70,7 @@ function peek(u: U): Promise<Peek> {
     const shots = d.sealed.filter(s => s.image && !/case|lot of|\[set of|code card/i.test(s.name)).sort((a, b) => at(a.name) - at(b.name)).slice(0, 6).map((s): Peek['shots'][number] => ({ src: s.image, name: s.name }))
     const official = SET_PICS[`${cat}/${u.id}`]
     if (!shots.length && official) shots.push({ ...official, name: u.name })
-    if (!mine && u.game === 'pokemon' && isFr()) d.cards = await cardsToFr(d.cards).catch(() => d.cards)
+    if (!mine && isFr() && (u.game === 'pokemon' || hasFr(u.game as GameId))) d.cards = await cardsToFr(d.cards).catch(() => d.cards)
     const from = mine ?? d, prices = (mine?.prices ?? d.prices) as Record<string, Price>
     const seen = new Set<string>()
     const cards = from.cards.filter(c => c.image && !/code card/i.test(c.name)).sort((a, b) => (prices[b.key]?.value ?? 0) - (prices[a.key]?.value ?? 0)).filter(c => !seen.has(c.image) && !!seen.add(c.image))

@@ -254,10 +254,9 @@ export default function Shop() {
 
   return (
     <div className="stack fade-in shop" style={{ gap: 18, '--gc': gameColor(game) } as CSSProperties}>
-      <div className="row between wrap" style={{ gap: 12 }}><h1>{tr('Marché')}</h1><div className="row wrap" style={{ gap: 8 }}><Link to="/boutique/accessoires" className="btn">{tr('Sleeves et accessoires')}</Link><Link to={`/boutique/rayons?jeu=${game}`} className="btn">{tr('Voir toute la boutique')}</Link></div></div>
+      <div className="row between wrap" style={{ gap: 12 }}><h1>{tr('Marché')}</h1><div className="mk-go"><Link to="/boutique/accessoires" className="btn">{tr('Sleeves et accessoires')}</Link><Link to={`/boutique/rayons?jeu=${game}`} className="btn">{tr('Voir toute la boutique')}</Link></div></div>
 
       <section className="cs-sum mk-hero">
-      <p className="mk-lead">{tr('Cherche une carte, un booster ou un coffret : Cardora te donne le prix et tous les sites où l’acheter.')}</p>
       <div className="hunt">
         <div className="search hunt-q">
           <ISearch />
@@ -286,8 +285,6 @@ export default function Shop() {
       )}
       </section>
       {q.trim().length < 2 && wishes.length > 0 && <WishShelf wishes={wishes} budget={col.budget ?? null} />}
-      {!asking && <AccessoriesBand game={game} />}
-      {!asking && <Deals wishes={wishes} />}
       {!asking && frenchBoxes && <FrBoxes />}
       {!asking && !frenchBoxes && <h2 style={{ marginTop: 8 }}>{tr('Les dernières sorties')}</h2>}
       {!(frenchBoxes && !asking) && <div className="chips" role="group" aria-label={tr('Type de produit')}>
@@ -380,6 +377,8 @@ export default function Shop() {
       {((!asking && !frenchBoxes && !!shelves?.length) || (asking && sealedShown.length > 0)) && (
         <p className="muted tiny">{isFr() && <>{tr('Les photos montrent l’édition anglaise : l’emballage français est le même dessin, avec les textes en français.')} </>}{tr("Prix TCGplayer (via TCGCSV) convertis en euros, mis à jour chaque jour. Sur Cardmarket le prix peut être différent. « Je l’ai » range le produit dans ton scellé, sur la page")} <Link to="/investir/scelle">{tr('Scellé')}</Link>.</p>
       )}
+      {!asking && <AccessoriesBand game={game} />}
+      {!asking && <Deals wishes={wishes} />}
       {q.trim().length < 2 && game === 'pokemon' && <><MarketIndex /><MarketTrends /><SetTrends /></>}
       {q.trim().length < 2 && game !== 'pokemon' && <GameTop game={game} onPick={setQ} />}
       {q.trim().length < 2 && <Upcoming />}

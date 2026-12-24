@@ -11,6 +11,7 @@ it('une vraie carte avec « code » dans son nom reste', () => {
   for (const name of ['Cyberse Code Magician', 'Code of Soul', 'Seven Code PAD', "Professor's Research (with Pokemon Go Code)"]) expect(isCodeCard({ name, r: 'Rare' })).toBe(false)
 })
 it('une seule écriture pour GX et EX', () => {
+  expect(['Énergie Psychic de base', 'Énergie Metal Magnétique', 'Énergie Amalgamée GrassFirePsychicDarkness', 'Énergie Unitaire LightningPsychicMetal', 'Amulette Féerique Fighting', 'Énergie Métal', 'Energía Metal Básica', 'Voltaische Lightning-Energie', 'Psychic Energy'].map(gx)).toEqual(['Énergie Psy de base', 'Énergie Métal Magnétique', 'Énergie Amalgamée Plante Feu Psy Obscurité', 'Énergie Unitaire Électrique Psy Métal', 'Amulette Féerique Combat', 'Énergie Métal', 'Energía Metálica Básica', 'Voltaische Elektro-Energie', 'Psychic Energy'])
   expect([gx('Mewtwo GX'), gx('Mewtwo-GX'), gx('M-Lugia EX'), gx('Mewtwo ex')]).toEqual(['Mewtwo-GX', 'Mewtwo-GX', 'M-Lugia-EX', 'Mewtwo ex'])
 })
 it('rien gagné, rien perdu : pas de « + » devant zéro', () => {

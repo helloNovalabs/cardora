@@ -225,6 +225,11 @@ export function refreshFollowed(f: Followed) {
   if (!cur || (cur.total === f.total && cur.name === f.name)) return
   save({ ...state, followed: state.followed.map(x => (x === cur ? { ...cur, ...f } : x)) })
 }
+/** Le nom français des classeurs suivis avec leur nom américain. */
+export function renameFollowed(name: (f: Followed) => string) {
+  const followed = state.followed.map(f => { const n = name(f); return n === f.name ? f : { ...f, name: n } })
+  if (followed.some((f, i) => f !== state.followed[i])) save({ ...state, followed })
+}
 export function unfollow(game: GameId, setId: string) {
   save({ ...state, followed: state.followed.filter(x => !(x.game === game && x.setId === setId)) })
 }

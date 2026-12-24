@@ -1,3 +1,4 @@
+import { cardsToFr } from './frNames'
 import { canSearch, gameMeta, isTcgOnly, listSets, searchCards } from './games'
 import { toEur } from './store'
 import { tcgSet, tcgSets } from './tcg'
@@ -39,9 +40,11 @@ export async function findCards(game: GameId, q: string, onBatch: (cards: Card[]
     const prices: Record<string, Price> = {}
     for (const r of got) {
       if (!r) continue
-      for (const c of r.cards) {
+      // En français, « Poro ronchon » trouve la carte autant que « Pouty Poro »
+      const list = fr ? await cardsToFr(r.cards).catch(() => r.cards) : r.cards
+      for (const c of list) {
         if (count + cards.length >= MAX) break
-        const n = plain(c.name)
+        const n = plain(`${c.name} ${c.en ?? ''}`)
         if (!words.every(w => n.includes(w))) continue
         cards.push(c)
         if (r.prices[c.key]) prices[c.key] = r.prices[c.key]

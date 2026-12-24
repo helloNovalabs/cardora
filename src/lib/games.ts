@@ -365,7 +365,7 @@ export async function listSets(game: GameId): Promise<SetInfo[]> {
 async function listSetsRaw(game: GameId): Promise<SetInfo[]> {
   if (SPORT_SETS[game]) return sportSets(game)
   if (game === 'onepiece') {
-    // Photos et prix TCGplayer (sans le mot « SAMPLE »), rangés par type de produit
+    // Photos et prix TCGplayer (les photos françaises sont posées par frNames.ts), rangés par type de produit
     const kind = (c = '') => (/\b(RE|PRE|ANN)\b/.test(c) ? 'Cartes d’événement' : /^OP/i.test(c) ? 'Boosters (OP)' : /^EB/i.test(c) ? 'Boosters extra (EB)' : /^PRB/i.test(c) ? 'Boosters premium (PRB)' : /^(ST|SD|LT)/i.test(c) ? 'Decks de démarrage (ST)' : 'Autres')
     const order = ['Boosters (OP)', 'Boosters extra (EB)', 'Boosters premium (PRB)', 'Decks de démarrage (ST)', 'Cartes d’événement', 'Autres', 'À venir']
     return (await tcgSets(68)).map(x => ({ ...x, group: x.soon ? 'À venir' : kind(x.code) })).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group))

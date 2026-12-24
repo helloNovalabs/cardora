@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { NOBODY, NO_BANDS, newsCount, okPhoto, readBanner, readBonus, readPeek, readBands, readCircle, readFriendCards, readGroup, readGroupCards, type Bands, type Bonus, type Circle, type FriendCards, type GroupCard, type GroupData, type Peek } from './friendData'
+import type { Card } from './types'
 import { getAccount, onAccount } from './sync'
 
 /**
@@ -159,10 +160,18 @@ export async function answerTrade(id: string, yes: boolean): Promise<string | nu
   return r.bad ?? (r.data === true ? null : 'Cet échange a changé entre-temps. Regarde le dernier.')
 }
 
+/** Son appli peut être en anglais : ses cartes se lisent quand même dans ma langue. 4 secondes au plus, sinon les noms restent comme il les a. */
+async function inFr(l: { card: Card }[]) {
+  const by = await Promise.race([import('./frNames').then(m => m.mixToFr(l.map(x => x.card))), new Promise<null>(ok => setTimeout(() => ok(null), 4000))]).catch(() => null)
+  return <T extends { card: Card }>(x: T): T => { const c = by?.get(x.card.key); return c ? { ...x, card: c } : x }
+}
 /** Les cartes d'un ami. « ferme » : il les garde pour lui (ou vous n'êtes plus amis). */
 export async function friendCards(id: string): Promise<FriendCards | 'ferme' | 'error'> {
   const r = await rpc('friend_cards', { p_id: id })
-  return r.bad ? 'error' : readFriendCards(r.data) ?? 'ferme'
+  const got = r.bad ? null : readFriendCards(r.data)
+  if (!got) return r.bad ? 'error' : 'ferme'
+  const fr = await inFr([...got.cards, ...got.wish])
+  return { cards: got.cards.map(fr), wish: got.wish.map(fr) }
 }
 
 /** Mes groupes. Chaque action renvoie un message d'erreur, ou null. */
@@ -197,7 +206,7 @@ export async function joinGroup(code: string): Promise<string | null> {
 }
 export const leaveGroup = async (id: string) => (await act('leave_group', { p_group: id })).bad ?? null
 export const showInGroup = async (id: string, on: boolean) => (await act('show_group', { p_group: id, p_show: on })).bad ?? null
-export async function groupPage(id: string): Promise<GroupData | 'error'> { const r = await rpc('group_page', { p_group: id }); return r.bad ? 'error' : readGroup(r.data) ?? 'error' }
+export async function groupPage(id: string): Promise<GroupData | 'error'> { const r = await rpc('group_page', { p_group: id }); const g = r.bad ? null : readGroup(r.data); if (!g) return 'error'; const fr = await inFr([...g.get, ...g.give]); return { ...g, get: g.get.map(fr), give: g.give.map(fr) } }
 export async function findInGroup(id: string, q: string): Promise<GroupCard[] | 'error'> { const r = await rpc('group_find', { p_group: id, p_text: q }); return r.bad ? 'error' : readGroupCards(r.data) }
 
 /** Les réponses à mes échanges que j'ai vues (la pastille s'éteint). */

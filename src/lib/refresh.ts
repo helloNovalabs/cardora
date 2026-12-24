@@ -3,7 +3,7 @@ import { gx } from './frNames'
 import { isJumbo } from './jumbos'
 import { isSport } from './sport'
 import { loadSet, pokemonDetail } from './games'
-import { getState, relabel, relabelSealed, toEur, updatePrices, updateSealedPrices, type Sealed } from './store'
+import { getState, relabel, relabelSealed, renameFollowed, toEur, updatePrices, updateSealedPrices, type Sealed } from './store'
 import { tcgSealedPrice } from './tcg'
 import type { Price } from './types'
 
@@ -21,7 +21,7 @@ export async function frenchNames() {
   const s = getState(), all = [...Object.values(s.owned), ...Object.values(s.wish ?? {}), ...(s.sales ?? [])].map(x => x.card).filter(canFr)
   for (const game of new Set(all.map(c => c.game))) {
     const sets = await frSets(game).catch(() => none)
-    const list = [...new Map(all.filter(c => c.game === game && (!c.en || (isJumbo(c) && c.image.includes('tcgplayer')) || (c.setName && sets.size && setToFr(c.setName, sets) !== c.setName))).map(c => [c.key, c])).values()]
+    const list = [...new Map(all.filter(c => c.game === game && (!c.en || ((isJumbo(c) || game === 'onepiece') && c.image.includes('tcgplayer')) || (c.setName && sets.size && setToFr(c.setName, sets) !== c.setName))).map(c => [c.key, c])).values()]
     const done: typeof list = []
     for (let i = 0; i < Math.min(list.length, 120); i += 12) {
       const part = list.slice(i, i + 12), fr = await cardsToFr(part).catch(() => part)
@@ -29,6 +29,10 @@ export async function frenchNames() {
     }
     relabel(done)
   }
+  // Les classeurs suivis (« Whispers in the Well » → « Lueurs dans les Profondeurs »)
+  const games = [...new Set(getState().followed.map(f => f.game).filter(g => g !== 'pokemon' && g !== 'pokemonjp' && g !== 'pokemonzh'))]
+  const setNames = new Map(await Promise.all(games.map(async g => [g, await frSets(g).catch(() => none)] as const)))
+  renameFollowed(f => (setNames.has(f.game) ? setToFr(f.name, setNames.get(f.game)!) : f.name))
   // Pokémon : « Mewtwo GX » déjà rangé devient « Mewtwo-GX »
   relabel([...Object.values(getState().owned), ...Object.values(getState().wish ?? {}), ...(getState().sales ?? [])].map(x => x.card).filter(c => c.game === 'pokemon' && gx(c.name) !== c.name).map(c => ({ ...c, name: gx(c.name) })))
   const names: Record<string, { name: string; setName: string }> = {}

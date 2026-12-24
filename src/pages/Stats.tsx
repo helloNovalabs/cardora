@@ -1,5 +1,5 @@
 import { t as tr, loc } from '../lib/i18n'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GAMES, pokemonDetail } from '../lib/games'
 import { rarityOf } from '../lib/subSeries'
@@ -88,7 +88,7 @@ export default function Stats() {
     const avgCard = pricedQty ? value / pricedQty : 0
     const top10 = [...priced].sort((a, b) => unitValue(b)! * b.qty - unitValue(a)! * a.qty).slice(0, Math.max(1, Math.ceil(priced.length * .1)))
     const top10Share = value ? (top10.reduce((n, o) => n + unitValue(o)! * o.qty, 0) / value) * 100 : 0
-    return { value, ch30, valueByGame, bands, avgCard, top10Share, top10N: top10.length, unpriced: owned.length - priced.length, qty, uniq: owned.length, doubles, graded: graded.reduce((n, o) => n + o.qty, 0), tens, sets: sets.size, games, rarity, bySet, langs, byCompany, months, records, binders }
+    return { value, ch30, best: [...priced].filter(o => o.card.image).sort((a, b) => unitValue(b)! - unitValue(a)!).slice(0, 3), valueByGame, bands, avgCard, top10Share, top10N: top10.length, unpriced: owned.length - priced.length, qty, uniq: owned.length, doubles, graded: graded.reduce((n, o) => n + o.qty, 0), tens, sets: sets.size, games, rarity, bySet, langs, byCompany, months, records, binders }
   }, [s])
 
   if (!owned.length) {
@@ -106,21 +106,35 @@ export default function Stats() {
   return (
     <div className="stack fade-in" style={{ gap: 26 }}>
       <h1>{tr('Statistiques')}</h1>
-      <section className="st-hero">
-        <dl>
-          {st.ch30 != null && <div><dt>{tr('Valeur sur 30 jours')}</dt><dd><Chg v={st.ch30} /></dd></div>}
-          <div><dt>{tr('Prix moyen d’une carte')}</dt><dd className="num">{fmt(st.avgCard)}</dd></div>
-          <div><dt>{tr(st.top10N > 1 ? 'Part de tes {n} plus chères' : 'Part de ta plus chère', { n: st.top10N })}</dt><dd className="num">{Math.round(st.top10Share)} %</dd></div>
-          {st.unpriced > 0 && <div><dt>{tr('Sans prix connu')}</dt><dd className="num">{st.unpriced}</dd></div>}
-        </dl>
+      <section className="stt-hero">
+        <div className="stt-main">
+          <span>{tr('Ta collection')}</span>
+          <b className="num">{fmt(st.value)}</b>
+          {st.ch30 != null && <p><Chg v={st.ch30} big /> {tr('sur 30 jours')}</p>}
+          <p>{[tr(st.qty > 1 ? '{n} cartes' : '{n} carte', { n: nb(st.qty) }), tr(st.sets > 1 ? '{n} extensions' : '{n} extension', { n: st.sets }), tr(st.games.length > 1 ? '{n} jeux' : '{n} jeu', { n: st.games.length })].join(', ')}</p>
+        </div>
+        <div className="stt-fan" aria-hidden>{st.best.map(o => <span key={o.card.key}><CardFace card={o.card} /></span>)}</div>
       </section>
-      <section className="st-kpis">
-        <div><b className="num">{nb(st.qty)}</b><span>{tr(st.qty > 1 ? 'cartes en tout' : 'carte en tout')}</span></div>
-        <div><b className="num">{nb(st.uniq)}</b><span>{tr(st.uniq > 1 ? 'cartes différentes' : 'carte différente')}</span></div>
-        <div><Link to="/collection?voir=Doubles"><b className="num">{nb(st.doubles)}</b><span>{tr(st.doubles > 1 ? 'doubles' : 'double')}</span></Link></div>
-        <div><Link to="/collection?voir=Gradées"><b className="num">{st.graded}</b><span>{tr(st.graded > 1 ? 'gradées' : 'gradée')}</span></Link></div>
-        <div><b className="num">{st.sets}</b><span>{tr(st.sets > 1 ? 'extensions' : 'extension')}</span></div>
-        <div><b className="num">{st.games.length}</b><span>{tr(st.games.length > 1 ? 'jeux' : 'jeu')}</span></div>
+      <section className="stt-tiles">
+        <div><b className="num">{fmt(st.avgCard)}</b><span>{tr('Prix moyen d’une carte')}</span></div>
+        <div><b className="num">{Math.round(st.top10Share)} %</b><span>{tr(st.top10N > 1 ? 'Part de tes {n} plus chères' : 'Part de ta plus chère', { n: st.top10N })}</span></div>
+        <Link to="/collection?voir=Doubles"><b className="num">{nb(st.doubles)}</b><span>{tr(st.doubles > 1 ? 'doubles' : 'double')}</span></Link>
+        <Link to="/collection?voir=Gradées"><b className="num">{st.graded}</b><span>{tr(st.graded > 1 ? 'gradées' : 'gradée')}</span></Link>
+      </section>
+
+      <section className="stack">
+        <div className="sec-h"><h2>{tr('Records')}</h2></div>
+        <div className="st-records">
+          {([['La plus chère', st.records.dear, st.records.dear ? fmt(unitValue(st.records.dear)) : ''], ['La dernière arrivée', st.records.last, st.records.last ? new Date(st.records.last.addedAt).toLocaleDateString(loc()) : ''], ['La toute première', st.records.first, st.records.first ? new Date(st.records.first.addedAt).toLocaleDateString(loc()) : ''], ['Le plus d’exemplaires', st.records.most, st.records.most ? `× ${st.records.most.qty}` : '']] as [string, Owned | undefined, string][])
+            .filter(([l, o]) => o && (l !== 'Le plus d’exemplaires' || o.qty > 1)).map(([l, o, v]) => (
+              <Link key={l} to={cardUrl(o!)} className="st-rec">
+                <span className="st-pic"><CardFace card={o!.card} /></span>
+                <span className="muted tiny">{tr(l)}</span>
+                <b className="ellipsis">{o!.card.name}</b>
+                <span className="num small">{v}</span>
+              </Link>
+            ))}
+        </div>
       </section>
 
       {st.binders.length > 0 && (
@@ -140,7 +154,7 @@ export default function Stats() {
         {st.valueByGame.length > 1 && (
           <section className="stack">
             <div className="sec-h"><h2>{tr('Valeur par jeu')}</h2></div>
-            <div className="box"><Donut title="par jeu" total={st.value} rows={st.valueByGame.map((r, i) => ({ ...r, color: `rgba(var(--ink), ${[1, .58, .34, .2, .12][Math.min(i, 4)]})` }))} /></div>
+            <div className="box"><Donut title="par jeu" total={st.value} rows={[...st.valueByGame].sort((x, y) => y.v - x.v).map((r, i) => ({ ...r, color: `color-mix(in srgb, var(--act) ${[100, 62, 36, 20, 11][Math.min(i, 4)]}%, var(--card))` }))} /></div>
           </section>
         )}
         <section className="stack">
@@ -168,7 +182,7 @@ export default function Stats() {
         </div>
       </section>
 
-      <div className="pf-two">
+      <div className="stt-cols">
         {st.games.length > 1 && <Block title="Par jeu" rows={st.games.map(g => [g.label, g.n, `/collection?jeu=${g.id}`, g.id])} total={st.qty} />}
         {st.rarity.length > 0 && <Block title="Par rareté" rows={st.rarity.map(([k, n]) => [k, n])} total={st.qty} />}
         <Block title="Extensions les plus remplies" rows={st.bySet.map(([k, n]) => [k.slice(k.indexOf('|') + 1), n, undefined, st.games.length > 1 ? k.slice(0, k.indexOf('|')) : undefined, true])} total={st.uniq} unit="différentes" />
@@ -176,20 +190,6 @@ export default function Stats() {
         {st.byCompany.length > 0 && <Block title="Gradées par société" rows={st.byCompany.map(([k, n]) => [k, n])} total={st.graded} note={st.tens ? tr('{n} en note 10', { n: st.tens }) : undefined} />}
       </div>
 
-      <section className="stack">
-        <div className="sec-h"><h2>{tr('Records')}</h2></div>
-        <div className="st-records">
-          {([['La plus chère', st.records.dear, st.records.dear ? fmt(unitValue(st.records.dear)) : ''], ['La dernière arrivée', st.records.last, st.records.last ? new Date(st.records.last.addedAt).toLocaleDateString(loc()) : ''], ['La toute première', st.records.first, st.records.first ? new Date(st.records.first.addedAt).toLocaleDateString(loc()) : ''], ['Le plus d’exemplaires', st.records.most, st.records.most ? `× ${st.records.most.qty}` : '']] as [string, Owned | undefined, string][])
-            .filter(([l, o]) => o && (l !== 'Le plus d’exemplaires' || o.qty > 1)).map(([l, o, v]) => (
-              <Link key={l} to={cardUrl(o!)} className="st-rec">
-                <span className="st-pic"><CardFace card={o!.card} /></span>
-                <span className="muted tiny">{tr(l)}</span>
-                <b className="ellipsis">{o!.card.name}</b>
-                <span className="num small">{v}</span>
-              </Link>
-            ))}
-        </div>
-      </section>
     </div>
   )
 }
@@ -197,14 +197,17 @@ export default function Stats() {
 function Block({ title, rows, total, unit, note }: { title: string; rows: [string, number, string?, string?, boolean?][]; total: number; unit?: string; note?: string }) {
   // La plus grande barre remplit la ligne : on compare les lignes entre elles, le pourcentage est écrit à côté
   const top = Math.max(1, ...rows.map(r => r[1]))
+  const [all, setAll] = useState(false)
+  const shown = all || rows.length <= 8 ? rows : rows.slice(0, 7)
   return (
     <section className="stack">
       <div className="sec-h"><h2>{tr(title)}</h2>{note && <span className="muted small">{note}</span>}</div>
       <div className="box st-bars">
-        {rows.map(([k, n, to, game, withName]) => {
-          const inner = <><span className="ellipsis">{game && <GameMark game={game} name={withName ? undefined : k} size={withName ? 'xs' : 'sm'} />}{(withName || !game) && <> {k}</>}</span><i><u style={{ width: (n / top) * 100 + '%' }} /></i><b className="num">{n.toLocaleString('fr-FR')}</b><small className="muted">{unit ? tr(n > 1 ? unit : unit.replace(/s$/, '')) : `${Math.round(total ? (n / total) * 100 : 0)} %`}</small></>
+        {shown.map(([k, n, to, game, withName]) => {
+          const inner = <><span className="ellipsis">{game && <GameMark game={game} name={withName ? undefined : k} size={withName ? 'xs' : 'sm'} />}{(withName || !game) && <> {k}</>}</span><i><u style={{ width: (n / top) * 100 + '%' }} /></i><b className="num">{n.toLocaleString('fr-FR')}</b><small className="muted">{unit ? '' : `${Math.round(total ? (n / total) * 100 : 0)} %`}</small></>
           return to ? <Link key={k} to={to}>{inner}</Link> : <div key={(game ?? '') + k}>{inner}</div>
         })}
+        {shown.length < rows.length && <button className="btn sm" onClick={() => setAll(true)}>{tr('Tout voir ({n})', { n: rows.length })}</button>}
       </div>
     </section>
   )
