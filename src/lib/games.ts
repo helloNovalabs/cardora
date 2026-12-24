@@ -752,6 +752,8 @@ const tpKey = (k: string) => (k === '1st-edition' ? '1stEditionNormal' : k.repla
 const wrongPoke = () => cachedJson<string[]>('/data/poke-wrong.json?v=3', 6).then(l => new Set(l)).catch(() => new Set<string>())
 
 /** Les cartes que TCGdex laisse sans prix américain : leur extension et leur produit chez TCGplayer (scripts/pokemon-us.py). */
+/** Pokémon : l'écart entre la française et l'anglaise, carte par carte (scripts/langues.py). */
+const pokeLangs = () => cachedJson<{ c: Record<string, [number, number]> }>('/data/langues/pokemon.json', 24).then(d => d.c).catch((): Record<string, [number, number]> => ({}))
 const pokeUs = () => cachedJson<Record<string, [number, number]>>('/data/poke-us.json', 24).catch((): Record<string, [number, number]> => ({}))
 async function usFig(id: string): Promise<{ productId: number; v: number; low: number | null } | null> {
   const at = (await pokeUs())[id]
@@ -844,6 +846,8 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   const inCur = (p: Price) => p.value! * (p.currency === price.currency ? 1 : p.currency === 'USD' ? USD_TO_EUR : 1 / USD_TO_EUR)
   const by = Object.fromEntries(Object.entries({ ...apart, ...master.prices }).filter(([v, p]) => v !== master.versions[0] && p.value != null).map(([v, p]) => [v, Math.round(inCur(p) * 100) / 100]))
   if (Object.keys(by).length) price.by = by
+  const lg = (await pokeLangs())[id]
+  if (Array.isArray(lg)) price.lg = lg
   // « Ma carte » propose tout : les versions des boosters et les tirages à part
   // (extension entière tamponnée, comme le 30e Anniversaire : le tampon n'est pas un tirage à part, la carte n'a que ses versions de booster)
   const versions = allStamped(raw) ? master.versions : [...new Set([...master.versions, ...versionsOf(raw)])].sort(byVersion)

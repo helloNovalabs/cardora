@@ -64,3 +64,8 @@
 @media (hover: hover) { .ad-main:hover .ad-card { transform: rotate(4deg) translateY(-6px); } .ad-rows button:hover b { text-decoration: underline; text-underline-offset: 3px; } }
 @media (min-width: 900px) { .ad { grid-template-columns: 1fr 1fr; gap: 36px; align-items: center; } .ad-main { height: 214px; padding-inline: 32px; } .ad-tx b { font-size: 30px; } .ad-card { right: 48px; width: 156px; } .ad-rows button:last-child { border-bottom: 0; } }
 @media (max-width: 600px) { .msc-ok > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
+/* Le prix selon la langue et l'état */
+.yp { display: grid; gap: 8px; margin-top: 16px; padding: 14px 16px; border-radius: 18px; background: var(--card-2); } .yp h2 { margin: 0; font-size: 15px; letter-spacing: 0; } .yp p { margin: 0; }
+.yp-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .yp-top b { font-size: 24px; white-space: nowrap; }
+.yp-row { display: flex; gap: 8px; } .yp-row select.field { flex: 1 1 0; width: 0; min-width: 0; height: 44px; padding: 0 36px 0 16px; font-size: 15px; }

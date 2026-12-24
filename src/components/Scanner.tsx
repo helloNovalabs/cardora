@@ -40,7 +40,7 @@ interface Shot { c: CanvasImageSource; w: number; h: number }
 /** En dessous, même de près, ce n'est aucune des cartes trouvées par l'œil */
 const WEAK = 0.55
 /** Son prix dans la version choisie : une reverse n'a pas le prix d'une normale */
-const worthOf = (x: Piled) => copyValue(x.price, { v: x.v ?? 'normal' })
+const worthOf = (x: Piled) => copyValue(x.price, { v: x.v ?? 'normal', lang: langRead(x.card, x.read) }, x.card)
 const NO_READ: ScanRead = { kind: 'card', game: 'autre', confidence: 0 }
 
 /** Le vrai scan : caméra plein écran, cadre carte ou boîte, l'IA reconnaît, la vraie carte s'affiche en grand.
@@ -567,7 +567,7 @@ function CardResult({ found, graded, version, onVersion, onGrade, shot, log, onK
     return () => { ok = false }
   }, [card])
   const versions = known?.key === card.key ? known.list : [], on = v && versions.includes(v) ? v : versions[0]
-  const eur = copyValue(price, { v: on ?? 'normal' }), lang = langRead(card, found.read)
+  const lang = langRead(card, found.read), eur = copyValue(price, { v: on ?? 'normal', lang }, card)
   const pick = (c: Card) => { setCard(c); setV(undefined); onVersion(undefined); onPick(c, undefined); priceFor(c).catch(() => null).then(p => onPick(c, p ?? null)); setDone(null); editScan(log, { card: c, price: undefined, lang: langRead(c, found.read), done: undefined }); box.current?.scrollTo({ top: 0 }) }
   const add = () => { keepCard(card, price, lang, grade && withValue(grade, worth ?? null), v); editScan(log, { done: 'owned' }); setDone('owned'); setOthers(false); setByHand(false); onKept((grade ? worth?.eur : eur) ?? null); navigator.vibrate?.(25) }
   const wish = () => { keepWish(card, price); editScan(log, { done: 'wish' }); setDone('wish'); setOthers(false); onKept(0); navigator.vibrate?.(25) }

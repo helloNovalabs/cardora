@@ -1,6 +1,6 @@
 # Des prix tirés de vraies ventes (24 décembre 2026, soir)
 
-État : fait et testé sur l'ordinateur, PAS publié (attend l'accord).
+État : EN LIGNE et vérifié (a9270fb).
 
 ## Le défaut
 Sans vente récente, l'appli prenait la moyenne des annonces américaines : une annonce écrite pour ne pas vendre donnait 213 589 $ à une carte Yu-Gi-Oh!. Quand les ventes étaient bien plus basses que l'annonce la moins chère, elle gardait l'annonce (Kyogre ex : 1 405 € au lieu de 311 €).

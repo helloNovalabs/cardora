@@ -21,6 +21,7 @@ import { PriceHistory, useHistory } from '../components/PriceHistory'
 import { SiteTable, StockHead } from '../components/StockHead'
 import { isSport } from '../lib/sport'
 import { EST_TEXT, PriceSource, priceText } from '../components/PriceSource'
+import { YourPrice } from '../components/YourPrice'
 import { CardMarket } from '../components/CardMarket'
 import { GradedPrices, Variants, ebayRawSold, useGraded, type Graded } from '../components/PriceMore'
 import { PriceVerdict } from '../components/PriceVerdict'
@@ -283,6 +284,7 @@ export default function CardPage() {
               {price?.unsure && <p className="small unsure">{tr('Prix peu sûr : l’Europe et les États-Unis ne sont pas d’accord sur cette carte. Regarde les annonces avant d’acheter ou de vendre.')}</p>}
             </div>
           )}
+          {price?.value != null && !grade && <YourPrice key={card.key + (mine?.lang ?? '')} card={card} price={price} v={ver.v || undefined} lang={mine?.lang} cond={mine?.copies?.length === 1 ? mine.copies[0].cond : undefined} />}
           {price?.value != null && col.owned[card.key]?.grade?.value != null ? (
             <p className="cp-mine">
               <span>{tr('Prix sans gradation. La tienne vaut')}</span><GradeTag by={col.owned[card.key]!.grade!.by} g={col.owned[card.key]!.grade!.g} />

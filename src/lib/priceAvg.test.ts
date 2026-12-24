@@ -107,9 +107,25 @@ describe('pokePrice : deux marchés croisés', () => {
 describe('un exemplaire vaut le prix de sa version et de son état', () => {
   const price = { value: 1, currency: 'EUR' as const, source: '', by: { reverse: 4, 'reverse-masterball': 50 } }
   it('version', () => { expect(copyValue(price, { v: 'reverse' })).toBe(4); expect(copyValue(price, { v: 'normal' })).toBe(1); expect(copyValue(price, { v: 'holo' })).toBe(1) })
-  it('état', () => expect(copyValue(price, { v: 'reverse', cond: 'LP' })).toBe(2))
+  it('état : une carte ancienne perd bien plus qu’une récente', () => {
+    const v = (setId: string, cond: 'EX' | 'PO') => copyValue({ value: 100, currency: 'EUR', source: '' }, { v: 'normal', cond }, { game: 'pokemon', setId, id: `${setId}-1`, key: '', number: '1', name: '', image: '' })
+    expect(v('base1', 'EX')).toBeCloseTo(62); expect(v('sv01', 'EX')).toBeCloseTo(89); expect(v('base1', 'PO')).toBeCloseTo(19)
+    expect(v('mep', 'EX')).toBeCloseTo(89); expect(v('sm9', 'EX')).toBeCloseTo(77); expect(v('2023sv', 'EX')).toBeCloseTo(89); expect(v('2011bw', 'EX')).toBeCloseTo(62)
+    expect(v('30th', 'EX')).toBeCloseTo(89); expect(v('smp', 'EX')).toBeCloseTo(77); expect(v('tk-sm-r', 'EX')).toBeCloseTo(77)
+  })
+  describe('langue', () => {
+    const c = { game: 'pokemon', setId: 'sv01', id: 'sv01-1', key: '', number: '1', name: '', image: '' }, p = { value: 100, currency: 'EUR' as const, source: 'Cardmarket', lg: [1.2, .8] as [number, number] }
+    const v = (lang: string, x: object = {}, k: object = {}) => copyValue({ ...p, ...x }, { v: 'normal', lang }, { ...c, ...k })
+    it('la française et l’anglaise suivent leur propre écart', () => { expect(v('fr')).toBeCloseTo(120); expect(v('en')).toBeCloseTo(80); expect(v('de')).toBeCloseTo(63.2) })
+    it('un prix américain est déjà celui de l’anglaise', () => { expect(v('en', { source: 'TCGplayer (via TCGdex)' })).toBeCloseTo(100); expect(v('fr', { source: 'Ventes eBay' })).toBeCloseTo(150) })
+    it('carte ancienne : la moitié de l’écart', () => expect(v('fr', { k: 1.5 })).toBeCloseTo(100 * Math.sqrt(1.2)))
+    it('rien à corriger : langue sans écart connu, carte d’une seule langue, autre jeu, moins d’un euro', () => {
+      expect(v('ko')).toBe(100); expect(v('en', {}, { langs: ['en'] })).toBe(100); expect(v('fr', {}, { game: 'magic' })).toBe(100); expect(v('fr', { value: .5 })).toBe(.5)
+    })
+    it('sans écart propre à la carte : celui de sa tranche de prix', () => expect(v('fr', { lg: undefined })! / v('en', { lg: undefined })!).toBeCloseTo(1.07))
+  })
   it('le total de plusieurs exemplaires est juste', () => {
-    const o = { card: { key: 'x', game: 'pokemon', id: 'x', setId: 's', number: '1', name: 'x', image: '' }, qty: 3, price, addedAt: 0, copies: [{ v: 'normal', lang: 'fr', qty: 2 }, { v: 'reverse-masterball', lang: 'fr', qty: 1 }] }
+    const o = { card: { key: 'x', game: 'magic', id: 'x', setId: 's', number: '1', name: 'x', image: '' }, qty: 3, price, addedAt: 0, copies: [{ v: 'normal', lang: 'fr', qty: 2 }, { v: 'reverse-masterball', lang: 'fr', qty: 1 }] }
     expect(unitValue(o)! * 3).toBeCloseTo(52)
   })
 })

@@ -61,6 +61,8 @@ export interface Price {
   k?: number
   /** Le prix de chaque version (reverse, holo, brillante…), dans la même monnaie */
   by?: Record<string, number>
+  /** Pokémon : ce que valent la française et l'anglaise par rapport à ce prix (public/data/langues/pokemon.json) */
+  lg?: [number, number]
   /** Les deux marchés se contredisent : le prix est une estimation */
   unsure?: boolean
   /** Prix instable : il a doublé ou chuté de moitié par rapport au mois */

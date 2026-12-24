@@ -2,7 +2,7 @@ import { putSafe } from './cache'
 import { parentSet } from './subSeries'
 import { isSport } from './sport'
 import { USD_TO_EUR, loadRate } from './rate'
-import { COND_RATE } from './priceAvg'
+import { condRate, langRate } from './langPrice'
 import { canonVersion } from './versions'
 import { useSyncExternalStore } from 'react'
 import type { Card, GameId, Price } from './types'
@@ -44,19 +44,20 @@ export function unitValue(o: Owned): number | null {
 }
 /** Combien d'exemplaires de cette fiche sont gradés. */
 export const gradedQty = (o: Owned) => (o.grade ? Math.min(o.grade.n ?? o.qty, o.qty) : 0)
-/** Le prix d'UN exemplaire : celui de sa version (Reverse, Holo…) quand on le connaît, selon son état. */
-export function copyValue(price: Price | null | undefined, c: { v: string; cond?: Cond }): number | null {
+/** Le prix d'UN exemplaire : celui de sa version (Reverse, Holo…) quand on le connaît, selon sa langue et son état. */
+export function copyValue(price: Price | null | undefined, c: { v: string; lang?: string; cond?: Cond }, card?: Card | null): number | null {
   const base = counted(price)
   if (base == null) return null
   const own = price!.by?.[canonVersion(c.v)]
-  return (own != null ? toEur({ ...price!, value: own })! : base) * (COND_RATE[c.cond ?? 'NM'] ?? 1)
+  const eur = own != null ? toEur({ ...price!, value: own })! : base
+  return eur * langRate(card, price, c.lang, eur) * condRate(card, c.cond)
 }
 /** Plusieurs exemplaires différents : la moyenne (multipliée par la quantité, elle donne le bon total). */
 function copiesValue(o: Owned): number | null {
   const base = toEur(o.price)
-  if (base == null || !o.copies?.length || o.qty <= 0) return base
+  if (base == null || o.qty <= 0 || (!o.copies?.length && !o.lang)) return base
   const l = copiesOf(o, o.lang ?? 'fr'), n = l.reduce((k, c) => k + c.qty, 0)
-  return n ? l.reduce((k, c) => k + copyValue(o.price, c)! * c.qty, 0) / n : base
+  return n ? l.reduce((k, c) => k + copyValue(o.price, c, o.card)! * c.qty, 0) / n : base
 }
 export interface Followed { game: GameId; setId: string; name: string; total: number; logo?: string }
 

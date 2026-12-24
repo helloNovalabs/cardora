@@ -37,7 +37,7 @@ describe('les cartes gradées', () => {
     expect(cleanGrade({ grade_company: 'Panini', grade_note: '10' })).toEqual({})
   })
   it('laissent leur prix aux exemplaires non gradés', () => {
-    const c = card('p'), of = () => getState().owned[c.key]
+    const c = { ...card('p'), game: 'magic' }, of = () => getState().owned[c.key]
     addCard(c, price)
     expect(addGraded(c, price, { by: 'PSA', g: '9', value: 100 })).toBe(true)
     expect([of().qty, gradedQty(of()), unitValue(of())! * of().qty]).toEqual([2, 1, 110])
