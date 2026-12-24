@@ -121,6 +121,7 @@ img.sc-photo { display: block; width: 100%; height: 100%; aspect-ratio: 63 / 88;
 .news-x:hover { background: rgba(var(--ink), .07); color: var(--text); }
 
 /* Carte sans image (pas encore révélée, ou photo introuvable) : le dessin Cardora, aux couleurs du jeu */
+.np.sk.sc { display: grid; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); aspect-ratio: 63 / 88; box-shadow: inset 0 0 0 1px var(--line); }
 .np .sk-art { display: grid; place-items: center; background: #F1F2F5; }
 .np.sk .sk-art .glogo { --gs: 34cqw; position: relative; right: auto; bottom: auto; width: 62cqw; height: 26cqw; }
 .np.sk .sk-art .glogo img { position: static; width: 100%; height: 100%; object-fit: contain; filter: none; }

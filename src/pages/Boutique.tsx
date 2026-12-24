@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import { boxKind, boxPic, boxSoon, frBoxes, type BoxKind } from '../lib/frBoxes'
 import { isFr, usOnly } from '../lib/frNames'
-import { gameMeta, PICK_GAMES } from '../lib/games'
+import { gameMeta, pickGames } from '../lib/games'
 import { plain } from '../lib/cardSearch'
 import { namer, type KindId, type Namer } from '../lib/sealedSearch'
 import { fmt, guessKind, saveSealed, toEur, useCollection } from '../lib/store'
@@ -24,12 +24,13 @@ type Sort = 'new' | 'cheap' | 'dear'
 const NAMES: Record<Kind, string> = { etb: 'Coffrets Dresseur d’élite', collection: 'Collections', boite: 'Boîtes en métal', lot: 'Lots de boosters', deck: 'Decks', display: 'Displays', booster: 'Boosters', coffret: 'Coffrets', autre: 'Autres' } as Record<Kind, string>
 const ORDER = ['etb', 'coffret', 'collection', 'display', 'booster', 'lot', 'boite', 'deck'] as Kind[]
 const BUDGETS: [string, number, number][] = [['Moins de 30 €', 0, 30], ['30 à 60 €', 30, 60], ['60 à 150 €', 60, 150], ['Plus de 150 €', 150, Infinity]]
-const GAMES = PICK_GAMES.filter(g => g.tcg && g.id !== 'pokemonzh')
+const gamesNow = () => pickGames().filter(g => g.tcg)
 const STEP = 24
 const euros = (p?: Price | null) => { const v = toEur(p); return v != null ? Math.round(v * 100) / 100 : null }
 
 /** La grande boutique : tous les produits scellés d'un jeu, avec leurs rayons, les prix, le tri et la recherche. */
 export default function Boutique() {
+  const GAMES = gamesNow()
   const [params, setParams] = useSearchParams()
   const favs = useFavGames(), col = useCollection()
   const game = (GAMES.find(g => g.id === params.get('jeu'))?.id ?? GAMES.find(g => favs.includes(g.id))?.id ?? 'pokemon') as GameId

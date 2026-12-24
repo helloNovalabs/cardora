@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import type { SharedSet } from '../lib/chat'
-import { gameColor, gameMeta, loadSet, pokeTcgGroups } from '../lib/games'
+import { gameColor, gameMeta, loadSet, pickGames, pokeTcgGroups } from '../lib/games'
 import { dayMonth, getAppLang, monthName, t as tr, tn } from '../lib/i18n'
-import { cardsToFr, frSets, isFr, setToFr } from '../lib/frNames'
+import { cardsToFr, frSets, isFr, markFr, setToFr } from '../lib/frNames'
 import { splitCode } from '../lib/setMark'
 import { toggleWish, useCollection } from '../lib/store'
 import { tcgCover, tcgCoverCached, tcgSet, tcgSets } from '../lib/tcg'
@@ -35,8 +35,8 @@ const big = (src: string) => src.replace(/_(200w|400w)\.jpg$/, '_in_1000x1000.jp
 let memo: { lang: string; list: Promise<U[]> } | null = null
 async function fetchUpcoming() {
   const today = new Date().toISOString().slice(0, 10)
-  const byGame = await Promise.all(FOLLOW.map(g => tcgSets(gameMeta(g)!.tcg!).then(sets => ({ game: g, sets })).catch(() => ({ game: g, sets: [] }))))
-  const l = pickUpcoming(byGame, NEW_GAMES, today).slice(0, 40).sort((a, b) => a.date.localeCompare(b.date))
+  const byGame = await Promise.all(FOLLOW.filter(g => !isFr() || (g !== 'fab' && pickGames().some(x => x.id === g))).map(g => tcgSets(gameMeta(g)!.tcg!).then(async sets => ({ game: g, sets: isFr() && g === 'onepiece' ? (await markFr(g, sets)).filter(s => s.region === 'fr') : sets })).catch(() => ({ game: g, sets: [] }))))
+  const l = pickUpcoming(byGame, isFr() ? [] : NEW_GAMES, today).slice(0, 40).sort((a, b) => a.date.localeCompare(b.date))
   if (!isFr()) return l
   // Le nom français de l'extension quand il est déjà annoncé
   const none = new Map<string, string>()

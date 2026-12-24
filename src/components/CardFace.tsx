@@ -1,19 +1,24 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { gameColor, picFallback, picInLang } from '../lib/games'
+import { getPokeLang } from '../lib/pokeLang'
+import { gameColor, picFallback as anyFallback, picInLang } from '../lib/games'
 import { dayMonth, t as tr } from '../lib/i18n'
 import type { Card } from '../lib/types'
 import { sportColors, sportCover, sportPhoto, sportPlayer, isSport, loadPortraits, portraitFile, portraitPage, portraitPic } from '../lib/sport'
 import { hasTwins, loadTwins, twinPic } from '../lib/twins'
 import { GameLogo } from './Logos'
 
+/** La photo de secours. Cartes françaises : jamais une photo anglaise à la place. */
+const inFrench = (c: Card) => c.game === 'pokemon' && !c.langs?.length && getPokeLang() === 'fr'
+const picFallback = (c: Card) => anyFallback(c).then(src => (inFrench(c) && /\/en\/|\/cms2\/|tcgplayer/.test(src) ? '' : src))
+
 /** L'image d'une carte, ou sa fiche dessinée quand il n'y a pas de photo (sport). */
 export function CardFace({ card: given }: { card: Card; big?: boolean }) {
-  const image = picInLang(given)
+  const image = given.extra?.noFr ? '' : picInLang(given)
   const card = image === given.image ? given : { ...given, image }
   const [bad, setBad] = useState('')
   const [alt, setAlt] = useState({ of: '', src: '' })
-  // Trouvée sans photo par la recherche : la photo anglaise de la même carte
-  const bare = given.game === 'pokemon' && !image && !given.extra?.soon
+  // Trouvée sans photo par la recherche : la photo de la même carte ailleurs
+  const bare = given.game === 'pokemon' && !image && !given.extra?.soon && !given.extra?.noFr
   useEffect(() => {
     if (!bare) return
     let live = true
@@ -24,6 +29,7 @@ export function CardFace({ card: given }: { card: Card; big?: boolean }) {
   if (card.image && bad !== card.image) return <img src={card.image} alt="" loading="lazy" draggable={false} onLoad={e => { const i = e.currentTarget; i.classList.toggle('lying', i.naturalWidth > i.naturalHeight) }} onError={() => {
     const of = card.image
     setBad(of)
+    if (given.game === 'fftcg' && of !== given.image) { setAlt({ of, src: given.image }); return }
     picFallback(card).then(src => { if (src) setAlt({ of, src }) })
   }} />
   // Photo introuvable : la même ailleurs (TCGplayer) ; sinon le nom et le numéro, jamais l'icône « image cassée »
@@ -39,7 +45,7 @@ export function NoPic({ card }: { card: Card }) {
     <div className={'sc sk np' + (soon ? ' soon' : '')} style={{ '--team': gameColor(card.game) } as CSSProperties}>
       <span className="sk-art"><GameLogo game={card.game} /></span>
       {card.number && <span className="sk-no">{card.number}</span>}
-      <span className="sk-txt"><b>{card.name}</b><small>{soon ? tr('Bientôt révélée') : tr('Photo à venir')}</small>{soon && out.length > 7 && <small className="np-d">{tr('Sort le {d}', { d: dayMonth(out) })}</small>}</span>
+      <span className="sk-txt"><b>{card.name}</b><small>{soon ? tr('Bientôt révélée') : tr(card.extra?.noFr || inFrench(card) ? 'Photo française à venir' : 'Photo à venir')}</small>{soon && out.length > 7 && <small className="np-d">{tr('Sort le {d}', { d: dayMonth(out) })}</small>}</span>
     </div>
   )
 }

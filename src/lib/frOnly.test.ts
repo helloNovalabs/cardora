@@ -29,7 +29,7 @@ describe('catalogue français', () => {
     expect(serieFace('Cartes géantes (XXL)', [set('tcg-1528', 'Cartes Jumbo', { logo: undefined })])?.badge?.img).toBe('/logos/pokemon.webp')
   })
   it('reconnaît les photos anglaises', () => {
-    expect(enScan('pop1-3')).toBe(true)
+    expect(enScan('pop1-3')).toBe(false) // sa vraie photo française est chez nous
     expect(enScan('pop1-13')).toBe(false)
     expect(bw11Fr('https://assets.tcgdex.net/en/bw/bw11/4', '4')).toBe('https://assets.tcgdex.net/fr/bw/bw11/4')
     expect(bw11Fr('https://assets.tcgdex.net/en/bw/bw11/RC3', 'RC3')).toBeUndefined()

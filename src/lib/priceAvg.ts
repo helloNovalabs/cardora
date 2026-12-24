@@ -18,17 +18,23 @@ export function saneMarket(market?: number | null, low?: number | null, mid?: nu
 const OLD = /^(base|basep|gym|neo|lc|si|ecard|wp|np|ex|pop|tk|dp|pl|ru|hgss|col|bw|xy|g1|dc|dv)/
 export const isOldPoke = (id: string) => OLD.test(id) && !/^exu/.test(id)
 
+/** Les autres jeux passent par le même calcul sous le nom « eu » : aucun repère vérifié pour eux, on garde Cardmarket. */
+const isPoke = (id: string) => id !== 'eu'
+/** La part du prix américain (cartes en très bon état) quand il est nettement plus haut que Cardmarket (tous états mélangés). */
+const usPart = (id: string) => (isOldPoke(id.replace(/^rev-/, '')) ? 1 : .6)
+
 /**
  * Le prix d'une carte Pokémon en bon état, en euros. `cm` : les chiffres Cardmarket (tous états mélangés), `tp` : TCGplayer converti en euros.
- * Carte récente : le chiffre du milieu de Cardmarket. Carte ancienne nettement plus chère chez TCGplayer : 40 % Europe, 60 % États-Unis.
- * Réglé le 23/12/2026 sur 13 cartes anciennes : leurs ventes eBay notées PSA 7 valaient en gros le prix américain, 3 fois celui de Cardmarket.
+ * Les deux marchés proches (à 30 % près) : le chiffre du milieu de Cardmarket. TCGplayer nettement plus cher : les cartes usées tirent Cardmarket vers le bas.
+ * Réglé le 24/12/2026 sur les ventes eBay de 24 cartes notées PSA 7 à 9 : une ancienne vaut alors le prix américain
+ * (Dracaufeu Set de Base : 897 €, ventes à 613 et 968 €) ; une récente, 40 % Europe et 60 % États-Unis (Dracaufeu-GX : 555 €, ventes à 387 et 624 €).
  * `k` : de combien le prix a été relevé (1 = pas touché), pour garder les moyennes 7 et 30 jours à la même échelle.
  */
 export function goodPrice(id: string, cm: (number | null | undefined)[], tp: number | null): { v: number; k: number } | null {
   const m = midPrice(cm)
   if (m == null) return null
-  if (tp == null || !isOldPoke(id) || m < 2 || tp <= m * 1.3) return { v: m, k: 1 }
-  const v = Math.round((m * .4 + tp * .6) * 100) / 100
+  if (tp == null || !isPoke(id) || m < 2 || tp <= m * 1.3) return { v: m, k: 1 }
+  const w = usPart(id), v = Math.round((m * (1 - w) + tp * w) * 100) / 100
   return { v, k: v / m }
 }
 
@@ -57,13 +63,19 @@ export function pokePrice(id: string, cm: PokeFigs, tp: number | null, wrong = f
   const good = wrong ? null : goodPrice(id, steady(cm, [cm.avg, cm.avg30, cm.trend, cm.avg7].filter(x => x != null && x >= low / 2)), tp)
   if (!good) return tp == null ? null : { v: r2(tp), k: 1, us: true }
   const m = midPrice([good.v / good.k])!, flags = { ...(shaky(cm.trend, cm.avg30) ? { shaky: true } : {}), ...(thin(cm, tp) ? { thin: true } : {}) }
-  if (tp == null || Math.max(m, tp) < 2) return { ...good, us: false, ...flags }
+  if (tp == null || Math.max(m, tp) < 2) return floor(good, m, low, tp, { us: false, ...flags })
   // Bien plus cher en Europe qu'une carte neuve aux États-Unis : c'est une autre version de la carte
   if (m > tp * 3) return { v: r2(tp), k: 1, us: true }
   // Les deux marchés se contredisent (plus de 4 fois) : on le dira. Au-delà de 5 fois le prix européen, l'usure n'explique plus rien : on s'arrête là.
   const unsure = { ...(tp > m * 4 ? { unsure: true } : {}), ...flags }
   const v = r2(Math.min(good.v, Math.max(m * CAP, Math.sqrt(m * tp))))
-  return good.k > CAP ? { v, k: v / m, us: false, ...unsure } : { ...good, us: false, ...unsure }
+  return floor(good.k > CAP ? { v, k: v / m } : good, m, low, tp, { us: false, ...unsure })
+}
+/** Jamais moins que l'annonce la moins chère. Une annonce à plus du double est peut-être rêvée : on s'arrête entre les deux. */
+function floor(g: { v: number; k: number }, m: number, low: number, tp: number | null, rest: Omit<PokePrice, 'v' | 'k'>): PokePrice {
+  if (low <= g.v || (tp != null && tp < g.v)) return { ...g, ...rest }
+  const v = r2(low <= g.v * 2 ? low : Math.sqrt(low * g.v))
+  return { v, k: v / m, ...rest }
 }
 const CAP = 5
 export type PokePrice = { v: number; k: number; us: boolean; unsure?: boolean; shaky?: boolean; thin?: boolean }
@@ -82,3 +94,7 @@ const r2 = (x: number) => Math.round(x * 100) / 100
 
 /** Ce que vaut une carte selon son état, par rapport à une carte neuve ou excellente (estimation). */
 export const COND_RATE: Record<string, number> = { NM: 1, EX: .85, GD: .65, LP: .5, PL: .35, PO: .2 }
+
+/** Cartes que les deux marchés estiment mal : prix en euros au milieu de leurs ventes eBay notées PSA 7 et PSA 8 (relevé le SOLD_AT). À refaire de temps en temps. */
+export const SOLD: Record<string, number> = { 'ex15-100': 10950, 'ex13-104': 10160, 'ex8-105': 6560, 'ex13-102': 4840, 'ex15-101': 4830, 'bw8-134': 1025, 'np-7': 870, 'smp-SM166': 200, 'smp-SM148': 175, 'exu-H': 28 }
+export const SOLD_AT = '2026-12-24'

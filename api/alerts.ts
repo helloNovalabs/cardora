@@ -45,9 +45,13 @@ export function goodEur(id: string, cm: (number | null)[], tp?: TPx): number | n
   const h = l.length >> 1, m = Math.round((l.length % 2 ? l[h] : (l[h - 1] + l[h]) / 2) * 100) / 100
   const mk = n(tp?.marketPrice), low = n(tp?.lowPrice)
   const t = mk ? (low && low > 5 && mk < low / 2 ? low : mk) : n(tp?.midPrice)
-  if (!t || !OLD.test(id) || /^exu/.test(id) || m < 2 || t * USD_TO_EUR <= m * 1.3) return m
-  return Math.round((m * .4 + t * USD_TO_EUR * .6) * 100) / 100
+  if (!t || !id || id === 'eu' || m < 2 || t * USD_TO_EUR <= m * 1.3) return m
+  const w = OLD.test(id) && !/^exu/.test(id) ? 1 : .6
+  return Math.round((m * (1 - w) + t * USD_TO_EUR * w) * 100) / 100
 }
+
+/** Le même que SOLD dans src/lib/priceAvg.ts : prix tirés des ventes eBay, en euros. */
+export const SOLD: Record<string, number> = { 'ex15-100': 10950, 'ex13-104': 10160, 'ex8-105': 6560, 'ex13-102': 4840, 'ex15-101': 4830, 'bw8-134': 1025, 'np-7': 870, 'smp-SM166': 200, 'smp-SM148': 175, 'exu-H': 28 }
 
 /** Une ligne de cmPrices('pokefix') sous la forme des chiffres de TCGdex. Le même que dans src/lib/euPrices.ts. */
 export const pokeFigs = (r: CmRow): Record<string, number> => Object.fromEntries(['avg', 'avg30', 'trend', 'avg7', 'low', 'avg1'].flatMap((k, i) => [[k, r[i] ?? 0], [`${k}-holo`, r[i + 6] ?? 0]]))
@@ -63,7 +67,9 @@ export function pokeEur(id: string, cm: Figs, tp?: TPx, wrong = false): { v: num
   const m = goodEur('', list), v = goodEur(id, list, tp)
   if (m == null || v == null) return t ? { v: t, m: t, us: true } : null
   if (t && Math.max(m, t) >= 2 && m > t * 3) return { v: t, m: t, us: true }
-  return { v: t && v > m * 5 ? Math.round(Math.min(v, Math.max(m * 5, Math.sqrt(m * t))) * 100) / 100 : v, m, us: false }
+  const x = t && v > m * 5 ? Math.round(Math.min(v, Math.max(m * 5, Math.sqrt(m * t))) * 100) / 100 : v, l = cm.low ?? 0
+  // Jamais moins que l'annonce la moins chère (floor dans priceAvg.ts)
+  return { v: l <= x || (t && t < x) ? x : Math.round((l <= x * 2 ? l : Math.sqrt(l * x)) * 100) / 100, m, us: false }
 }
 
 const n = (v: unknown): number | null => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : null }
@@ -89,13 +95,23 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
   const wrong = new Set<string>(Array.isArray(bads) ? bads : [])
   // La bonne fiche de ces cartes (scripts/pokemon.py), comme dans l'appli
   const fixes = of('pokemon').some(c => wrong.has(c.id)) ? await cmPrices('pokefix') : null
+  // Les cartes que TCGdex laisse sans prix américain (scripts/pokemon-us.py), par extension TCGplayer
+  const usAt = (of('pokemon').length ? await get(`${SITE}/data/poke-us.json`).catch(() => null) : null) as Record<string, [number, number]> | null
+  const usBy = new Map<number, Promise<Map<number, TPx>>>()
+  const usFig = async (id: string): Promise<TPx | undefined> => {
+    const at = usAt?.[id]
+    if (!at) return undefined
+    if (!usBy.has(at[0])) usBy.set(at[0], groupFigs(`3/${at[0]}`))
+    return (await usBy.get(at[0])!).get(at[1])
+  }
 
   // Pokémon : Cardmarket via TCGdex, carte par carte
   await pool(of('pokemon'), 10, async c => {
+    if (SOLD[c.id]) { out.set(c.key, { v: SOLD[c.id], cur: 'EUR' }); return }
     const pr = (await get(`https://api.tcgdex.net/v2/en/cards/${encodeURIComponent(c.id)}`))?.pricing
     const fix = fixes?.[c.id], cm = fix ? pokeFigs(fix) : pr?.cardmarket
     const tps = Object.entries(pr?.tcgplayer ?? {}).filter((e): e is [string, TPx] => !!e[1] && typeof e[1] === 'object')
-    const tp = (tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? tps.find(([k]) => k.startsWith('unlimited')))?.[1]
+    const tp = (tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? tps.find(([k]) => k.startsWith('unlimited')))?.[1] ?? (tps.length ? undefined : await usFig(c.id))
     const bad = !fix && wrong.has(c.id), figs = (h: string): Figs => ({ avg: n(cm?.['avg' + h]), avg30: n(cm?.['avg30' + h]), trend: n(cm?.['trend' + h]), avg7: n(cm?.['avg7' + h]), low: n(cm?.['low' + h]) })
     const good = pokeEur(c.id, figs(''), tp, bad) ?? (bad ? null : pokeEur(c.id, figs('-holo'), tp))
     if (good && !good.us) { out.set(c.key, { v: good.v, cur: 'EUR', raw: good.m }); return }
@@ -148,6 +164,13 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
 export function tcgGroup(game: string, setId: string): string | null {
   if (game === 'pokemon' && /^tcg-\d+$/.test(setId)) return `3/${setId.slice(4)}`
   return TCG[game] && /^\d+$/.test(setId) ? `${TCG[game]}/${setId}` : null
+}
+
+/** Les chiffres de chaque produit d'une extension TCGplayer (version « Normal » d'abord). */
+async function groupFigs(k: string): Promise<Map<number, TPx>> {
+  const d = await get(`https://tcgcsv.com/tcgplayer/${k}/prices`).catch(() => null), out = new Map<number, TPx>()
+  for (const p of d?.results ?? []) if ((n(p.marketPrice) ?? n(p.midPrice)) && (!out.has(p.productId) || p.subTypeName === 'Normal')) out.set(p.productId, p)
+  return out
 }
 
 /** Le prix de chaque produit d'une extension TCGplayer (version « Normal » d'abord), en dollars. */

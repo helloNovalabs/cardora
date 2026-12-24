@@ -22,7 +22,7 @@ import { CountUp } from '../components/CountUp'
 import { GradeTag } from '../components/Marks'
 import { GameMark } from '../components/Logos'
 import { SetLogo, useSetNames } from '../components/SetLogo'
-import { hasFr, isFr, rarityLabel, setCardsToFr, usOnly } from '../lib/frNames'
+import { hasFr, isFr, rarityLabel, onlyFr, setCardsToFr, usOnly } from '../lib/frNames'
 import { namer, type Namer } from '../lib/sealedSearch'
 import { BinderMoney } from '../components/BinderMoney'
 import { SubSets } from '../components/SubSets'
@@ -81,13 +81,20 @@ export default function SetPage() {
   useEffect(() => {
     let alive = true
     setData(null); setErr(false); setInfos({}); setPatterns(NO_PATTERNS); setPage(0); setRar(''); setOrder('num')
-    loadSet(game, setId).then(all => {
+    // Magic en français : les cartes françaises d'abord, pour ne pas montrer l'anglais une seconde (3 secondes au plus)
+    const frCards = (l: Card[]) => setCardsToFr(game, setId, l).then(cards => (game === 'magic' ? onlyFr(cards, c => !!ownedNow.current[c.key]) : cards))
+    const ready = isFr() && game === 'magic' ? loadSet(game, setId).then(async all => {
+      const late = new Promise<null>(ok => window.setTimeout(() => ok(null), 3000))
+      const cards = await Promise.race([frCards(all.cards).catch(() => null), late])
+      return cards ? { ...all, cards } : all
+    }) : loadSet(game, setId)
+    ready.then(all => {
       if (!alive) return
       const d = game === 'pokemon' && getPokeLang() === 'fr' ? frOnly(all, c => !!ownedNow.current[c.key]) : all
       setData(d); setPrices(d.prices); updatePrices(d.prices)
       refreshFollowed({ game, setId: d.set.id, name: d.set.name, total: d.cards.length, logo: d.set.logo })
       // Magic et Lorcana : les noms et les photos en français arrivent juste après (mêmes cartes, mêmes prix)
-      if (isFr() && hasFr(game)) setCardsToFr(game, setId, d.cards).then(cards => { if (alive) setData(x => (x ? { ...x, cards } : x)) }).catch(() => { /* on garde l'anglais */ })
+      if (isFr() && hasFr(game)) frCards(d.cards).then(cards => { if (alive) setData(x => (x ? { ...x, cards } : x)) }).catch(() => { /* on garde l'anglais */ })
       if (game === 'pokemon') {
         setLoadingPrices(true)
         const acc: Record<string, Price> = { ...d.prices }

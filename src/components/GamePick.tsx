@@ -1,15 +1,14 @@
 import { t as tr } from '../lib/i18n'
 import { useState } from 'react'
-import { PICK_GAMES } from '../lib/games'
+import { pickGames } from '../lib/games'
 import { saveGames, useAccount } from '../lib/sync'
 import { GameLogo } from './Logos'
 
 /** Les jeux à choisir : les plus collectionnés d'abord, le sport, puis les autres (Pokémon Chine s'ouvre depuis Pokémon). */
-const ALL = PICK_GAMES.filter(g => g.id !== 'pokemonzh')
-const FIRST = ALL.filter(g => g.shelf === 'big')
 
 /** Choisir ses jeux : touche un logo pour le cocher, touche encore pour l'enlever. */
 export function GameGrid({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const ALL = pickGames(), FIRST = ALL.filter(g => g.shelf === 'big')
   const [more, setMore] = useState(() => value.some(id => !FIRST.some(g => g.id === id)))
   const list = more ? ALL : FIRST
   const flip = (id: string) => onChange(value.includes(id) ? value.filter(x => x !== id) : [...value, id])

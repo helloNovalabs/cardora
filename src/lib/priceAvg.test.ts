@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { goodPrice, isOldPoke, midPrice, pokePrice, saneMarket } from './priceAvg'
+import { SOLD, goodPrice, isOldPoke, midPrice, pokePrice, saneMarket } from './priceAvg'
 import { copyValue, unitValue } from './store'
 
 describe('prix en bon état', () => {
@@ -15,13 +15,28 @@ describe('prix en bon état', () => {
     expect(saneMarket(null, 1, 4)).toBe(4)
     expect(saneMarket()).toBeNull()
   })
-  it('carte récente : Cardmarket, même si TCGplayer est plus cher', () => {
-    expect(goodPrice('sv03.5-199', [312, 311, 302, 300], 500)).toEqual({ v: 306.5, k: 1 })
+  it('carte récente, marchés proches : Cardmarket', () => {
+    expect(goodPrice('sv03.5-199', [312, 311, 302, 300], 380)).toEqual({ v: 306.5, k: 1 })
   })
-  it('carte ancienne tirée vers le bas par les cartes usées : 40 % Europe, 60 % États-Unis', () => {
+  // Ventes eBay du 24/12/2026, en euros : [carte, Cardmarket, TCGplayer, vente la plus basse, la plus haute] des notes PSA 7 à 9
+  it('tombe dans les vraies ventes eBay de cartes en bon état', () => {
+    for (const [id, cm, us, lo, hi] of [['sm3-150', 276, 741, 323, 624], ['sm9-186', 196, 512, 307, 519], ['sm5-151', 149, 399, 289, 401], ['sm8-206', 88, 264, 84, 262], ['sm9-184', 105, 215, 165, 197], ['sm12-253', 86, 173, 87, 143],
+      ['sv02-226', 37, 74, 57, 70], ['swsh5-148', 26, 53, 29, 49], ['base1-4', 373, 897, 613, 1663], ['bw7-149', 56, 196, 156, 563], ['dp5-1', 12, 71, 60, 405]] as [string, number, number, number, number][]) {
+      const v = pokePrice(id, { avg: cm, avg30: cm, trend: cm, avg7: cm }, us)!.v
+      expect(v, id).toBeGreaterThanOrEqual(lo * .98); expect(v, id).toBeLessThanOrEqual(hi)
+    }
+  })
+  it('un autre jeu garde le prix européen', () => expect(goodPrice('eu', [30], 90)).toEqual({ v: 30, k: 1 }))
+  it('carte ancienne tirée vers le bas par les cartes usées : le prix américain', () => {
     const r = goodPrice('base1-4', [375, 334, 353, 472], 920)!
-    expect(r.v).toBe(697.6)
-    expect(r.k).toBeCloseTo(697.6 / 364)
+    expect(r.v).toBe(920)
+    expect(r.k).toBeCloseTo(920 / 364)
+  })
+  it('jamais moins que l’annonce la moins chère', () => {
+    const f = (low: number) => ({ avg: 100, avg30: 100, trend: 100, avg7: 100, low })
+    expect(pokePrice('sv1-1', f(150), null)?.v).toBe(150)
+    expect(pokePrice('sv1-1', f(400), null)).toBeNull()
+    expect(pokePrice('sv1-1', f(150), 80)?.v).toBe(100)
   })
   it('carte ancienne aux prix proches, ou à quelques centimes : rien ne bouge', () => {
     expect(goodPrice('base1-58', [7.71, 7.53, 6.08, 9.19], 4.26)?.k).toBe(1)
@@ -41,7 +56,7 @@ describe('pokePrice : deux marchés croisés', () => {
   it('trois fois plus cher qu’aux États-Unis : une autre version', () => expect(pokePrice('sm115-9', f(467, 449, 409, 457), 12.2)?.v).toBe(12.2))
   it('tendance tombée à 0,02 € : ignorée', () => expect(pokePrice('sv01-1', f(26, 30, .02, 29, 3), null)?.v).toBe(29))
   it('carte ancienne, marchés en désaccord : un prix entre les deux, signalé', () => expect(pokePrice('bw9-122', f(100, 100, 100, 100), 1600)).toEqual({ v: 500, k: 5, us: false, unsure: true }))
-  it('carte ancienne, écart de 3,5 fois : plus près du prix américain', () => expect(pokePrice('bw9-122', f(100, 100, 100, 100), 350)?.v).toBe(250))
+  it('carte ancienne, écart de 3,5 fois : le prix américain', () => expect(pokePrice('bw9-122', f(100, 100, 100, 100), 350)?.v).toBe(350))
   it('la tendance d’abord, le chiffre du milieu quand elle s’éloigne du mois', () => {
     expect(pokePrice('sv1-1', f(30, 28, 31, 29), null)).toEqual({ v: 31, k: 1, us: false })
     expect(pokePrice('sv1-1', f(33, 110, 479, 340), null)).toMatchObject({ v: 225, shaky: true })
@@ -55,7 +70,7 @@ describe('pokePrice : deux marchés croisés', () => {
     // Chemin dans une variable : ce fichier tourne sur le serveur, il n'est pas vérifié avec l'appli
     const file = new URL('../../api/alerts.ts', import.meta.url).pathname
     const { pokeEur } = await import(/* @vite-ignore */ file)
-    for (const [id, c, tp, bad] of [['sv03.5-199', f(312, 309, 303, 296, 150), 301, false], ['base1-4', f(375, 331, 359, 486, 60), 1019, false], ['ex4-89', f(.5, .6, .5, .6), 1300, true], ['sm115-9', f(467, 449, 409, 457, 190), 13, false], ['sv01-1', f(26, 30, .02, 29, 3), 25, false], ['bw9-122', f(105, 105, 116, 100, 75), 1200, false]] as const) {
+    for (const [id, c, tp, bad] of [['sv03.5-199', f(312, 309, 303, 296, 150), 301, false], ['sm3-150', f(276, 280, 276, 270, 40), 840, false], ['sv1-1', f(100, 100, 100, 100, 150), 130, false], ['bw9-122', f(100, 100, 100, 100, 190), 120, false], ['base1-4', f(375, 331, 359, 486, 60), 1019, false], ['ex4-89', f(.5, .6, .5, .6), 1300, true], ['sm115-9', f(467, 449, 409, 457, 190), 13, false], ['sv01-1', f(26, 30, .02, 29, 3), 25, false], ['bw9-122', f(105, 105, 116, 100, 75), 1200, false]] as const) {
       const a = pokePrice(id, c, tp * .934, bad)!, b = pokeEur(id, c, { marketPrice: tp }, bad)!
       expect(b.us).toBe(a.us); expect(b.v).toBeCloseTo(a.v, 1)
     }
@@ -70,4 +85,9 @@ describe('un exemplaire vaut le prix de sa version et de son état', () => {
     const o = { card: { key: 'x', game: 'pokemon', id: 'x', setId: 's', number: '1', name: 'x', image: '' }, qty: 3, price, addedAt: 0, copies: [{ v: 'normal', lang: 'fr', qty: 2 }, { v: 'reverse-masterball', lang: 'fr', qty: 1 }] }
     expect(unitValue(o)! * 3).toBeCloseTo(52)
   })
+})
+
+it('les prix tirés des ventes eBay sont les mêmes dans l’appli et dans le relevé du matin', async () => {
+  const api = (await import(/* @vite-ignore */ new URL('../../api/alerts.ts', import.meta.url).pathname)) as { SOLD: Record<string, number> }
+  expect(api.SOLD).toEqual(SOLD)
 })

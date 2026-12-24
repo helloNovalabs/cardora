@@ -6,7 +6,7 @@ import { GameLogo } from './Logos'
 /* Les illustrations (champ « art » d'un jeu) sont copiées, allégées, dans public/arts/<id>.webp : un nouveau jeu doit y avoir la sienne. */
 /* La même en grand, dans public/arts/grand/<id>.webp, pour le haut de la page du jeu (« big »). Les sports ont une seule taille. */
 /** Illustrations déjà recadrées sans le cadre de la carte. */
-const CROPPED = ['magic', 'yugioh']
+const CROPPED = ['magic', 'yugioh', 'onepiece']
 
 /** Sports qui ont un visuel américain, montré quand l'appli est en anglais. */
 const US_ART = ['foot', 'basket', 'nfl', 'hockey', 'combat']

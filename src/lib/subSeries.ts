@@ -74,7 +74,7 @@ export const gapPic = (cardId: string, lang: string): string | undefined => {
 
 /** La photo officielle d'une carte de série spéciale (id TCGdex « swsh12.5gg-GG01 ») dans cette langue, ou undefined. */
 export function officialPic(cardId: string, lang: string): string | undefined {
-  return officialUrl(OFFICIAL[cardId.slice(0, cardId.lastIndexOf('-'))], cardId, lang)
+  return (lang === 'fr' ? frPhoto(cardId) : undefined) ?? officialUrl(OFFICIAL[cardId.slice(0, cardId.lastIndexOf('-'))], cardId, lang)
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/\s*\(.*?\)\s*/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim()

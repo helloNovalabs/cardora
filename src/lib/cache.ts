@@ -9,7 +9,17 @@ export async function cachedJson<T>(url: string, hours = 24): Promise<T> {
 }
 
 /** Pareil, mais on ne garde que ce qui sert (`map`) : utile pour les gros fichiers. `keep` à faux : pas de copie sur l'appareil (elle prendrait la place de la collection). */
-export async function cachedMap<R, T>(url: string, hours: number, map: (raw: R) => T, keep = true): Promise<T> {
+export function cachedMap<R, T>(url: string, hours: number, map: (raw: R) => T, keep = true): Promise<T> {
+  // La même demande déjà partie : on attend sa réponse au lieu d'en envoyer une deuxième
+  const now = going.get(url)
+  if (now) return now as Promise<T>
+  const p = fetchMap(url, hours, map, keep).finally(() => going.delete(url))
+  going.set(url, p)
+  return p
+}
+const going = new Map<string, Promise<unknown>>()
+
+async function fetchMap<R, T>(url: string, hours: number, map: (raw: R) => T, keep: boolean): Promise<T> {
   if (mem.has(url)) return mem.get(url) as T
   try {
     const raw = localStorage.getItem(PREFIX + url)

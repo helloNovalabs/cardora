@@ -14,6 +14,7 @@ import { MiniPage } from '../components/MiniPage'
 import { SetLogo, setLabel, useSetNames } from '../components/SetLogo'
 import { usePhone } from '../lib/usePhone'
 import { inFrCatalogue, serieFace } from '../lib/frOnly'
+import { SPLIT_FR, isFr, markFr } from '../lib/frNames'
 import { fullCount, isPokemonGame } from '../lib/pokeRegions'
 
 type Sort = 'serie' | 'name' | 'mine'
@@ -36,6 +37,8 @@ export default function Sets() {
   const [full, setFull] = useState<Record<string, boolean>>({}) // séries montrées en entier au téléphone
 
   const isPokemon = isPokemonGame(game)
+  // Appli en français : les extensions sorties en français, jamais les autres
+  const split = isFr() && SPLIT_FR.has(game)
   const [pl, setPl] = useState(getPokeLang)
   /** Une langue, un catalogue : le chinois et le japonais ont le leur. */
   const pickLang = (c: string) => {
@@ -47,7 +50,7 @@ export default function Sets() {
 
   useEffect(() => {
     setSets(null); setErr(false); setShut({})
-    listSets(game).then(l => setSets(game === 'pokemon' && getPokeLang() === 'fr' ? l.filter(inFrCatalogue) : l)).catch(() => setErr(true))
+    listSets(game).then(async l => setSets(game === 'pokemon' && getPokeLang() === 'fr' ? l.filter(inFrCatalogue) : split ? (await markFr(game, l).catch(() => l)).filter(s => s.region !== 'us').map(s => ({ ...s, region: undefined })) : l)).catch(() => setErr(true))
   }, [game, pl])
 
   // Sport : les collections françaises et européennes, ou les américaines (selon la langue de l'appli, au choix)

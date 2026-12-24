@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import { isFr } from '../lib/frNames'
-import { gameName, PICK_GAMES, priceFor } from '../lib/games'
+import { gameName, pickGames, priceFor } from '../lib/games'
 import { canFind, findCards } from '../lib/cardSearch'
 import { fmt, getState, toEur, unitValue, useCollection, type Owned } from '../lib/store'
 import { applyTrade, fairness, fromSealed, hidePaid, toBalance, toLink, total, unit, type Item } from '../lib/trade'
@@ -96,7 +96,7 @@ function Picker({ side, used, his, friend, onPick, onClose }: { side: Side; used
         <button className="link" onClick={onClose}>{tr('Fermer')}</button>
       </div>
       <div className="ec-find">
-        {tab === 'all' && <select className="field sm" value={game} onChange={e => setGame(e.target.value)} aria-label={tr('Jeu')}>{PICK_GAMES.filter(g => canFind(g.id)).map(g => <option key={g.id} value={g.id}>{gameName(g.id)}</option>)}</select>}
+        {tab === 'all' && <select className="field sm" value={game} onChange={e => setGame(e.target.value)} aria-label={tr('Jeu')}>{pickGames().filter(g => canFind(g.id)).map(g => <option key={g.id} value={g.id}>{gameName(g.id)}</option>)}</select>}
         <div className="search grow"><ISearch /><input ref={input} className="field" value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Nom de la carte')} aria-label={tr('Nom de la carte')} /></div>
       </div>
       {list.length > 0

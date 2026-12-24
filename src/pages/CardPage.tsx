@@ -274,6 +274,7 @@ export default function CardPage() {
               {price.thin ? <strong className="none">{tr('Pas de prix fiable')}</strong> : <><strong>{fmt(price.value, price.currency)}</strong><StockHead pts={hist} price={price} brief /></>}
               <PriceSource price={price} />
               {price.thin && <p className="small unsure">{tr('Trop peu de ventes. La seule connue : {p}.', { p: fmt(price.value, price.currency) })}</p>}
+              {game === 'pokemon' && price.currency === 'USD' && price.value >= 800 && !price.unsure && <p className="small unsure">{tr('Carte rare, très peu vendue : ce prix américain peut être loin du vrai. Regarde les ventes récentes.')}</p>}
               {price.shaky && !price.thin && !price.unsure && <p className="small unsure">{tr('Prix instable : il a beaucoup bougé ce mois-ci.')}</p>}
               {price?.unsure && <p className="small unsure">{tr('Prix peu sûr : l’Europe et les États-Unis ne sont pas d’accord sur cette carte. Regarde les annonces avant d’acheter ou de vendre.')}</p>}
             </div>

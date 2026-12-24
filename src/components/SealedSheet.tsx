@@ -1,6 +1,6 @@
 import { t as tr, loc } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { PICK_GAMES, gameColor, gameMeta, gameName, listSets } from '../lib/games'
+import { pickGames, type GameMeta, gameColor, gameMeta, gameName, listSets } from '../lib/games'
 import { dayInput, deleteSealed, fmt, fromDayInput, saveSealed, toEur, type Sealed, type SealedKind } from '../lib/store'
 import { guessKind } from '../lib/sealedKind'
 import { tcgCover, tcgCoverCached, tcgSealed, tcgSets, type TcgSealed } from '../lib/tcg'
@@ -17,7 +17,7 @@ export const cardmarketSearch = (game: GameId, q: string) => {
     : `https://www.tcgplayer.com/search/all/product?q=${encodeURIComponent(q)}`
 }
 
-const READY = PICK_GAMES.filter(g => g.ready) as (typeof PICK_GAMES[number] & { id: GameId })[]
+const ready = () => pickGames().filter(g => g.ready) as (GameMeta & { id: GameId })[]
 const toNum = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null }
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
 
@@ -93,7 +93,7 @@ export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: (
 
         {(step === 'set' || (step === 'free' && !item)) && (
           <div className="chips">
-            {READY.map(g => (
+            {ready().map(g => (
               <button key={g.id} className={'chip' + (game === g.id ? ' on' : '')} style={{ '--gc': g.color } as CSSProperties}
                 onClick={() => { if (g.id !== game) { setGame(g.id); setSet(null); setSetName(''); setLogo(undefined); if (step !== 'free' && !gameMeta(g.id)?.tcg) setStep('free') } }}>
                 <GameMark game={g.id} name={g.name} />

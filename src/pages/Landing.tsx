@@ -12,7 +12,8 @@ import { GameFace } from '../components/GameFace'
 import { Tour } from '../components/Tour'
 import { getPokeLang } from '../lib/pokeLang'
 import { inFrCatalogue } from '../lib/frOnly'
-import { GAMES as ALL_GAMES, PICK_GAMES, listSets } from '../lib/games'
+import { SPLIT_FR, isFr, markFr } from '../lib/frNames'
+import { GAMES as ALL_GAMES, pickGames, listSets } from '../lib/games'
 import { marketCards, type MarketCard } from '../lib/market'
 import { fmt } from '../lib/store'
 import { enterAsGuest } from '../lib/gateState'
@@ -25,18 +26,18 @@ import '../landing-tel.css'
 
 const TD = (p: string, q = 'high') => `https://assets.tcgdex.net/fr/${p}/${q}.webp`
 const POKE = ['sv/sv03.5/199', 'sv/sv08.5/166', 'me/me01/161', 'sv/sv10/214', 'sv/sv06/214', 'sv/sv04.5/232', 'sv/sv07/175', 'sv/sv09/184']
-const GAMES = PICK_GAMES.filter(g => g.ready && g.shelf !== 'sport')
-const SHOWN: GameId[] = ['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'riftbound', 'dbfw', 'swu', 'digimon', 'fab', 'gundam', 'unionarena']
+const games = () => pickGames().filter(g => g.ready && g.shelf !== 'sport')
+const SHOWN: GameId[] = ['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'riftbound', 'swu', 'fab', 'fftcg', 'dbfw', 'digimon', 'gundam']
 /** La liste à côté des extensions : les jeux, avec les extensions japonaises de Pokémon juste après Pokémon */
-const SIDE = [...GAMES.slice(0, 1), ...ALL_GAMES.filter(g => g.id === 'pokemonjp'), ...GAMES.slice(1)]
+const side = () => [...games().slice(0, 1), ...ALL_GAMES.filter(g => g.id === 'pokemonjp' && !isFr()), ...games().slice(1)]
 /** Les autres jeux, écrits de A à Z sous les grandes tuiles */
-const OTHERS = GAMES.filter(g => !SHOWN.includes(g.id)).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+const othersNow = () => games().filter(g => !SHOWN.includes(g.id)).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 const still = () => typeof window !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Le mur de vraies cartes du haut de la page : des colonnes qui défilent, penchées, et qui suivent la souris. */
 function Wall() {
   const imgs = useMemo(() => {
-    const arts = GAMES.map(g => g.art).filter((x): x is string => !!x)
+    const arts = games().map(g => g.art).filter((x): x is string => !!x)
     const all = [...POKE.map(p => TD(p, 'low')), ...arts]
     return Array.from({ length: 7 }, (_, c) => Array.from({ length: 6 }, (_, r) => all[(c * 6 + r * 5) % all.length]))
   }, [])
@@ -68,7 +69,7 @@ function SetShelf({ game }: { game: GameId }) {
   useEffect(() => {
     let live = true
     setAll(false)
-    listSets(game).then(all => { const l = game === 'pokemon' && getPokeLang() === 'fr' ? all.filter(inFrCatalogue) : all; if (live) setSets({ game, list: [...l.filter(s => !s.soon), ...l.filter(s => s.soon)] }) }).catch(() => { if (live) setSets({ game, list: [] }) })
+    listSets(game).then(async all => { const l = game === 'pokemon' && getPokeLang() === 'fr' ? all.filter(inFrCatalogue) : isFr() && SPLIT_FR.has(game) ? (await markFr(game, all).catch(() => all)).filter(s => s.region !== 'us') : all; if (live) setSets({ game, list: [...l.filter(s => !s.soon), ...l.filter(s => s.soon)] }) }).catch(() => { if (live) setSets({ game, list: [] }) })
     return () => { live = false }
   }, [game])
   const list = sets?.game === game ? sets.list : null
@@ -241,7 +242,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
             </h1>
             <p>{t('Scanne une carte, Cardora la reconnaît et te donne son prix du jour en euros.')}</p>
             {small && <CardFlow />}
-            <LogoRow games={['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana']} more={t('et {n} autres jeux', { n: PICK_GAMES.length - 5 })} />
+            <LogoRow games={['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana']} more={t('et {n} autres jeux', { n: pickGames().length - 5 })} />
             <div className="wl-cta">
               <button className="wl-btn lg" onClick={() => go('/compte?creer=1')}>{t('Créer mon compte gratuit')}</button>
               <button className="wl-btn ghost lg" onClick={() => go('/compte')}>{t('J’ai déjà un compte')}</button>
@@ -252,7 +253,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
         </div>
       </section>
 
-      <div className="wl-band"><LogoMarquee games={GAMES} /></div>
+      <div className="wl-band"><LogoMarquee games={games()} /></div>
 
       <Tour />
 
@@ -262,13 +263,13 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
         <Head title={t('Tous les jeux')} text={t('Choisis un jeu pour voir toutes ses extensions.')} />
         <div className="gt-grid six" data-in>
           {SHOWN.map(id => {
-            const g = GAMES.find(x => x.id === id)
+            const g = games().find(x => x.id === id)
             return g && <button key={id} className={'gt' + (game === id ? ' on' : '')} aria-label={g.name} onClick={() => pick(id)}><GameFace g={g} /></button>
           })}
         </div>
         <div className="wl-others" data-in>
-          {small && !more ? <button className="wl-btn ghost lg wl-more" onClick={() => setMore(true)}>{t('Et {n} autres jeux', { n: OTHERS.length })}</button> : <><h3>{t('Et {n} autres jeux', { n: OTHERS.length })}</h3>
-          <ul>{OTHERS.map(g => <li key={g.id}><button aria-label={g.name} onClick={() => pick(g.id)}><GameLogo game={g.id} name={g.name} /></button></li>)}</ul></>}
+          {small && !more ? <button className="wl-btn ghost lg wl-more" onClick={() => setMore(true)}>{t('Et {n} autres jeux', { n: othersNow().length })}</button> : <><h3>{t('Et {n} autres jeux', { n: othersNow().length })}</h3>
+          <ul>{othersNow().map(g => <li key={g.id}><button aria-label={g.name} onClick={() => pick(g.id)}><GameLogo game={g.id} name={g.name} /></button></li>)}</ul></>}
         </div>
       </section>
 
@@ -276,7 +277,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
         <aside className="wl-ext-side">
           <h2>{t('Les extensions de chaque jeu')}</h2>
           <ul>
-            {SIDE.filter(g => SHOWN.includes(g.id) || g.id === 'pokemonjp' || g.id === game).map(g => (
+            {side().filter(g => SHOWN.includes(g.id) || g.id === 'pokemonjp' || g.id === game).map(g => (
               <li key={g.id}><button className={game === g.id ? 'on' : ''} onClick={() => setGame(g.id)}><GameMark game={g.id} name={g.name} /></button></li>
             ))}
           </ul>

@@ -1,12 +1,12 @@
 import { hasUnseenNews, SEEN, UPDATES } from '../lib/news'
 import { useState } from 'react'
-import { t as tr } from '../lib/i18n'
+import { getAppLang, t as tr } from '../lib/i18n'
 import { Link } from 'react-router-dom'
 import { fmt, unitValue, useCollection } from '../lib/store'
 import { BinderTiles } from '../components/Binders'
 import { CardFace } from '../components/CardFace'
 import { MarketTop, pctText, url as mUrl, useMarket } from '../components/Market'
-import { GAMES, PICK_GAMES } from '../lib/games'
+import { GAMES, pickGames } from '../lib/games'
 import { IPlus } from '../components/Icons'
 import { CountUp } from '../components/CountUp'
 import { WishAlert } from '../components/InvestTools'
@@ -153,14 +153,14 @@ function Welcome() {
   const deck: DeckCard[] = hot.length >= 4
     ? hot.map(m => ({ key: m.card.key, to: mUrl(m.card), label: m.card.name, sub: `${fmt(m.price.value)}, ${pctText(m.trend!)} ${tr('cette semaine')}`, face: <CardFace card={m.card} big /> }))
     : DEMO
-  const games = GAMES.filter(g => ['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'dbfw', 'swu', 'digimon', 'fab'].includes(g.id))
+  const games = GAMES.filter(g => (getAppLang() === 'fr' ? ['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'riftbound', 'swu', 'fftcg', 'fab'] : ['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'dbfw', 'swu', 'digimon', 'fab']).includes(g.id))
   return (
     <div className="stack fade-in hm vt" style={{ gap: 34 }}>
       <section className="vt-hero">
         <div className="vt-txt">
           <h1>{tr('Le prix de tes cartes, chaque jour')}</h1>
           <p>{tr('Tes classeurs, tes envies, ce que vaut ta collection.')}</p>
-          <LogoRow games={['pokemon', 'onepiece', 'magic', 'yugioh']} more={tr('et {n} autres jeux', { n: PICK_GAMES.length - 4 })} />
+          <LogoRow games={['pokemon', 'onepiece', 'magic', 'yugioh']} more={tr('et {n} autres jeux', { n: pickGames().length - 4 })} />
           <div className="vt-cta">
             <Link to="/ajouter" className="btn primary"><IPlus />{tr('Ajouter ma première carte')}</Link>
             <Link to="/decouvrir" className="btn ghost">{tr('Comment ça marche')}</Link>
@@ -169,14 +169,14 @@ function Welcome() {
         <Deck className="vt-deck" cards={deck} />
       </section>
       <section className="stack">
-        <div className="sec-h"><h2>{tr('Choisis ton jeu')}</h2><Link to="/jeux">{tr('Les {n} jeux', { n: PICK_GAMES.length })}</Link></div>
+        <div className="sec-h"><h2>{tr('Choisis ton jeu')}</h2><Link to="/jeux">{tr('Les {n} jeux', { n: pickGames().length })}</Link></div>
         <div className="gt-grid five">
           {games.map(g => (
             <Link key={g.id} to={`/jeux/${g.id}`} className="gt" aria-label={g.name}>
               <GameFace g={g} />
             </Link>
           ))}
-          <Link to="/jeux" className="gt all"><b>{tr('Les {n} jeux', { n: PICK_GAMES.length })}</b></Link>
+          <Link to="/jeux" className="gt all"><b>{tr('Les {n} jeux', { n: pickGames().length })}</b></Link>
         </div>
       </section>
       <MarketTop />

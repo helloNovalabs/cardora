@@ -4,20 +4,20 @@ import { versionsOf, type TcgdexVariants, canonVersion } from './versions'
 import { allStamped, byVersion, masterVersions, tpVersion, type MasterInfo } from './master'
 import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
-import { plain, tcgImage, tcgSet, tcgSetByName, tcgSets, type TcgSealed } from './tcg'
+import { plain, tcgImage, tcgPrices, tcgSet, tcgSetByName, tcgSets, type TcgSealed } from './tcg'
 import { sportSet, sportSets, SPORT_SETS } from './sport'
 import { fillPics } from './twins'
 import { sortByShelf } from './shelves'
-import { t } from './i18n'
+import { getAppLang, t } from './i18n'
 import { cardsToFr, gx, lorcanaEnNames, magicFrSearch } from './frNames'
 import { pokeBadge, pokeLogo } from './pokeLogos'
-import { FR_OWN } from './frPhotos'
+import { FR_OWN, FR_SET, frPhoto } from './frPhotos'
 import { BW11_NAMES, bw11Fr, enScan, frPage, inFrCatalogue } from './frOnly'
 import { withExtLogo } from './extLogos'
 import { USD_TO_EUR } from './store'
 import { dayOf, euPrice, euRows, pokeFigs, pokeFix } from './euPrices'
 import { jumboCards, jumboEnPic, JUMBO_SET } from './jumbos'
-import { midPrice, pokePrice, saneMarket } from './priceAvg'
+import { SOLD, SOLD_AT, midPrice, pokePrice, saneMarket } from './priceAvg'
 import { SUBS, TCG_PHOTOS, gapPic, isSubSeries, mainPic, matchTcg, officialPic, parentSet, rarityOf, subOf } from './subSeries'
 import { sortJp, sortZh } from './pokeRegions'
 
@@ -118,8 +118,14 @@ export const GAMES: GameMeta[] = [
   T('zombie', 'Zombie World Order', 36, '#4ADE80', 139220, 'more'),
 ]
 
+/** Les jeux dont les cartes existent en français (vérifié le 24/12/2026). Le sport n'a pas de langue. */
+const IN_FR = new Set<GameId>(['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'riftbound', 'swu', 'fftcg', 'fab'])
+export const gameInFr = (g: GameMeta) => IN_FR.has(g.id) || g.shelf === 'sport'
+
 /** Les jeux à montrer : Pokémon japonais et chinois ne sont pas des jeux à part, ce sont des catalogues de Pokémon. */
 export const PICK_GAMES = GAMES.filter(g => g.id !== 'pokemonjp' && g.id !== 'pokemonzh')
+/** Les jeux proposés dans la langue de l'appli. En français : seulement ceux qui existent en français. Une carte d'un autre jeu déjà rangée reste dans la collection. */
+export const pickGames = () => (getAppLang() === 'fr' ? PICK_GAMES.filter(gameInFr) : PICK_GAMES)
 
 export const gameMeta = (g: GameId) => GAMES.find(x => x.id === g)
 export const gameName = (g: string) => GAMES.find(x => x.id === g)?.name ?? g
@@ -428,6 +434,7 @@ async function listSetsRaw(game: GameId): Promise<SetInfo[]> {
       const sw = POKE_SWAP[x.id]
       if (POKE_DROP.has(x.id)) { list.splice(i, 1); continue }
       if (ownFr(x.id)) { x.name = FR_OWN[x.id]; x.logo = undefined; continue }
+      if (getPokeLang() === 'fr' && FR_SET[x.id]) x.name = FR_SET[x.id]
       if (!sw) continue
       if (used.has(sw[0])) { list.splice(i, 1); continue }
       used.add(sw[0])
@@ -554,6 +561,7 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
     type S = { id: string; name: string; logo?: string; symbol?: string; releaseDate?: string; cardCount: { official: number }; cards: C[] }
     let got = await pokeJsonLang<S>(`/sets/${encodeURIComponent(setId)}`, 72)
     if (ownFr(setId)) got = { ...got, data: { ...got.data, name: FR_OWN[setId], logo: undefined } }
+    if (getPokeLang() === 'fr' && FR_SET[setId]) got = { ...got, data: { ...got.data, name: FR_SET[setId] } }
     if (setId === 'bw11' && getPokeLang() === 'fr' && got.lang === 'en') {
       const { loadMons, pokeTcgFr } = await import('./frNames')
       await loadMons().catch(() => {})
@@ -588,8 +596,8 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
       }
     }
     const cards: Card[] = s.cards.map(c => ({
-      key: `pokemon:${c.id}`, game, id: c.id, setId: s.id, setName: s.name, number: c.localId, name: gx(c.name),
-      image: offPic.get(c.id) ?? (c.image ? `${c.image}/low.webp` : (!enOnly.has(c.id) && mainPic(c.id, got.lang)) || ''), ...(enOnly.has(c.id) ? { langs: ['en'] } : {}),
+      key: `pokemon:${c.id}`, game, id: c.id, setId: s.id, setName: s.name, number: c.localId.replace('%3F', '?'), name: gx(c.name),
+      image: (got.lang === 'fr' && frPhoto(c.id)) || (offPic.get(c.id) ?? (c.image ? `${c.image}/low.webp` : (!enOnly.has(c.id) && mainPic(c.id, got.lang)) || '')), ...(enOnly.has(c.id) ? { langs: ['en'] } : {}),
     }))
     // Toujours sans photo (surtout des promos) : la photo TCGplayer de la carte, d'après sa fiche anglaise
     const bare = cards.filter(c => !c.image).slice(0, 120)
@@ -732,7 +740,15 @@ const TP_NAMES: [string, string][] = [['normal', 'Normale'], ['holofoil', 'Holo'
 const tpKey = (k: string) => (k === '1st-edition' ? '1stEditionNormal' : k.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()))
 
 /** Les cartes que TCGdex relie à la fiche Cardmarket d'une autre carte (scripts/pokemon.py) : leur prix vient de pokeFix, sinon des États-Unis. `v` : l'ancienne liste, encore gardée sur les appareils, n'est plus lue. */
-const wrongPoke = () => cachedJson<string[]>('/data/poke-wrong.json?v=2', 6).then(l => new Set(l)).catch(() => new Set<string>())
+const wrongPoke = () => cachedJson<string[]>('/data/poke-wrong.json?v=3', 6).then(l => new Set(l)).catch(() => new Set<string>())
+
+/** Les cartes que TCGdex laisse sans prix américain : leur extension et leur produit chez TCGplayer (scripts/pokemon-us.py). */
+const pokeUs = () => cachedJson<Record<string, [number, number]>>('/data/poke-us.json', 24).catch((): Record<string, [number, number]> => ({}))
+async function usFig(id: string): Promise<{ productId: number; v: number; low: number | null } | null> {
+  const at = (await pokeUs())[id]
+  const f = at && (await tcgPrices(3, String(at[0])).catch(() => null))?.[at[1]]
+  return f?.v ? { productId: at[1], v: f.v, low: f.low ?? null } : null
+}
 
 export async function pokemonDetail(id: string): Promise<PokeDetail> {
   type D = { rarity?: string; illustrator?: string; hp?: number; types?: string[]; stage?: string; regulationMark?: string; category?: string; pricing?: { cardmarket?: CM; tcgplayer?: Record<string, TP | string> } } & TcgdexVariants
@@ -764,13 +780,14 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   const firstTp = tps.map(([, v]) => v).find(v => tpOf(v) != null)
   const tpMain = tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? tps.find(([k]) => /^unlimited/.test(k)) ?? (firstTp ? tps.find(([, v]) => v === firstTp) : undefined)
   // Le prix d'une carte en bon état : le chiffre du milieu chez Cardmarket, relevé pour les cartes anciennes souvent vendues usées
-  const tpv = tpMain && !/^1st/.test(tpMain[0]) ? tpOf(tpMain[1]) : null, tpEur = tpv == null ? null : tpv * USD_TO_EUR
+  const us = tps.length ? null : await usFig(id)
+  const tpv = us?.v ?? (tpMain && !/^1st/.test(tpMain[0]) ? tpOf(tpMain[1]) : null), tpEur = tpv == null ? null : tpv * USD_TO_EUR
   const figsH = { avg: num(cm?.['avg-holo']), avg30: num(cm?.['avg30-holo']), trend: num(cm?.['trend-holo']), avg7: num(cm?.['avg7-holo']), low: num(cm?.['low-holo']), avg1: num(cm?.['avg1-holo']) }
   const mixed = pokePrice(id, { avg: num(cm?.avg), avg30: num(cm?.avg30), trend: num(cm?.trend), avg7: num(cm?.avg7), low: num(cm?.low), avg1: num(cm?.avg1) }, tpEur, wrong)
     ?? (wrong ? null : pokePrice(id, figsH, tpEur))
   const good = mixed && !mixed.us ? mixed : null
   const up = (v: number | null) => (v == null || !good ? v : Math.round(v * good.k * 100) / 100)
-  const price: Price = good ? {
+  const price: Price = SOLD[id] ? { value: SOLD[id], currency: 'EUR', source: 'Ventes eBay', updated: SOLD_AT } : good ? {
     value: good.v,
     avg1: good.k > 1 ? null : pick(cm?.avg1, cm?.['avg1-holo']),
     avg7: up(pick(cm?.avg7, cm?.['avg7-holo'])),
@@ -779,7 +796,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
     currency: 'EUR', source: good.k > 1 ? 'Cardmarket et TCGplayer' : 'Cardmarket', updated: fix ? dayOf(fixes) : cm?.updated, ...(good.k > 1 ? { k: good.k } : {}), ...(good.unsure ? { unsure: true } : {}), ...(good.shaky ? { shaky: true } : {}), ...(good.thin ? { thin: true } : {}),
   } : {
     // Pas de prix Cardmarket : le prix TCGplayer, pour que chaque carte ait un prix
-    value: tpv ?? tpOf(firstTp) ?? null, low: num((tpv != null ? tpMain?.[1] : firstTp)?.lowPrice), currency: 'USD', source: 'TCGplayer (via TCGdex)',
+    value: tpv ?? tpOf(firstTp) ?? null, low: us ? num(us.low ?? undefined) : num((tpv != null ? tpMain?.[1] : firstTp)?.lowPrice), currency: 'USD', source: 'TCGplayer (via TCGdex)',
   }
   const market: MarketFigs = {
     cmLow: num(cm?.low), cmAvg: num(cm?.avg), cmTrend: num(cm?.trend), cmAvg30: num(cm?.avg30),
@@ -815,7 +832,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   // « Ma carte » propose tout : les versions des boosters et les tirages à part
   // (extension entière tamponnée, comme le 30e Anniversaire : le tampon n'est pas un tirage à part, la carte n'a que ses versions de booster)
   const versions = allStamped(raw) ? master.versions : [...new Set([...master.versions, ...versionsOf(raw)])].sort(byVersion)
-  return { ...(listed && !fixes ? { stale: true } : {}), versions, master, rarity: rarityOf(id, d.rarity ?? undefined), price, variants, market, tp: tps.map(([, v]) => v.productId).find(x => x != null), ...info }
+  return { ...(listed && !fixes ? { stale: true } : {}), versions, master, rarity: rarityOf(id, d.rarity ?? undefined), price, variants, market, tp: us?.productId ?? tps.map(([, v]) => v.productId).find(x => x != null), ...info }
 }
 
 /** Remplit les prix manquants d'une liste de cartes, et dans `master` leurs versions. Appelle onProgress au fil de l'eau. */
@@ -894,7 +911,7 @@ export async function searchCards(game: GameId, q: string, number?: string, fr =
         const setId = parentSet(c.id.slice(0, c.id.lastIndexOf('-')))
         const setName = names.get(setId)
         return {
-          key: `pokemon:${c.id}`, game, id: c.id, setId, ...(setName ? { setName } : {}), number: c.localId, name: gx(c.name),
+          key: `pokemon:${c.id}`, game, id: c.id, setId, ...(setName ? { setName } : {}), number: c.localId.replace('%3F', '?'), name: gx(c.name),
           image: c.image ? `${c.image}/low.webp` : mainPic(c.id, getPokeLang()) ?? officialPic(c.id, getPokeLang()) ?? '',
         }
       })
@@ -944,8 +961,11 @@ export async function priceFor(c: Card): Promise<Price | null> {
 
 // ---------- Une carte seule ----------
 
+/** Final Fantasy : la photo française du site officiel, au numéro de la carte. Si elle n'existe pas, CardFace remet la photo d'origine. */
+const ffPic = (c: Card) => (getAppLang() === 'fr' && /^\d+-\d{3}[A-Z]$/.test(c.number ?? '') && c.image.includes('tcgplayer') ? `https://fftcg.cdn.sewest.net/images/cards/full/${c.number}_fr.jpg` : c.image)
+
 /** Une carte déjà rangée avec une photo anglaise : sa photo dans la langue choisie, quand le site officiel l'a. */
-export const picInLang = (c: Card): string =>
+export const picInLang = (c: Card): string => c.game === 'fftcg' ? ffPic(c) :
   c.game === 'pokemon' && !c.langs?.length && (!c.image || /assets\.tcgdex\.net\/en\/|tcgplayer/.test(c.image)) && !c.extra?.soon ? mainPic(c.id, getPokeLang()) ?? officialPic(c.id, getPokeLang()) ?? c.image : c.image
 
 const picMem = new Map<string, Promise<string>>()
@@ -980,6 +1000,8 @@ export function picFallback(c: Card): Promise<string> {
     return cachedJson<{ image?: string }>(`${tcgdexAt('en')}/cards/${encodeURIComponent(c.id)}`, 168).then(d => (d.image ? `${d.image}/high.webp` : '')).catch(() => '')
   }
   if (c.game !== 'pokemon' || !c.image.includes('assets.tcgdex.net')) return Promise.resolve('')
+  // La petite photo manque parfois alors que la grande existe : même carte, même langue
+  if (c.image.endsWith('/low.webp')) return Promise.resolve(c.image.replace('/low.webp', '/high.webp'))
   let p = picMem.get(c.image)
   if (!p) {
     p = (async () => {

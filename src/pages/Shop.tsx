@@ -5,7 +5,7 @@ import { dayMonth, getAppLang, t as tr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { ShareTiles } from '../components/ShareTiles'
-import { PICK_GAMES, gameColor, gameMeta } from '../lib/games'
+import { pickGames, gameColor, gameMeta } from '../lib/games'
 import { tcgSealed, tcgSets } from '../lib/tcg'
 import { findSealed, namer, type Item, type KindId, type Namer } from '../lib/sealedSearch'
 import { isFr, loadMons, numberIn, rarityLabel, usOnly, variantFr } from '../lib/frNames'
@@ -32,7 +32,7 @@ import { SetMark } from '../components/Marks'
 import { GameLogo, GameMark } from '../components/Logos'
 
 const MAIN: GameId[] = ['pokemon', 'onepiece', 'lorcana', 'magic', 'yugioh', 'riftbound']
-const OTHERS = PICK_GAMES.filter(g => g.tcg && !MAIN.includes(g.id))
+const others = () => pickGames().filter(g => g.tcg && !MAIN.includes(g.id))
 /** Les rayons de la boutique (les cartes à l'unité n'apparaissent que dans une recherche). */
 const KINDS: [KindId | 'all' | 'card', string][] = [['all', 'Tout'], ['card', 'Cartes'], ['booster', 'Boosters'], ['display', 'Displays'], ['coffret', 'Coffrets'], ['deck', 'Decks']]
 const RANK: Record<KindId, number> = { display: 0, coffret: 1, booster: 2, deck: 3 }
@@ -281,7 +281,7 @@ export default function Shop() {
       </div>
       {more && (
         <div className="logo-grid">
-          {OTHERS.map(g => <button key={g.id} className={game === g.id ? 'on' : ''} aria-label={g.name} onClick={() => { setGame(g.id); setMore(false) }}><GameLogo game={g.id} name={g.name} /></button>)}
+          {others().map(g => <button key={g.id} className={game === g.id ? 'on' : ''} aria-label={g.name} onClick={() => { setGame(g.id); setMore(false) }}><GameLogo game={g.id} name={g.name} /></button>)}
         </div>
       )}
       </section>

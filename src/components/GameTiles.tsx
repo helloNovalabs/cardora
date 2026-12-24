@@ -1,7 +1,7 @@
-import { t as tr } from '../lib/i18n'
+import { getAppLang, t as tr } from '../lib/i18n'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PICK_GAMES as GAMES, type GameMeta } from '../lib/games'
+import { GAMES, pickGames, type GameMeta } from '../lib/games'
 import { useCollection } from '../lib/store'
 import { ISearch } from './Icons'
 import { GameFace } from './GameFace'
@@ -9,10 +9,15 @@ import { sportRegion } from '../lib/sport'
 import { useFavGames } from '../lib/sync'
 import { usePhone } from '../lib/usePhone'
 
-const SHELVES: { id: GameMeta['shelf']; title: string; hint: string }[] = [
-  { id: 'big', title: 'Les plus collectionnés', hint: '' },
-  { id: 'sport', title: 'Sport', hint: '' },
-  { id: 'more', title: 'Tous les autres jeux', hint: '' },
+type Shelf = { id: string; title: string; hint: string; has: (g: GameMeta) => boolean }
+const SHELVES: Shelf[] = [
+  { id: 'big', title: 'Les plus collectionnés', hint: '', has: g => g.shelf === 'big' },
+  { id: 'sport', title: 'Sport', hint: '', has: g => g.shelf === 'sport' },
+  { id: 'more', title: 'Tous les autres jeux', hint: '', has: g => g.shelf === 'more' },
+]
+/** Appli en français : seulement les jeux qui existent en français (pickGames). */
+const SHELVES_FR: Shelf[] = [
+  { id: 'big', title: 'En français', hint: '', has: g => g.shelf !== 'sport' }, SHELVES[1],
 ]
 
 const US_FIRST = ['baseball', 'basket', 'nfl', 'hockey', 'foot', 'f1', 'golf']
@@ -35,15 +40,18 @@ export default function GameTiles() {
 
   const t = q.trim().toLowerCase()
   // Pokémon Chine s'ouvre depuis la page Pokémon (choix de la langue)
-  const shown = GAMES.filter(g => g.id !== 'pokemonzh' && (!t || g.name.toLowerCase().includes(t)))
+  const pick = pickGames()
+  const shown = pick.filter(g => !t || g.name.toLowerCase().includes(t))
   // Au téléphone, chaque jeu une seule fois : ceux où j'ai des cartes et mes favoris en haut, le reste dans les rayons
-  const ids = phone ? [...new Set([...Object.keys(per).sort((a, b) => per[b] - per[a]), ...favs])] : favs
+  // Un jeu où j'ai des cartes mais qui n'est plus proposé dans cette langue y reste aussi
+  const kept = Object.keys(per).filter(id => !pick.some(g => g.id === id))
+  const ids = phone ? [...new Set([...Object.keys(per).sort((a, b) => per[b] - per[a]), ...favs])] : [...new Set([...favs, ...kept])]
   const mine = ids.map(id => GAMES.find(g => g.id === id)).filter((g): g is GameMeta => !!g)
   return (
     <div className="stack" style={{ gap: 22 }}>
       <div className="search">
         <ISearch />
-        <input className="field" placeholder={tr('Chercher parmi {n} jeux', { n: GAMES.length - 1 })} value={q} onChange={e => setQ(e.target.value)} />
+        <input className="field" placeholder={tr('Chercher parmi {n} jeux', { n: pick.length })} value={q} onChange={e => setQ(e.target.value)} />
       </div>
       {!t && mine.length > 0 && (
           <section className="stack" style={{ gap: 10 }}>
@@ -51,8 +59,8 @@ export default function GameTiles() {
             <div className="gt-grid">{mine.map(g => tile(g, phone))}</div>
           </section>
       )}
-      {SHELVES.map(sh => {
-        const list = shown.filter(g => g.shelf === sh.id && (!phone || t || !mine.includes(g)))
+      {(getAppLang() === 'fr' ? SHELVES_FR : SHELVES).map(sh => {
+        const list = shown.filter(g => sh.has(g) && (!phone || t || !mine.includes(g)))
         // En anglais, les sports américains d'abord
         if (sh.id === 'sport' && sportRegion() === 'us') { const at = (g: GameMeta) => { const i = US_FIRST.indexOf(g.id); return i < 0 ? 9 : i }; list.sort((a, b) => at(a) - at(b)) }
         if (!list.length) return null

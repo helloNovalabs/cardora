@@ -1,3 +1,4 @@
+import { frPhoto } from './frPhotos'
 import { JUMBO_SET, jumboEnPic } from './jumbos'
 import type { SetData } from './games'
 import type { Card, SetInfo } from './types'
@@ -22,15 +23,20 @@ const POP_EN: Record<string, string> = {
 }
 export const enScan = (cardId: string) => {
   const at = cardId.lastIndexOf('-')
-  return POP_EN[cardId.slice(0, at)]?.split(' ').includes(cardId.slice(at + 1)) ?? false
+  return !frPhoto(cardId) && (POP_EN[cardId.slice(0, at)]?.split(' ').includes(cardId.slice(at + 1)) ?? false)
 }
+
+/** La photo de cette carte est anglaise. */
+const enPhoto = (c: Card) => !!c.image && (enScan(c.id) || jumboEnPic(c) || c.image.includes('/cms2/'))
 
 /** La page d'une extension sans ses cartes anglaises, sauf celles que la personne possède. */
 export function frOnly(d: SetData, has: (c: Card) => boolean): SetData {
   const other = d.otherLang?.cards.filter(has) ?? []
-  const cards = KEEP.has(d.set.id) ? d.cards.filter(c => !jumboEnPic(c) || has(c)) : d.cards
+  const cards = (KEEP.has(d.set.id) ? d.cards.filter(c => !jumboEnPic(c) || has(c)) : d.cards)
+    // Aucune photo française connue : la carte dessinée par Cardora, jamais la photo anglaise
+    .map(c => (enPhoto(c) && !has(c) ? { ...c, image: '', extra: { ...c.extra, noFr: '1' } } : c))
   const { otherLang, ...rest } = d
-  return { ...rest, cards, ...(KEEP.has(d.set.id) ? { enPics: cards.filter(jumboEnPic).length } : {}), ...(other.length ? { otherLang: { ...otherLang!, cards: other } } : {}) }
+  return { ...rest, cards, ...(KEEP.has(d.set.id) ? { enPics: cards.filter(jumboEnPic).length } : { enPics: cards.filter(enPhoto).length }), ...(other.length ? { otherLang: { ...otherLang!, cards: other } } : {}) }
 }
 
 /** L'image d'une série : le logo de l'extension qui lui a donné son nom, sinon de la première sortie (la liste va de la plus récente à la plus ancienne). */

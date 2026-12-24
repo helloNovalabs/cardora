@@ -5,7 +5,7 @@ import { isJumbo, jumboCards } from './jumbos'
 import { getPokeLang } from './pokeLang'
 import { mainPic } from './subSeries'
 import { tcgSets } from './tcg'
-import type { Card, GameId } from './types'
+import type { Card, GameId, SetInfo } from './types'
 
 /** Noms français officiels des articles du Marché (cartes, extensions, produits scellés). */
 
@@ -84,6 +84,8 @@ const OP_FR: Record<string, string> = {
   'ST-15': 'Deck de démarrage 15 : Edward Newgate (rouge)', 'ST-16': 'Deck de démarrage 16 : Uta (vert)', 'ST-17': 'Deck de démarrage 17 : Don Quijote Doflamingo (bleu)', 'ST-18': 'Deck de démarrage 18 : Monkey D. Luffy (violet)', 'ST-19': 'Deck de démarrage 19 : Smoker (noir)', 'ST-20': 'Deck de démarrage 20 : Charlotte Katakuri (jaune)',
   'ST-22': 'Deck de démarrage 22 : Ace et Newgate', 'ST-23': 'Deck de démarrage 23 : Shanks (rouge)', 'ST-24': 'Deck de démarrage 24 : Jewelry Bonney (vert)', 'ST-25': 'Deck de démarrage 25 : Baggy (bleu)', 'ST-26': 'Deck de démarrage 26 : Monkey D. Luffy (violet et noir)', 'ST-27': 'Deck de démarrage 27 : Marshall D. Teach (noir)', 'ST-28': 'Deck de démarrage 28 : Yamato (vert et jaune)',
   'ST-30': 'Deck de démarrage 30 : Luffy et Ace', 'ST-31': 'Deck de démarrage 31 : Monkey D. Luffy (rouge)', 'ST-32': 'Deck de démarrage 32 : Roronoa Zoro (vert)', 'ST-33': 'Deck de démarrage 33 : Kuzan (bleu)', 'ST-34': 'Deck de démarrage 34 : Charlotte Katakuri (violet)', 'ST-35': 'Deck de démarrage 35 : Sabo (rouge et noir)', 'ST-36': 'Deck de démarrage 36 : Eustass « Captain » Kidd (jaune)',
+  EB02: 'Extra Booster Anime 25th Collection', EB03: 'Extra Booster One Piece Heroines Edition', EB05: 'Extra Booster One Piece Heroines Edition vol. 2', PRB01: 'Premium Booster The Best', PRB02: 'Premium Booster The Best vol. 2',
+  'ST-21': 'Deck de démarrage EX 21 : Gear 5th', 'ST-29': 'Deck de démarrage 29 : Egg Head',
   'ST-37': 'Deck de démarrage 37 : Les Pirates et la Princesse du Désert', 'ST-38': 'Deck de démarrage 38 : Baroque Works',
 }
 const EVENT = / Release Event Cards( \([^)]*\))?$/i
@@ -91,6 +93,24 @@ const EVENT = / Release Event Cards( \([^)]*\))?$/i
 export function opSetFr(name: string): string | undefined {
   const code = name.match(/^([A-Z0-9-]+):/)?.[1], fr = code && OP_FR[code]
   return fr ? fr + (EVENT.test(name) ? ' (cartes d’avant-première)' : '') : undefined
+}
+
+type SetsFile = { magic: Record<string, string>; yugioh: Record<string, string>; yugiohNo: string[] }
+/** Les extensions sorties en français (scripts/extensions-fr.py). */
+const setsFile = () => file<SetsFile>('/data/sets-fr.json')
+/** Les jeux où l'on sait quelles extensions existent en français. */
+export const SPLIT_FR = new Set<GameId>(['magic', 'onepiece', 'yugioh', 'fab', 'lorcana'])
+/** Chaque extension marquée « fr » (sortie en français) ou « us » (jamais). Les autres jeux : rien. */
+export async function markFr(game: GameId, sets: SetInfo[]): Promise<SetInfo[]> {
+  if (!SPLIT_FR.has(game)) return sets
+  const f = game === 'magic' || game === 'yugioh' ? await setsFile() : null, no = new Set(game === 'yugioh' ? f!.yugiohNo : [])
+  const is = (s: SetInfo) => game === 'magic' ? s.id in f!.magic || !!s.soon
+    : game === 'yugioh' ? !no.has(s.name)
+    // Flesh and Blood : seuls les « History Pack » ont été imprimés en français. Lorcana : D23 et EPCOT, événements américains
+    : game === 'fab' ? /^Histor(y|ic) Pack/i.test(s.name)
+    : game === 'lorcana' ? !/^(D23|EPCOT)\b/.test(s.name)
+    : !!opSetFr(s.name) || s.code === 'OP-PR'
+  return sets.map(s => ({ ...s, region: is(s) ? 'fr' as const : 'us' as const }))
 }
 
 /** Les extensions d'un jeu, anglais → français (vide si on ne connaît pas de nom français). */
@@ -104,11 +124,17 @@ export async function frSets(game: GameId): Promise<Map<string, string>> {
     for (const s of en) if (by.has(s.id) && !/^[A-Z]/.test(s.id)) out.set(clean(s.name), by.get(s.id)!)
   } else if (game === 'lorcana') for (const [e, f] of Object.entries((await lorcana()).sets)) out.set(clean(e), f)
   else if (game === 'onepiece') for (const s of await tcgSets(68)) { const f = opSetFr(s.name); if (f) out.set(clean(s.name), f) }
+  else if (game === 'yugioh') for (const [e, f] of Object.entries((await setsFile()).yugioh)) out.set(clean(e), f)
+  else if (game === 'magic') {
+    const { magic } = await setsFile()
+    const d = await cachedJson<{ data: { code: string; name: string }[] }>(`${SCRY}/sets`, 72)
+    for (const x of d.data) if (magic[x.code]) out.set(clean(x.name), magic[x.code])
+  }
   return out
 }
 const SET_WORDS: [RegExp, string][] = [
   [/^Starter Deck:? (\d+):? (.+)$/i, 'Deck de démarrage $1 : $2'], [/^Starter Deck:? /i, 'Deck de démarrage '], [/^Structure Deck:? /i, 'Deck de structure '],
-  [/^Promo Pack: /i, 'Boosters promo '], [/^Art Series: /i, 'Cartes illustration '], [/^Commander: /i, 'Commander '],
+  [/^Historic Pack 1 Blitz Deck: /i, 'Deck Blitz History Pack 1 : '], [/^Promo Pack: /i, 'Boosters promo '], [/^Art Series: /i, 'Cartes illustration '], [/^Commander: /i, 'Commander '],
   [/ Release Event Cards$/i, ' (cartes d’avant-première)'], [/ Pre-?Release Cards$/i, ' (cartes d’avant-première)'], [/ \((1st|First) Edition\)$/i, ' (1re édition)'], [/ \(2nd Edition\)$/i, ' (2e édition)'],
   [/\bPromotion Cards$/i, 'Cartes promo'], [/\bPromos$/i, 'Promos'], [/ \(All Foil Edition\)$/i, ' (tout en brillant)'],
 ]
@@ -377,6 +403,11 @@ export async function setCardsToFr(game: GameId, setId: string, cards: Card[]): 
     const f = by.get(c.number)
     if (f) return { ...c, en: c.en ?? c.name, name: scName(f), image: scPic(f) || c.image }
     const n = names.get(c.name)
-    return n ? { ...c, en: c.en ?? c.name, name: n } : c
+    return n ? { ...c, en: c.en ?? c.name, name: n, extra: { ...c.extra, notFr: '1' } } : { ...c, extra: { ...c.extra, notFr: '1' } }
   })
+}
+/** Les cartes d'une extension Magic sorties en français. Trop peu connues (moins de la moitié) : la liste française est incomplète, on montre tout. */
+export function onlyFr(cards: Card[], has: (c: Card) => boolean): Card[] {
+  const fr = cards.filter(c => !c.extra?.notFr).length
+  return fr * 2 < cards.length ? cards : cards.filter(c => !c.extra?.notFr || has(c))
 }

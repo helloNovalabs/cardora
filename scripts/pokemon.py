@@ -62,13 +62,16 @@ A = 'https://api.tcgdex.net/v2/en/'
 old = json.load(open(WRONG)); WS = set(old); WSETS = {i.rsplit('-', 1)[0] for i in WS}
 pool = ThreadPoolExecutor(24)
 sets = [s for s in pool.map(lambda s: get(A + 'sets/' + q(s['id']), 's-' + q(s['id']) + '.json'), get(A + 'sets', 'sets.json')) if s and (s.get('serie') or {}).get('id') != 'tcgp']
-ids = []
-for s in sets:
-    k = Counter(base(c['name']) for c in s['cards'])
-    ids += [c['id'] for c in s['cards'] if s['id'] in WSETS or k[base(c['name'])] > 1]
+ids = [c['id'] for s in sets for c in s['cards']]
 C = {i: c for i, c in zip(ids, pool.map(lambda i: get(A + 'cards/' + q(i), 'c-' + q(i) + '.json'), ids)) if c}
 bys = defaultdict(list)
 for i, c in C.items(): bys[c['set']['id']].append(c)
+# À reprouver aussi : les cartes sans fiche, et celles qui partagent la fiche d'une autre carte (24/12/2026)
+use = defaultdict(list)
+for i, c in C.items(): use[pid(c)].append(i)
+SHARED = {i for p, l in use.items() if p and len(l) > 1 for i in l}; NONE = set(use[None])
+WS |= SHARED | NONE
+print('fiches partagées', len(SHARED), '; sans fiche', len(NONE))
 print('cartes lues', len(C), flush=True)
 
 def same(c, p):
@@ -88,14 +91,22 @@ def solve(l, ps):
     s0, a0 = sc[0]
     return {i: (a0[k], next((s for s, a in sc if a[k] != a0[k]), 99) - s0) for k, i in enumerate(l) if tpv(C[i])}
 
+def find(cs):
+    if len(cs) < 5: return None
+    full = [c for c in cs if c.get('attacks')]
+    sc = sorted(((sum(any(p['a'] and same(c, p) for p in l) for c in full), -len(l), e) for e, l in EX.items() if len(l) < 4 * len(cs)), reverse=True)[:2]
+    ok = full and sc and sc[0][0] >= .5 * len(full) and (len(sc) < 2 or sc[0][0] > sc[1][0])
+    print('extension trouvée' if ok else 'extension inconnue', cs[0]['set']['id'], len(full), sc)
+    return sc[0][2] if ok else None
 R, why, left = {}, {}, []
 # Vérifiées à la main : même carte, écrite autrement chez Cardmarket
 HAND = {'dp6-58': 278207, 'pl2-42': 278616, 'ex6-98': 276274, 'ex4-48': 276025, 'ex13-103': 277073, 'ex8-98': 276501}
-EXP = {'tk-bw-e': 1630, 'tk-dp-l': 1628}  # kits dont aucune carte n'est bien reliée
+EXP = {'tk-bw-e': 1630, 'tk-dp-l': 1628, 'sma': 2514, 'tk-xy-w': 1632, 'tk-xy-b': 1632}  # kits et coffre chromatique dont aucune carte n'est bien reliée
 test = Counter()
 for s, cs in bys.items():
     ok = Counter(by[pid(c)]['idExpansion'] for c in cs if c['id'] not in WS and pid(c) in by).most_common(1)
-    e = EXP.get(s) or (ok[0][0] if ok else None)
+    # Aucune carte reliée (promos Noir et Blanc, Diamant et Perle) : l'extension Cardmarket qui a le plus de cartes au même nom et aux mêmes attaques
+    e = EXP.get(s) or (ok[0][0] if ok else find(cs))
     if not e: left += [c['id'] for c in cs if c['id'] in WS]; continue
     M = {c['id']: tuple(sorted(p['idProduct'] for p in EX[e] if same(c, p))) for c in cs}
     gr = defaultdict(list)
@@ -154,6 +165,11 @@ for i in sorted(R, key=lambda i: rank.index(why[i])):
     if R[i] in own: left.append(i)
     else: own[R[i]] = i
 for i in left: R.pop(i, None)
+# Une fiche partagée dont le lien reste plausible (bon nom, bonnes attaques, prix proche des États-Unis) n'est pas retirée
+def fits(i):
+    p = by.get(pid(C[i])); t, v = tpv(C[i]), cmv(pid(C[i]))
+    return i not in old and p and pid(C[i]) not in own and same(C[i], p) and not (t and v and not 1 / 3 < v / t < 3)
+left = [i for i in left if not fits(i)]
 new = sorted(set(R) - set(old)); left = sorted(set(left))
 print('règle du prix sur des cartes déjà bonnes (sûre, juste) :', dict(test))
 print('signalées avant', len(old), '; reliées', len(set(R) & set(old)), Counter(why[i] for i in R if i in old).most_common(), '; en plus', len(new), Counter(why[i] for i in new).most_common(), '; douteuses', len(left), Counter(i.rsplit('-', 1)[0] for i in left).most_common(12))
