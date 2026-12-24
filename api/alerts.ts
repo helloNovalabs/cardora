@@ -52,7 +52,7 @@ export function goodEur(id: string, cm: (number | null)[], tp?: TPx): number | n
 }
 
 /** Le même que SOLD dans src/lib/priceAvg.ts : prix tirés des ventes eBay, en euros. */
-export const SOLD: Record<string, number> = { 'ex11-113': 3420, 'sv08.5-161': 990, 'ecard1-6': 950, 'ex3-100': 920, 'col1-SL6': 500, 'ex6-7': 78, 'ex15-100': 10950, 'ex13-104': 10160, 'ex8-105': 6560, 'ex13-102': 4840, 'ex15-101': 4830, 'bw8-134': 1025, 'np-7': 870, 'smp-SM166': 200, 'smp-SM148': 175, 'exu-H': 28 }
+export const SOLD: Record<string, number> = { 'ex11-113': 3420, 'sv08.5-161': 990, 'ecard1-6': 950, 'ex3-100': 920, 'col1-SL6': 500, 'ex6-7': 78, 'ex15-100': 10950, 'ex13-104': 10160, 'ex8-105': 6560, 'ex13-102': 4840, 'ex15-101': 4830, 'bw8-134': 1025, 'np-7': 870, 'smp-SM166': 200, 'smp-SM148': 175, 'exu-H': 28, 'ex11-112': 3790, 'ex16-102': 2200, 'np-31': 175 }
 
 /** Une ligne de cmPrices('pokefix') sous la forme des chiffres de TCGdex. Le même que dans src/lib/euPrices.ts. */
 export const pokeFigs = (r: CmRow): Record<string, number> => Object.fromEntries(['avg', 'avg30', 'trend', 'avg7', 'low', 'avg1'].flatMap((k, i) => [[k, r[i] ?? 0], [`${k}-holo`, r[i + 6] ?? 0]]))
