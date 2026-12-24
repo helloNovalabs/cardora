@@ -84,7 +84,7 @@ export interface State { owned: Record<string, Owned>; followed: Followed[]; sea
 /** Un produit scellé reconnu par un scan. */
 export interface ScanItem { game: GameId; setName: string; name: string; kind: SealedKind; image?: string; src: string }
 /** Un scan : la carte ou le produit reconnu, et où il a été rangé (rien : il attend). */
-export interface ScanLog { id: string; at: number; card?: Card; item?: ScanItem; price?: Price | null; lang?: string; grade?: Grade; done?: 'owned' | 'wish' | 'sealed' }
+export interface ScanLog { id: string; at: number; card?: Card; item?: ScanItem; price?: Price | null; lang?: string; v?: string; grade?: Grade; done?: 'owned' | 'wish' | 'sealed' }
 /** Une vente : combien de cartes, à quel prix (pour une), les frais (en tout) et ce qu'elles avaient coûté (pour une, si noté). */
 export interface Sale { id: string; card: Card; qty: number; price: number; fees: number; buy: number | null; at: number; grade?: Grade | null; lang?: string; boughtAt?: number
   /** Les exemplaires vendus (version, langue…), remis tels quels si on annule la vente. */

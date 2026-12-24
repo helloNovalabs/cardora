@@ -44,6 +44,33 @@ export function look(g: Uint8Array, w: number, h: number): Look {
   }
 }
 
+/** Y a-t-il un vrai rectangle dans le cadre ? Quatre bords droits, chacun plus clair ou plus foncé d'un même côté sur toute sa longueur.
+ *  `look` compte aussi les rainures d'un parquet ou le grain d'un tapis (70 photos de sol sur 72 partaient, mesuré le 24/12/2026) ; ici, une seule.
+ *  Rend sa largeur divisée par sa hauteur ; 0 : pas de rectangle. */
+export function outline(g: Uint8Array, w: number, h: number): number {
+  const at = (x: number, y: number) => g[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))], N = 10
+  const line = (from: number, to: number, len: number, a: number, b: number, jump: (p: number, k: number) => number) => {
+    let share = 0, force = 0, p0 = 0
+    for (let p = from; p <= to; p++) for (let t = -4; t <= 4; t++) {
+      let pos = 0, neg = 0, sum = 0
+      for (let n = 0; n < N; n++) {
+        let m = 0, c = 0
+        for (let k = Math.round(a + (b - a) * n / N); k < a + (b - a) * (n + 1) / N; k++) { m += jump(Math.round(p + t * (k / len - 0.5)), k); c++ }
+        m /= c || 1; sum += m
+        if (m > 7) pos++; else if (m < -7) neg++
+      }
+      const s = Math.max(pos, neg) / N, f = Math.abs(sum) / N
+      if (s > share || (s === share && f > force)) { share = s; force = f; p0 = p }
+    }
+    return { share, p: p0 }
+  }
+  const jx = (x: number, y: number) => (at(x + 1, y) + at(x + 2, y) - at(x - 1, y) - at(x - 2, y)) / 2, jy = (y: number, x: number) => (at(x, y + 1) + at(x, y + 2) - at(x, y - 1) - at(x, y - 2)) / 2
+  const W3 = Math.floor(w * 0.3), W7 = Math.floor(w * 0.7), H3 = Math.floor(h * 0.3), H7 = Math.floor(h * 0.7)
+  const l = line(3, W3, h, h * 0.22, h * 0.78, jx), r = line(W7, w - 4, h, h * 0.22, h * 0.78, jx), t = line(3, H3, w, w * 0.24, w * 0.76, jy), b = line(H7, h - 4, w, w * 0.24, w * 0.76, jy)
+  const sides = [l, r, t, b].map(x => x.share).sort((x, y) => x - y)
+  return sides[0] >= 0.8 && sides[1] >= 0.9 ? (r.p - l.p) / (b.p - t.p) : 0
+}
+
 /** Décide quand prendre la photo. On lui donne une image environ toutes les 90 ms. */
 export class AutoShutter {
   private prev: Uint8Array | null = null

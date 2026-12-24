@@ -346,7 +346,7 @@ export function missingFromTcg(have: SetInfo[], tcg: SetInfo[]): SetInfo[] {
 }
 /** Ce groupe TCGplayer Pokémon a-t-il sa page dans Cardora ? (« tcg-<numéro> ») */
 export const pokeTcgGroups = () => new Set(POKE_TCG.map(x => String(x[0])))
-const isPokeTcgCard = (id: string) => /^\d+$/.test(id)
+export const isPokeTcgCard = (id: string) => /^\d+$/.test(id)
 
 /** Vieilles extensions sans aucune carte ni aucun produit chez TCGplayer (vu le 23/12/2026) : rien à montrer. */
 const NOTHING = new Set(['yugioh:tcg-1844', 'yugioh:tcg-574', 'yugioh:tcg-586', 'yugioh:tcg-585', 'yugioh:tcg-229', 'yugioh:tcg-579', 'yugioh:tcg-199', 'akora:23422'])

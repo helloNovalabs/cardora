@@ -19,9 +19,9 @@ self.onmessage = async (e: MessageEvent<Ask>) => {
     return
   }
   const px = new Uint8ClampedArray(m.px)
-  let hits: { game: string; i: number; score: number }[] = []
+  let hits: { game: string; i: number; score: number; at: Place }[] = []
   if (lens && albums.length) for (const at of m.at) {
-    const got = find(px, m.W, m.H, at, lens, albums).map(h => ({ game: albums[h.album].game, i: h.i, score: h.score }))
+    const got = find(px, m.W, m.H, at, lens, albums, 60).map(h => ({ game: albums[h.album].game, i: h.i, score: h.score, at: h.place }))
     if (!hits.length || (got[0]?.score ?? 0) > hits[0].score) hits = got
     if ((hits[0]?.score ?? 0) > 0.85) break
   }

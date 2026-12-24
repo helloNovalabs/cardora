@@ -9,15 +9,15 @@ import { CardFace } from './CardFace'
 import { ICheck } from './Icons'
 
 /** Range une carte scannée tout de suite ; son prix arrive après s'il n'est pas encore là. */
-export function keepCard(card: Card, price: Price | null | undefined, lang?: string, grade?: Grade | null) {
+export function keepCard(card: Card, price: Price | null | undefined, lang?: string, grade?: Grade | null, v?: string) {
   if (grade) { if (!addGraded(card, price ?? null, grade, { lang })) toast(tr('Tu l’as déjà avec une meilleure note : la fiche garde la meilleure.')) }
-  else addCard(card, price ?? null, undefined, { scanned: true, lang })
+  else addCard(card, price ?? null, undefined, { scanned: true, lang, v })
   if (price === undefined) priceFor(card).then(p => { if (p) updatePrices({ [card.key]: p }) }).catch(() => {})
 }
 export function keepWish(card: Card, price: Price | null | undefined) { if (!getState().wish?.[card.key]) toggleWish(card, price ?? null) }
 
 const keep = (x: ScanLog) => {
-  if (x.card) { keepCard(x.card, x.price, x.lang, x.grade); editScan(x.id, { done: 'owned' }) }
+  if (x.card) { keepCard(x.card, x.price, x.lang, x.grade, x.v); editScan(x.id, { done: 'owned' }) }
   else if (x.item) { addSealedItem(x.item, x.price, 1, null); editScan(x.id, { done: 'sealed' }) }
 }
 

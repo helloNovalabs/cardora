@@ -1,9 +1,13 @@
 import type { Card } from './types'
 import type { Place } from './eye'
 import { sameNumber } from './identify.ts'
+import { locate } from './locate'
+import { toGray } from './autoScan'
 
 /** Reconnaître une carte à son image : ce que le scan utilise d'abord. L'IA (api/scan.ts) ne sert que si l'œil hésite. */
-export interface Seen { game: string; i: number; score: number }
+/** `at` : où est la carte, dans une image ramenée à EYE_W pixels de large */
+export interface Seen { game: string; i: number; score: number; at?: Place }
+export const EYE_W = 160
 type Shelf = { id: string; at?: string; cards: string[] }
 
 /** À partir de là, c'est la bonne : aucune des 60 cartes inconnues montrées exprès n'est montée jusqu'ici (23/12/2026) */
@@ -61,7 +65,7 @@ export async function openEye(first: string[], owned: string[] = []): Promise<vo
         if (!x) return
         x.hits.push(...(m.hits ?? []))
         if (--x.left > 0) return
-        waiting.delete(m.id!); x.done(x.hits.sort((a, b) => b.score - a.score).slice(0, 12))
+        waiting.delete(m.id!); x.done(x.hits.sort((a, b) => b.score - a.score).slice(0, 60))
       }
       c.w.onerror = () => { stop(); opening = false }
       c.w.postMessage({ load: loadOf(mine) })
@@ -81,7 +85,7 @@ export const eyeOpen = () => crew.some(c => c.ready > 0)
 export function seeCard(src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, frame: { x: number; y: number; w: number; h: number } | null, sizes: number[] = [1]): Promise<Seen[]> {
   const on = crew.filter(c => c.ready > 0)
   if (!on.length) return Promise.resolve([])
-  const W = 160, H = Math.max(40, Math.min(420, Math.round((sh / sw) * W)))
+  const W = EYE_W, H = Math.max(40, Math.min(420, Math.round((sh / sw) * W)))
   const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })
   if (!x) return Promise.resolve([])
   // En deux fois : réduire d'un coup abîme l'image sur certains téléphones
@@ -93,7 +97,11 @@ export function seeCard(src: CanvasImageSource, sx: number, sy: number, sw: numb
   x.imageSmoothingQuality = 'high'; x.drawImage(mid, 0, 0, W, H)
   const px = x.getImageData(0, 0, W, H).data.buffer
   const fit = (k: number): Place => { const w = Math.min(W, H * 63 / 88) * k; return { cx: W / 2, cy: H / 2, w, h: w * 88 / 63, a: 0 } }
-  const at = !frame ? [fit(0.98), fit(0.84), fit(0.7)] : sizes.map(k => ({ cx: (frame.x + frame.w / 2 - sx) * W / sw, cy: (frame.y + frame.h / 2 - sy) * H / sh, w: k * frame.w * W / sw, h: k * frame.h * H / sh, a: 0 }))
+  // D'abord là où on voit les bords d'une carte (elle est rarement pile dans le cadre), sinon à la place attendue
+  const q = document.createElement('canvas'), z = q.getContext('2d', { willReadFrequently: true })!
+  q.width = 96; q.height = Math.round(H * 96 / W); z.imageSmoothingQuality = 'high'; z.drawImage(mid, 0, 0, q.width, q.height)
+  const e = W / 96, edges = locate(toGray(z.getImageData(0, 0, q.width, q.height).data), q.width, q.height, 2).map(p => ({ cx: p.cx * e, cy: p.cy * e, w: p.w * e * 1.04, h: p.h * e * 1.04, a: p.a }))
+  const at = [...edges, ...(!frame ? [fit(0.98), fit(0.84), fit(0.7)] : sizes.map(k => ({ cx: (frame.x + frame.w / 2 - sx) * W / sw, cy: (frame.y + frame.h / 2 - sy) * H / sh, w: k * frame.w * W / sw, h: k * frame.h * H / sh, a: 0 })))]
   const id = nextId++
   return new Promise(done => {
     waiting.set(id, { left: on.length, hits: [], done })
@@ -106,6 +114,19 @@ const shelf = (game: string) => {
   let p = shelves.get(game)
   if (!p) { p = fetch(`/empreintes/${game}.json?v=${version}`).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Shelf[]> }); shelves.set(game, p); p.catch(() => shelves.delete(game)) }
   return p
+}
+/** Les images d'une empreinte, sans passer par la fiche de la carte : assez grandes pour y lire le petit code du bas.
+ *  Une carte Pokémon a une image par langue ; ailleurs, une seule. */
+export async function picturesOf(s: Seen): Promise<{ url: string; lang?: string }[]> {
+  let i = s.i
+  for (const x of await shelf(s.game)) {
+    if (i >= x.cards.length) { i -= x.cards.length; continue }
+    const [num, , l = 'fr'] = x.cards[i].split('|')
+    if (x.at) return [...new Set([l, 'fr', 'en', 'de', 'es', 'it', 'pt'])].map(lang => ({ lang, url: `https://assets.tcgdex.net/${lang}/${x.at}/${num}/high.webp` }))
+    if (/^\d+$/.test(x.cards[i])) return [{ url: `https://tcgplayer-cdn.tcgplayer.com/product/${x.cards[i]}_400w.jpg`, ...(s.game === 'pokemon' ? { lang: 'en' } : s.game === 'pokemonjp' ? { lang: 'ja' } : {}) }]
+    return []
+  }
+  return []
 }
 export const warmShelf = (game: string) => { void shelf(game).catch(() => {}) }
 
