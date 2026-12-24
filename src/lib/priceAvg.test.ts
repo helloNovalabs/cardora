@@ -42,6 +42,15 @@ describe('pokePrice : deux marchés croisés', () => {
   it('tendance tombée à 0,02 € : ignorée', () => expect(pokePrice('sv01-1', f(26, 30, .02, 29, 3), null)?.v).toBe(29))
   it('carte ancienne, marchés en désaccord : un prix entre les deux, signalé', () => expect(pokePrice('bw9-122', f(100, 100, 100, 100), 1600)).toEqual({ v: 500, k: 5, us: false, unsure: true }))
   it('carte ancienne, écart de 3,5 fois : plus près du prix américain', () => expect(pokePrice('bw9-122', f(100, 100, 100, 100), 350)?.v).toBe(250))
+  it('la tendance d’abord, le chiffre du milieu quand elle s’éloigne du mois', () => {
+    expect(pokePrice('sv1-1', f(30, 28, 31, 29), null)).toEqual({ v: 31, k: 1, us: false })
+    expect(pokePrice('sv1-1', f(33, 110, 479, 340), null)).toMatchObject({ v: 225, shaky: true })
+  })
+  it('une seule vente connue : pas de prix fiable, sauf si l’autre marché confirme', () => {
+    const one = { ...f(40, 40, 40, 40), avg1: 40 }
+    expect(pokePrice('sv1-1', one, null)?.thin).toBe(true)
+    expect(pokePrice('sv1-1', one, 35)?.thin).toBeUndefined()
+  })
   it('même résultat que le relevé du matin', async () => {
     // Chemin dans une variable : ce fichier tourne sur le serveur, il n'est pas vérifié avec l'appli
     const file = new URL('../../api/alerts.ts', import.meta.url).pathname

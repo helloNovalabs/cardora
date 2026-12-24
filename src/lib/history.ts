@@ -46,10 +46,12 @@ export async function fillFromHistory(): Promise<void> {
     found[o.card.key] = { ...o.price!, avg30: o.price!.avg30 ?? a.avg30, avg7: o.price!.avg7 ?? a.avg7 }
   }
   if (Object.keys(found).length) updatePrices(found)
+  const { euroSealed } = await import('./tcg'), euro = await euroSealed(sealed.map(x => x.src!))
   const sAvg: Record<string, { avg7: number | null; avg30: number | null }> = {}
   for (const x of sealed) {
-    const a = averages(by.get(sealedKey(x.src!)) ?? [], 'USD')
-    if (a.avg30 != null || a.avg7 != null) sAvg[x.id] = { avg7: a.avg7 && Math.round(a.avg7 * USD_TO_EUR * 100) / 100, avg30: a.avg30 && Math.round(a.avg30 * USD_TO_EUR * 100) / 100 }
+    // Passé au prix européen : les moyennes d'avant, en dollars, sont oubliées
+    const eur = euro.has(x.src!), rate = eur ? 1 : USD_TO_EUR, a = averages(by.get(sealedKey(x.src!)) ?? [], eur ? 'EUR' : 'USD')
+    if (eur || a.avg30 != null || a.avg7 != null) sAvg[x.id] = { avg7: a.avg7 && Math.round(a.avg7 * rate * 100) / 100, avg30: a.avg30 && Math.round(a.avg30 * rate * 100) / 100 }
   }
   if (Object.keys(sAvg).length) updateSealedAvg(sAvg)
 }

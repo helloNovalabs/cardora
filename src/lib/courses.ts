@@ -1,14 +1,17 @@
 import { supabase } from './supabase'
 import { USD_TO_EUR } from './store'
 import type { Position } from './portfolio'
+import { euroSealed } from './tcg'
 
 /** Le cours d'une carte sur 30 jours, en euros : un point par jour relevé, puis le prix du jour. */
 export type Course = number[]
 type Row = { card_key: string; d: string; v: number | string; cur: string }
 
 export const courseKey = (p: Position) => (p.kind === 'graded' ? null : p.card ? p.card.key : p.sealed?.src ? `sealed:${p.sealed.src}` : null)
-/** La monnaie des relevés : celle du prix de la carte ; le scellé est relevé en dollars. */
-const curOf = (p: Position) => (p.sealed ? 'USD' : p.owned?.price?.currency ?? 'EUR')
+/** Les produits fermés au prix européen, connus après loadCourses. */
+let euro = new Set<string>()
+/** La monnaie des relevés : celle du prix de la carte ou du produit. */
+const curOf = (p: Position) => (p.sealed ? (euro.has(p.sealed.src ?? '') ? 'EUR' : 'USD') : p.owned?.price?.currency ?? 'EUR')
 
 /**
  * De quoi dessiner la petite courbe d'une ligne. Les relevés du matin d'abord (au moins 5 jours),
@@ -30,6 +33,7 @@ const got = new Map<string, Row[]>()
 /** Lit les relevés des lignes visibles. La base répond 1 000 lignes au plus : 30 cartes sur 31 jours à la fois. */
 export async function loadCourses(list: Position[]): Promise<void> {
   const keys = [...new Set(list.map(courseKey).filter((k): k is string => !!k && !got.has(k)))]
+  euro = await euroSealed(list.flatMap(p => (p.sealed?.src ? [p.sealed.src] : []))).then(s => new Set([...euro, ...s]))
   const since = new Date(Date.now() - 31 * 864e5).toISOString().slice(0, 10)
   for (let i = 0; i < keys.length; i += 30) {
     const part = keys.slice(i, i + 30)

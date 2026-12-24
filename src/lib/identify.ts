@@ -3,7 +3,7 @@ import type { Card, SetInfo } from './types'
 import type { TcgSealed } from './tcg'
 import { guessKind } from './sealedKind.ts'
 import { frPhoto } from './frPhotos.ts'
-import { bestPack } from './packs.ts'
+import { bestPack, frBlister } from './packs.ts'
 import { byDeal, judge, type Deal } from './deals.ts'
 
 /** Du scan de l'IA à la vraie carte ou au vrai produit.
@@ -209,7 +209,9 @@ export async function identify(read: ScanRead): Promise<Found> {
       game === 'pokemon' ? englishSet(read.setName) : undefined,
     ])
     const set = findSet(read, sets.filter(s => !/^code card/i.test(s.name)), englishName) ?? closestSet(read.setNameEn, sets) ?? closestSet(read.setName, sets)
-    const items = set ? rankSealed(read, await tcg.tcgSealed(cat, set.id).catch(() => [] as TcgSealed[])) : []
+    const list = set ? await tcg.tcgSealed(cat, set.id).catch(() => [] as TcgSealed[]) : []
+    const french = game === 'pokemon' && (read.lang ? read.lang === 'fr' : isFr()), ours = french ? frBlister(list) : null
+    const items = rankSealed(read, ours ? [...list, ours] : list)
     return { kind: 'sealed', read, game, set, items, setLabel: set ? names.set(set.name) : read.setName ?? '', labels: set ? Object.fromEntries(items.map(x => [x.id, names.item(x, set).name])) : {} }
   }
 

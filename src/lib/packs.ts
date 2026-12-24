@@ -10,13 +10,15 @@ export function packOf(name: string): PackType | null {
   if (/sleeved booster/.test(n)) return 'sleeved'
   return /booster( pack)?\s*([[(].*)?$/.test(n) ? 'loose' : null
 }
+/** Le numéro du blister français ajouté par frBlister. */
+export const FR_BLISTER = -1
 export const PACKS: PackType[] = ['loose', 'sleeved', 'blister', 'tripack']
 
 type Named = { id: number; name: string; price: { value: number | null } | null }
 /** Les boosters de l'extension, rangés par emballage ; dans chacun, le moins cher d'abord (jamais le prix d'un autre emballage). */
 export function byPack<T extends Named>(items: T[]): { pack: PackType; items: T[] }[] {
   const cost = (x: T) => x.price?.value ?? Infinity
-  return PACKS.map(pack => ({ pack, items: items.filter(x => packOf(x.name) === pack).sort((a, b) => cost(a) - cost(b) || 0) })).filter(g => g.items.length)
+  return PACKS.map(pack => ({ pack, items: items.filter(x => packOf(x.name) === pack).sort((a, b) => Number(b.id === FR_BLISTER) - Number(a.id === FR_BLISTER) || cost(a) - cost(b) || 0) })).filter(g => g.items.length)
 }
 const flat = (t: string) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
 /** Le booster photographié : le bon emballage, puis la carte promo lue sur le blister. null si l'IA n'a pas vu un booster. */
@@ -27,8 +29,18 @@ export function bestPack<T extends Named>(read: ScanRead, items: T[]): { item: T
   const promo = read.promo ? flat(read.promo) : ''
   const hit = promo.length > 2 ? g.items.find(x => flat(x.name.match(/[[(](.+?)[\])]/)?.[1] ?? '').includes(promo)) : undefined
   // Pas de carte promo sur la photo (les blisters français) : le blister ordinaire le moins cher, pas le « premium ».
-  const plain = g.items.find(x => !/premium/i.test(x.name)) ?? g.items[0]
-  return { item: hit ?? plain, sure: !!read.pack && read.confidence >= 0.6 && (!!hit || !promo || g.items.length === 1) }
+  const plain = g.items.find(x => x.id === FR_BLISTER) ?? g.items.find(x => !/premium/i.test(x.name)) ?? g.items[0]
+  return { item: hit ?? plain, sure: !!read.pack && read.confidence >= 0.6 && (!!hit || !promo || g.items.length === 1 || plain.id === FR_BLISTER) }
+}
+/**
+ * Le blister vendu en France : un booster sur un carton blanc, sans carte promo. Ni TCGplayer ni Cardmarket ne l'ont (leurs blisters ont une promo).
+ * On l'ajoute avec le prix du plus proche : le booster emballé seul, sinon le booster nu. Son lien (`src`) suit ce prix.
+ */
+export function frBlister<T extends Named & { src: string }>(items: T[]): T | null {
+  const near = items.find(x => packOf(x.name) === 'sleeved' && x.price?.value != null) ?? items.find(x => packOf(x.name) === 'loose' && x.price?.value != null)
+  if (!near) return null
+  const loose = items.find(x => packOf(x.name) === 'loose') ?? near
+  return { ...near, ...('image' in loose ? { image: loose.image } : {}), id: FR_BLISTER, name: near.name.replace(/(sleeved )?booster( pack)?$/i, 'Single Pack Blister') }
 }
 /** « Blister 1 booster Étincelles Déferlantes (Axoloto) » sans la carte promo, quand la photo n'en montre pas. */
 export const noPromo = (label: string) => label.replace(/\s*[[(][^()[\]]*[\])]\s*$/, '')

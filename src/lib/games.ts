@@ -15,7 +15,7 @@ import { FR_OWN } from './frPhotos'
 import { BW11_NAMES, bw11Fr, enScan, frPage, inFrCatalogue } from './frOnly'
 import { withExtLogo } from './extLogos'
 import { USD_TO_EUR } from './store'
-import { euPrice, euRows, pokeFigs, pokeFix } from './euPrices'
+import { dayOf, euPrice, euRows, pokeFigs, pokeFix } from './euPrices'
 import { jumboCards, jumboEnPic, JUMBO_SET } from './jumbos'
 import { midPrice, pokePrice, saneMarket } from './priceAvg'
 import { SUBS, TCG_PHOTOS, gapPic, isSubSeries, mainPic, matchTcg, officialPic, parentSet, rarityOf, subOf } from './subSeries'
@@ -683,7 +683,7 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
     const prices: Record<string, Price> = {}
     // Le prix européen (Cardmarket) ; une Enchantée ou une Iconique n'existe qu'en brillante
     const eu = await euRows(71)
-    const cards = d.map(c => { const r = lorCard(c); prices[r.card.key] = euPrice(eu?.[c.tcgplayer_id ?? ''], r.price, !num(c.prices.usd) && !!num(c.prices.usd_foil)) ?? r.price; return r.card })
+    const cards = d.map(c => { const r = lorCard(c); prices[r.card.key] = euPrice(eu?.[c.tcgplayer_id ?? ''], r.price, !num(c.prices.usd) && !!num(c.prices.usd_foil), dayOf(eu)) ?? r.price; return r.card })
     cards.sort((a, b) => a.number.localeCompare(b.number, 'en', { numeric: true }))
     return { set: { id: setId, name: d[0]?.set.name ?? setId, total: cards.length }, cards, prices }
   }
@@ -765,8 +765,8 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   const tpMain = tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? tps.find(([k]) => /^unlimited/.test(k)) ?? (firstTp ? tps.find(([, v]) => v === firstTp) : undefined)
   // Le prix d'une carte en bon état : le chiffre du milieu chez Cardmarket, relevé pour les cartes anciennes souvent vendues usées
   const tpv = tpMain && !/^1st/.test(tpMain[0]) ? tpOf(tpMain[1]) : null, tpEur = tpv == null ? null : tpv * USD_TO_EUR
-  const figsH = { avg: num(cm?.['avg-holo']), avg30: num(cm?.['avg30-holo']), trend: num(cm?.['trend-holo']), avg7: num(cm?.['avg7-holo']), low: num(cm?.['low-holo']) }
-  const mixed = pokePrice(id, { avg: num(cm?.avg), avg30: num(cm?.avg30), trend: num(cm?.trend), avg7: num(cm?.avg7), low: num(cm?.low) }, tpEur, wrong)
+  const figsH = { avg: num(cm?.['avg-holo']), avg30: num(cm?.['avg30-holo']), trend: num(cm?.['trend-holo']), avg7: num(cm?.['avg7-holo']), low: num(cm?.['low-holo']), avg1: num(cm?.['avg1-holo']) }
+  const mixed = pokePrice(id, { avg: num(cm?.avg), avg30: num(cm?.avg30), trend: num(cm?.trend), avg7: num(cm?.avg7), low: num(cm?.low), avg1: num(cm?.avg1) }, tpEur, wrong)
     ?? (wrong ? null : pokePrice(id, figsH, tpEur))
   const good = mixed && !mixed.us ? mixed : null
   const up = (v: number | null) => (v == null || !good ? v : Math.round(v * good.k * 100) / 100)
@@ -776,7 +776,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
     avg7: up(pick(cm?.avg7, cm?.['avg7-holo'])),
     avg30: up(pick(cm?.avg30, cm?.['avg30-holo'])),
     low: pick(cm?.low, cm?.['low-holo']),
-    currency: 'EUR', source: good.k > 1 ? 'Cardmarket et TCGplayer' : 'Cardmarket', updated: cm?.updated, ...(good.k > 1 ? { k: good.k } : {}), ...(good.unsure ? { unsure: true } : {}),
+    currency: 'EUR', source: good.k > 1 ? 'Cardmarket et TCGplayer' : 'Cardmarket', updated: fix ? dayOf(fixes) : cm?.updated, ...(good.k > 1 ? { k: good.k } : {}), ...(good.unsure ? { unsure: true } : {}), ...(good.shaky ? { shaky: true } : {}), ...(good.thin ? { thin: true } : {}),
   } : {
     // Pas de prix Cardmarket : le prix TCGplayer, pour que chaque carte ait un prix
     value: tpv ?? tpOf(firstTp) ?? null, low: num((tpv != null ? tpMain?.[1] : firstTp)?.lowPrice), currency: 'USD', source: 'TCGplayer (via TCGdex)',

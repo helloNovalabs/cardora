@@ -63,6 +63,10 @@ export interface Price {
   by?: Record<string, number>
   /** Les deux marchés se contredisent : le prix est une estimation */
   unsure?: boolean
+  /** Prix instable : il a doublé ou chuté de moitié par rapport au mois */
+  shaky?: boolean
+  /** Une seule vente connue : pas de prix fiable */
+  thin?: boolean
   avg1?: number | null
   avg7?: number | null
   low?: number | null

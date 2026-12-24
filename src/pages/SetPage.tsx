@@ -10,7 +10,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fillPrices, gameColor, loadSet, type SetData } from '../lib/games'
 import { masterStats, withPatternPrices, type MasterInfo, withoutDear } from '../lib/master'
 import { MasterSet } from '../components/MasterSet'
-import { addCard, fmt, follow, refreshFollowed, removeCard, saveSealed, toEur, unfollow, updatePrices, useCollection, ownedInSet, USD_TO_EUR, guessKind, defaultLang } from '../lib/store'
+import { addCard, fmt, follow, refreshFollowed, removeCard, saveSealed, toEur, unfollow, updatePrices, useCollection, ownedInSet, guessKind, defaultLang } from '../lib/store'
 import { CardFace } from '../components/CardFace'
 import { LangTag } from '../components/Lang'
 import { isSport } from '../lib/sport'
@@ -374,11 +374,11 @@ export default function SetPage() {
               <div key={x.id} className="sealed-mini">
                 <div className="pic">{x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="muted tiny">{tr('Pas de photo')}</span>}</div>
                 <span className="nm" title={nm}>{nm}</span>
-                <span className="price-pill">{x.price ? fmt(x.price.value! * USD_TO_EUR) : tr('Pas de prix')}</span>
+                <span className="price-pill">{x.price ? fmt(toEur(x.price)!) : tr('Pas de prix')}</span>
                 <button className={'btn sm' + (added[x.id] ? '' : ' primary')} disabled={added[x.id]} onClick={() => {
                   saveSealed({
                     id: `tcg-${x.id}`, game, kind: guessKind(x.name), name: nm, setName: fr(data.set.name), logo: data.set.logo,
-                    qty: 1, buy: null, value: x.price?.value != null ? Math.round(x.price.value * USD_TO_EUR * 100) / 100 : null,
+                    qty: 1, buy: null, value: x.price?.value != null ? Math.round(toEur(x.price)! * 100) / 100 : null,
                     valueAt: x.price ? Date.now() : null, addedAt: Date.now(), image: x.image || undefined, src: x.src,
                   })
                   setAdded(a => ({ ...a, [x.id]: true }))

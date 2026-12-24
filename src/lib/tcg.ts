@@ -1,7 +1,8 @@
 import { saneMarket } from './priceAvg'
 import { cachedMap } from './cache'
-import { euPrice, euRows, shinyOnly } from './euPrices'
+import { boxRows, dayOf, euBox, euPrice, euRows, shinyOnly } from './euPrices'
 import type { Card, GameId, Price, SetInfo } from './types'
+import { USD_TO_EUR } from './rate'
 import { groupDate } from './tcgDate'
 import SEALED_PICS from '../data/sealedPics.json'
 
@@ -74,7 +75,7 @@ const priceOf = (x?: Fig): Price | null =>
 /** Le prix du jour d'une carte : européen quand on l'a, sinon américain. */
 export async function tcgCardPrice(cat: number, group: string, id: string): Promise<Price | null> {
   const [pr, eu] = await Promise.all([tcgPrices(cat, group), euRows(cat)])
-  return euPrice(eu?.[id], priceOf(pr[Number(id)]), shinyOnly(cat, pr[Number(id)]?.normal))
+  return euPrice(eu?.[id], priceOf(pr[Number(id)]), shinyOnly(cat, pr[Number(id)]?.normal), dayOf(eu))
 }
 
 export const tcgImage = (id: number | string, size: '200w' | '400w' | 'in_1000x1000' = '400w') => `${IMG}${id}_${size}.jpg`
@@ -91,7 +92,7 @@ export function isSealed(p: { num?: string; r?: string; name: string }): boolean
 export const tcgNames = async (cat: number, group: string) => (await products(cat, group)).filter(p => p.num).map(p => ({ number: p.num!, name: p.name }))
 
 export async function tcgSet(game: GameId, cat: number, group: string) {
-  const [list, pr, sets, eu] = await Promise.all([products(cat, group), tcgPrices(cat, group).catch(() => ({} as Record<number, Fig>)), tcgSets(cat), euRows(cat)])
+  const [list, pr, sets, eu, box] = await Promise.all([products(cat, group), tcgPrices(cat, group).catch(() => ({} as Record<number, Fig>)), tcgSets(cat), euRows(cat), boxRows(cat)])
   const info = sets.find(s => s.id === group) ?? { id: group, name: group, total: 0 }
   const prices: Record<string, Price> = {}
   const cards: Card[] = []
@@ -99,11 +100,11 @@ export async function tcgSet(game: GameId, cat: number, group: string) {
   for (const p of list) {
     const price = priceOf(pr[p.id])
     if (isSealed(p)) {
-      sealed.push({ id: p.id, name: p.name, image: p.img ? tcgImage(p.id) : '', price, src: `${cat}/${group}/${p.id}` })
+      sealed.push({ id: p.id, name: p.name, image: p.img ? tcgImage(p.id) : '', price: euBox(box, p.id, price), src: `${cat}/${group}/${p.id}` })
       continue
     }
     const key = `${game}:${p.id}`
-    const best = euPrice(eu?.[p.id], price, shinyOnly(cat, pr[p.id]?.normal))
+    const best = euPrice(eu?.[p.id], price, shinyOnly(cat, pr[p.id]?.normal), dayOf(eu))
     if (best) prices[key] = best
     cards.push({ key, game, id: String(p.id), setId: group, setName: info.name, number: p.num ?? '', name: p.name, rarity: p.r, image: p.img ? tcgImage(p.id) : '', ...(p.wide ? { extra: { wide: true } } : {}) })
   }
@@ -116,7 +117,8 @@ export async function tcgSet(game: GameId, cat: number, group: string) {
   }
   cards.sort((a, b) => (a.number ? 0 : 1) - (b.number ? 0 : 1) || a.number.localeCompare(b.number, 'en', { numeric: true }) || a.name.localeCompare(b.name))
   sealedPictures(sealed)
-  sealed.sort((a, b) => (b.price?.value ?? 0) - (a.price?.value ?? 0))
+  const eurs = (x: TcgSealed) => (x.price?.value ?? 0) * (x.price?.currency === 'USD' ? USD_TO_EUR : 1)
+  sealed.sort((a, b) => eurs(b) - eurs(a))
   return { set: { ...info, total: cards.length }, cards, prices, sealed }
 }
 
@@ -166,8 +168,15 @@ export async function tcgSealed(cat: number, group: string) {
 /** Prix à jour d'un produit scellé noté « cat/groupe/id ». */
 export async function tcgSealedPrice(src: string): Promise<Price | null> {
   const [cat, group, id] = src.split('/')
-  const pr = await tcgPrices(Number(cat), group)
-  return priceOf(pr[Number(id)])
+  const [pr, box] = await Promise.all([tcgPrices(Number(cat), group), boxRows(Number(cat))])
+  return euBox(box, id, priceOf(pr[Number(id)]))
+}
+
+/** Parmi ces produits suivis (« cat/groupe/id »), ceux dont le prix vient de Cardmarket : leurs relevés d'avant, en dollars, ne se comparent plus. */
+export async function euroSealed(srcs: string[]): Promise<Set<string>> {
+  const out = new Set<string>()
+  await Promise.all(srcs.map(async s => { const [cat, , id] = s.split('/'); if ((await boxRows(Number(cat)))?.[id]) out.add(s) }))
+  return out
 }
 
 /** L'image d'une extension (son booster, sinon sa boîte, sinon sa plus belle carte), gardée sur l'appareil. */

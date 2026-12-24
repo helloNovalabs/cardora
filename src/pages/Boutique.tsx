@@ -6,10 +6,10 @@ import { isFr, usOnly } from '../lib/frNames'
 import { gameMeta, PICK_GAMES } from '../lib/games'
 import { plain } from '../lib/cardSearch'
 import { namer, type KindId, type Namer } from '../lib/sealedSearch'
-import { fmt, guessKind, saveSealed, toEur, USD_TO_EUR, useCollection } from '../lib/store'
+import { fmt, guessKind, saveSealed, toEur, useCollection } from '../lib/store'
 import { useFavGames } from '../lib/sync'
 import { tcgSealed, tcgSealedPrice, tcgSets } from '../lib/tcg'
-import type { GameId, SetInfo } from '../lib/types'
+import type { Price, GameId, SetInfo } from '../lib/types'
 import { toast } from '../lib/toast'
 import { ISearch } from '../components/Icons'
 import { buyLinks, frFirst } from '../components/Lang'
@@ -18,7 +18,7 @@ import { VendorButtons } from '../components/Vendors'
 
 type Kind = BoxKind | KindId
 /** Un produit en rayon. price : undefined = on le cherche, null = inconnu. */
-type Prod = { id: string; name: string; sub: string; img: string; small?: string; kind: Kind; soon: boolean; rank: number; price: number | null | undefined; src?: string; setName: string; en?: string; q: string; us: boolean; ext?: string }
+type Prod = { id: string; name: string; sub: string; img: string; small?: string; kind: Kind; soon: boolean; rank: number; price: number | null | undefined; src?: string; setName: string; en?: string; q: string; us: boolean; /** Le prix vient de Cardmarket */ eu?: boolean; ext?: string }
 type Sort = 'new' | 'cheap' | 'dear'
 
 const NAMES: Record<Kind, string> = { etb: 'Coffrets Dresseur d’élite', collection: 'Collections', boite: 'Boîtes en métal', lot: 'Lots de boosters', deck: 'Decks', display: 'Displays', booster: 'Boosters', coffret: 'Coffrets', autre: 'Autres' } as Record<Kind, string>
@@ -26,7 +26,7 @@ const ORDER = ['etb', 'coffret', 'collection', 'display', 'booster', 'lot', 'boi
 const BUDGETS: [string, number, number][] = [['Moins de 30 €', 0, 30], ['30 à 60 €', 30, 60], ['60 à 150 €', 60, 150], ['Plus de 150 €', 150, Infinity]]
 const GAMES = PICK_GAMES.filter(g => g.tcg && g.id !== 'pokemonzh')
 const STEP = 24
-const euros = (usd?: number | null) => (usd != null ? Math.round(usd * USD_TO_EUR * 100) / 100 : null)
+const euros = (p?: Price | null) => { const v = toEur(p); return v != null ? Math.round(v * 100) / 100 : null }
 
 /** La grande boutique : tous les produits scellés d'un jeu, avec leurs rayons, les prix, le tri et la recherche. */
 export default function Boutique() {
@@ -62,7 +62,7 @@ export default function Boutique() {
       setProds(first)
       // Leurs prix, six à la fois
       const todo = first.filter(p => p.src)
-      Array.from({ length: 6 }, async () => { for (let p = todo.shift(); p && live(); p = todo.shift()) { const v = toEur(await tcgSealedPrice(p.src!).catch(() => null)), id = p.id; if (live()) setProds(l => l.map(x => (x.id === id && x.us ? { ...x, price: v } : x))) } })
+      Array.from({ length: 6 }, async () => { for (let p = todo.shift(); p && live(); p = todo.shift()) { const got = await tcgSealedPrice(p.src!).catch(() => null), v = toEur(got), id = p.id; if (live()) setProds(l => l.map(x => (x.id === id && x.us ? { ...x, price: v, eu: got?.currency === 'EUR' } : x))) } })
       const [sets, nm] = await Promise.all([tcgSets(cat), namer(game, isFr())])
       if (!live()) return
       nameIt.current = nm
@@ -92,7 +92,7 @@ export default function Boutique() {
         const seen = new Set(old.map(p => p.id))
         const more = all.flat().map(({ x, s }): Prod => {
           const it = nm.item(x, s)
-          return { id: `tcg-${x.id}`, name: it.name, sub: it.setName, setName: it.setName, img: x.image.replace('_400w', '_in_1000x1000'), small: x.image, kind: it.kind, soon: !!s.soon, rank: 1e6 - Number(s.id) + 200, price: euros(x.price?.value), src: x.src, en: x.name.replace(/\s*\[.*?\]\s*/g, ' ').trim(), q: it.q, us: false, ext: s.id }
+          return { id: `tcg-${x.id}`, name: it.name, sub: it.setName, setName: it.setName, img: x.image.replace('_400w', '_in_1000x1000'), small: x.image, kind: it.kind, soon: !!s.soon, rank: 1e6 - Number(s.id) + 200, price: euros(x.price), src: x.src, en: x.name.replace(/\s*\[.*?\]\s*/g, ' ').trim(), q: it.q, us: false, ext: s.id }
         // Pokémon en français : les coffrets viennent de la galerie française, on ne complète qu'avec les boosters et les displays
         }).filter(p => !seen.has(p.id) && (!french || !!ext || p.kind === 'booster' || p.kind === 'display'))
         return more.length ? [...old, ...more] : old
@@ -152,7 +152,7 @@ export default function Boutique() {
                   <div className={'bq-pic' + (p.us && french ? ' wide' : '')}><img src={p.img} alt="" loading="lazy" draggable={false} onError={e => { if (p.small && e.currentTarget.src !== p.small) e.currentTarget.src = p.small }} />{p.soon && <em>{tr('Bientôt')}</em>}</div>
                   <h3 title={p.name}>{p.name}</h3>
                   <p className="ellipsis">{p.sub}</p>
-                  <div className="bq-p">{p.price != null ? <><b className="num">{fmt(p.price)}</b><small>{p.us && french ? tr('prix constaté aux États-Unis') : tr('prix du marché')}</small></> : <small>{p.price === undefined ? tr('Prix…') : tr('Compare chez les vendeurs')}</small>}</div>
+                  <div className="bq-p">{p.price != null ? <><b className="num">{fmt(p.price)}</b><small>{p.us && french && !p.eu ? tr('prix constaté aux États-Unis') : tr('prix du marché')}</small></> : <small>{p.price === undefined ? tr('Prix…') : tr('Compare chez les vendeurs')}</small>}</div>
                   <div className="bq-a">
                     <VendorButtons title={p.name} sub={p.sub} pic={<img src={p.small ?? p.img} alt="" />} price={p.price != null && tr('{v}, prix du marché', { v: fmt(p.price) })} links={buyLinks(game, p.q, frFirst(game), '', p.src?.split('/')[2], { sealed: true, en: p.en })} />
                     <button className="btn sm ghost" disabled={have} onClick={() => add(p)}>{have ? tr('Dans mon scellé') : tr('Je l’ai')}</button>

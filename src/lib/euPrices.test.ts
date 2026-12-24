@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { cmIds, cmTable, FLAT as FLAT_API, pokeIds } from '../../api/_cm'
 import wrong from '../../public/data/poke-wrong.json'
-import { euPrice, FLAT, pokeFigs, shinyOnly } from './euPrices'
+import { BOX_GAME, dayOf, euBox, euPrice, FLAT, pokeFigs, shinyOnly } from './euPrices'
+import { USD_TO_EUR } from './rate'
 import { tpFor } from './ygo'
 import type { Price } from './types'
 
@@ -12,14 +13,14 @@ type EuP = (row: number[] | undefined, usd: number, foil: boolean) => { v: numbe
 describe('prix européens', () => {
   it('prend le prix Cardmarket quand la carte est reliée, sinon le prix américain', () => {
     const p = euPrice([20, 22, 21, 23, 15, 19], us(40))!
-    expect([p.value, p.currency, p.source, p.avg7, p.avg30, p.low]).toEqual([21.5, 'EUR', 'Cardmarket', 23, 22, 15])
+    expect([p.value, p.currency, p.source, p.avg7, p.avg30, p.low]).toEqual([21, 'EUR', 'Cardmarket', 23, 22, 15])
     expect(euPrice(undefined, us(40))).toEqual(us(40))
     expect(euPrice([0, 0, 0, 0, 5, 0], us(40))).toEqual(us(40))
   })
   it('une carte qui n’existe qu’en brillante prend les chiffres de la brillante', () => {
     // Spooky Sight (Lorcana, Enchantée) : les chiffres « normaux » viennent d'annonces mal rangées
     const p = euPrice([0, 95, 95, 95, 183, 0, 400, 427, 355.95, 410, 183, 390], us(733.88), true)!
-    expect(p.value).toBe(405)
+    expect(p.value).toBe(355.95)
     expect(p.by).toBeUndefined()
   })
   it('garde le prix de la brillante à part pour une carte qui a les deux', () => {
@@ -71,6 +72,26 @@ describe('prix européens', () => {
       expect(ygoRow(rows, n, r)?.id ?? null).toBe(id)
       expect(tpFor(tp, `RA04-EN${n}`, r)?.value ?? null).toBe(id)
     }
+  })
+})
+
+describe('produits fermés', () => {
+  const rows: Record<string, number[]> = { _d: [20261223], 1: [6.7, 0, 6.9, 0, 4.5, 0], 2: [8.68, 0, 18.8, 0, 7, 0], 3: [0, 0, 0, 0, 5, 0] }
+  it('prix européen avec sa date, le prix américain départage deux chiffres qui se contredisent', () => {
+    expect(euBox(rows, 1, us(9))).toMatchObject({ value: 6.9, currency: 'EUR', updated: '2026-12-23' })
+    expect(euBox(rows, 2, us(11.43))).toMatchObject({ value: Math.round(11.43 * USD_TO_EUR * 100) / 100, shaky: true })
+    expect([euBox(rows, 3, us(9)), euBox(rows, 9, us(9)), euBox(null, 1, us(9))]).toEqual([us(9), us(9), us(9)])
+    expect(dayOf({})).toBeUndefined()
+  })
+  it('même prix dans le relevé du matin', async () => {
+    const file = new URL('../../api/alerts.ts', import.meta.url).pathname
+    const { boxP, BOX_GAME: server } = await import(/* @vite-ignore */ file)
+    expect(server).toEqual(BOX_GAME)
+    for (const id of [1, 2, 3]) { const a = euBox(rows, id, us(11.43))!, b = boxP(rows[id], 11.43); expect(b.cur).toBe(a.currency); expect(b.v).toBeCloseTo(a.value!, 1) }
+  })
+  it('chaque jeu a ses liens, sans produit en double', () => {
+    for (const g of Object.values(BOX_GAME)) { const l = cmIds(`scelle-${g}`); expect(l.length, g).toBeGreaterThan(1); expect(new Set(l.map(x => x[0])).size).toBe(l.length) }
+    expect(new Map(cmIds('scelle-pokemon').map(([a, b]) => [a, b])).get(565604)).toBe(784945)
   })
 })
 

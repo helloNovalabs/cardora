@@ -57,7 +57,9 @@ type Figs = { avg: number | null; avg30: number | null; trend: number | null; av
 export function pokeEur(id: string, cm: Figs, tp?: TPx, wrong = false): { v: number; m: number; us: boolean } | null {
   const mk = n(tp?.marketPrice), lo = n(tp?.lowPrice)
   const usd = mk ? (lo && lo > 5 && mk < lo / 2 ? lo : mk) : n(tp?.midPrice), t = usd ? Math.round(usd * USD_TO_EUR * 100) / 100 : null
-  const list = wrong ? [] : [cm.avg, cm.avg30, cm.trend, cm.avg7].filter(x => x != null && x >= (cm.low ?? 0) / 2)
+  const all = wrong ? [] : [cm.avg, cm.avg30, cm.trend, cm.avg7].filter(x => x != null && x >= (cm.low ?? 0) / 2)
+  // La tendance seule quand elle suit la moyenne du mois (steady dans priceAvg.ts)
+  const a = cm.avg30, r = cm.trend, list = r && a && all.includes(r) && all.includes(a) && Math.max(r / a, a / r) <= 1.25 ? [r] : all
   const m = goodEur('', list), v = goodEur(id, list, tp)
   if (m == null || v == null) return t ? { v: t, m: t, us: true } : null
   if (t && Math.max(m, t) >= 2 && m > t * 3) return { v: t, m: t, us: true }
@@ -201,6 +203,16 @@ export function euP(row: CmRow | undefined, usd: number | null, foil: boolean): 
   return p && !p.us ? { v: p.v, cur: 'EUR', raw: p.m } : usd == null ? null : { v: usd, cur: 'USD' }
 }
 
+/** Produits fermés : catégorie TCGplayer → jeu relié à Cardmarket. Le même que BOX_GAME dans src/lib/euPrices.ts. */
+export const BOX_GAME: Record<number, string> = { 3: 'pokemon', 68: 'onepiece', 71: 'lorcana', 2: 'yugioh', 1: 'magic', 89: 'riftbound', 63: 'digimon', 86: 'gundam', 80: 'dbfw', 79: 'swu', 62: 'fab' }
+/** Le prix d'un produit fermé : le même calcul que boxPrice dans src/lib/priceAvg.ts. */
+export function boxP(row: CmRow | undefined, usd: number): P {
+  const a = n(row?.[0]), t = n(row?.[2])
+  if (!a && !t) return { v: usd, cur: 'USD' }
+  const v = a && t && Math.max(a / t, t / a) > 1.5 ? [a, t, usd * USD_TO_EUR].sort((x, y) => x - y)[1] : (t ?? a)!
+  return { v: Math.round(v * 100) / 100, cur: 'EUR' }
+}
+
 /** Le scellé suivi et toutes les cartes des classeurs suivis (jeux TCGplayer) : un fichier de prix par extension. */
 export async function extraPrices(followed: { game: string; setId: string }[], sealed: string[]): Promise<Map<string, P>> {
   const out = new Map<string, P>()
@@ -209,10 +221,11 @@ export async function extraPrices(followed: { game: string; setId: string }[], s
   for (const f of followed) { const k = tcgGroup(f.game, f.setId); if (k) slot(k).games.add(f.game) }
   for (const src of sealed) { const m = /^(\d+\/\d+)\/(\d+)$/.exec(src); if (m) slot(m[1]).products.add(Number(m[2])) }
   await pool([...want.entries()].slice(0, 300), 6, async ([k, w]) => {
+    const box = w.products.size && BOX_GAME[+k.split('/')[0]] ? await euTable(`scelle-${BOX_GAME[+k.split('/')[0]]}`) : null
     const best = await groupPrices(k), eu = new Map(await Promise.all([...w.games].map(async g => [g, await euTable(g)] as const)))
     for (const [id, { v, normal }] of best) {
       for (const g of w.games) out.set(`${g}:${id}`, euP(eu.get(g)?.[id], v, !FLAT.has(g) && !normal))
-      if (w.products.has(id)) out.set(`sealed:${k}/${id}`, { v, cur: 'USD' })
+      if (w.products.has(id)) out.set(`sealed:${k}/${id}`, boxP(box?.[id], v))
     }
   })
   return out

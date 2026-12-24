@@ -7,7 +7,7 @@ import type { PackType, ScanMode, ScanRead, ScanReply } from '../lib/scanTypes'
 import { byTongue, cardsOf, eyeOpen, openEye, pickSeen, seeCard, settle, MAYBE, SURE, warmShelf, type Seen } from '../lib/eyeClient'
 import { toast } from '../lib/toast'
 import { AutoShutter, LOOK_W, toGray } from '../lib/autoScan'
-import { bestPack, byPack, noPromo, packOf } from '../lib/packs'
+import { bestPack, byPack, FR_BLISTER, noPromo, packOf } from '../lib/packs'
 import { JUMBO_SET, jumboOf, priceFor } from '../lib/games'
 import { addSealedItem, dropScans, editScan, fmt, getState, logScans, toEur, useCollection, type Grade, type ScanItem, type SealedKind } from '../lib/store'
 import { guessKind } from '../lib/sealedKind'
@@ -19,6 +19,7 @@ import { langRead, PageResult } from './PageResult'
 import { keepCard, keepWish } from './Scans'
 import { COMPANIES, NOTES, Slab } from './Slab'
 import type { GradedEstimate } from '../lib/graded'
+import { PriceSource } from './PriceSource'
 import { Locked } from './Locked'
 import { isOpen, useRights } from '../lib/plus'
 import { gradeValue, withValue } from '../lib/gradeValue'
@@ -598,7 +599,9 @@ function SealedResult({ found, shot, log, onKept, onNext, onRetry, onPick, onHan
       <div className="scn-res">
       <div className="scn-hero"><img className="scn-obj" src={shot} alt={tr('Ta photo')} /></div>
       <div className="scn-sheet">
-        <div className="scn-info"><h2 className="long">{title(item)}</h2><p className="scn-price">{show(item)}</p>{!title(item).includes(setName) && <p className="scn-sub">{setName}</p>}</div>
+        <div className="scn-info"><h2 className="long">{title(item)}</h2><p className="scn-price">{show(item)}</p>{!title(item).includes(setName) && <p className="scn-sub">{setName}</p>}
+          {item.id === FR_BLISTER ? <p className="scn-sub">{tr('Blister français, sans carte promo. Estimé d’après le booster emballé en Europe.')}</p> : item.price?.shaky ? <p className="scn-sub">{tr('Prix instable : il a beaucoup bougé ce mois-ci.')}</p> : null}
+          {item.price && <div className="scn-src"><PriceSource price={item.price} /></div>}</div>
         {!done && ask && packs.length > 1 && (
           <div className="scn-packs" role="radiogroup" aria-label={tr('Comment il est emballé')}>
             <p>{!found.read.pack || best?.sure ? tr('Comment il est emballé') : tr('Vérifie l’emballage, le prix change')}</p>
@@ -616,7 +619,7 @@ function SealedResult({ found, shot, log, onKept, onNext, onRetry, onPick, onHan
             <div className="scn-rail">
               {pack.items.map(x => (
                 <button key={x.id} type="button" aria-pressed={x.id === item.id} className={'scn-mini' + (x.id === item.id ? ' on' : '')} onClick={() => open(x, true)}>
-                  {x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="scn-noimg" />}<small>{label(x).match(/\(([^()]+)\)\s*$/)?.[1] ?? label(x)}</small><b>{show(x)}</b>
+                  {x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="scn-noimg" />}<small>{x.id === FR_BLISTER ? tr('Sans carte promo') : label(x).match(/\(([^()]+)\)\s*$/)?.[1] ?? label(x)}</small><b>{show(x)}</b>
                 </button>
               ))}
             </div>

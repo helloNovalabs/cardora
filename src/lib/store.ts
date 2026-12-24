@@ -311,7 +311,7 @@ export function deleteSealed(id: string) {
 }
 /** Range un produit scanné. Le même produit au même prix payé : la quantité augmente. Renvoie son id. */
 export function addSealedItem(x: ScanItem, price: Price | null | undefined, qty: number, buy: number | null): string {
-  const same = (state.sealed ?? []).find(s => s.src === x.src && (s.buy ?? null) === buy)
+  const same = (state.sealed ?? []).find(s => s.src === x.src && (s.name === x.name || !/^Blister/.test(s.name + x.name)) && (s.buy ?? null) === buy)
   if (same) { saveSealed({ ...same, qty: same.qty + qty }); return same.id }
   const id = freshId(), eur = toEur(price), now = Date.now()
   saveSealed({ id, game: x.game, kind: x.kind, name: x.name, setName: x.setName || undefined, image: x.image || undefined, src: x.src, qty, buy, value: eur == null ? null : round(eur), valueAt: eur == null ? null : now, addedAt: now })

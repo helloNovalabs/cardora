@@ -25,7 +25,7 @@ import { favFirst, useStartGame } from '../lib/favGames'
 import { useFavGames } from '../lib/sync'
 import { toEur } from '../lib/store'
 import type { Card, Price } from '../lib/types'
-import { fmt, getState, guessKind, saveSealed, setWishPrice, USD_TO_EUR, useCollection, type Wish } from '../lib/store'
+import { fmt, getState, guessKind, saveSealed, setWishPrice, useCollection, type Wish } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
 import { toast } from '../lib/toast'
 import { SetMark } from '../components/Marks'
@@ -170,7 +170,7 @@ export default function Shop() {
     return () => { window.clearTimeout(id); ac.abort() }
   }, [q, game, named])
   const sealedShown = useMemo(() => {
-    const l = sealed.filter(i => (kind === 'all' || i.kind === kind) && (filt.max == null || (i.x.price?.value != null && i.x.price.value * USD_TO_EUR <= filt.max)))
+    const l = sealed.filter(i => (kind === 'all' || i.kind === kind) && (filt.max == null || (i.x.price?.value != null && toEur(i.x.price)! <= filt.max)))
     const v = (i: Item) => i.x.price?.value ?? null
     if (filt.sort === 'new') return [...l].sort((a, b) => (b.set.date ?? '').localeCompare(a.set.date ?? '') || byShelf(a, b))
     const d = filt.sort === 'cheap' ? 1 : -1
@@ -225,7 +225,7 @@ export default function Shop() {
   const addMine = ({ x, set, name, setName }: Item) => {
     saveSealed({
       id: `tcg-${x.id}`, game, kind: guessKind(x.name), name, setName, logo: set.logo,
-      qty: 1, buy: null, value: x.price?.value != null ? Math.round(x.price.value * USD_TO_EUR * 100) / 100 : null,
+      qty: 1, buy: null, value: x.price?.value != null ? Math.round(toEur(x.price)! * 100) / 100 : null,
       valueAt: x.price ? Date.now() : null, addedAt: Date.now(), image: x.image || undefined, src: x.src,
     })
     toast(tr('Ajouté à ton scellé'), { img: x.image || undefined })
@@ -234,7 +234,7 @@ export default function Shop() {
   const product = (i: Item) => {
     const { x, set, name } = i
     const have = mine.has(`tcg-${x.id}`)
-    const price = x.price?.value != null ? fmt(x.price.value * USD_TO_EUR) : null
+    const price = x.price?.value != null ? fmt(toEur(x.price)!) : null
     return (
       <article key={x.id} className="prod">
         <div className="prod-pic"><img src={x.image.replace('_400w', '_in_1000x1000')} alt="" loading="lazy" onError={e => { if (e.currentTarget.src !== x.image) e.currentTarget.src = x.image }} /></div>

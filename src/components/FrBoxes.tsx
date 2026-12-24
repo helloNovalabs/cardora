@@ -56,10 +56,10 @@ export function FrBoxes() {
                 <h3 title={b.n}>{b.n}</h3>
                 <p>{[b.d.replace(/^1e /, '1er '), b.b > 1 && b.b < 40 ? tr('{n} boosters', { n: b.b }) : ''].filter(Boolean).join(', ')}</p>
                 <div className="fb-b">
-                  {p != null ? <span><b className="num">{fmt(p)}</b><small>{tr('prix constaté aux États-Unis')}</small></span> : <span><small>{soon ? tr('Pas encore de prix') : b.src && prices[b.u] === undefined ? tr('Prix…') : tr('Compare chez les vendeurs')}</small></span>}
+                  {p != null ? <span><b className="num">{fmt(p)}</b><small>{prices[b.u]?.currency === 'EUR' ? tr('prix du marché') : tr('prix constaté aux États-Unis')}</small></span> : <span><small>{soon ? tr('Pas encore de prix') : b.src && prices[b.u] === undefined ? tr('Prix…') : tr('Compare chez les vendeurs')}</small></span>}
                   <button className="btn sm ghost" disabled={have} onClick={() => add(b)}>{have ? tr('Dans mon scellé') : tr('Je l’ai')}</button>
                 </div>
-                <VendorButtons title={b.n} sub={b.d} pic={<img src={boxPic(b)} alt="" />} price={p != null && tr('{v}, prix constaté aux États-Unis', { v: fmt(p) })} links={buyLinks('pokemon', b.n.replace(/[–|]/g, ' ').replace(/\s+/g, ' '), 'fr', '', b.src.split('/')[2], { sealed: true })} />
+                <VendorButtons title={b.n} sub={b.d} pic={<img src={boxPic(b)} alt="" />} price={p != null && tr(prices[b.u]?.currency === 'EUR' ? '{v}, prix du marché' : '{v}, prix constaté aux États-Unis', { v: fmt(p) })} links={buyLinks('pokemon', b.n.replace(/[–|]/g, ' ').replace(/\s+/g, ' '), 'fr', '', b.src.split('/')[2], { sealed: true })} />
               </div>
             </article>
           )

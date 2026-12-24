@@ -1,5 +1,5 @@
 import { cachedMap } from './cache'
-import { pokePrice } from './priceAvg'
+import { boxPrice, pokePrice } from './priceAvg'
 import { USD_TO_EUR } from './rate'
 import type { Price } from './types'
 
@@ -11,6 +11,17 @@ export const FLAT = new Set(['onepiece', 'digimon', 'fab', 'yugioh', 'pokemon', 
 /** Vrai si on lit la colonne « brillante » : la carte n'existe qu'ainsi, et Cardmarket la compte à part. */
 export const shinyOnly = (cat: number, normal?: boolean) => normal === false && !FLAT.has(GAME[cat])
 type Row = number[]
+/** Produits fermés : catégorie TCGplayer → jeu relié à Cardmarket (scripts/scelle.py). Le même que dans api/alerts.ts. */
+export const BOX_GAME: Record<number, string> = { 3: 'pokemon', 68: 'onepiece', 71: 'lorcana', 2: 'yugioh', 1: 'magic', 89: 'riftbound', 63: 'digimon', 86: 'gundam', 80: 'dbfw', 79: 'swu', 62: 'fab' }
+/** Les prix européens des produits fermés d'un jeu, ou null. */
+export const boxRows = async (cat: number): Promise<Record<string, Row> | null> => (BOX_GAME[cat] ? cachedMap<Record<string, Row>, Record<string, Row>>(`/api/cm?g=scelle-${BOX_GAME[cat]}`, 6, d => d, false).catch(() => null) : null)
+/** Le jour du relevé Cardmarket, écrit dans le tableau (« _d ») : 20261223 → « 2026-12-23 ». */
+export const dayOf = (rows?: Record<string, Row> | null) => { const d = rows?._d?.[0]; return d ? String(d).replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3') : undefined }
+/** Le prix européen d'un produit fermé, sinon le prix américain. */
+export function euBox(rows: Record<string, Row> | null, id: number | string, us: Price | null): Price | null {
+  const row = rows?.[id], p = row && boxPrice(nz(row[0]), nz(row[2]), us?.value == null ? null : us.value * USD_TO_EUR)
+  return p ? { value: p.v, low: nz(row[4]), currency: 'EUR', source: 'Cardmarket', updated: dayOf(rows), ...(p.shaky ? { shaky: true } : {}) } : us
+}
 const down = new Set<number>()
 /** Vrai si le prix européen de ce jeu n'a pas pu être lu : on garde alors l'ancien prix au lieu de repasser au prix américain. */
 export const euDown = (game: string) => [...down].some(c => GAME[c] === game)
@@ -28,16 +39,16 @@ export const pokeFigs = (r: Row): Record<string, number> => Object.fromEntries([
 const nz = (x?: number) => x || null
 const r2 = (x: number) => Math.round(x * 100) / 100
 /** Le prix européen d'une carte, ou le prix américain si Cardmarket n'a rien de sûr. `foil` : la carte n'existe qu'en brillante. */
-export function euPrice(row: Row | undefined, us: Price | null, foil = false): Price | null {
+export function euPrice(row: Row | undefined, us: Price | null, foil = false, day?: string): Price | null {
   if (!row) return us
   const usEur = us?.value == null ? null : us.value * (us.currency === 'USD' ? USD_TO_EUR : 1)
-  const figs = (k: number) => ({ avg: nz(row[k]), avg30: nz(row[k + 1]), trend: nz(row[k + 2]), avg7: nz(row[k + 3]), low: nz(row[k + 4]) })
+  const figs = (k: number) => ({ avg: nz(row[k]), avg30: nz(row[k + 1]), trend: nz(row[k + 2]), avg7: nz(row[k + 3]), low: nz(row[k + 4]), avg1: nz(row[k + 5]) })
   const at = foil ? 6 : 0, f = figs(at), p = pokePrice('eu', f, usEur)
   if (!p || p.us) return us
   const usFoil = us?.by?.foil == null ? null : us.by.foil * USD_TO_EUR
   const shiny = foil ? null : pokePrice('eu', figs(6), usFoil)?.v ?? null
   return {
-    value: p.v, avg1: nz(row[at + 5]), avg7: f.avg7, avg30: f.avg30, low: f.low, currency: 'EUR', source: 'Cardmarket',
-    ...(shiny ? { by: { foil: r2(shiny) } } : {}), ...(p.unsure ? { unsure: true } : {}),
+    value: p.v, avg1: nz(row[at + 5]), avg7: f.avg7, avg30: f.avg30, low: f.low, currency: 'EUR', source: 'Cardmarket', ...(day ? { updated: day } : {}),
+    ...(shiny ? { by: { foil: r2(shiny) } } : {}), ...(p.unsure ? { unsure: true } : {}), ...(p.shaky ? { shaky: true } : {}), ...(p.thin ? { thin: true } : {}),
   }
 }

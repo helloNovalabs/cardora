@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestPack, byPack, noPromo, packOf } from './packs'
+import { bestPack, byPack, FR_BLISTER, frBlister, noPromo, packOf } from './packs'
 import type { ScanRead } from './scanTypes'
 
 const x = (id: number, name: string, value: number | null) => ({ id, name, price: { value } })
@@ -28,6 +28,13 @@ describe('emballage des boosters', () => {
     expect(bestPack(read({ pack: 'blister' }), cheap)).toMatchObject({ item: { id: 5 }, sure: true })
     expect(noPromo('Blister 1 booster Étincelles Déferlantes (Axoloto)')).toBe('Blister 1 booster Étincelles Déferlantes')
     expect(noPromo('Booster Étincelles Déferlantes')).toBe('Booster Étincelles Déferlantes')
+  })
+  it('blister français : ajouté sans carte promo, au prix du booster emballé, jamais celui d’un blister américain', () => {
+    const src = list.map(i => ({ ...i, src: `3/1/${i.id}` })), ours = frBlister(src)!
+    expect(ours).toMatchObject({ id: FR_BLISTER, name: 'Surging Sparks Single Pack Blister', price: { value: 11.43 }, src: '3/1/2' })
+    expect(bestPack(read({ pack: 'blister', lang: 'fr' }), [...src, ours])).toMatchObject({ item: { id: FR_BLISTER }, sure: true })
+    expect(bestPack(read({ pack: 'blister', promo: 'Wooper' }), [...src, ours])).toMatchObject({ item: { id: 5 }, sure: true })
+    expect(frBlister(src.slice(2))).toBeNull()
   })
   it('demande seulement en cas de doute : emballage pas lu, lecture hésitante ou carte promo inconnue', () => {
     expect(bestPack(read({}), list)?.sure).toBe(false)

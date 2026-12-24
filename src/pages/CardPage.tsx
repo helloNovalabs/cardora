@@ -18,6 +18,7 @@ import { GradeTag, SetMark } from '../components/Marks'
 import { currentMode } from '../lib/mode'
 import { PriceHistory, useHistory } from '../components/PriceHistory'
 import { SiteTable, StockHead } from '../components/StockHead'
+import { PriceSource } from '../components/PriceSource'
 import { CardMarket } from '../components/CardMarket'
 import { GradedPrices, Variants, ebayRawSold, useGraded, type Graded } from '../components/PriceMore'
 import { PriceVerdict } from '../components/PriceVerdict'
@@ -183,7 +184,6 @@ export default function CardPage() {
                   { label: tr('Moy. 30 j'), v: price.avg30 }, { label: tr('Moy. 7 j'), v: price.avg7 },
                   { label: tr('Hier'), v: price.avg1 }, { label: tr("Aujourd'hui"), v: price.value },
                 ]} />}
-                <p className="muted tiny">{price.source}{price.updated && !Number.isNaN(Date.parse(price.updated)) ? ', ' + new Date(price.updated).toLocaleDateString(loc(), { day: 'numeric', month: 'long' }) : ''}</p>
                 <details className="cp-more">
                   <summary>{tr('Voir plus')}</summary>
                   <StockHead pts={hist} price={price} />
@@ -271,8 +271,10 @@ export default function CardPage() {
 
           {price?.value != null && (
             <div className="cp-price">
-              <strong>{fmt(price.value, price.currency)}</strong>
-              <StockHead pts={hist} price={price} brief />
+              {price.thin ? <strong className="none">{tr('Pas de prix fiable')}</strong> : <><strong>{fmt(price.value, price.currency)}</strong><StockHead pts={hist} price={price} brief /></>}
+              <PriceSource price={price} />
+              {price.thin && <p className="small unsure">{tr('Trop peu de ventes. La seule connue : {p}.', { p: fmt(price.value, price.currency) })}</p>}
+              {price.shaky && !price.thin && !price.unsure && <p className="small unsure">{tr('Prix instable : il a beaucoup bougé ce mois-ci.')}</p>}
               {price?.unsure && <p className="small unsure">{tr('Prix peu sûr : l’Europe et les États-Unis ne sont pas d’accord sur cette carte. Regarde les annonces avant d’acheter ou de vendre.')}</p>}
             </div>
           )}
