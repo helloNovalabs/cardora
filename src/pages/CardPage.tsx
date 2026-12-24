@@ -1,3 +1,4 @@
+import { isSold } from '../lib/priceAvg'
 import { WishBox } from '../components/InvestTools'
 import { useAlertRoom, useRights } from '../lib/plus'
 import { Locked } from '../components/Locked'
@@ -112,7 +113,7 @@ export default function CardPage() {
   const own = col.owned[`${game}:${id}`]
   const rawHist = useHistory(`${game}:${id}`, price?.currency ?? 'EUR')
   // Carte ancienne : nos relevés sont bruts, on les met à l'échelle « bon état » pour comparer ce qui est comparable
-  const hist = useMemo(() => (price?.k && rawHist ? rawHist.map(p => ({ ...p, v: p.v * price.k! })) : rawHist), [rawHist, price?.k])
+  const hist = useMemo(() => (isSold(price) ? [] : price?.k && rawHist ? rawHist.map(p => ({ ...p, v: p.v * price.k! })) : rawHist), [rawHist, price])
   // Ma carte gradée sans valeur notée : la médiane des ventes de sa note, sinon une estimation (marquée comme telle)
   const rawEur = toEur(price)
   useEffect(() => {

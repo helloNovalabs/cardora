@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SOLD, goodPrice, isOldPoke, midPrice, pokePrice, saneMarket } from './priceAvg'
+import { stock } from './stock'
 import { copyValue, unitValue } from './store'
 
 describe('prix en bon état', () => {
@@ -90,4 +91,10 @@ describe('un exemplaire vaut le prix de sa version et de son état', () => {
 it('les prix tirés des ventes eBay sont les mêmes dans l’appli et dans le relevé du matin', async () => {
   const api = (await import(/* @vite-ignore */ new URL('../../api/alerts.ts', import.meta.url).pathname)) as { SOLD: Record<string, number> }
   expect(api.SOLD).toEqual(SOLD)
+})
+
+it('un prix fixé d’après les ventes eBay ne montre ni hausse ni baisse', () => {
+  const now = Date.parse('2026-12-24T12:00:00Z'), pts = [{ d: '2026-12-17', v: 100 }]
+  expect(stock(pts, { value: 120, currency: 'EUR', source: 'Cardmarket' }, now).ch.d7).toBeCloseTo(20)
+  expect(stock(pts, { value: 120, currency: 'EUR', source: 'Ventes eBay' }, now).ch.d7).toBeNull()
 })

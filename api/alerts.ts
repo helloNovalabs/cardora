@@ -51,7 +51,7 @@ export function goodEur(id: string, cm: (number | null)[], tp?: TPx): number | n
 }
 
 /** Le même que SOLD dans src/lib/priceAvg.ts : prix tirés des ventes eBay, en euros. */
-export const SOLD: Record<string, number> = { 'ex15-100': 10950, 'ex13-104': 10160, 'ex8-105': 6560, 'ex13-102': 4840, 'ex15-101': 4830, 'bw8-134': 1025, 'np-7': 870, 'smp-SM166': 200, 'smp-SM148': 175, 'exu-H': 28 }
+export const SOLD: Record<string, number> = { 'ex11-113': 3420, 'sv08.5-161': 990, 'ecard1-6': 950, 'ex3-100': 920, 'col1-SL6': 500, 'ex6-7': 78, 'ex15-100': 10950, 'ex13-104': 10160, 'ex8-105': 6560, 'ex13-102': 4840, 'ex15-101': 4830, 'bw8-134': 1025, 'np-7': 870, 'smp-SM166': 200, 'smp-SM148': 175, 'exu-H': 28 }
 
 /** Une ligne de cmPrices('pokefix') sous la forme des chiffres de TCGdex. Le même que dans src/lib/euPrices.ts. */
 export const pokeFigs = (r: CmRow): Record<string, number> => Object.fromEntries(['avg', 'avg30', 'trend', 'avg7', 'low', 'avg1'].flatMap((k, i) => [[k, r[i] ?? 0], [`${k}-holo`, r[i + 6] ?? 0]]))
@@ -416,7 +416,7 @@ export async function GET(req: Request) {
         // Seulement les relevés dans la même monnaie : une carte dont la source a changé n'a pas « flambé »
         for (const r of hist) if (r.cur === prices.get(r.card_key)?.cur) acc.set(r.card_key, [...(acc.get(r.card_key) ?? []), eurOf({ v: Number(r.v), cur: r.cur })])
         // Au moins 10 relevés, sinon la moyenne ne veut rien dire
-        for (const [k, l] of acc) if (l.length >= 10) { const p = prices.get(k); avg.set(k, (l.reduce((n, x) => n + x, 0) / l.length) * (p?.raw ? p.v / p.raw : 1)) }
+        for (const [k, l] of acc) if (l.length >= 10 && !SOLD[k.replace(/^pokemon:/, '')]) { const p = prices.get(k); avg.set(k, (l.reduce((n, x) => n + x, 0) / l.length) * (p?.raw ? p.v / p.raw : 1)) }
       } catch { /* sans historique, pas d'alerte « flambe » pour ces cartes */ }
     }
     const priceOf = (k: string) => { const p = prices.get(k); return p ? eurOf(p) : null }

@@ -1,3 +1,4 @@
+import { SOLD_AT, isSold } from '../lib/priceAvg'
 import { useEffect, useMemo, useState } from 'react'
 import { useRights } from '../lib/plus'
 import { Locked } from './Locked'
@@ -33,7 +34,8 @@ export function useHistory(key: string, cur: 'EUR' | 'USD') {
 export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; price: Price | null; tracked: boolean }) {
   const cur = price?.currency ?? 'EUR'
   const raw = useHistory(cardKey, cur), k = price?.k ?? 1
-  const hist = raw && k !== 1 ? raw.map(p => ({ ...p, v: p.v * k })) : raw
+  // Prix fixé d'après les ventes eBay : la courbe repart du jour où il a été fixé
+  const hist = raw && isSold(price) ? raw.filter(p => p.d > SOLD_AT) : raw && k !== 1 ? raw.map(p => ({ ...p, v: p.v * k })) : raw
   const { history } = useRights(), ranges = RANGES.filter(r => r[1] <= history + 1)
   const [asked, setRange] = useState('6m'), range = ranges.some(r => r[0] === asked) ? asked : ranges[ranges.length - 1][0]
 
@@ -49,7 +51,7 @@ export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; pri
   if (!hist) return null
   if (all.length < 3) {
     // Les moyennes du marché font déjà une petite courbe juste en dessous
-    if (!tracked || price?.avg30 || price?.avg7) return null
+    if ((!tracked && !isSold(price)) || price?.avg30 || price?.avg7) return null
     return (
       <>
         <h3 className="small ph-title">{tr('Historique du prix')}</h3>

@@ -95,6 +95,8 @@ const r2 = (x: number) => Math.round(x * 100) / 100
 /** Ce que vaut une carte selon son état, par rapport à une carte neuve ou excellente (estimation). */
 export const COND_RATE: Record<string, number> = { NM: 1, EX: .85, GD: .65, LP: .5, PL: .35, PO: .2 }
 
-/** Cartes que les deux marchés estiment mal : prix en euros au milieu de leurs ventes eBay notées PSA 7 et PSA 8 (relevé le SOLD_AT). À refaire de temps en temps. */
-export const SOLD: Record<string, number> = { 'ex15-100': 10950, 'ex13-104': 10160, 'ex8-105': 6560, 'ex13-102': 4840, 'ex15-101': 4830, 'bw8-134': 1025, 'np-7': 870, 'smp-SM166': 200, 'smp-SM148': 175, 'exu-H': 28 }
+/** Cartes que les deux marchés estiment mal : prix en euros tirés de leurs ventes eBay notées (relevé le SOLD_AT) : le milieu entre PSA 7 et PSA 8 ; pour ecard1-6 et col1-SL6, le milieu entre le prix américain non noté et le PSA. À refaire de temps en temps. */
+export const SOLD: Record<string, number> = { 'ex11-113': 3420, 'sv08.5-161': 990, 'ecard1-6': 950, 'ex3-100': 920, 'col1-SL6': 500, 'ex6-7': 78, 'ex15-100': 10950, 'ex13-104': 10160, 'ex8-105': 6560, 'ex13-102': 4840, 'ex15-101': 4830, 'bw8-134': 1025, 'np-7': 870, 'smp-SM166': 200, 'smp-SM148': 175, 'exu-H': 28 }
 export const SOLD_AT = '2026-12-24'
+/** Un prix fixé d'après les ventes eBay : ses anciens relevés sont calculés autrement, on n'en tire ni hausse ni baisse. */
+export const isSold = (p?: { source: string } | null) => p?.source === 'Ventes eBay'

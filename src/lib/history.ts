@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { isSold } from './priceAvg'
 import { getState, updatePrices, updateSealedAvg, USD_TO_EUR } from './store'
 import type { Price } from './types'
 
@@ -28,7 +29,7 @@ const sealedKey = (src: string) => `sealed:${src}`
 /** Complète les cartes et le scellé sans moyennes (One Piece, Lorcana, Magic, scellé…) avec nos relevés du matin. */
 export async function fillFromHistory(): Promise<void> {
   const s = getState()
-  const cards = Object.values(s.owned).filter(o => o.price?.value != null && (o.price.avg30 == null || o.price.avg7 == null))
+  const cards = Object.values(s.owned).filter(o => o.price?.value != null && !isSold(o.price) && (o.price.avg30 == null || o.price.avg7 == null))
   const sealed = (s.sealed ?? []).filter(x => x.src)
   const keys = [...cards.map(o => o.card.key), ...sealed.map(x => sealedKey(x.src!))]
   if (!keys.length) return
