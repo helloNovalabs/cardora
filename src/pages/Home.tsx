@@ -10,6 +10,7 @@ import { GAMES, pickGames } from '../lib/games'
 import { IPlus } from '../components/Icons'
 import { CountUp } from '../components/CountUp'
 import { WishAlert } from '../components/InvestTools'
+import { RiseAlert } from '../components/RiseAlert'
 import { Deck, type DeckCard } from '../components/Deck'
 import { GameMark, TrustStrip } from '../components/Logos'
 import { GameFace } from '../components/GameFace'
@@ -70,6 +71,7 @@ export default function Home() {
 
   return (
     <div className="stack fade-in hm" style={{ gap: 34 }}>
+      <RiseAlert s={s} />
       <WishAlert />
       <NewsBar />
       <section className="hh">

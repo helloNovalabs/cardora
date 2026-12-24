@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sellSignals } from './sellAlerts'
+import { gainOf, sellSignals, tagsOf } from './sellAlerts'
 import type { Position } from './portfolio'
 
 const pos = (unit: number | null, sell: number | null, ch30: number | null, value = unit ?? 0): Position => ({
@@ -27,6 +27,20 @@ describe('alertes de vente', () => {
     expect(r.map(x => x.p.value)).toEqual([200, 10])
     expect(r[0].target).toBe(150)
     expect(r[0].hot).toBe(40)
+  })
+
+  it('pas de hausse annoncée sur un prix peu sûr, ni rien sur un ancien prix', () => {
+    const w = (price: object, sell: number | null = null) => { const p = pos(130, sell, 30); p.owned!.price = { value: 130, currency: 'EUR', source: 'Cardmarket', ...price } as never; return p }
+    expect(sellSignals([w({})])).toHaveLength(1)
+    for (const x of [{ shaky: true }, { unsure: true }, { thin: true }, { source: 'Ventes eBay' }, { est: 'sale' }]) expect(sellSignals([w(x)])).toHaveLength(0)
+    expect(sellSignals([w({ shaky: true }, 100)])[0]).toMatchObject({ target: 100, hot: null })
+    expect(sellSignals([w({ est: 'sale' }, 100)])).toHaveLength(0)
+  })
+
+  it('le gain en euros et les raisons', () => {
+    const [x] = sellSignals([pos(130, 100, 30)])
+    expect(gainOf(x)).toBeCloseTo(30)
+    expect(tagsOf([x])).toEqual([`vente:${x.p.id}:100`, `hausse:${x.p.id}`])
   })
 
   it('rien sans prix du jour', () => {

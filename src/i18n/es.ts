@@ -2856,5 +2856,13 @@ const d: Record<string, string> = {
   "C’est le verso de deux cartes à assembler, il ne se vend pas seul. Le prix affiché est celui de la moins chère des deux.": "Es el reverso de dos cartas que se ensamblan; no se vende solo. El precio mostrado es el de la más barata de las dos.",
   "Carte du même nom": "Carta con el mismo nombre",
   "Aucune vente connue de cette carte. Le prix affiché est celui de la carte du même nom la moins chère : un simple repère, elle peut valoir bien plus.": "Ninguna venta conocida de esta carta. El precio mostrado es el de la carta más barata con el mismo nombre: solo una referencia, esta puede valer mucho más.",
+  "{n} cartes sont à regarder": "{n} cartas merecen un vistazo",
+  "{n} cartes ont pris de la valeur": "{n} cartas han subido de valor",
+  "{c} a atteint ton prix de vente": "{c} ha alcanzado tu precio de venta",
+  "{c} a pris de la valeur": "{c} ha subido de valor",
+  "{p} aujourd’hui, tu visais {t}": "{p} hoy, tu objetivo: {t}",
+  "{p} aujourd’hui, {g} ce mois-ci": "{p} hoy, {g} este mes",
+  "Jusqu’à {p} ce mois-ci": "Hasta {p} este mes",
+  "Elles ont atteint ton prix de vente": "Han alcanzado tu precio de venta",
 }
 export default d
