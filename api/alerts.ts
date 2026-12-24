@@ -38,7 +38,7 @@ type Own = { card: Card; sell?: number | null; grade?: { value?: number | null; 
 type Data = { owned?: Record<string, Own>; wish?: Record<string, Wish>; alerts?: { email?: boolean }
   followed?: { game: string; setId: string }[]; sealed?: { src?: string }[] }
 /** Prix d'une carte dans sa monnaie d'origine (euros Cardmarket, ou dollars TCGplayer). */
-type P = { v: number; cur: 'EUR' | 'USD'; /** Prix brut (tendance Cardmarket), écrit dans l'historique pour que les courbes restent comparables */ raw?: number }
+type P = { v: number; cur: 'EUR' | 'USD'; /** Prix brut (tendance Cardmarket), écrit dans l'historique pour que les courbes restent comparables */ raw?: number; /** Prix peu sûr : pas de « flambe » */ doubt?: boolean }
 
 /* Le prix d'une carte en bon état : le même calcul que src/lib/priceAvg.ts (goodPrice, saneMarket), à garder pareil. */
 const OLD = /^(base|basep|gym|neo|lc|si|ecard|wp|np|ex|pop|tk|dp|pl|ru|hgss|col|bw|xy|g1|dc|dv)/
@@ -68,8 +68,17 @@ const realLow = (f: Figs): Figs => {
   if (Math.max(f.trend ?? 0, f.avg1 ?? 0) >= (f.low ?? 0) / 2) return f
   return a > 0 && b > 0 && (a !== b || f.avg !== a) && Math.max(a / b, b / a) <= 2.5 && (f.low ?? 0) > 4 * Math.max(a, b) ? { ...f, low: null } : f
 }
+/** Prix instable, incertain, ou tiré d'une seule vente : les mêmes repères que shaky, unsure et thin dans src/lib/priceAvg.ts (autres jeux : instable seulement, comme euPrice). */
+const doubtful = (id: string, f: Figs, t: number | null, m: number): boolean => {
+  const l = [f.trend, f.avg30, f.avg7].filter((x): x is number => !!x && x > 0), hi = Math.max(...l)
+  if (l.length > 1 && hi >= 5 && hi / Math.min(...l) > 2) return true
+  if (id === 'eu') return false
+  const one = f.avg1
+  if (one && one >= 5 && one === f.avg7 && one === f.avg30 && (t == null || Math.max(t / one, one / t) > 2)) return true
+  return t != null && Math.max(m, t) >= 2 && t > m * 4
+}
 /** Le même calcul que pokePrice dans src/lib/priceAvg.ts. `us` : le prix vient de TCGplayer. */
-export function pokeEur(id: string, cm0: Figs, tp?: TPx, wrong = false): { v: number; m: number; us: boolean } | null {
+export function pokeEur(id: string, cm0: Figs, tp?: TPx, wrong = false): { v: number; m: number; us: boolean; doubt?: boolean } | null {
   const usd = sale(tp), t = usd ? Math.round(usd * USD_TO_EUR * 100) / 100 : null, cm = t ? cm0 : realLow(cm0)
   if (!t && !cm.avg30 && !cm.avg7 && Math.max(cm.avg ?? 0, cm.trend ?? 0) >= 20000) return null
   const all = wrong ? [] : [cm.avg, cm.avg30, cm.trend, cm.avg7].filter(x => x != null && x >= (cm.low ?? 0) / 2)
@@ -85,7 +94,7 @@ export function pokeEur(id: string, cm0: Figs, tp?: TPx, wrong = false): { v: nu
   if (other && t && t >= 5 && t > m * 10) return { v: t, m: t, us: true }
   const x = t && v > m * 5 ? Math.round(Math.min(v, Math.max(m * 5, Math.sqrt(m * t))) * 100) / 100 : v, l = cm.low ?? 0
   // Jamais moins que l'annonce la moins chère (floor dans priceAvg.ts)
-  return { v: l <= x || (t && t < x) ? x : Math.round((l <= x * 2 ? l : Math.sqrt(l * x)) * 100) / 100, m, us: false }
+  return { v: l <= x || (t && t < x) ? x : Math.round((l <= x * 2 ? l : Math.sqrt(l * x)) * 100) / 100, m, us: false, ...(doubtful(id, cm, t, m) ? { doubt: true } : {}) }
 }
 
 const n = (v: unknown): number | null => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : null }
@@ -128,9 +137,9 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
     const fix = fixes?.[c.id], cm = fix ? pokeFigs(fix) : pr?.cardmarket
     const tps = Object.entries(pr?.tcgplayer ?? {}).filter((e): e is [string, TPx] => !!e[1] && typeof e[1] === 'object')
     const tp = (tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? tps.find(([k]) => k.startsWith('unlimited')))?.[1] ?? (tps.length ? undefined : await usFig(c.id))
-    const bad = !fix && wrong.has(c.id), figs = (h: string): Figs => ({ avg: n(cm?.['avg' + h]), avg30: n(cm?.['avg30' + h]), trend: n(cm?.['trend' + h]), avg7: n(cm?.['avg7' + h]), low: n(cm?.['low' + h]) })
+    const bad = !fix && wrong.has(c.id), figs = (h: string): Figs => ({ avg: n(cm?.['avg' + h]), avg30: n(cm?.['avg30' + h]), trend: n(cm?.['trend' + h]), avg7: n(cm?.['avg7' + h]), low: n(cm?.['low' + h]), avg1: n(cm?.['avg1' + h]) })
     const good = pokeEur(c.id, figs(''), tp, bad) ?? (bad ? null : pokeEur(c.id, figs('-holo'), tp))
-    if (good && !good.us) { out.set(c.key, { v: good.v, cur: 'EUR', raw: good.m }); return }
+    if (good && !good.us) { out.set(c.key, { v: good.v, cur: 'EUR', raw: good.m, ...(good.doubt ? { doubt: true } : {}) }); return }
     if (good) { out.set(c.key, { v: Math.round(good.v / USD_TO_EUR * 100) / 100, cur: 'USD' }); return }
     // Pas de prix Cardmarket : le prix TCGplayer (comme dans l'appli)
     for (const x of Object.values(pr?.tcgplayer ?? {}) as TPx[]) {
@@ -255,7 +264,7 @@ export function euP(row: CmRow | undefined, usd: number | null, foil: boolean, j
 export function euP(row: CmRow | undefined, usd: number | null, foil: boolean, jp?: boolean): P | null {
   const k = foil ? 6 : 0, f = (i: number) => n(row?.[k + i])
   const p = row && pokeEur(jp ? 'jp' : 'eu', { avg: f(0), avg30: f(1), trend: f(2), avg7: f(3), low: f(4), avg1: f(5) }, { marketPrice: usd ?? undefined })
-  return p && !p.us ? { v: p.v, cur: 'EUR', raw: p.m } : usd == null ? null : { v: usd, cur: 'USD' }
+  return p && !p.us ? { v: p.v, cur: 'EUR', raw: p.m, ...(p.doubt ? { doubt: true } : {}) } : usd == null ? null : { v: usd, cur: 'USD' }
 }
 
 /** Produits fermés : catégorie TCGplayer → jeu relié à Cardmarket. Le même que BOX_GAME dans src/lib/euPrices.ts. */
@@ -473,8 +482,8 @@ export async function GET(req: Request) {
         const acc = new Map<string, number[]>()
         // Seulement les relevés dans la même monnaie : une carte dont la source a changé n'a pas « flambé »
         for (const r of hist) if (r.cur === prices.get(r.card_key)?.cur) acc.set(r.card_key, [...(acc.get(r.card_key) ?? []), eurOf({ v: Number(r.v), cur: r.cur })])
-        // Au moins 10 relevés, sinon la moyenne ne veut rien dire
-        for (const [k, l] of acc) if (l.length >= 10 && !SOLD[k.replace(/^pokemon:/, '')]) { const p = prices.get(k); avg.set(k, (l.reduce((n, x) => n + x, 0) / l.length) * (p?.raw ? p.v / p.raw : 1)) }
+        // Au moins 10 relevés, et un prix du jour sûr : sinon la hausse n'en est peut-être pas une
+        for (const [k, l] of acc) if (l.length >= 10 && !SOLD[k.replace(/^pokemon:/, '')] && !prices.get(k)?.doubt) { const p = prices.get(k); avg.set(k, (l.reduce((n, x) => n + x, 0) / l.length) * (p?.raw ? p.v / p.raw : 1)) }
       } catch { /* sans historique, pas d'alerte « flambe » pour ces cartes */ }
     }
     const priceOf = (k: string) => { const p = prices.get(k); return p ? eurOf(p) : null }
