@@ -19,6 +19,10 @@ import { cmPrices, FLAT, type CmRow } from './_cm.js'
 import { stripeKey } from './_plus.js'
 import { RIGHTS, type Tier } from '../src/lib/plusInfo.js'
 import { SITE, button, cards, esc, shell, title } from './_mail.js'
+import { copiesOf } from '../src/lib/copies.js'
+import { condRate, langRate } from '../src/lib/langPrice.js'
+import { canonVersion } from '../src/lib/versions.js'
+import type { Owned } from '../src/lib/store.js'
 
 export const maxDuration = 60
 
@@ -30,7 +34,7 @@ const TCG: Record<string, number> = { riftbound: 89, pokemonjp: 85, dbfw: 80, sw
 
 type Card = { key: string; game: string; id: string; setId: string; name: string; image: string; number?: string }
 type Wish = { card: Card; target: number | null; addedAt?: number }
-type Own = { card: Card; sell?: number | null; grade?: { value?: number | null } | null }
+type Own = { card: Card; sell?: number | null; grade?: { value?: number | null; n?: number } | null; qty?: number; price?: Owned['price']; lang?: string; copies?: Owned['copies'] }
 type Data = { owned?: Record<string, Own>; wish?: Record<string, Wish>; alerts?: { email?: boolean }
   followed?: { game: string; setId: string }[]; sealed?: { src?: string }[] }
 /** Prix d'une carte dans sa monnaie d'origine (euros Cardmarket, ou dollars TCGplayer). */
@@ -352,17 +356,40 @@ export function keepAlerts(d: Data, n: number): Data {
 export const HOT_PCT = 25, HOT_MIN = 5
 export type SellHit = { card: Card; price: number; target: number | null; hot: number | null }
 
+/**
+ * Ce que vaut l'exemplaire de la personne, à partir du prix du matin : sa version, sa langue et son état, comme unitValue dans src/lib/store.ts.
+ * Sans ça, une carte abîmée déclenchait « ton prix est atteint » au prix d'une carte neuve.
+ * L'écart entre versions (Reverse, Holo…) vient du dernier prix vu dans l'appli.
+ */
+export function ownValue(o: Own, eur: number | null): number | null {
+  const qty = o.qty ?? 1, g = o.grade?.value ?? null
+  let raw = eur
+  if (eur != null && qty > 0 && (o.copies?.length || o.lang)) {
+    const l = copiesOf({ ...o, qty }, o.lang ?? 'fr'), card = o.card as unknown as Owned['card'], base = o.price?.value
+    const one = (c: (typeof l)[number]) => {
+      const by = o.price?.by?.[canonVersion(c.v)], v = by != null && base ? eur * by / base : eur
+      return v * langRate(card, o.price, c.lang, v) * condRate(card, c.cond)
+    }
+    raw = l.reduce((k, c) => k + one(c) * c.qty, 0) / l.reduce((k, c) => k + c.qty, 0)
+  }
+  if (g == null) return raw
+  // Un exemplaire gradé parmi d'autres : la moyenne, comme dans l'appli
+  const n = Math.min(o.grade?.n ?? qty, qty)
+  return n >= qty || raw == null ? g : (g * n + raw * (qty - n)) / qty
+}
+
 /** Les cartes d'une collection bonnes à vendre ce matin. `avg` = moyenne 30 jours en euros (si assez de relevés). */
 export function sellHitsOf(owned: Own[], priceOf: (k: string) => number | null, avg: Map<string, number>): SellHit[] {
   const out: SellHit[] = []
   for (const o of owned) {
     if (!o?.card?.key) continue
     const graded = o.grade?.value ?? null
-    const v = graded ?? priceOf(o.card.key)
+    const base = priceOf(o.card.key), v = ownValue(o, base)
     if (v == null) continue
     const target = o.sell != null && o.sell > 0 && v >= o.sell ? o.sell : null
     const a = graded == null ? avg.get(o.card.key) : undefined
-    const ch = a ? ((v - a) / a) * 100 : null
+    // La hausse se mesure sur le prix de la carte, pas sur celui de l'exemplaire
+    const ch = a && base != null ? ((base - a) / a) * 100 : null
     const hot = ch != null && ch >= HOT_PCT && v >= HOT_MIN ? ch : null
     if (target != null || hot != null) out.push({ card: o.card, price: v, target, hot })
   }
