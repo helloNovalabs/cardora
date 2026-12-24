@@ -14,6 +14,8 @@ export interface Close {
   lang?: string
 }
 export const ALIGNED = 0.3
+/** Quand on a cherché la carte partout dans la photo, on en demande un peu plus */
+export const ALIGNED_FAR = 0.36
 /** L'avance qu'il faut pour trancher */
 export const LEAD = 0.06
 const WEST = 8, JAPAN = 3, GAP = 0.16
@@ -54,33 +56,39 @@ async function hold(url: string): Promise<boolean> {
 }
 
 let queue: Promise<unknown> = Promise.resolve()
-/** `src` : l'image donnée à l'œil, en grand ; `seen` : ce qu'il y a vu. null : rien à comparer, ou images introuvables. */
-export function lookClose(src: CanvasImageSource, w: number, h: number, seen: Seen[]): Promise<Close | null> {
-  const run = queue.then(() => look(src, w, h, seen)).catch(() => null)
+/** `src` : l'image donnée à l'œil, en grand ; `seen` : ce qu'il y a vu. null : rien à comparer, ou images introuvables.
+ *  `deep` : l'œil n'est pas sûr de lui, on essaie de caler plus de cartes avant d'abandonner. */
+export function lookClose(src: CanvasImageSource, w: number, h: number, seen: Seen[], deep = false): Promise<Close | null> {
+  const run = queue.then(() => look(src, w, h, seen, deep)).catch(() => null)
   queue = run
   return run
 }
 
 interface Try { hit: Seen; lang?: string; url: string }
-async function look(src: CanvasImageSource, w: number, h: number, seen: Seen[]): Promise<Close | null> {
+async function look(src: CanvasImageSource, w: number, h: number, seen: Seen[], deep: boolean): Promise<Close | null> {
   const top = seen[0]
   if (!top?.at || typeof Worker === 'undefined') return null
-  const near = seen.filter(s => top.score - s.score < GAP), east = near.filter(s => s.game === 'pokemonjp').slice(0, WEST), jp = east.slice(0, JAPAN), west = near.filter(s => s.game !== 'pokemonjp').slice(0, WEST)
+  const near = seen.filter(s => top.score - s.score < GAP), east = near.filter(s => s.game === 'pokemonjp').slice(0, WEST), jp = east.slice(0, JAPAN), west = near.filter(s => s.game !== 'pokemonjp').slice(0, deep ? 2 * WEST : WEST)
   // 1 600 px de large suffisent pour lire le bas de la carte
   const k = Math.min(1, 1600 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k), px = pixels(src, W, H)
   const triesOf = async (s: Seen) => (await picturesOf(s)).map((p): Try => ({ hit: s, ...p }))
   const got = async (l: Try[]) => (await Promise.all(l.map(async t => ((await hold(t.url)) ? t : null)))).filter((t): t is Try => !!t)
   const twoTongues = async (l: Seen[]) => {
-    const all = await Promise.all(l.slice(0, 5).map(triesOf)), main = all.find(x => x.length > 1) ?? all[0] ?? []
+    const all = await Promise.all(l.slice(0, deep ? 12 : 5).map(triesOf))
+    // L'œil hésite entre plusieurs jeux : une image de chacune, pour voir laquelle se cale
+    if (deep) return all.flatMap(x => x.filter(t => !t.lang || t.lang === 'en' || t.lang === 'fr').slice(-1))
+    const main = all.find(x => x.length > 1) ?? all[0] ?? []
     return main.filter(t => !t.lang || t.lang === 'fr' || t.lang === 'en')
   }
   const [, first] = await Promise.all([ask({ op: 'photo', px, w: W, h: H }, [px]), (async () => got([...(await twoTongues(west)), ...(await Promise.all(jp.map(triesOf))).flat()]))()])
   if (!first.length) return null
   // La meilleure place d'abord, calée sur l'image qui colle le mieux
-  const ok = await ask<number>({ op: 'align', places: first.slice(0, 3).map(t => ({ key: t.url, at: t.hit.at ?? top.at!, k: W / EYE_W })) })
+  const ok = await ask<number>({ op: 'align', places: (deep ? first.filter((t, i) => first.findIndex(x => x.hit === t.hit) === i) : first.slice(0, 3)).map(t => ({ key: t.url, at: t.hit.at ?? top.at!, k: W / EYE_W })) })
   if (ok < ALIGNED) return { ok, hits: near, sure: false }
   const judge = async (l: Try[]) => { const lead = l.length > 1 ? await ask<number[]>({ op: 'judge', keys: l.map(t => t.url) }) : [Infinity]; return l.map((t, i) => ({ ...t, lead: lead[i] })).sort((a, b) => b.lead - a.lead) }
   let all = await judge(first)
+  // Une seule langue par carte a été regardée : les deux, maintenant qu'on sait laquelle c'est
+  if (deep) { const one = all[0].hit; all = await judge([...await got((await triesOf(one)).filter(t => !t.lang || ['fr', 'en', 'ja'].includes(t.lang))), ...all.filter(t => t.hit !== one).slice(0, 4)]) }
   let lang = all[0].lang
   // Occidentale : les autres cartes au même dessin, dans la langue trouvée
   if (all[0].hit.game !== 'pokemonjp' && west.length > 1) {
@@ -94,6 +102,13 @@ async function look(src: CanvasImageSource, w: number, h: number, seen: Seen[]):
   else if (all[0].hit.game === 'pokemonjp' && east.length > JAPAN) {
     all = await judge([...all.filter(t => t.hit.game === 'pokemonjp'), ...await got((await Promise.all(east.slice(JAPAN).map(triesOf))).flat())])
     lang = all[0].lang
+  }
+  // Set de base ou Base Set 2 : même carte, même texte, seul le symbole change. On regarde s'il est là, le reste ne prouve rien.
+  const two = all.find(t => t.url.includes('/base/base4/') && all.slice(0, 1).concat(all).some(o => o.url === t.url.replace('/base4/', '/base1/')))
+  if (two && /\/base\/base[14]\//.test(all[0].url)) {
+    const s = await ask<number | null>({ op: 'symbol', key: two.url }), out = s == null ? '' : s < 0.34 ? '/base4/' : s > 0.6 ? '/base1/' : ''
+    // Les images « françaises » de Base Set 2 sont en anglais : si le texte collait à l'une d'elles, la carte est en anglais
+    if (out) { const english = all[0].url.includes(out) && out === '/base4/'; all = await judge(all.filter(t => !t.url.includes(out))); lang = english ? 'en' : all[0].lang }
   }
   // Sûre : elle passe nettement devant la meilleure des AUTRES cartes (deux langues de la même carte à égalité n'y changent rien)
   const best = all[0], one = best.hit, rivals = all.filter(t => t.hit !== one)

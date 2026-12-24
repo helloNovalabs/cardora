@@ -1908,6 +1908,8 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
 /* L'illustration de l'extension, vue de près, et son code posé dessus */
 .sl-plate.art { padding: 0; background: var(--card-2); } .sl-plate.art::before { display: none; }
 .sl-plate.art > img { position: absolute; inset: 0; width: 100% !important; height: 100%; max-width: none !important; max-height: none !important; object-fit: cover; object-position: 50% 36%; border-radius: 0; filter: none !important; scale: 1.1; }
+/* Une carte vedette : seulement son dessin, sans le nom ni le texte (il n'est pas à la même hauteur selon le jeu) */
+.sl-plate.art.card > img { object-position: 50% 17%; scale: 1.16; } .sl-plate.art.a-pokemon > img { object-position: 50% 14%; scale: 1.2; } .sl-plate.art.a-yugioh > img { object-position: 50% 40%; scale: 1.3; } .sl-plate.art.a-lorcana > img, .sl-plate.art.a-riftbound > img { object-position: 50% 14%; } .sl-plate.art.a-fftcg > img { object-position: 50% 24%; } .sl-plate.art.a-swu > img { object-position: 50% 30%; }
 .sl-plate.art.whole { background: #fff; } .sl-plate.art.whole > img { scale: 1; padding: 6px; object-fit: contain; object-position: 50% 50%; }
 .sl-plate.art > b { position: absolute; left: 7px; bottom: 7px; width: auto; max-width: calc(100% - 14px); padding: 4px 9px 5px; border-radius: 9px; background: rgba(12, 12, 16, .84); color: #fff !important; font-size: 13.5px !important; font-weight: 750; letter-spacing: 0; line-height: 1.15; }
 .sl-plate.art.is-name > b, .sl-plate.art > small { display: none; }

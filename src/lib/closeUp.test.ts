@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { align, CH, CW, fitOf, flatten, judgePrints, type Fit, type Gray } from './closeUp'
+import { align, CH, CW, fitOf, flatten, judgePrints, symbolSeen, type Fit, type Gray } from './closeUp'
 
 /** Une carte imprimée : le même dessin partout, `name` change le bandeau du haut et `code` le coin du bas */
 const card = (name: number, code: number, neg = false): Gray => {
@@ -38,5 +38,16 @@ describe('regarder la carte de près', () => {
   it('lit aussi le petit code imprimé en négatif d’une reverse', () => {
     const q = photo(card(2, 5, true), 0.02, 0.95), b = align(q.g, q.fit(4), fr), flat = flatten(q.g, b.fit, CW, CH)
     expect(judgePrints([flat, flat], [again, fr])[1]).toBeGreaterThan(0)
+  })
+})
+
+describe('Set de base ou Base Set 2', () => {
+  const plain = card(2, 5); for (let y = 440; y < 500; y++) for (let x = 490; x < 580; x++) plain.px[y * CW + x] = 200
+  const two = { ...plain, px: plain.px.slice() }; for (let y = 450; y < 490; y++) for (let x = 500; x < 570; x++) two.px[y * CW + x] = (x >> 2) % 2 ? 30 : 200
+  const glare = { ...plain, px: plain.px.slice() }; for (let y = 440; y < 500; y++) for (let x = 490; x < 580; x++) glare.px[y * CW + x] = 252
+  it('voit si le symbole est là, et ne dit rien sous un reflet', () => {
+    expect(symbolSeen(plain, two)!).toBeLessThan(0.34)
+    expect(symbolSeen(two, two)!).toBeGreaterThan(0.6)
+    expect(symbolSeen(glare, two)).toBeNull()
   })
 })

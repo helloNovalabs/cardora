@@ -28,8 +28,8 @@ export function SetLogo({ game, set, name }: { game: GameId; set: SetInfo; name?
   const year = set.date?.slice(0, 4)
   const cls = 'sl-plate' + (s.code ? (s.code.length > 5 ? ' long' : '') : ' is-name' + (s.name.length > 26 ? ' long' : ''))
   return (
-    <span ref={ref} className={cls + (art ? art.whole ? ' art whole' : ' art' : '')} style={{ '--gc': gameColor(game) } as CSSProperties} aria-hidden>
-      {art && <img src={art.src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setArtUrl(null)} />}
+    <span ref={ref} className={cls + (art ? art.whole ? ' art whole' : art.card ? ` art card a-${game}` : ' art' : '')} style={{ '--gc': gameColor(game) } as CSSProperties} aria-hidden>
+      {art && <img src={art.src} alt="" loading="lazy" decoding="async" draggable={false} referrerPolicy="no-referrer" onError={() => setArtUrl(null)} />}
       <b>{big}</b>
       {!s.code && year && /^\d{4}$/.test(year) && <small>{year}</small>}
     </span>

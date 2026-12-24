@@ -134,6 +134,9 @@ export async function frSets(game: GameId): Promise<Map<string, string>> {
 }
 const SET_WORDS: [RegExp, string][] = [
   [/^Starter Deck:? (\d+):? (.+)$/i, 'Deck de démarrage $1 : $2'], [/^Starter Deck:? /i, 'Deck de démarrage '], [/^Structure Deck:? /i, 'Deck de structure '],
+  [/\s*[-:] Weekly Play Promos$/i, ' : promos de la semaine'], [/^Promo Set (\d+)$/i, 'Promos, série $1'], [/^Challenge Promo$/i, 'Promos des tournois'], [/^Sector and Regional Promos: Season /i, 'Promos régionales, saison '],
+  [/^Event Exclusive Promos$/i, 'Promos des événements'], [/^Judge Promos$/i, 'Promos des arbitres'], [/^Organized Play Promos$/i, 'Promos des tournois'], [/^Prerelease Promos$/i, 'Promos d’avant-première'], [/^Deck Exclusive Cards$/i, 'Cartes exclusives des decks'],
+  [/^Riftbound Judge Promotional Cards$/i, 'Promos des arbitres'], [/^Riftbound Organized Play Promotional Cards$/i, 'Promos des tournois'], [/ promotional cards?$/i, ' (cartes promo)'],
   [/^Historic Pack 1 Blitz Deck: /i, 'Deck Blitz History Pack 1 : '], [/^Promo Pack: /i, 'Boosters promo '], [/^Art Series: /i, 'Cartes illustration '], [/^Commander: /i, 'Commander '],
   [/ Release Event Cards$/i, ' (cartes d’avant-première)'], [/ Pre-?Release Cards$/i, ' (cartes d’avant-première)'], [/ \((1st|First) Edition\)$/i, ' (1re édition)'], [/ \(2nd Edition\)$/i, ' (2e édition)'],
   [/\bPromotion Cards$/i, 'Cartes promo'], [/\bPromos$/i, 'Promos'], [/ \(All Foil Edition\)$/i, ' (tout en brillant)'],
@@ -142,6 +145,7 @@ export const setToFr = (name: string, sets: Map<string, string>) => sets.get(cle
 
 /** Les variantes écrites en anglais derrière le nom d'une carte (« (Alternate Art) »). */
 const VARIANTS: [RegExp, string][] = [
+  [/Pok[eé] Ball Pattern/i, 'Reverse Pokéball'], [/Master Ball Pattern/i, 'Reverse Masterball'],
   [/alternate art/gi, 'illustration alternative'], [/full art/gi, 'pleine illustration'], [/extended art/gi, 'illustration étendue'], [/borderless/gi, 'sans bordure'], [/reverse holo(foil)?/gi, 'reverse'],
   [/\bgold\b/gi, 'dorée'], [/\bsilver\b/gi, 'argentée'], [/\bfoil\b/gi, 'brillante'], [/\bparallel\b/gi, 'parallèle'], [/\bpromo\b/gi, 'promo'], [/box topper/gi, 'dessus de boîte'], [/signature/gi, 'signée'], [/overnumbered/gi, 'surnumérotée'],
 ]

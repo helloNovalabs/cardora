@@ -79,11 +79,11 @@ function homography(pts: { x: number; y: number; u: number; v: number }[], near:
   }
   return use.length >= 8 ? f : null
 }
-/** Cale la photo sur une image de la carte, au pixel près : d'abord en petit et de loin, puis en grand. */
-export function align(photo: Gray, start: Fit, ref: Gray, rough = true): { fit: Fit; ok: number } {
+/** Cale la photo sur une image de la carte, au pixel près : d'abord en petit et de loin, puis en grand (sauf `quick`). */
+export function align(photo: Gray, start: Fit, ref: Gray, rough = true, quick = false): { fit: Fit; ok: number } {
   let fit = start, ok = 0
   for (const [k, tile, r] of [[4, 24, 7], [2, 28, 6], [1, 40, 5]] as const) {
-    if (k === 4 && !rough) continue
+    if ((k === 4 && !rough) || (k === 1 && quick)) continue
     const w = CW / k, h = Math.round(CH / k), a = shrink(ref, w, h), b = flatten(photo, fit, w, h), pts: { x: number; y: number; u: number; v: number }[] = []
     let seen = 0
     const step = k === 1 ? 56 : Math.round(tile * 0.8)
@@ -112,6 +112,8 @@ export function shrink(g: Gray, w: number, h: number): Gray {
   return { px, w, h }
 }
 const TW = 44, TH = 20
+/** Le poids d'un symbole présent sur une seule des deux cartes */
+const MARK = 3
 /** Les morceaux où deux images diffèrent, avec leur poids (de 0 : pareils, à 1 : rien à voir) */
 const TILES: [number, number][] = []
 for (let y = 10; y + TH + 10 <= CH; y += TH / 2) for (let x = 12; x + TW + 10 <= CW; x += TW / 2) TILES.push([x, y])
@@ -122,17 +124,34 @@ function spread(g: Gray, x: number, y: number): number {
   const n = TW * TH
   return Math.sqrt(Math.max(0, ss / n - (s / n) ** 2))
 }
+/** Un reflet tout blanc efface l'impression : l'endroit a l'air vide sans l'être */
+function burnt(g: Gray, x: number, y: number): boolean {
+  let s = 0
+  for (let v = y; v < y + TH; v += 2) for (let u = x; u < x + TW; u += 2) s += g.px[v * g.w + u]
+  return s / (TW * TH / 4) > 236
+}
 /** `cards` : la photo calée sur chacune des images (les images du catalogue n'ont pas toutes le même bord). Compare la carte redressée à chaque image. Pour deux images, seuls les morceaux où elles diffèrent comptent.
  *  Rend, pour chacune, son avance sur la plus proche des autres (négative : une autre va mieux). */
 export function judgePrints(cards: Gray[], refs: Gray[]): number[] {
-  const plain = refs.map(r => TILES.map(([x, y]) => spread(r, x, y) < 8)), memo = refs.map(() => new Map<number, number>())
+  const ink = refs.map(r => TILES.map(([x, y]) => spread(r, x, y))), plain = ink.map(l => l.map(v => v < 8)), memo = refs.map(() => new Map<number, number>())
   // Sur une reverse, le petit code du bas est imprimé en négatif : le contraire exact compte presque autant
   const score = (r: number, t: number) => { let v = memo[r].get(t); if (v == null) { const [x, y] = TILES[t]; v = fits(refs[r], x, y, cards[r]); memo[r].set(t, v) } return v }
   const lead = refs.map(() => Infinity)
   for (let i = 0; i < refs.length; i++) for (let j = i + 1; j < refs.length; j++) {
     let sum = 0, n = 0
     TILES.forEach(([x, y], t) => {
-      // Un morceau vide sur une des images : le motif brillant d'une reverse y ressemblerait à n'importe quoi
+      // Un morceau vide sur une des images (le symbole de Base Set 2, absent du Set de base). Vu nettement sur la photo : c'est la carte qui l'a.
+      // Photo vide au même endroit : c'est l'autre. Entre les deux (le motif brillant d'une reverse, un reflet) : on ne conclut rien.
+      const si = ink[i][t], sj = ink[j][t]
+      if (Math.max(si, sj) > 28 && Math.min(si, sj) < 0.4 * Math.max(si, sj) && Math.min(si, sj) < 16) {
+        const [has, not] = si > sj ? [i, j] : [j, i]
+        // L'image d'à côté a le même détail, un peu décalé : ce n'est pas un symbole en plus
+        if (slide(refs[has], x, y, TW, TH, refs[not], 8, 2).s > 0.45) return
+        const v = score(has, t), seen = Math.max(spread(cards[has], x, y), spread(cards[not], x, y))
+        const d = v > 0.7 ? 1 : seen < 0.26 * ink[has][t] && !burnt(cards[has], x, y) ? -1 : 0
+        if (d) { sum += (has === i ? d : -d) * MARK; n += MARK }
+        return
+      }
       if (plain[i][t] || plain[j][t]) return
       const alike = like(refs[i], x, y, refs[j], x, y, TW, TH)
       if (alike > 0.8) return
@@ -157,6 +176,13 @@ function fits(ref: Gray, x: number, y: number, card: Gray): number {
   const [cx, cy] = at
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) test(cx + dx, cy + dy)
   return s
+}
+/** Le Set de base n'a pas de symbole ; Base Set 2 en a un, à droite sous le dessin. Rend ce que la photo montre à cet endroit,
+ *  par rapport à l'image de Base Set 2 : près de 0, rien (Set de base) ; près de 1, le symbole. null : illisible (reflet). */
+export function symbolSeen(card: Gray, two: Gray): number | null {
+  let a = 0, b = 0, n = 0
+  for (const y of [456, 468]) for (const x of [508, 520]) { if (burnt(card, x, y)) return null; a += spread(card, x, y); b += spread(two, x, y); n++ }
+  return n && b / n > 20 ? a / b : null
 }
 /** À quel point l'image est vraiment celle de la photo (0 à 1) : la moyenne des morceaux imprimés, nom et textes compris. */
 export function sameness(card: Gray, ref: Gray): number {

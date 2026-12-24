@@ -4,11 +4,11 @@ import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { identify, identifyPage, scanPhoto, warmScan, type Found, type PageCard } from '../lib/identify'
 import type { PackType, ScanMode, ScanRead, ScanReply } from '../lib/scanTypes'
-import { byTongue, cardsOf, eyeOpen, openEye, pickSeen, seeCard, settle, MAYBE, SURE, warmShelf, type Seen } from '../lib/eyeClient'
+import { byTongue, cardsOf, eyeOpen, openEye, pickSeen, seeCard, seeFar, settle, withPatterns, MAYBE, SURE, warmShelf, type Seen } from '../lib/eyeClient'
 import { toast } from '../lib/toast'
 import { AutoShutter, LOOK_W, outline, toGray } from '../lib/autoScan'
 import { locate } from '../lib/locate'
-import { ALIGNED, lookClose } from '../lib/closeUpClient'
+import { ALIGNED, ALIGNED_FAR, lookClose } from '../lib/closeUpClient'
 import { versionLabel, versionsForGame } from '../lib/versions'
 import { bestPack, byPack, FR_BLISTER, noPromo, packOf } from '../lib/packs'
 import { isPokeTcgCard, JUMBO_SET, jumboOf, pokemonDetail, priceFor } from '../lib/games'
@@ -154,14 +154,14 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
    *  Encore plusieurs possibles : l'IA lit le numéro pendant ce temps pour choisir. false : aucune ne va. */
   /** Comparées de près, les cartes trouvées par l'œil n'allaient pas : on ne les propose pas */
   const ruled = useRef(false)
-  const accept = useCallback(async (seen: Seen[], blob: Blob | (() => Promise<Blob | null>), auto = false, src?: Shot) => {
+  const accept = useCallback(async (seen: Seen[], blob: Blob | (() => Promise<Blob | null>), auto = false, src?: Shot, far = false) => {
     ruled.current = false
-    if (!(seen[0]?.score >= WEAK)) return false
-    const close = src ? await lookClose(src.c, src.w, src.h, seen) : null, good = !!close && close.ok >= ALIGNED
+    if (!far && !(seen[0]?.score >= WEAK)) return false
+    const close = src ? await lookClose(src.c, src.w, src.h, seen, far) : null, good = !!close && close.ok >= (far ? ALIGNED_FAR : ALIGNED)
     ruled.current = !!close && !good
     // Comparée, et ce n'est pas elle : en automatique on ne pose rien (un tapis peut ressembler à une carte de loin)
-    if (!good && (seen[0].score < SURE || (auto && close && seen[0].score < 0.84))) return false
-    const { main, other } = good ? { main: close.hits.slice(0, 8), other: [] } : byTongue(pickSeen(seen)), cards = await cardsOf(main)
+    if (!good && (far || seen[0].score < SURE || (auto && close && seen[0].score < 0.84))) return false
+    const { main, other } = good ? { main: close.hits.slice(0, 8), other: [] } : byTongue(pickSeen(seen)), cards = await withPatterns(await cardsOf(main))
     if (!cards.length) return false
     const same = auto && twice(cards)
     kept1.current.keys = new Set([...main, ...pickSeen(seen, WEAK)].map(h => h.game + h.i)); kept1.current.at = Date.now()
@@ -172,7 +172,8 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     const shot = URL.createObjectURL(pic), x = put(cards, cards.length === 1, shot, lang ? { ...NO_READ, lang } : null)
     // La même carte en japonais : proposée à côté, sans rien demander à l'IA
     if (other.length) void cardsOf(other.slice(0, 2)).then(l => { if (l.length) change(x.id, { top: [...cards, ...l] }) }).catch(() => {})
-    if (cards.length > 1) void scanPhoto(pic, 'card', cards[0].game).then(r => {
+    // Toutes au même numéro (motif Poke Ball ou Master Ball) : lire le numéro ne servirait à rien, c'est à choisir à l'œil
+    if (cards.some(c => c.number !== cards[0].number || c.setId !== cards[0].setId)) void scanPhoto(pic, 'card', cards[0].game).then(r => {
       if (r.left != null && !r.error) setLeft(r.left)
       const hit = r.read && settle(r.read.number, cards, r.read.setCode?.toLowerCase())
       if (!hit || !r.read) return
@@ -246,10 +247,14 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     if (mode === 'card' && eyeOpen()) {
       const q = await createImageBitmap(f).catch(() => null)
       if (q) {
+        // La recherche peut durer quelques secondes sur une photo difficile : on montre qu'elle est en cours
+        const shot = URL.createObjectURL(f)
+        setPhase({ at: 'busy', shot })
         seen = await seeCard(q, 0, 0, q.width, q.height, null)
-        const ok = await accept(seen, f, false, { c: q, w: q.width, h: q.height })
-        q.close()
-        if (ok) return
+        const src = { c: q, w: q.width, h: q.height }
+        const ok = await accept(seen, f, false, src) || await seeFar(q, q.width, q.height, l => accept(l, f, false, src, true))
+        q.close(); URL.revokeObjectURL(shot)
+        if (ok) { setPhase({ at: 'live' }); return }
       }
     }
     void run(f, false, ruled.current ? [] : pickSeen(seen, MAYBE))
@@ -294,7 +299,8 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     let seen: Seen[] = []
     if (blob && mode === 'card' && eyeOpen()) {
       seen = await seeCard(best!, 0, 0, best!.width, best!.height, { x: at.x - sx, y: at.y - sy, w: at.w, h: at.h }, [1, 1.2, 0.8])
-      if (await accept(seen, blob, auto, { c: best!, w: best!.width, h: best!.height })) { shooting.current = false; return }
+      const src = { c: best!, w: best!.width, h: best!.height }
+      if (await accept(seen, blob, auto, src) || (!auto && await seeFar(src.c, src.w, src.h, l => accept(l, blob, false, src, true), 2500))) { shooting.current = false; return }
     }
     shooting.current = false
     if (blob && stream.current) void run(blob, auto, ruled.current ? [] : pickSeen(seen, MAYBE))
