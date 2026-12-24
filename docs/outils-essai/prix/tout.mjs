@@ -15,6 +15,7 @@ globalThis.fetch = async (u, init) => {
   u = String(u?.url ?? u)
   if (u.startsWith('/api/cm')) return (await vite.ssrLoadModule('/api/cm.ts')).GET(new Request('http://x' + u))
   if (u.startsWith('/tcg/')) { init = { headers: { 'user-agent': 'Cardora/1.0.0' } }; u = u.replace('/tcg', 'https://tcgcsv.com/tcgplayer') }
+  // PRIX=1 : garde aussi le prix complet de chaque carte (champ px)
   // SANS_SECOURS=1 : les cartes sans prix du jour, pour refaire la liste (scripts/prix-secours.py)
   else if (process.env.SANS_SECOURS && u.includes('prix-secours')) return new Response('{}')
   else if (u.startsWith('/')) return new Response(fs.readFileSync('public' + u.split('?')[0]))
@@ -32,7 +33,7 @@ globalThis.fetch = async (u, init) => {
   }
 }
 // RAPIDE=1 : les réponses sont déjà gardées, inutile d'espacer les demandes à Scryfall
-vite = await createServer({ plugins: process.env.RAPIDE ? [{ name: 'vite-vite', transform: (c, id) => (id.endsWith('/lib/polite.ts') ? c.replace('560 : 110', '0 : 0') : undefined) }] : [], server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } })
+vite = await createServer({ cacheDir: path.join(out, '.vite-' + process.pid), plugins: process.env.RAPIDE ? [{ name: 'vite-vite', transform: (c, id) => (id.endsWith('/lib/polite.ts') ? c.replace('560 : 110', '0 : 0') : undefined) }] : [], server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } })
 const load = p => vite.ssrLoadModule(p)
 const G = await load('/src/lib/games.ts'), N = await load('/src/lib/frNames.ts'), F = await load('/src/lib/frOnly.ts'), C = await load('/src/lib/cache.ts')
 const games = G.pickGames().filter(g => g.shelf !== 'sport' && (!only.length || only.includes(g.id)))
@@ -49,7 +50,7 @@ for (const g of games) {
       if (g.id === 'pokemon') { d = F.frOnly(d, () => false); await G.fillPrices(d.cards, d.prices, () => {}) }
       const cards = g.id === 'magic' ? N.onlyFr(await N.setCardsToFr('magic', s.id, d.cards).catch(e => { r.frErr = String(e); return d.cards }), () => false) : d.cards
       r.n = cards.length; r.noimg = cards.filter(c => !c.image).length
-      for (const c of cards) { const p = d.prices[c.key]; if (p?.value > 0) r.cur[p.source] = (r.cur[p.source] ?? 0) + 1; else r.no.push({ key: c.key, id: c.id, num: c.number, name: c.name, en: c.en, r: c.rarity }) }
+      for (const c of cards) { const p = d.prices[c.key]; if (process.env.PRIX) (r.px ??= []).push([c.key, c.number, c.name, c.rarity, c.image, p]); if (p?.value > 0) r.cur[p.source] = (r.cur[p.source] ?? 0) + 1; else r.no.push({ key: c.key, id: c.id, num: c.number, name: c.name, en: c.en, r: c.rarity }) }
     } catch (e) { r.err = String(e) }
     if (++done % 25 === 0) console.log(g.id, done + '/' + sets.length)
   })

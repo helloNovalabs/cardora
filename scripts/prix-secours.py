@@ -43,7 +43,9 @@ def catalog(cat):
     for g in gs:
         pr = {}
         for x in D[g['groupId'], 'prices']:
-            v = x['marketPrice'] or x['midPrice'] or x['lowPrice']
+            # Une vraie vente, sinon l'annonce la moins chère ; jamais la moyenne des annonces, qu'une seule annonce délirante fausse
+            m, l = x['marketPrice'], x['lowPrice']
+            v = m if m and not (l and l > 5 and m < l / 10) else l if l and l < 20000 else None
             if v: pr[x['productId']] = min(v, pr.get(x['productId'], 9e9))
         for x in D[g['groupId'], 'products']:
             e = {y['name']: y['value'] for y in x['extendedData']}
@@ -136,8 +138,8 @@ for d in sorted(os.listdir(OLD), reverse=True):
                     # Le relevé le plus récent d'abord ; plusieurs versions le même jour : la moins chère
                     def keep(t, v):
                         if v and (k not in t or t[k][0] == d and v < t[k][1]): t[k] = (d, v)
-                    keep(sale, p['marketPrice'])
-                    v = p['lowPrice'] or p['midPrice']
+                    m, v = p['marketPrice'], p['lowPrice']
+                    keep(sale, m if m and not (v and v > 5 and m < v / 10) else None)
                     keep(ask, v)
 for k, key in left.items():
     if k in sale: out[key] = ['v', sale[k][1], sale[k][0]]

@@ -1,3 +1,5 @@
+import type { Price } from './types'
+
 /** Le chiffre du milieu : un seul prix fou (une vente abîmée, une erreur d'annonce) ne change plus rien. */
 export function midPrice(xs: (number | null | undefined)[]): number | null {
   const ok = xs.filter((x): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0).sort((a, b) => a - b)
@@ -6,12 +8,24 @@ export function midPrice(xs: (number | null | undefined)[]): number | null {
   return Math.round((ok.length % 2 ? ok[m] : (ok[m - 1] + ok[m]) / 2) * 100) / 100
 }
 
-/** Prix TCGplayer crédible : le « market » sauf s'il est très loin sous l'annonce la moins chère (carte presque jamais vendue). */
-export function saneMarket(market?: number | null, low?: number | null, mid?: number | null): number | null {
-  const ok = (x?: number | null) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : null)
-  const m = ok(market), l = ok(low)
-  if (m != null && !(l != null && l > 5 && m < l / 2)) return m
-  return m != null ? l : ok(mid)
+const pos = (x?: number | null) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : null)
+/**
+ * Le prix de vente américain (« market », tiré de vraies ventes), ou null s'il n'y en a pas. Jamais une annonce à la place : avant le 24/12/2026,
+ * la moyenne des annonces en tenait lieu, et une annonce écrite pour ne pas vendre donnait 213 589 $ à une carte Yu-Gi-Oh!.
+ * Dix fois sous l'annonce la moins chère, c'est une erreur (1,45 $ pour une carte à 970 $). Moins loin, les ventes ont raison :
+ * Kyogre ex, 280 $ d'après les ventes et 1 500 $ en annonce, s'est vendu 132 $ un peu joué (PriceCharting : 385 $ en note 7).
+ */
+export function saneMarket(market?: number | null, low?: number | null): number | null {
+  const m = pos(market), l = pos(low)
+  return m != null && !(l != null && l > 5 && m < l / 10) ? m : null
+}
+/** À partir de là, une annonce est un chiffre écrit pour ne pas vendre. */
+export const MAX_ASK = 20000
+/** Sans vente récente : la dernière vente connue, sinon l'annonce la moins chère. Une vieille vente au-dessus de l'annonce du jour ne vaut plus : on peut l'acheter moins cher. */
+export function noSale(low?: number | null, last?: [number, string]): Partial<Price> | null {
+  const l = pos(low), ask = l != null && l < MAX_ASK ? l : null
+  if (last && !(ask != null && ask < last[0])) return { value: last[0], updated: last[1], source: 'Dernier prix connu', est: 'sale' }
+  return ask == null ? null : { value: ask, source: 'Annonce la moins chère', est: 'ask' }
 }
 
 /** Anciennes cartes Pokémon (jusqu'à XY) : beaucoup se vendent usées, ce qui tire la moyenne Cardmarket vers le bas. */
@@ -46,8 +60,8 @@ export function steady(cm: { trend?: number | null; avg30?: number | null }, all
   const t = cm.trend, a = cm.avg30
   return t && a && all.includes(t) && all.includes(a) && Math.max(t / a, a / t) <= 1.25 ? [t] : all
 }
-/** Prix instable : la tendance vaut le double (ou la moitié) de la moyenne du mois. Pas pour les cartes à moins de 5 €. */
-export const shaky = (trend?: number | null, avg30?: number | null) => !!trend && !!avg30 && Math.max(trend, avg30) >= 5 && Math.max(trend / avg30, avg30 / trend) > 2
+/** Prix instable : la tendance, la semaine et le mois se contredisent (plus du double). Pas pour les cartes à moins de 5 €. */
+export const shaky = (...figs: (number | null | undefined)[]) => { const l = figs.filter((x): x is number => !!x && x > 0); return l.length > 1 && Math.max(...l) >= 5 && Math.max(...l) / Math.min(...l) > 2 }
 /** Trop peu de ventes : hier, la semaine et le mois donnent le même chiffre, donc une seule vente connue ; et aucun autre marché ne le confirme. */
 export const thin = (f: PokeFigs, tp: number | null) => !!f.avg1 && f.avg1 >= 5 && f.avg1 === f.avg7 && f.avg1 === f.avg30 && (tp == null || Math.max(tp / f.avg1, f.avg1 / tp) > 2)
 
@@ -60,12 +74,16 @@ export interface PokeFigs { avg?: number | null; avg30?: number | null; trend?: 
 export function pokePrice(id: string, cm: PokeFigs, tp: number | null, wrong = false): PokePrice | null {
   // Un chiffre très en dessous de l'annonce la moins chère est une panne de Cardmarket (tendance à 0,02 €), pas un prix
   const low = cm.low ?? 0
-  const good = wrong ? null : goodPrice(id, steady(cm, [cm.avg, cm.avg30, cm.trend, cm.avg7].filter(x => x != null && x >= low / 2)), tp)
+  const list = steady(cm, [cm.avg, cm.avg30, cm.trend, cm.avg7].filter(x => x != null && x >= low / 2))
+  // Autres jeux : quand les chiffres européens se contredisent, le prix américain compte comme une voix de plus (comme boxPrice)
+  const good = wrong ? null : goodPrice(id, !isPoke(id) && tp && list.length > 1 ? [...list, tp] : list, tp)
   if (!good) return tp == null ? null : { v: r2(tp), k: 1, us: true }
-  const m = midPrice([good.v / good.k])!, flags = { ...(shaky(cm.trend, cm.avg30) ? { shaky: true } : {}), ...(thin(cm, tp) ? { thin: true } : {}) }
+  const m = midPrice([good.v / good.k])!, flags = { ...(shaky(cm.trend, cm.avg30, cm.avg7) ? { shaky: true } : {}), ...(thin(cm, tp) ? { thin: true } : {}) }
   if (tp == null || Math.max(m, tp) < 2) return floor(good, m, low, tp, { us: false, ...flags })
   // Bien plus cher en Europe qu'une carte neuve aux États-Unis : c'est une autre version de la carte
   if (m > tp * 3) return { v: r2(tp), k: 1, us: true }
+  // Autres jeux : dix fois moins cher qu'aux États-Unis, Cardmarket est en panne ou parle d'une autre version (0,16 € pour une carte à 100 €)
+  if (!isPoke(id) && tp >= 5 && tp > m * 10) return { v: r2(tp), k: 1, us: true }
   // Les deux marchés se contredisent (plus de 4 fois) : on le dira. Au-delà de 5 fois le prix européen, l'usure n'explique plus rien : on s'arrête là.
   const unsure = { ...(tp > m * 4 ? { unsure: true } : {}), ...flags }
   const v = r2(Math.min(good.v, Math.max(m * CAP, Math.sqrt(m * tp))))

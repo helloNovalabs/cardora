@@ -4,7 +4,7 @@ import { versionsOf, type TcgdexVariants, canonVersion } from './versions'
 import { allStamped, byVersion, masterVersions, tpVersion, type MasterInfo } from './master'
 import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
-import { plain, tcgImage, tcgPrices, tcgSet, tcgSetByName, tcgSets, type TcgSealed } from './tcg'
+import { lastSales, plain, tcgImage, tcgPrices, tcgSet, tcgSetByName, tcgSets, type TcgSealed } from './tcg'
 import { sportSet, sportSets, SPORT_SETS } from './sport'
 import { fillPics } from './twins'
 import { fillSecours, secoursPrice } from './secours'
@@ -18,7 +18,7 @@ import { withExtLogo } from './extLogos'
 import { USD_TO_EUR } from './store'
 import { dayOf, euPrice, euRows, pokeFigs, pokeFix } from './euPrices'
 import { jumboCards, jumboEnPic, JUMBO_SET } from './jumbos'
-import { SOLD, SOLD_AT, midPrice, pokePrice, saneMarket } from './priceAvg'
+import { SOLD, SOLD_AT, midPrice, noSale, pokePrice, saneMarket } from './priceAvg'
 import { SUBS, TCG_PHOTOS, gapPic, isSubSeries, mainPic, matchTcg, officialPic, parentSet, rarityOf, subOf } from './subSeries'
 import { sortJp, sortZh } from './pokeRegions'
 
@@ -771,7 +771,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   const cm: CM | undefined = fix ? { idProduct: d.pricing?.cardmarket?.idProduct, ...pokeFigs(fix) } : d.pricing?.cardmarket
   const tps = Object.entries(d.pricing?.tcgplayer ?? {}).filter((e): e is [string, TP] => typeof e[1] === 'object' && e[1] != null)
     .map(([k, v]): [string, TP] => [tpKey(k), v])
-  const tpOf = (x?: TP) => saneMarket(num(x?.marketPrice), num(x?.lowPrice), num(x?.midPrice))
+  const tpOf = (x?: TP) => saneMarket(num(x?.marketPrice), num(x?.lowPrice))
   const pick = (a?: number, b?: number) => num(a) ?? num(b)
 
   // Les variantes : Cardmarket ne distingue que « normale » et « brillante », TCGplayer donne chaque impression
@@ -786,7 +786,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   if (cmH != null) { if (shiny && shiny !== plain) shiny.cm = cmH; else variants.push({ label: 'Brillante (holo ou reverse)', cm: cmH }) }
 
   const wrong = listed && !fix
-  const firstTp = tps.map(([, v]) => v).find(v => tpOf(v) != null)
+  const firstTp = tps.map(([, v]) => v).find(v => tpOf(v) != null), firstAny = tps[0]?.[1]
   const tpMain = tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? tps.find(([k]) => /^unlimited/.test(k)) ?? (firstTp ? tps.find(([, v]) => v === firstTp) : undefined)
   // Le prix d'une carte en bon état : le chiffre du milieu chez Cardmarket, relevé pour les cartes anciennes souvent vendues usées
   const us = tps.length ? null : await usFig(id)
@@ -807,7 +807,12 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
     // Pas de prix Cardmarket : le prix TCGplayer, pour que chaque carte ait un prix
     value: tpv ?? tpOf(firstTp) ?? null, low: us ? num(us.low ?? undefined) : num((tpv != null ? tpMain?.[1] : firstTp)?.lowPrice), currency: 'USD', source: 'TCGplayer (via TCGdex)',
   }
-  if (price.value == null) { const p = await secoursPrice(`pokemon:${id}`); if (p?.value != null) Object.assign(price, p) }
+  if (price.value == null) {
+    // Aucune vente récente : la dernière connue, sinon l'annonce la moins chère (dite comme telle)
+    const no = tpMain?.[1].productId ?? firstAny?.productId, last = no ? (await lastSales(3))[no] : undefined
+    const p = noSale(num((tpMain?.[1] ?? firstAny)?.lowPrice), last) ?? await secoursPrice(`pokemon:${id}`)
+    if (p?.value != null) Object.assign(price, p)
+  }
   const market: MarketFigs = {
     cmLow: num(cm?.low), cmAvg: num(cm?.avg), cmTrend: num(cm?.trend), cmAvg30: num(cm?.avg30),
     tpLow: num(tpMain?.[1].lowPrice), tpMid: num(tpMain?.[1].midPrice), tpMarket: num(tpMain?.[1].marketPrice),

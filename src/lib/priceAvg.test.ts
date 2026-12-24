@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SOLD, goodPrice, isOldPoke, midPrice, pokePrice, saneMarket } from './priceAvg'
+import { SOLD, goodPrice, isOldPoke, midPrice, noSale, pokePrice, saneMarket } from './priceAvg'
 import { stock } from './stock'
 import { copyValue, unitValue } from './store'
 
@@ -11,10 +11,36 @@ describe('prix en bon état', () => {
     expect(midPrice([])).toBeNull()
   })
   it('écarte un prix TCGplayer impossible', () => {
-    expect(saneMarket(105, 650, 1750)).toBe(650)
-    expect(saneMarket(299, 240, 334)).toBe(299)
-    expect(saneMarket(null, 1, 4)).toBe(4)
+    expect(saneMarket(1.45, 969.69)).toBeNull()
+    // Les ventes d'abord, même sous l'annonce la moins chère
+    expect(saneMarket(280, 1500)).toBe(280)
+    expect(saneMarket(299, 240)).toBe(299)
+    expect(saneMarket(null, 1)).toBeNull()
     expect(saneMarket()).toBeNull()
+  })
+  it('sans vente : la dernière connue, sinon l’annonce, jamais un chiffre délirant', () => {
+    expect(noSale(12, [8, '2026-05-09'])).toMatchObject({ value: 8, est: 'sale', updated: '2026-05-09' })
+    expect(noSale(5, [8, '2026-05-09'])).toMatchObject({ value: 5, est: 'ask' })
+    expect(noSale(200000)).toBeNull()
+    expect(noSale(200000, [8, '2026-05-09'])?.value).toBe(8)
+    expect(noSale(null)).toBeNull()
+  })
+  it('autres jeux : l’Europe se contredit, les États-Unis comptent aussi', () => {
+    const f = { avg: 900, avg30: 960, trend: 2200, avg7: 1770, low: 500 }
+    expect(pokePrice('eu', f, 1120)?.v).toBe(1120)
+    expect(pokePrice('eu', f, null)?.v).toBe(1365)
+  })
+  it('même résultat que le relevé du matin pour les autres jeux', async () => {
+    const { pokeEur } = await import(/* @vite-ignore */ new URL('../../api/alerts.ts', import.meta.url).pathname)
+    for (const [c, tp] of [[{ avg: 900, avg30: 960, trend: 2200, avg7: 1770, low: 500 }, 1200], [{ avg: .2, avg30: .13, trend: .16, avg7: .2, low: .02 }, 110], [{ avg: 30, avg30: 31, trend: 30, avg7: 29, low: 20 }, 60], [{ avg: 30, avg30: 31, trend: 30, avg7: 29, low: 20 }, undefined]] as const) {
+      const a = pokePrice('eu', c, tp ? tp * .934 : null)!, b = pokeEur('eu', c, { marketPrice: tp })!
+      expect(b.us).toBe(a.us); expect(b.v).toBeCloseTo(a.v, 1)
+    }
+  })
+  it('autres jeux : un chiffre européen dix fois trop bas n’est pas un prix', () => {
+    const f = (v: number, low: number) => ({ avg: v, avg30: v, trend: v, avg7: v, low })
+    expect(pokePrice('eu', f(.16, .02), 102.9)).toEqual({ v: 102.9, k: 1, us: true })
+    expect(pokePrice('eu', f(20, 15), 102.9)?.v).toBe(20)
   })
   it('carte récente, marchés proches : Cardmarket', () => {
     expect(goodPrice('sv03.5-199', [312, 311, 302, 300], 380)).toEqual({ v: 306.5, k: 1 })

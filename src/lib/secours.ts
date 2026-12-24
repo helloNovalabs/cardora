@@ -19,8 +19,8 @@ const priceOf = async (x: Secours | undefined): Promise<Price | null> => (!x ? n
 export const secoursPrice = async (key: string) => priceOf((await table())[key])
 /** Complète les prix d'une extension. Un prix du jour passe toujours avant. */
 export async function fillSecours(cards: Card[], prices: Record<string, Price>) {
-  const left = cards.filter(c => prices[c.key]?.value == null)
+  const left = cards.filter(c => prices[c.key]?.value == null || prices[c.key].est === 'ask')
   if (!left.length) return
   const t = await table()
-  await Promise.all(left.map(async c => { const p = await priceOf(t[c.key]); if (p?.value != null) prices[c.key] = p }))
+  await Promise.all(left.map(async c => { const p = await priceOf(t[c.key]); if (p?.value != null && (prices[c.key]?.value == null || p.est === 'sale' && p.value <= prices[c.key].value!)) prices[c.key] = p }))
 }

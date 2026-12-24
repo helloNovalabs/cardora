@@ -1,4 +1,4 @@
-import { saneMarket } from './priceAvg'
+import { noSale, saneMarket } from './priceAvg'
 import { cachedJson, cachedMap } from './cache'
 import { boxRows, dayOf, euBox, euPrice, euRows, shinyOnly } from './euPrices'
 import type { Card, GameId, Price, SetInfo } from './types'
@@ -53,24 +53,30 @@ async function products(cat: number, group: string) {
 }
 
 /** Prix du marché de chaque produit (normal d'abord, sinon foil / holo). */
-type Fig = { v: number | null; low: number | null; foil?: number | null; normal?: boolean }
+type Fig = { v: number | null; low: number | null; foil?: number | null; normal?: boolean; /** Pas de vente récente : la dernière connue (prix, jour) */ last?: [number, string] }
+/** Les dernières ventes connues des produits sans prix du jour (scripts/dernieres-ventes.py). */
+export const lastSales = (cat: number) => cachedMap<Record<string, [number, string]>, Record<string, [number, string]>>(`/data/ventes/${cat}.json`, 24, d => d, false).catch((): Record<string, [number, string]> => ({}))
 export async function tcgPrices(cat: number, group: string) {
-  return cachedMap<{ results: Pr[] }, Record<number, Fig>>(`${BASE}/${cat}/${group}/prices`, 6, d => {
+  const all = await cachedMap<{ results: Pr[] }, Record<number, Fig>>(`${BASE}/${cat}/${group}/prices`, 6, d => {
     const out: Record<number, Fig> = {}
     for (const p of d.results) {
-      const v = saneMarket(p.marketPrice, p.lowPrice, p.midPrice)
+      const v = saneMarket(p.marketPrice, p.lowPrice)
       const cur = out[p.productId]
       const normal = p.subTypeName === 'Normal'
       // Deux versions : le prix de la Normale, et celui de la brillante à part
-      if (cur?.normal && !normal) { cur.foil ??= v; if (cur.v == null) { cur.v = v; cur.low = p.lowPrice } }
+      if (cur?.normal && !normal) { cur.foil ??= v; if (cur.v == null && cur.low == null) { cur.v = v; cur.low = p.lowPrice } }
       else if (!cur || (normal && !cur.normal) || (cur.v == null && v != null)) out[p.productId] = { v: v ?? cur?.v ?? null, low: p.lowPrice, normal, foil: normal ? cur?.v ?? null : null }
     }
     return out
   })
+  const none = Object.entries(all).filter(([, x]) => x.v == null && !x.last)
+  if (none.length) { const t = await lastSales(cat); for (const [id, x] of none) if (Array.isArray(t[id])) x.last = t[id] }
+  return all
 }
 
-const priceOf = (x?: Fig): Price | null =>
-  x && x.v != null ? { value: x.v, low: x.low, currency: 'USD', source: 'TCGplayer (via TCGCSV)', ...(x.foil != null ? { by: { foil: x.foil } } : {}) } : null
+const unsold = (x: Fig): Price | null => { const p = noSale(x.low, x.last); return p && { value: null, low: x.low, currency: 'USD', source: '', ...p, ...(x.foil != null ? { by: { foil: x.foil } } : {}) } }
+const priceOf = (x?: Fig): Price | null => !x ? null : x.v == null ? unsold(x) :
+  { value: x.v, low: x.low, currency: 'USD', source: 'TCGplayer (via TCGCSV)', ...(x.foil != null ? { by: { foil: x.foil } } : {}) }
 
 /** Le prix du jour d'une carte : européen quand on l'a, sinon américain. */
 export async function tcgCardPrice(cat: number, group: string, id: string): Promise<Price | null> {

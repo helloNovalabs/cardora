@@ -274,7 +274,7 @@ export default function CardPage() {
           {price?.value == null && !isSport(game) && <p className="small muted">{tr('Pas de prix trouvé pour cette carte.')}</p>}
           {price?.value != null && (
             <div className="cp-price">
-              {price.thin ? <strong className="none">{tr('Pas de prix fiable')}</strong> : <><strong>{priceText(price)}</strong>{!price.est && <StockHead pts={hist} price={price} brief />}</>}
+              {price.thin ? <strong className="none">{tr('Pas de prix fiable')}</strong> : <><strong>{priceText(price)}</strong>{!price.est && !price.shaky && !price.unsure && <StockHead pts={hist} price={price} brief />}</>}
               <PriceSource price={price} />
               {price.thin && <p className="small unsure">{tr('Trop peu de ventes. La seule connue : {p}.', { p: fmt(price.value, price.currency) })}</p>}
               {game === 'pokemon' && price.currency === 'USD' && price.value >= 800 && !price.unsure && !price.est && <p className="small unsure">{tr('Carte rare, très peu vendue : ce prix américain peut être loin du vrai. Regarde les ventes récentes.')}</p>}
@@ -316,7 +316,7 @@ export default function CardPage() {
                 <button className="btn primary" onClick={add} aria-label={tr('En ajouter une')}><IPlus /></button>
               </div>
             ) : (
-              <button className="btn primary" style={{ height: 56, fontSize: 16 }} onClick={add}><IPlus />{tr('Ajouter à ma collection')}</button>
+              <button className="btn primary" style={{ height: 56, fontSize: 'clamp(14px, 4vw, 16px)', whiteSpace: 'nowrap', gap: 6, paddingInline: 14 }} onClick={add}><IPlus />{tr('Ajouter à ma collection')}</button>
             )}
             {phone ? <>
               <WishBox card={card} price={price} compact />

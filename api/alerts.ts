@@ -38,13 +38,14 @@ type P = { v: number; cur: 'EUR' | 'USD'; /** Prix brut (tendance Cardmarket), �
 
 /* Le prix d'une carte en bon état : le même calcul que src/lib/priceAvg.ts (goodPrice, saneMarket), à garder pareil. */
 const OLD = /^(base|basep|gym|neo|lc|si|ecard|wp|np|ex|pop|tk|dp|pl|ru|hgss|col|bw|xy|g1|dc|dv)/
-type TPx = { marketPrice?: number; midPrice?: number; lowPrice?: number }
+type TPx = { marketPrice?: number; lowPrice?: number }
+/** Le même que saneMarket dans src/lib/priceAvg.ts : une vraie vente, jamais une annonce. */
+const sale = (tp?: TPx | null): number | null => { const m = n(tp?.marketPrice), l = n(tp?.lowPrice); return m && !(l && l > 5 && m < l / 10) ? m : null }
 export function goodEur(id: string, cm: (number | null)[], tp?: TPx): number | null {
   const l = cm.filter((x): x is number => x != null).sort((a, b) => a - b)
   if (!l.length) return null
   const h = l.length >> 1, m = Math.round((l.length % 2 ? l[h] : (l[h - 1] + l[h]) / 2) * 100) / 100
-  const mk = n(tp?.marketPrice), low = n(tp?.lowPrice)
-  const t = mk ? (low && low > 5 && mk < low / 2 ? low : mk) : n(tp?.midPrice)
+  const t = sale(tp)
   if (!t || !id || id === 'eu' || m < 2 || t * USD_TO_EUR <= m * 1.3) return m
   const w = OLD.test(id) && !/^exu/.test(id) ? 1 : .6
   return Math.round((m * (1 - w) + t * USD_TO_EUR * w) * 100) / 100
@@ -59,14 +60,17 @@ export const pokeFigs = (r: CmRow): Record<string, number> => Object.fromEntries
 type Figs = { avg: number | null; avg30: number | null; trend: number | null; avg7: number | null; low: number | null }
 /** Le même calcul que pokePrice dans src/lib/priceAvg.ts. `us` : le prix vient de TCGplayer. */
 export function pokeEur(id: string, cm: Figs, tp?: TPx, wrong = false): { v: number; m: number; us: boolean } | null {
-  const mk = n(tp?.marketPrice), lo = n(tp?.lowPrice)
-  const usd = mk ? (lo && lo > 5 && mk < lo / 2 ? lo : mk) : n(tp?.midPrice), t = usd ? Math.round(usd * USD_TO_EUR * 100) / 100 : null
+  const usd = sale(tp), t = usd ? Math.round(usd * USD_TO_EUR * 100) / 100 : null
   const all = wrong ? [] : [cm.avg, cm.avg30, cm.trend, cm.avg7].filter(x => x != null && x >= (cm.low ?? 0) / 2)
   // La tendance seule quand elle suit la moyenne du mois (steady dans priceAvg.ts)
   const a = cm.avg30, r = cm.trend, list = r && a && all.includes(r) && all.includes(a) && Math.max(r / a, a / r) <= 1.25 ? [r] : all
+  // Autres jeux, chiffres européens contradictoires : le prix américain est une voix de plus
+  if (id === 'eu' && t && list.length > 1) list.push(t)
   const m = goodEur('', list), v = goodEur(id, list, tp)
   if (m == null || v == null) return t ? { v: t, m: t, us: true } : null
   if (t && Math.max(m, t) >= 2 && m > t * 3) return { v: t, m: t, us: true }
+  // Autres jeux : dix fois moins cher qu'aux États-Unis, une panne ou une autre version
+  if (id === 'eu' && t && t >= 5 && t > m * 10) return { v: t, m: t, us: true }
   const x = t && v > m * 5 ? Math.round(Math.min(v, Math.max(m * 5, Math.sqrt(m * t))) * 100) / 100 : v, l = cm.low ?? 0
   // Jamais moins que l'annonce la moins chère (floor dans priceAvg.ts)
   return { v: l <= x || (t && t < x) ? x : Math.round((l <= x * 2 ? l : Math.sqrt(l * x)) * 100) / 100, m, us: false }
@@ -117,8 +121,8 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
     if (good && !good.us) { out.set(c.key, { v: good.v, cur: 'EUR', raw: good.m }); return }
     if (good) { out.set(c.key, { v: Math.round(good.v / USD_TO_EUR * 100) / 100, cur: 'USD' }); return }
     // Pas de prix Cardmarket : le prix TCGplayer (comme dans l'appli)
-    for (const x of Object.values(pr?.tcgplayer ?? {}) as { marketPrice?: number; midPrice?: number }[]) {
-      const u = n(x?.marketPrice) ?? n(x?.midPrice)
+    for (const x of Object.values(pr?.tcgplayer ?? {}) as TPx[]) {
+      const u = sale(x)
       if (u) { out.set(c.key, { v: u, cur: 'USD' }); return }
     }
   })
@@ -153,7 +157,7 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
   for (const c of cards) { const k = tcgGroup(c.game, c.setId); if (k && !out.has(c.key)) groups.set(k, [...(groups.get(k) ?? []), c]) }
   await pool([...groups.entries()], 6, async ([k, list]) => {
     const [best, eu] = await Promise.all([groupPrices(k), euTable(list[0].game)])
-    for (const c of list) { const b = best.get(Number(c.id)); if (b) out.set(c.key, euP(eu?.[c.id], b.v, !FLAT.has(list[0].game) && !b.normal))
+    for (const c of list) { const b = best.get(Number(c.id)); if (b) { const p = euP(eu?.[c.id], b.v, !FLAT.has(list[0].game) && !b.normal); if (p) out.set(c.key, p) }
       // Pas de prix américain (carte géante ancienne) : le prix européen seul, comme dans l'appli
       else if (eu?.[c.id] && FLAT.has(c.game)) { const p = euP(eu[c.id], null, false); if (p) out.set(c.key, p) } }
   })
@@ -169,19 +173,20 @@ export function tcgGroup(game: string, setId: string): string | null {
 /** Les chiffres de chaque produit d'une extension TCGplayer (version « Normal » d'abord). */
 async function groupFigs(k: string): Promise<Map<number, TPx>> {
   const d = await get(`https://tcgcsv.com/tcgplayer/${k}/prices`).catch(() => null), out = new Map<number, TPx>()
-  for (const p of d?.results ?? []) if ((n(p.marketPrice) ?? n(p.midPrice)) && (!out.has(p.productId) || p.subTypeName === 'Normal')) out.set(p.productId, p)
+  for (const p of d?.results ?? []) if (sale(p) && (!out.has(p.productId) || p.subTypeName === 'Normal')) out.set(p.productId, p)
   return out
 }
 
 /** Le prix de chaque produit d'une extension TCGplayer (version « Normal » d'abord), en dollars. */
-async function groupPrices(k: string): Promise<Map<number, { v: number; normal: boolean }>> {
+async function groupPrices(k: string): Promise<Map<number, { v: number | null; normal: boolean }>> {
   const d = await get(`https://tcgcsv.com/tcgplayer/${k}/prices`)
-  const best = new Map<number, { v: number; normal: boolean }>()
+  const best = new Map<number, { v: number | null; normal: boolean }>()
   for (const p of d?.results ?? []) {
-    const v = n(p.marketPrice) ?? n(p.midPrice)
+    // Sans vente récente : la carte est là, sans prix américain (le prix européen peut suffire)
+    const v = sale(p)
     const normal = p.subTypeName === 'Normal'
     const cur = best.get(p.productId)
-    if (v && (!cur || (normal && !cur.normal))) best.set(p.productId, { v, normal })
+    if (!cur || (normal && !cur.normal) || (cur.v == null && !cur.normal && v)) best.set(p.productId, { v, normal })
   }
   return best
 }
@@ -197,9 +202,9 @@ export function ygoRow(rows: YRow[], number: string, rarity: string): YRow | nul
   return same.find(x => x.r?.toLowerCase() === rarity.toLowerCase()) ?? same.find(x => sameRarity(rarity, x.r)) ?? (same.length === 1 ? same[0] : null)
 }
 /** « 2 », « 3 » ou « New artwork » à la place de la rareté : la version la moins chère de ce numéro. Comme dans src/lib/ygo.ts. */
-const oddRow = (rows: YRow[], c: Card, best: Map<number, { v: number }>) => {
+const oddRow = (rows: YRow[], c: Card, best: Map<number, { v: number | null }>) => {
   const end = (x: string) => x.replace(/^[A-Z0-9]+-[A-Z]*/i, '')
-  return /~(\d|new artwork)$/i.test(c.id) ? rows.filter(x => end(x.num) === end(c.number!) && best.has(x.id)).sort((a, b) => best.get(a.id)!.v - best.get(b.id)!.v)[0] : undefined
+  return /~(\d|new artwork)$/i.test(c.id) ? rows.filter(x => end(x.num) === end(c.number!) && best.get(x.id)?.v).sort((a, b) => best.get(a.id)!.v! - best.get(b.id)!.v!)[0] : undefined
 }
 async function ygoPrices(cards: Card[], out: Map<string, P>) {
   const names = ((await get('https://tcgcsv.com/tcgplayer/2/groups').catch(() => null))?.results ?? []) as { groupId: number; name: string }[]
@@ -221,7 +226,8 @@ async function ygoPrices(cards: Card[], out: Map<string, P>) {
     for (const c of list) {
       const id = c.id.startsWith('tcg-') ? Number(c.id.slice(4)) : c.id.includes('~') && c.number ? (ygoRow(rows, c.number, c.id.slice(c.id.indexOf('~') + 1)) ?? oddRow(rows, c, best))?.id : undefined
       const b = id ? best.get(id) : undefined
-      if (b) out.set(c.key, euP(eu?.[id!], b.v, false))
+      const p = b && euP(eu?.[id!], b.v, false)
+      if (p) out.set(c.key, p)
     }
   })
 }
@@ -241,10 +247,12 @@ export function euP(row: CmRow | undefined, usd: number | null, foil: boolean): 
 /** Produits fermés : catégorie TCGplayer → jeu relié à Cardmarket. Le même que BOX_GAME dans src/lib/euPrices.ts. */
 export const BOX_GAME: Record<number, string> = { 3: 'pokemon', 68: 'onepiece', 71: 'lorcana', 2: 'yugioh', 1: 'magic', 89: 'riftbound', 63: 'digimon', 86: 'gundam', 80: 'dbfw', 79: 'swu', 62: 'fab' }
 /** Le prix d'un produit fermé : le même calcul que boxPrice dans src/lib/priceAvg.ts. */
-export function boxP(row: CmRow | undefined, usd: number): P {
+export function boxP(row: CmRow | undefined, usd: number): P
+export function boxP(row: CmRow | undefined, usd: number | null): P | null
+export function boxP(row: CmRow | undefined, usd: number | null): P | null {
   const a = n(row?.[0]), t = n(row?.[2])
-  if (!a && !t) return { v: usd, cur: 'USD' }
-  const v = a && t && Math.max(a / t, t / a) > 1.5 ? [a, t, usd * USD_TO_EUR].sort((x, y) => x - y)[1] : (t ?? a)!
+  if (!a && !t) return usd == null ? null : { v: usd, cur: 'USD' }
+  const v = a && t && Math.max(a / t, t / a) > 1.5 ? (usd == null ? (a + t) / 2 : [a, t, usd * USD_TO_EUR].sort((x, y) => x - y)[1]) : (t ?? a)!
   return { v: Math.round(v * 100) / 100, cur: 'EUR' }
 }
 
@@ -259,8 +267,9 @@ export async function extraPrices(followed: { game: string; setId: string }[], s
     const box = w.products.size && BOX_GAME[+k.split('/')[0]] ? await euTable(`scelle-${BOX_GAME[+k.split('/')[0]]}`) : null
     const best = await groupPrices(k), eu = new Map(await Promise.all([...w.games].map(async g => [g, await euTable(g)] as const)))
     for (const [id, { v, normal }] of best) {
-      for (const g of w.games) out.set(`${g}:${id}`, euP(eu.get(g)?.[id], v, !FLAT.has(g) && !normal))
-      if (w.products.has(id)) out.set(`sealed:${k}/${id}`, boxP(box?.[id], v))
+      for (const g of w.games) { const p = euP(eu.get(g)?.[id], v, !FLAT.has(g) && !normal); if (p) out.set(`${g}:${id}`, p) }
+      const b = w.products.has(id) ? boxP(box?.[id], v) : null
+      if (b) out.set(`sealed:${k}/${id}`, b)
     }
   })
   return out
