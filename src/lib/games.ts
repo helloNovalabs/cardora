@@ -1,10 +1,10 @@
 import { getPokeLang } from './pokeLang'
-import { passcodeOf, tpFor, ygoId, ygoKey, ygoMissing, ygoPrintPrice } from './ygo'
+import { passcodeOf, tpFor, ygoId, ygoKey, ygoMissing, ygoPrintPrice, ygoStamp } from './ygo'
 import { versionsOf, type TcgdexVariants, canonVersion } from './versions'
 import { allStamped, byVersion, masterVersions, tpVersion, type MasterInfo } from './master'
 import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
-import { lastSales, plain, tcgImage, tcgPrices, tcgSet, tcgSetByName, tcgSets, type TcgSealed } from './tcg'
+import { cheapestTwin, lastSales, plain, tcgImage, tcgPrices, tcgSet, tcgSetByName, tcgSets, type TcgSealed } from './tcg'
 import { sportSet, sportSets, SPORT_SETS } from './sport'
 import { fillPics } from './twins'
 import { fillSecours, secoursPrice } from './secours'
@@ -56,7 +56,7 @@ export const GAMES: GameMeta[] = [
     art: 'https://cards.lorcast.io/card/digital/normal/crd_a6a007b0f7ae4fa19480721bacd2b0b6.avif?1747508548' },
   T('riftbound', 'Riftbound', 89, '#2DD4BF', 732652, 'big', 'Riftbound'),
   T('pokemonjp', 'Pokémon JP', 85, '#FACC15', 716977, 'big', 'Pokemon'),
-  { id: 'pokemonzh', name: 'Pokémon Chine', hint: 'Cartes en chinois (sans prix)', ready: true, color: '#FACC15', shelf: 'big' },
+  { id: 'pokemonzh', name: 'Pokémon Chine', hint: 'Cartes en chinois', ready: true, color: '#FACC15', shelf: 'big' },
   T('dbfw', 'Dragon Ball Fusion World', 80, '#FB923C', 711459, 'big', 'DragonBallSuper'),
   T('swu', 'Star Wars Unlimited', 79, '#38BDF8', 625157, 'big', 'StarWarsUnlimited'),
   T('digimon', 'Digimon', 63, '#0EA5E9', 493718, 'big', 'Digimon'),
@@ -515,7 +515,10 @@ export interface SetData {
 export async function loadSet(game: GameId, setId: string): Promise<SetData> {
   const d = await loadSetRaw(game, setId)
   // Pokémon : ses prix arrivent carte par carte (pokemonDetail)
-  if (!SPORT_SETS[game] && (game !== 'pokemon' || isPokeTcgSet(setId))) await fillSecours(d.cards, d.prices)
+  if (!SPORT_SETS[game] && (game !== 'pokemon' || isPokeTcgSet(setId))) {
+    await fillSecours(d.cards, d.prices)
+    if (isTcgOnly(game)) cheapestTwin(d.cards, d.prices)
+  }
   const twinPics = SPORT_SETS[game] ? d.cards.filter(c => c.extra?.tw).length : await fillPics(game, d.cards)
   // Photos trouvées chez TCGplayer : anglaises, la page le dit
   const enPics = game === 'pokemon' ? Math.max(d.enPics ?? 0, d.cards.filter(c => c.image.includes('tcgplayer') || (!c.image && !!POKE_SWAP[setId])).length) : d.enPics
@@ -551,19 +554,26 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
     const s = await cachedJson<S>(`${tcgdexAt(ZH)}/sets/${encodeURIComponent(setId)}`, 72)
     const cards: Card[] = s.cards.map(c => ({ key: `pokemonzh:${c.id}`, game, id: c.id, setId: s.id, setName: s.name, number: c.localId, name: c.name,
       image: c.image ? `${c.image}/low.webp` : '', langs: ['zh'] }))
-    // Photos manquantes (7 cartes chinoises sur 10) : la même carte japonaise (même code d'extension, même numéro, même dessin)
-    if (cards.some(c => !c.image)) {
+    // Photos manquantes (7 cartes chinoises sur 10) et prix : la même carte japonaise (même code d'extension, même numéro, même dessin)
+    const prices: Record<string, Price> = {}
+    {
       const g = (await tcgSets(85).catch(() => [] as SetInfo[])).find(x => x.code?.toLowerCase() === s.id.toLowerCase())
       const jp = g ? await tcgSet('pokemonjp', 85, g.id).catch(() => null) : null
-      const pic = new Map<number, string>()
+      const pic = new Map<number, string>(), val = new Map<number, Price>()
       // Une seule photo par numéro : la carte de base plutôt qu'une variante (« (Master Ball Pattern) »)
       for (const c of [...(jp?.cards ?? [])].sort((a, b) => Number(a.name.includes('(')) - Number(b.name.includes('(')))) {
         const n = parseInt(c.number, 10)
         if (c.image && n && !pic.has(n)) pic.set(n, c.image)
+        const p = jp!.prices[c.key]
+        if (n && !c.name.includes('(') && p?.value != null && p.est !== 'ask' && !val.has(n)) val.set(n, p)
       }
-      for (const c of cards) if (!c.image) c.image = pic.get(parseInt(c.number, 10)) ?? ''
+      for (const c of cards) {
+        const n = parseInt(c.number, 10), p = val.get(n)
+        if (!c.image) c.image = pic.get(n) ?? ''
+        if (p) prices[c.key] = { value: p.value, currency: p.currency, updated: p.updated, source: 'Même carte en japonais', est: 'jp' }
+      }
     }
-    return { set: { id: s.id, name: s.name, code: s.id, total: s.cardCount.official || cards.length, last: s.cardCount.total, logo: s.logo ? s.logo + '.webp' : undefined, date: s.releaseDate, lang: 'zh' }, cards, prices: {} }
+    return { set: { id: s.id, name: s.name, code: s.id, total: s.cardCount.official || cards.length, last: s.cardCount.total, logo: s.logo ? s.logo + '.webp' : undefined, date: s.releaseDate, lang: 'zh' }, cards, prices }
   }
   if (game === 'pokemon') {
     type C = { id: string; localId: string; name: string; image?: string }
@@ -672,7 +682,8 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
   }
   if (game === 'yugioh') {
     const [d, ts] = await Promise.all([ygoSet(setId).catch(() => []), tcgSetByName('yugioh', 2, setId).catch(() => null)])
-    const tp = (ts?.cards ?? []).flatMap(c => { const price = ts!.prices[c.key]; return c.number && price ? [{ num: c.number, r: c.rarity, price }] : [] })
+    // Même numéro et même rareté : les versions tamponnées « Judge », « Regional Qualifier » passent après la normale
+    const tp = [...(ts?.cards ?? [])].sort((a, b) => ygoStamp(a.name) - ygoStamp(b.name)).flatMap(c => { const price = ts!.prices[c.key]; return c.number && price ? [{ num: c.number, r: c.rarity, price }] : [] })
     const prices: Record<string, Price> = {}
     const seen = new Set<string>()
     const cards: Card[] = []

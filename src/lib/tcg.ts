@@ -1,4 +1,4 @@
-import { noSale, saneMarket } from './priceAvg'
+import { noSale, saneMarket, type LastSale } from './priceAvg'
 import { cachedJson, cachedMap } from './cache'
 import { boxRows, dayOf, euBox, euPrice, euRows, shinyOnly } from './euPrices'
 import type { Card, GameId, Price, SetInfo } from './types'
@@ -53,9 +53,9 @@ async function products(cat: number, group: string) {
 }
 
 /** Prix du marché de chaque produit (normal d'abord, sinon foil / holo). */
-type Fig = { v: number | null; low: number | null; foil?: number | null; normal?: boolean; /** Pas de vente récente : la dernière connue (prix, jour) */ last?: [number, string] }
+type Fig = { v: number | null; low: number | null; foil?: number | null; normal?: boolean; /** Pas de vente récente : la dernière connue (prix, jour) */ last?: LastSale }
 /** Les dernières ventes connues des produits sans prix du jour (scripts/dernieres-ventes.py). */
-export const lastSales = (cat: number) => cachedMap<Record<string, [number, string]>, Record<string, [number, string]>>(`/data/ventes/${cat}.json`, 24, d => d, false).catch((): Record<string, [number, string]> => ({}))
+export const lastSales = (cat: number) => cachedMap<Record<string, LastSale>, Record<string, LastSale>>(`/data/ventes/${cat}.json`, 24, d => d, false).catch((): Record<string, LastSale> => ({}))
 export async function tcgPrices(cat: number, group: string) {
   const all = await cachedMap<{ results: Pr[] }, Record<number, Fig>>(`${BASE}/${cat}/${group}/prices`, 6, d => {
     const out: Record<number, Fig> = {}
@@ -74,6 +74,11 @@ export async function tcgPrices(cat: number, group: string) {
   return all
 }
 
+/** Le chiffre d'une carte. Sans aucune annonce aujourd'hui, elle n'a plus de ligne dans les prix du jour : on reprend sa dernière vente connue. */
+async function figs(cat: number, pr: Record<number, Fig>, ids: number[]) {
+  const t = ids.some(i => !pr[i]) ? await lastSales(cat) : {}
+  return (i: number): Fig | undefined => pr[i] ?? (Array.isArray(t[i]) ? { v: null, low: null, last: t[i] } : undefined)
+}
 const unsold = (x: Fig): Price | null => { const p = noSale(x.low, x.last); return p && { value: null, low: x.low, currency: 'USD', source: '', ...p, ...(x.foil != null ? { by: { foil: x.foil } } : {}) } }
 const priceOf = (x?: Fig): Price | null => !x ? null : x.v == null ? unsold(x) :
   { value: x.v, low: x.low, currency: 'USD', source: 'TCGplayer (via TCGCSV)', ...(x.foil != null ? { by: { foil: x.foil } } : {}) }
@@ -81,7 +86,8 @@ const priceOf = (x?: Fig): Price | null => !x ? null : x.v == null ? unsold(x) :
 /** Le prix du jour d'une carte : européen quand on l'a, sinon américain. */
 export async function tcgCardPrice(cat: number, group: string, id: string): Promise<Price | null> {
   const [pr, eu] = await Promise.all([tcgPrices(cat, group), euRows(cat)])
-  return euPrice(eu?.[id], priceOf(pr[Number(id)]), shinyOnly(cat, pr[Number(id)]?.normal), dayOf(eu))
+  const fig = await figs(cat, pr, [Number(id)])
+  return euPrice(eu?.[id], priceOf(fig(Number(id))), shinyOnly(cat, pr[Number(id)]?.normal), dayOf(eu), cat === 85)
 }
 
 export const tcgImage = (id: number | string, size: '200w' | '400w' | 'in_1000x1000' = '400w') => `${IMG}${id}_${size}.jpg`
@@ -100,17 +106,18 @@ export const tcgNames = async (cat: number, group: string) => (await products(ca
 export async function tcgSet(game: GameId, cat: number, group: string) {
   const [list, pr, sets, eu, box] = await Promise.all([products(cat, group), tcgPrices(cat, group).catch(() => ({} as Record<number, Fig>)), tcgSets(cat), euRows(cat), boxRows(cat)])
   const info = sets.find(s => s.id === group) ?? { id: group, name: group, total: 0 }
+  const fig = await figs(cat, pr, list.map(p => p.id))
   const prices: Record<string, Price> = {}
   const cards: Card[] = []
   const sealed: TcgSealed[] = []
   for (const p of list) {
-    const price = priceOf(pr[p.id])
+    const price = priceOf(fig(p.id))
     if (isSealed(p)) {
       sealed.push({ id: p.id, name: p.name, image: p.img ? tcgImage(p.id) : '', price: euBox(box, p.id, price), src: `${cat}/${group}/${p.id}` })
       continue
     }
     const key = `${game}:${p.id}`
-    const best = euPrice(eu?.[p.id], price, shinyOnly(cat, pr[p.id]?.normal), dayOf(eu))
+    const best = euPrice(eu?.[p.id], price, shinyOnly(cat, pr[p.id]?.normal), dayOf(eu), cat === 85)
     if (best) prices[key] = best
     cards.push({ key, game, id: String(p.id), setId: group, setName: info.name, number: p.num ?? '', name: p.name, rarity: p.r, image: p.img ? tcgImage(p.id) : '', ...(p.wide ? { extra: { wide: true } } : {}) })
   }
@@ -130,6 +137,15 @@ export async function tcgSet(game: GameId, cat: number, group: string) {
 
 /** Le nom d'une carte sans sa variante entre parenthèses ou crochets à la fin. */
 const baseName = (n: string) => n.replace(/(\s*[([][^)\]]*[)\]])+\s*$/, '').trim().toLowerCase()
+/** Aucune vente ni annonce connue : le prix de la version normale de la même carte (même nom, même numéro), dit comme un minimum. */
+export function cheapestTwin(cards: Card[], prices: Record<string, Price>) {
+  // « BD/W73-E026SPMb » et « BD/W73-E026 » : la même carte
+  const id = (c: Card) => (/\d/.test(c.number) ? c.number.replace(/(\d)\s?[A-Za-z★*]+( [A-Z]+)?$/, '$1') + '|' + baseName(c.name) : '')
+  const eur = (p: Price) => p.value! * (p.currency === 'USD' ? USD_TO_EUR : 1)
+  const low = new Map<string, Price>()
+  for (const c of cards) { const p = prices[c.key], k = id(c); if (k && p?.value != null && !p.est && baseName(c.name) === c.name.trim().toLowerCase() && (!low.has(k) || eur(p) < eur(low.get(k)!))) low.set(k, p) }
+  for (const c of cards) { const p = low.get(id(c)); if (p && prices[c.key]?.value == null) prices[c.key] = { value: p.value, currency: p.currency, source: 'Version la moins chère', est: 'min' } }
+}
 /** Deux éditions de la même extension (« X » et « X (2nd Edition) », « X [Unlimited] »…). */
 export const sameSetName = (a: string, b: string) => {
   const ed = /(\s*[([](1st|2nd|3rd|first|second|unlimited|limited)?\s*(edition|printing)?[)\]])+\s*$/i
@@ -175,7 +191,8 @@ export async function tcgSealed(cat: number, group: string) {
 export async function tcgSealedPrice(src: string): Promise<Price | null> {
   const [cat, group, id] = src.split('/')
   const [pr, box] = await Promise.all([tcgPrices(Number(cat), group), boxRows(Number(cat))])
-  return euBox(box, id, priceOf(pr[Number(id)]))
+  const fig = await figs(Number(cat), pr, [Number(id)])
+  return euBox(box, id, priceOf(fig(Number(id))))
 }
 
 /** Parmi ces produits suivis (« cat/groupe/id »), ceux dont le prix vient de Cardmarket : leurs relevés d'avant, en dollars, ne se comparent plus. */

@@ -39,11 +39,11 @@ export const pokeFigs = (r: Row): Record<string, number> => Object.fromEntries([
 const nz = (x?: number) => x || null
 const r2 = (x: number) => Math.round(x * 100) / 100
 /** Le prix européen d'une carte, ou le prix américain si Cardmarket n'a rien de sûr. `foil` : la carte n'existe qu'en brillante. */
-export function euPrice(row: Row | undefined, us: Price | null, foil = false, day?: string): Price | null {
+export function euPrice(row: Row | undefined, us: Price | null, foil = false, day?: string, jp = false): Price | null {
   if (!row) return us
   const usEur = us?.value == null || us.est ? null : us.value * (us.currency === 'USD' ? USD_TO_EUR : 1)
   const figs = (k: number) => ({ avg: nz(row[k]), avg30: nz(row[k + 1]), trend: nz(row[k + 2]), avg7: nz(row[k + 3]), low: nz(row[k + 4]), avg1: nz(row[k + 5]) })
-  const at = foil ? 6 : 0, f = figs(at), p = pokePrice('eu', f, usEur)
+  const at = foil ? 6 : 0, f = figs(at), p = pokePrice(jp ? 'jp' : 'eu', f, usEur)
   if (!p || p.us) return us
   const usFoil = us?.by?.foil == null ? null : us.by.foil * USD_TO_EUR
   const shiny = foil ? null : pokePrice('eu', figs(6), usFoil)?.v ?? null

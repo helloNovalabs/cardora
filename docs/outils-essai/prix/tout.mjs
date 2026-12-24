@@ -7,7 +7,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 const [out, ...only] = process.argv.slice(2)
 const cache = process.env.CACHE ?? path.join(out, 'cache'); fs.mkdirSync(cache, { recursive: true })
-const mem = new Map([['cardora-langue', 'fr']])
+// LANGUE=en : le catalogue complet d'une autre langue (tous les jeux, et pokemonjp / pokemonzh si on les nomme)
+const LANG = process.env.LANGUE ?? 'fr', FR = LANG === 'fr'
+const mem = new Map([['cardora-langue', LANG], ['cardora-pokemon-langue', LANG]])
 globalThis.localStorage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => { if (!k.startsWith('cardora-cache:')) mem.set(k, String(v)) }, removeItem: k => mem.delete(k), key: i => [...mem.keys()][i], get length() { return mem.size } }
 const real = fetch, fails = []
 let vite
@@ -36,10 +38,10 @@ globalThis.fetch = async (u, init) => {
 vite = await createServer({ cacheDir: path.join(out, '.vite-' + process.pid), plugins: process.env.RAPIDE ? [{ name: 'vite-vite', transform: (c, id) => (id.endsWith('/lib/polite.ts') ? c.replace('560 : 110', '0 : 0') : undefined) }] : [], server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } })
 const load = p => vite.ssrLoadModule(p)
 const G = await load('/src/lib/games.ts'), N = await load('/src/lib/frNames.ts'), F = await load('/src/lib/frOnly.ts'), C = await load('/src/lib/cache.ts')
-const games = G.pickGames().filter(g => g.shelf !== 'sport' && (!only.length || only.includes(g.id)))
+const games = (FR ? G.pickGames() : G.GAMES).filter(g => g.shelf !== 'sport' && (!only.length || only.includes(g.id)))
 for (const g of games) {
   const all = await G.listSets(g.id)
-  const sets = g.id === 'pokemon' ? all.filter(F.inFrCatalogue) : N.SPLIT_FR.has(g.id) ? (await N.markFr(g.id, all)).filter(s => s.region !== 'us') : all
+  const sets = !FR ? all : g.id === 'pokemon' ? all.filter(F.inFrCatalogue) : N.SPLIT_FR.has(g.id) ? (await N.markFr(g.id, all)).filter(s => s.region !== 'us') : all
   const rep = []
   let done = 0
   await C.pool(sets, g.id === 'magic' ? 1 : 4, async s => {
@@ -47,8 +49,8 @@ for (const g of games) {
     rep.push(r)
     try {
       let d = await G.loadSet(g.id, s.id)
-      if (g.id === 'pokemon') { d = F.frOnly(d, () => false); await G.fillPrices(d.cards, d.prices, () => {}) }
-      const cards = g.id === 'magic' ? N.onlyFr(await N.setCardsToFr('magic', s.id, d.cards).catch(e => { r.frErr = String(e); return d.cards }), () => false) : d.cards
+      if (g.id === 'pokemon') { if (FR) d = F.frOnly(d, () => false); await G.fillPrices(d.cards, d.prices, () => {}) }
+      const cards = g.id === 'magic' && FR ? N.onlyFr(await N.setCardsToFr('magic', s.id, d.cards).catch(e => { r.frErr = String(e); return d.cards }), () => false) : d.cards
       r.n = cards.length; r.noimg = cards.filter(c => !c.image).length
       for (const c of cards) { const p = d.prices[c.key]; if (process.env.PRIX) (r.px ??= []).push([c.key, c.number, c.name, c.rarity, c.image, p]); if (p?.value > 0) r.cur[p.source] = (r.cur[p.source] ?? 0) + 1; else r.no.push({ key: c.key, id: c.id, num: c.number, name: c.name, en: c.en, r: c.rarity }) }
     } catch (e) { r.err = String(e) }

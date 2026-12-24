@@ -382,8 +382,8 @@ export { USD_TO_EUR }
 /** Valeur en euros (les dollars sont convertis, et on le dit dans l'interface). */
 export const toEur = (p: Price | null | undefined) => (p?.value == null ? null : p.currency === 'USD' ? p.value * USD_TO_EUR : p.value)
 
-/** Pour un total : le prix demandé dans une annonce n'a jamais été payé, il ne compte pas. */
-export const counted = (p: Price | null | undefined) => (p?.est === 'ask' ? null : toEur(p))
+/** Pour un total : le prix demandé dans une annonce n'a jamais été payé, et celui de la carte japonaise n'est pas celui de la chinoise. Ils ne comptent pas. */
+export const counted = (p: Price | null | undefined) => (p?.est === 'ask' || p?.est === 'jp' ? null : toEur(p))
 /** Pour une cible ou une alerte : seulement un prix du jour, jamais un ancien prix ou un minimum. */
 export const livePrice = (p: Price | null | undefined) => (p?.est ? null : toEur(p))
 

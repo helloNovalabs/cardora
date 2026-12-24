@@ -157,7 +157,7 @@ export default function Sets() {
           {([['fr', 'Françaises et européennes'], ['us', 'Américaines']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={reg === id} className={reg === id ? 'on' : ''} onClick={() => { setReg(id); setShut({}) }}>{tr(label)}</button>)}
         </div>
       )}
-      {game === 'pokemonzh' && <p className="muted tiny" style={{ marginTop: -6 }}>{tr('Cartes en chinois traditionnel (Taïwan, Hong Kong). Pas encore de prix pour ces cartes. Quand la photo chinoise manque, on montre la même carte japonaise.')}</p>}
+      {game === 'pokemonzh' && <p className="muted tiny" style={{ marginTop: -6 }}>{tr('Cartes en chinois traditionnel (Taïwan, Hong Kong). Le prix montré est celui de la même carte japonaise, un simple repère. Quand la photo chinoise manque, on montre aussi la japonaise.')}</p>}
       {started.length > 0 && !q.trim() && (
         <section className="stack" style={{ gap: 10 }}>
           <div className="sec-h"><h2>{tr('Continuer')}</h2><Link to="/classeurs" className="link small">{tr('Mes classeurs')}</Link></div>

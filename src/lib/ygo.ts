@@ -24,6 +24,8 @@ const RARITY: Record<string, string> = { "collector's rare": "prismatic collecto
 export const sameRarity = (a = '', b = '') => { const f = (s: string) => s.trim().toLowerCase().replace(/’/g, "'"); return f(a) === f(b) || RARITY[f(a)] === f(b) }
 const en = (n: string) => n.toUpperCase().replace(/-(?:[A-Z]{2})?(?=\d)/, '-EN')
 
+/** 1 pour une carte tamponnée, donnée aux arbitres ou aux qualifiés : même numéro et même rareté que la normale, dix fois plus chère. */
+export const ygoStamp = (name: string) => (/\((judge|regional qualifier) stamp\)/i.test(name) ? 1 : 0)
 /** Prix TCGplayer d'une carte d'après son numéro (GFTP-EN128) et sa rareté ; un numéro français est lu comme l'anglais. */
 export function tpFor(rows: TpRow[], number: string, rarity?: string): Price | null {
   const same = rows.filter(x => en(x.num) === en(number))

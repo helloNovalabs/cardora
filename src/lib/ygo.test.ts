@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { tpFor, ygoMissing, ygoPrintPrice } from './ygo'
+import { tpFor, ygoMissing, ygoPrintPrice, ygoStamp } from './ygo'
 
 const dm = {
   card_sets: [
@@ -39,5 +39,12 @@ describe('cartes Yu-Gi-Oh! que YGOPRODeck n’a pas encore', () => {
   })
   it('ignore les produits sans numéro', () => {
     expect(ygoMissing([], [c('')])).toEqual([])
+  })
+})
+
+describe('versions tamponnées', () => {
+  it('la version normale passe avant celle des arbitres', () => {
+    const l = ['Evenly Matched (Judge Stamp)', 'Evenly Matched (OTS Stamp)', 'Evenly Matched (Regional Qualifier Stamp)']
+    expect([...l].sort((a, b) => ygoStamp(a) - ygoStamp(b))[0]).toBe('Evenly Matched (OTS Stamp)')
   })
 })

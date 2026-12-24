@@ -1,6 +1,7 @@
 """La dernière vente connue de chaque produit que TCGplayer ne vend plus assez pour en donner un prix. Écrit public/data/ventes/<catégorie>.json, lu par src/lib/tcg.ts.
     python3 -I scripts/dernieres-ventes.py <dossier de travail>
 Un relevé tous les 45 jours depuis février 2024 (archives de TCGCSV). À refaire une fois par mois.
+Une carte sans aucune annonce aujourd'hui n'a plus de ligne chez TCGplayer : on reprend sa dernière vente, toutes versions confondues, sinon sa dernière annonce (3e chiffre : 1).
 Même règle que saneMarket (src/lib/priceAvg.ts) : un prix de vente dix fois sous l'annonce la moins chère ne compte pas."""
 import datetime, glob, json, os, re, subprocess, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -36,9 +37,11 @@ def by_id(l):
 
 jobs = [(c, g['groupId']) for c in CATS for g in rows(fetch(f'https://tcgcsv.com/tcgplayer/{c}/groups', os.path.join(RAW, f'{c}-groups')))]
 with ThreadPoolExecutor(6) as p: files = list(p.map(lambda j: fetch(f'https://tcgcsv.com/tcgplayer/{j[0]}/{j[1]}/prices', os.path.join(RAW, f'{j[0]}-{j[1]}-prices')), jobs))
-need = {}
+need, today_rows, asked = {}, set(), set()
 for (c, _), f in zip(jobs, files):
     for i, ps in by_id(rows(f)).items():
+        today_rows.add((c, i))
+        if any(x['lowPrice'] for x in ps): asked.add((c, i))
         m = main(ps)
         if not sane(m): need[c, i] = m['subTypeName']
 print(len(jobs), 'extensions,', len(need), 'produits sans vente récente')
@@ -52,16 +55,23 @@ def unpack(d):
     if f: subprocess.run(['bsdtar', '-xf', f, '-C', OLD, *[a for c in CATS for a in ('--include', f'{d}/{c}/*')]], capture_output=True)
 with ThreadPoolExecutor(4) as p: list(p.map(unpack, days))
 def read(d):
-    got = {}
-    for c in {c for c, _ in need}:
+    got, gone, ask = {}, {}, {}
+    for c in CATS:
         for f in glob.glob(os.path.join(OLD, d, str(c), '*', 'prices')):
             for x in rows(f):
                 k = (c, x['productId'])
                 if need.get(k) == x['subTypeName'] and sane(x): got[k] = sane(x)
-    return got
+                # Plusieurs versions le même jour : la moins chère
+                if k not in today_rows and sane(x): gone[k] = min(sane(x), gone.get(k, 9e9))
+                if k not in asked and x['lowPrice'] and x['lowPrice'] < 20000: ask[k] = min(x['lowPrice'], ask.get(k, 9e9))
+    return {**got, **gone}, ask
 out = {}
+seen = {}
 for d in sorted(days, reverse=True):
-    for k, v in read(d).items(): out.setdefault(k, [v, d])
+    got, ask = read(d)
+    for k, v in got.items(): out.setdefault(k, [v, d])
+    for k, v in ask.items(): seen.setdefault(k, [v, d, 1])
+for k, v in seen.items(): out.setdefault(k, v)
 n = 0
 for c in CATS:
     t = {str(i): x for (k, i), x in sorted(out.items()) if k == c}; f = os.path.join(OUT, f'{c}.json')

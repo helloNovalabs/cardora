@@ -21,9 +21,13 @@ export function saneMarket(market?: number | null, low?: number | null): number 
 }
 /** À partir de là, une annonce est un chiffre écrit pour ne pas vendre. */
 export const MAX_ASK = 20000
+/** Prix, jour, et 1 si c'est une annonce et pas une vente (scripts/dernieres-ventes.py). */
+export type LastSale = [number, string, 1?]
 /** Sans vente récente : la dernière vente connue, sinon l'annonce la moins chère. Une vieille vente au-dessus de l'annonce du jour ne vaut plus : on peut l'acheter moins cher. */
-export function noSale(low?: number | null, last?: [number, string]): Partial<Price> | null {
+export function noSale(low?: number | null, last?: LastSale): Partial<Price> | null {
   const l = pos(low), ask = l != null && l < MAX_ASK ? l : null
+  // Jamais vendue, et plus aucune annonce aujourd'hui : la dernière annonce vue
+  if (last?.[2]) return ask != null ? noSale(low) : { value: last[0], updated: last[1], source: 'Dernière annonce vue', est: 'ask' }
   if (last && !(ask != null && ask < last[0])) return { value: last[0], updated: last[1], source: 'Dernier prix connu', est: 'sale' }
   return ask == null ? null : { value: ask, source: 'Annonce la moins chère', est: 'ask' }
 }
@@ -32,8 +36,10 @@ export function noSale(low?: number | null, last?: [number, string]): Partial<Pr
 const OLD = /^(base|basep|gym|neo|lc|si|ecard|wp|np|ex|pop|tk|dp|pl|ru|hgss|col|bw|xy|g1|dc|dv)/
 export const isOldPoke = (id: string) => OLD.test(id) && !/^exu/.test(id)
 
-/** Les autres jeux passent par le même calcul sous le nom « eu » : aucun repère vérifié pour eux, on garde Cardmarket. */
-const isPoke = (id: string) => id !== 'eu'
+/** Les autres jeux passent par le même calcul sous le nom « eu » : aucun repère vérifié pour eux, on garde Cardmarket. « jp » : les cartes Pokémon japonaises. */
+const isPoke = (id: string) => id !== 'eu' && id !== 'jp'
+/** Cartes japonaises : peu vendues aux États-Unis (Regice ex : 19 € là-bas, aucune annonce européenne sous 60 €). Quand l'annonce la moins chère et la moyenne du mois disent aussi plus cher, l'Europe a raison. */
+export const jpSure = (id: string, f: PokeFigs, tp: number) => id === 'jp' && (f.low ?? 0) > tp * 1.5 && (f.avg30 ?? 0) > tp * 2
 /** La part du prix américain (cartes en très bon état) quand il est nettement plus haut que Cardmarket (tous états mélangés). */
 const usPart = (id: string) => (isOldPoke(id.replace(/^rev-/, '')) ? 1 : .6)
 
@@ -65,13 +71,28 @@ export const shaky = (...figs: (number | null | undefined)[]) => { const l = fig
 /** Trop peu de ventes : hier, la semaine et le mois donnent le même chiffre, donc une seule vente connue ; et aucun autre marché ne le confirme. */
 export const thin = (f: PokeFigs, tp: number | null) => !!f.avg1 && f.avg1 >= 5 && f.avg1 === f.avg7 && f.avg1 === f.avg30 && (tp == null || Math.max(tp / f.avg1, f.avg1 / tp) > 2)
 
+/**
+ * L'annonce la moins chère ne compte pas quand elle dépasse de loin les ventes de la semaine et du mois, qui sont d'accord entre elles :
+ * Seulement sans prix américain pour départager (Android 18 : une vente à 5 €, annonces à 24 €, 21 € aux États-Unis : ce sont les annonces qui ont raison) ;
+ * il ne reste qu'un vendeur qui rêve (30 000 € pour une carte vendue 41 € cette semaine et 45 € ce mois-ci).
+ */
+export function realLow<T extends PokeFigs>(f: T): T {
+  const a = f.avg7 ?? 0, b = f.avg30 ?? 0
+  // La tendance ou la dernière vente rejoint l'annonce : la carte est vraiment montée
+  if (Math.max(f.trend ?? 0, f.avg1 ?? 0) >= (f.low ?? 0) / 2) return f
+  // Tous les chiffres identiques : une seule vente, trop peu pour écarter l'annonce
+  return a > 0 && b > 0 && (a !== b || f.avg !== a) && Math.max(a / b, b / a) <= 2.5 && (f.low ?? 0) > 4 * Math.max(a, b) ? { ...f, low: null } : f
+}
 export interface PokeFigs { avg?: number | null; avg30?: number | null; trend?: number | null; avg7?: number | null; low?: number | null; avg1?: number | null }
 /**
  * Le prix d'une carte Pokémon, en croisant les deux marchés. `tp` : TCGplayer converti en euros.
  * `wrong` : la source relie cette carte au mauvais produit Cardmarket (liste public/data/poke-wrong.json) ; on prend alors l'autre marché.
  * Même calcul dans api/alerts.ts (à garder pareil, un test compare les deux).
  */
-export function pokePrice(id: string, cm: PokeFigs, tp: number | null, wrong = false): PokePrice | null {
+export function pokePrice(id: string, cm0: PokeFigs, tp: number | null, wrong = false): PokePrice | null {
+  const cm = tp == null ? realLow(cm0) : cm0
+  // Un seul chiffre à plus de 20 000 €, sans aucune vente ce mois-ci : écrit pour ne pas vendre
+  if (tp == null && !cm.avg30 && !cm.avg7 && Math.max(cm.avg ?? 0, cm.trend ?? 0) >= MAX_ASK) return null
   // Un chiffre très en dessous de l'annonce la moins chère est une panne de Cardmarket (tendance à 0,02 €), pas un prix
   const low = cm.low ?? 0
   const list = steady(cm, [cm.avg, cm.avg30, cm.trend, cm.avg7].filter(x => x != null && x >= low / 2))
@@ -81,7 +102,7 @@ export function pokePrice(id: string, cm: PokeFigs, tp: number | null, wrong = f
   const m = midPrice([good.v / good.k])!, flags = { ...(shaky(cm.trend, cm.avg30, cm.avg7) ? { shaky: true } : {}), ...(thin(cm, tp) ? { thin: true } : {}) }
   if (tp == null || Math.max(m, tp) < 2) return floor(good, m, low, tp, { us: false, ...flags })
   // Bien plus cher en Europe qu'une carte neuve aux États-Unis : c'est une autre version de la carte
-  if (m > tp * 3) return { v: r2(tp), k: 1, us: true }
+  if (m > tp * 3 && !jpSure(id, cm, tp)) return { v: r2(tp), k: 1, us: true }
   // Autres jeux : dix fois moins cher qu'aux États-Unis, Cardmarket est en panne ou parle d'une autre version (0,16 € pour une carte à 100 €)
   if (!isPoke(id) && tp >= 5 && tp > m * 10) return { v: r2(tp), k: 1, us: true }
   // Les deux marchés se contredisent (plus de 4 fois) : on le dira. Au-delà de 5 fois le prix européen, l'usure n'explique plus rien : on s'arrête là.
