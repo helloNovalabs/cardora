@@ -7,6 +7,7 @@ import type { Card, GameId, Price, SetInfo } from './types'
 import { plain, tcgImage, tcgPrices, tcgSet, tcgSetByName, tcgSets, type TcgSealed } from './tcg'
 import { sportSet, sportSets, SPORT_SETS } from './sport'
 import { fillPics } from './twins'
+import { fillSecours, secoursPrice } from './secours'
 import { sortByShelf } from './shelves'
 import { getAppLang, t } from './i18n'
 import { cardsToFr, gx, lorcanaEnNames, magicFrSearch } from './frNames'
@@ -176,6 +177,12 @@ const ygoPrints = (c: YCard, setName?: string): { card: Card; price: Price }[] =
   })
 }
 
+/** Le prix d'une carte Magic : européen, sinon américain (beaucoup de brillantes et de gravées n'ont que lui). Même ordre dans api/alerts.ts. */
+export const magicPrice = (p: Record<string, string | null>): Price => {
+  const eur = num(p.eur) ?? num(p.eur_foil)
+  if (eur != null) return { value: eur, currency: 'EUR', source: 'Cardmarket (via Scryfall)', ...foilBy(num(p.eur_foil)) }
+  return { value: num(p.usd) ?? num(p.usd_foil) ?? num(p.usd_etched), currency: 'USD', source: 'TCGplayer (via Scryfall)', ...(num(p.usd) ? foilBy(num(p.usd_foil)) : {}) }
+}
 /** Le prix de la version brillante, à part */
 const foilBy = (v: number | null) => (v == null ? {} : { by: { foil: v } })
 
@@ -507,6 +514,8 @@ export interface SetData {
 
 export async function loadSet(game: GameId, setId: string): Promise<SetData> {
   const d = await loadSetRaw(game, setId)
+  // Pokémon : ses prix arrivent carte par carte (pokemonDetail)
+  if (!SPORT_SETS[game] && (game !== 'pokemon' || isPokeTcgSet(setId))) await fillSecours(d.cards, d.prices)
   const twinPics = SPORT_SETS[game] ? d.cards.filter(c => c.extra?.tw).length : await fillPics(game, d.cards)
   // Photos trouvées chez TCGplayer : anglaises, la page le dit
   const enPics = game === 'pokemon' ? Math.max(d.enPics ?? 0, d.cards.filter(c => c.image.includes('tcgplayer') || (!c.image && !!POKE_SWAP[setId])).length) : d.enPics
@@ -651,7 +660,7 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
     const prices: Record<string, Price> = {}
     const cards: Card[] = all.map(c => {
       const key = `magic:${c.id}`
-      prices[key] = { value: num(c.prices.eur) ?? num(c.prices.eur_foil), currency: 'EUR', source: 'Cardmarket (via Scryfall)', ...foilBy(num(c.prices.eur_foil)) }
+      prices[key] = magicPrice(c.prices)
       return {
         key, game, id: c.id, setId: c.set, setName: c.set_name, number: c.collector_number, name: c.name, rarity: c.rarity,
         image: c.image_uris?.normal ?? c.card_faces?.[0]?.image_uris?.normal ?? '',
@@ -676,7 +685,7 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
       cards.push(r.card)
     }
     // Extension récente encore incomplète chez YGOPRODeck : les cartes qui manquent, prises chez TCGplayer (photo et prix)
-    for (const c of ygoMissing(cards.map(x => x.number), ts?.cards ?? [])) {
+    for (const c of ts?.alias ? [] : ygoMissing(cards.map(x => x.number), ts?.cards ?? [])) {
       const key = `yugioh:tcg-${c.id}`
       if (ts!.prices[c.key]) prices[key] = ts!.prices[c.key]
       cards.push({ ...c, key, id: `tcg-${c.id}`, setId, setName: setId, name: c.name.replace(/\s*\([^)]*\)\s*$/, '') || c.name })
@@ -798,6 +807,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
     // Pas de prix Cardmarket : le prix TCGplayer, pour que chaque carte ait un prix
     value: tpv ?? tpOf(firstTp) ?? null, low: us ? num(us.low ?? undefined) : num((tpv != null ? tpMain?.[1] : firstTp)?.lowPrice), currency: 'USD', source: 'TCGplayer (via TCGdex)',
   }
+  if (price.value == null) { const p = await secoursPrice(`pokemon:${id}`); if (p?.value != null) Object.assign(price, p) }
   const market: MarketFigs = {
     cmLow: num(cm?.low), cmAvg: num(cm?.avg), cmTrend: num(cm?.trend), cmAvg30: num(cm?.avg30),
     tpLow: num(tpMain?.[1].lowPrice), tpMid: num(tpMain?.[1].midPrice), tpMarket: num(tpMain?.[1].marketPrice),

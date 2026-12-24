@@ -3,7 +3,7 @@ import { useAlertRoom } from '../lib/plus'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { priceFor } from '../lib/games'
-import { fmt, getState, setBudget, setWishPrice, setWishTarget, toEur, toggleWish, useCollection, type Wish } from '../lib/store'
+import { fmt, getState, setBudget, setWishPrice, setWishTarget, toEur, toggleWish, useCollection, type Wish, counted, livePrice } from '../lib/store'
 import { planBudget } from '../lib/budget'
 import { CardFace } from '../components/CardFace'
 import { EmailAlerts } from '../components/InvestTools'
@@ -22,7 +22,7 @@ const SORTS: [string, (a: Wish, b: Wish) => number][] = [
   ['Les plus chères', (a, b) => (toEur(b.price) ?? -1) - (toEur(a.price) ?? -1)],
 ]
 /** Écart entre le prix du jour et la cible, en % (négatif = sous la cible). */
-const gap = (w: Wish) => { const p = toEur(w.price); return w.target != null && p != null ? ((p - w.target) / w.target) * 100 : Infinity }
+const gap = (w: Wish) => { const p = livePrice(w.price); return w.target != null && p != null ? ((p - w.target) / w.target) * 100 : Infinity }
 
 function Target({ w }: { w: Wish }) {
   const room = useAlertRoom()
@@ -54,11 +54,11 @@ export default function Wishes() {
   const hits = all.filter(w => gap(w) <= 0)
   const setName = useSetName(all.map(w => w.card))
   const list = useMemo(() => all.filter(w => f === 'all' || (f === 'hit' ? gap(w) <= 0 : w.target != null)).sort(SORTS[sort][1]), [all, f, sort])
-  const cost = all.reduce((n, w) => n + (toEur(w.price) ?? 0), 0)
+  const cost = all.reduce((n, w) => n + (counted(w.price) ?? 0), 0)
   const budget = s.budget ?? null
   const plan = useMemo(() => planBudget(all, budget), [all, budget])
   const inBudget = useMemo(() => new Set(plan.inside.map(w => w.card.key)), [plan])
-  const atTarget = all.reduce((n, w) => n + (w.target ?? toEur(w.price) ?? 0), 0)
+  const atTarget = all.reduce((n, w) => n + (w.target ?? counted(w.price) ?? 0), 0)
 
   const card = (w: Wish) => {
     const p = toEur(w.price), g = gap(w), hit = g <= 0

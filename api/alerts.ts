@@ -125,7 +125,7 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
   // Magic : Scryfall, 75 cartes par demande
   for (const part of chunks(of('magic'), 75)) {
     const d = await get('https://api.scryfall.com/cards/collection', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifiers: part.map(c => ({ id: c.id })) }) }).catch(() => null)
-    for (const x of d?.data ?? []) { const v = n(x.prices?.eur) ?? n(x.prices?.eur_foil); if (v) out.set(`magic:${x.id}`, { v, cur: 'EUR' }) }
+    for (const x of d?.data ?? []) { const v = n(x.prices?.eur) ?? n(x.prices?.eur_foil), us = n(x.prices?.usd) ?? n(x.prices?.usd_foil) ?? n(x.prices?.usd_etched); if (v) out.set(`magic:${x.id}`, { v, cur: 'EUR' }); else if (us) out.set(`magic:${x.id}`, { v: us, cur: 'USD' }) }
   }
   // Yu-Gi-Oh! : le prix de l'extension chez TCGplayer, ou en Europe quand la carte est reliée à Cardmarket (comme l'appli)
   if (of('yugioh').length) await ygoPrices(of('yugioh'), out)
@@ -186,28 +186,40 @@ async function groupPrices(k: string): Promise<Map<number, { v: number; normal: 
   return best
 }
 
+/** La même rareté écrite autrement chez YGOPRODeck et chez TCGplayer. Le même que dans src/lib/ygo.ts. */
+const RARITY: Record<string, string> = { "collector's rare": "prismatic collector's rare", 'ultimate rare': 'prismatic ultimate rare', "ultra rare (pharaoh's rare)": "ultra pharaoh's rare", starfoil: 'starfoil rare', 'short print': 'common', 'super short print': 'common' }
+const sameRarity = (a = '', b = '') => { const f = (s: string) => s.trim().toLowerCase().replace(/’/g, "'"); return f(a) === f(b) || RARITY[f(a)] === f(b) }
 type YRow = { id: number; num: string; r?: string }
 /** La carte TCGplayer d'une impression Yu-Gi-Oh! (numéro et rareté) ; plusieurs raretés et aucune n'est la bonne : pas de carte au hasard. Comme tpFor dans src/lib/ygo.ts. */
 export function ygoRow(rows: YRow[], number: string, rarity: string): YRow | null {
   const end = (x: string) => x.toUpperCase().replace(/^[A-Z0-9]+-[A-Z]*/, '') || x.toUpperCase()
   const same = rows.filter(x => end(x.num) === end(number))
-  return same.find(x => x.r?.toLowerCase() === rarity.toLowerCase()) ?? (same.length === 1 ? same[0] : null)
+  return same.find(x => x.r?.toLowerCase() === rarity.toLowerCase()) ?? same.find(x => sameRarity(rarity, x.r)) ?? (same.length === 1 ? same[0] : null)
+}
+/** « 2 », « 3 » ou « New artwork » à la place de la rareté : la version la moins chère de ce numéro. Comme dans src/lib/ygo.ts. */
+const oddRow = (rows: YRow[], c: Card, best: Map<number, { v: number }>) => {
+  const end = (x: string) => x.replace(/^[A-Z0-9]+-[A-Z]*/i, '')
+  return /~(\d|new artwork)$/i.test(c.id) ? rows.filter(x => end(x.num) === end(c.number!) && best.has(x.id)).sort((a, b) => best.get(a.id)!.v - best.get(b.id)!.v)[0] : undefined
 }
 async function ygoPrices(cards: Card[], out: Map<string, P>) {
   const names = ((await get('https://tcgcsv.com/tcgplayer/2/groups').catch(() => null))?.results ?? []) as { groupId: number; name: string }[]
   const low = (s: string) => s.trim().toLowerCase(), short = (s: string) => low(s).replace(/^the /, ''), eu = await euTable('yugioh')
+  // Les extensions qui n'ont pas le même nom des deux côtés (scripts/ygo-groupes.py)
+  const alias = (await get(`${SITE}/data/ygo-groupes.json`).catch(() => null)) as Record<string, number[]> | null
   const sets = new Map<string, Card[]>()
   for (const c of cards) sets.set(c.setId, [...(sets.get(c.setId) ?? []), c])
   await pool([...sets.entries()], 6, async ([set, list]) => {
     const g = names.find(x => low(x.name) === low(set)) ?? names.find(x => short(x.name) === short(set))
-    if (!g) return
-    const [prod, best] = await Promise.all([get(`https://tcgcsv.com/tcgplayer/2/${g.groupId}/products`), groupPrices(`2/${g.groupId}`)])
-    const rows = ((prod?.results ?? []) as { productId: number; extendedData: { name: string; value: string }[] }[]).flatMap(p => {
+    const ids: number[] = g ? [g.groupId] : alias?.[set.trim()] ?? []
+    if (!ids.length) return
+    const got = await Promise.all(ids.map(async i => ({ prod: await get(`https://tcgcsv.com/tcgplayer/2/${i}/products`), best: await groupPrices(`2/${i}`) })))
+    const best = new Map(got.flatMap(x => [...x.best]))
+    const rows = (got.flatMap(x => x.prod?.results ?? []) as { productId: number; extendedData: { name: string; value: string }[] }[]).flatMap(p => {
       const ext = (k: string) => p.extendedData.find(e => e.name === k)?.value, num = ext('Number')
       return num ? [{ id: p.productId, num, r: ext('Rarity') }] : []
     })
     for (const c of list) {
-      const id = c.id.startsWith('tcg-') ? Number(c.id.slice(4)) : c.id.includes('~') && c.number ? ygoRow(rows, c.number, c.id.slice(c.id.indexOf('~') + 1))?.id : undefined
+      const id = c.id.startsWith('tcg-') ? Number(c.id.slice(4)) : c.id.includes('~') && c.number ? (ygoRow(rows, c.number, c.id.slice(c.id.indexOf('~') + 1)) ?? oddRow(rows, c, best))?.id : undefined
       const b = id ? best.get(id) : undefined
       if (b) out.set(c.key, euP(eu?.[id!], b.v, false))
     }

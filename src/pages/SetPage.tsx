@@ -10,7 +10,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fillPrices, gameColor, loadSet, type SetData } from '../lib/games'
 import { masterStats, withPatternPrices, type MasterInfo, withoutDear } from '../lib/master'
 import { MasterSet } from '../components/MasterSet'
-import { addCard, fmt, follow, getState, refreshFollowed, removeCard, saveSealed, toEur, unfollow, updatePrices, useCollection, ownedInSet, guessKind, defaultLang } from '../lib/store'
+import { priceText } from '../components/PriceSource'
+import { addCard, fmt, follow, getState, refreshFollowed, removeCard, saveSealed, toEur, unfollow, updatePrices, useCollection, ownedInSet, guessKind, defaultLang, counted } from '../lib/store'
 import { CardFace } from '../components/CardFace'
 import { LangTag } from '../components/Lang'
 import { isSport } from '../lib/sport'
@@ -134,13 +135,13 @@ export default function SetPage() {
     let cost = 0, unknown = 0
     const left: number[] = []
     for (const c of missing) {
-      const v = toEur(prices[c.key])
+      const v = counted(prices[c.key])
       if (v == null) unknown++
       else { cost += v; left.push(v) }
     }
-    const priced = missing.filter(c => toEur(prices[c.key]) != null).sort((a, b) => toEur(prices[a.key])! - toEur(prices[b.key])!)
+    const priced = missing.filter(c => counted(prices[c.key]) != null).sort((a, b) => toEur(prices[a.key])! - toEur(prices[b.key])!)
     const haveCount = data.cards.length - missing.length
-    const value = data.cards.reduce((n, c) => n + (toEur(prices[c.key]) ?? 0) * (col.owned[c.key]?.qty ?? 0), 0)
+    const value = data.cards.reduce((n, c) => n + (counted(prices[c.key]) ?? 0) * (col.owned[c.key]?.qty ?? 0), 0)
     return { missing, cost, left, unknown, cheapest: priced.slice(0, 8), dearest: priced.slice(-6).reverse(), haveCount, value }
   }, [data, prices, col.owned])
 
@@ -216,7 +217,7 @@ export default function SetPage() {
         {q > 0 && <ScanBadge o={col.owned[c.key]} small />}
         {q > 0 && <VersionTags o={col.owned[c.key]} slot />}
         {q > 1 && <span className="qty">×{q}</span>}
-        {!sport && <span className="tag" title={ch != null ? tr('{p} sur 30 jours', { p: pctTxt(ch) }) : undefined}>{pr?.value != null ? fmt(pr.value, pr.currency) : c.number ? `n° ${c.number}` : '–'}{ch != null && Math.abs(ch) >= 2 && <i className={'tag-ch ' + (ch > 0 ? 'up' : 'down')} aria-label={tr('{p} sur 30 jours', { p: pctTxt(ch) })}>{ch > 0 ? '▲' : '▼'}</i>}</span>}
+        {!sport && <span className="tag" title={ch != null ? tr('{p} sur 30 jours', { p: pctTxt(ch) }) : undefined}>{pr?.value != null ? priceText(pr) : c.number ? `n° ${c.number}` : '–'}{ch != null && Math.abs(ch) >= 2 && <i className={'tag-ch ' + (ch > 0 ? 'up' : 'down')} aria-label={tr('{p} sur 30 jours', { p: pctTxt(ch) })}>{ch > 0 ? '▲' : '▼'}</i>}</span>}
       </button>
     )
   }
@@ -232,7 +233,7 @@ export default function SetPage() {
         <Link key={c.key} to={cardUrl(c)} className="mini" style={{ width: 104 }}>
           <div className="pic"><CardFace card={c} /></div>
           <span className="nm ellipsis" style={{ fontSize: 12 }}>{c.name}</span>
-          <span className={'price-pill ' + kind}>{fmt(prices[c.key]?.value, prices[c.key]?.currency)}</span>
+          <span className={'price-pill ' + kind}>{priceText(prices[c.key])}</span>
         </Link>
       ))}
     </div>
@@ -272,7 +273,7 @@ export default function SetPage() {
           <div className="sh-foot">
             {tip && !ms && <p className="tip">{tr("On additionne le prix du marché de chaque carte qui te manque (une seule de chaque). C'est une estimation : en achetant malin (lots, échanges), tu peux payer moins.")}</p>}
             {loadingPrices ? <p className="tiny muted">{tr('Je récupère les prix, {a} sur {b}', { a: pricedCount, b: data.cards.length })}</p>
-              : unknown > 0 && <p className="tiny muted">{tr(unknown > 1 ? '{n} sans prix connu, non comptées.' : '{n} sans prix connu, non comptée.', { n: unknown })}</p>}
+              : unknown > 0 && <p className="tiny muted">{tr(unknown > 1 ? '{n} sans vente connue, non comptées.' : '{n} sans vente connue, non comptée.', { n: unknown })}</p>}
           </div>
         )}
       </section>

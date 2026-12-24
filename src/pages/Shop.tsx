@@ -23,7 +23,7 @@ import { Upcoming } from '../components/Upcoming'
 import { useSetName } from '../lib/setNames'
 import { favFirst, useStartGame } from '../lib/favGames'
 import { useFavGames } from '../lib/sync'
-import { toEur } from '../lib/store'
+import { toEur, counted, livePrice } from '../lib/store'
 import type { Card, Price } from '../lib/types'
 import { fmt, getState, guessKind, saveSealed, setWishPrice, useCollection, type Wish } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
@@ -45,7 +45,7 @@ const when = (d?: string) => (d ? `${dayMonth(d)}${getAppLang() === 'en' ? ',' :
 type Shelf = { set: SetInfo; items: Item[] }
 
 /** Écart entre le prix du moment et la cible, en % (négatif ou nul = à ton prix). */
-const gap = (w: Wish) => { const p = toEur(w.price); return w.target != null && p != null ? ((p - w.target) / w.target) * 100 : Infinity }
+const gap = (w: Wish) => { const p = livePrice(w.price); return w.target != null && p != null ? ((p - w.target) / w.target) * 100 : Infinity }
 const cardUrl = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
 /** Mes envies en haut du Marché : prix du moment, ma cible, et les vendeurs où la chercher. */
@@ -56,7 +56,7 @@ function WishShelf({ wishes, budget }: { wishes: Wish[]; budget: number | null }
   const list = [...wishes].sort((a, b) => (gap(a) <= 0 ? 0 : 1) - (gap(b) <= 0 ? 0 : 1) || gap(a) - gap(b) || b.addedAt - a.addedAt)
   const hits = list.filter(w => gap(w) <= 0).length
   const setName = useSetName(list.map(w => w.card))
-  const total = wishes.reduce((n, w) => n + (toEur(w.price) ?? 0), 0)
+  const total = wishes.reduce((n, w) => n + (counted(w.price) ?? 0), 0)
   return (
     <section className="stack" style={{ gap: 10 }}>
       <div className="sec-h">

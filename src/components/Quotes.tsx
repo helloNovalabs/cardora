@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import { courseOf, loadCourses, moveOf, rowsOf, type Course, type Per } from '../lib/courses'
 import { pctTxt, posUrl, type Position } from '../lib/portfolio'
-import { fmt, toEur, useCollection, type Wish } from '../lib/store'
+import { fmt, useCollection, type Wish, livePrice } from '../lib/store'
 import { CardFace } from './CardFace'
 import { GradeTag } from './Marks'
 import { Badge, Pills, PosPic, money, tone } from './Money'
@@ -66,7 +66,7 @@ export function Quotes({ pos }: { pos: Position[] }) {
 /** Mes envies avec un prix visé : à quel point on s'en approche. Les plus proches d'abord. */
 export function Watch() {
   const wish = useCollection().wish
-  const list = useMemo(() => Object.values(wish ?? {}).flatMap(w => { const p = toEur(w.price); return p != null && p > 0 ? [{ w, p, gap: w.target ? (p - w.target) / w.target : null }] : [] })
+  const list = useMemo(() => Object.values(wish ?? {}).flatMap(w => { const p = livePrice(w.price); return p != null && p > 0 ? [{ w, p, gap: w.target ? (p - w.target) / w.target : null }] : [] })
     .sort((a, b) => (a.gap ?? 1e9) - (b.gap ?? 1e9) || b.p - a.p).slice(0, 5), [wish])
   const line = ({ w, p, gap }: { w: Wish; p: number; gap: number | null }) => {
     const hit = gap != null && gap <= 0

@@ -1,7 +1,7 @@
 import { gameMeta, listSets, pokemonDetail, pokeJson } from './games'
 import { tcgSet, tcgSets } from './tcg'
 import { cachedJson } from './cache'
-import { toEur, USD_TO_EUR } from './store'
+import { USD_TO_EUR, counted } from './store'
 import { getPokeLang } from './pokeLang'
 import type { Card, GameId, Price, SetInfo } from './types'
 
@@ -69,7 +69,7 @@ export function gameTop(game: GameId) {
         if (sets.length >= 4) break
         const d = await tcgSet(game, cat, s.id).catch(() => null)
         if (!d) continue
-        const priced = d.cards.map(c => ({ card: c, usd: (toEur(d.prices[c.key]) ?? 0) / USD_TO_EUR, setName: s.name })).filter(x => x.usd > 0)
+        const priced = d.cards.map(c => ({ card: c, usd: (counted(d.prices[c.key]) ?? 0) / USD_TO_EUR, setName: s.name })).filter(x => x.usd > 0)
         if (priced.length < 10) continue // promos, lots : pas une vraie extension
         priced.sort((a, b) => b.usd - a.usd)
         cards.push(...priced.slice(0, 12))

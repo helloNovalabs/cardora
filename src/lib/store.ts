@@ -46,7 +46,7 @@ export function unitValue(o: Owned): number | null {
 export const gradedQty = (o: Owned) => (o.grade ? Math.min(o.grade.n ?? o.qty, o.qty) : 0)
 /** Le prix d'UN exemplaire : celui de sa version (Reverse, Holo…) quand on le connaît, selon son état. */
 export function copyValue(price: Price | null | undefined, c: { v: string; cond?: Cond }): number | null {
-  const base = toEur(price)
+  const base = counted(price)
   if (base == null) return null
   const own = price!.by?.[canonVersion(c.v)]
   return (own != null ? toEur({ ...price!, value: own })! : base) * (COND_RATE[c.cond ?? 'NM'] ?? 1)
@@ -381,6 +381,11 @@ export { USD_TO_EUR }
 /** Valeur en euros (les dollars sont convertis, et on le dit dans l'interface). */
 export const toEur = (p: Price | null | undefined) => (p?.value == null ? null : p.currency === 'USD' ? p.value * USD_TO_EUR : p.value)
 
+/** Pour un total : le prix demandé dans une annonce n'a jamais été payé, il ne compte pas. */
+export const counted = (p: Price | null | undefined) => (p?.est === 'ask' ? null : toEur(p))
+/** Pour une cible ou une alerte : seulement un prix du jour, jamais un ancien prix ou un minimum. */
+export const livePrice = (p: Price | null | undefined) => (p?.est ? null : toEur(p))
+
 /** Un prix. En français et en espagnol, toujours en euros (un prix en dollars est converti) ; en anglais, dans sa monnaie. */
 export function fmt(v: number | null | undefined, cur: 'EUR' | 'USD' = 'EUR') {
   if (v == null) return '—'
@@ -420,7 +425,7 @@ export function setEmailAlerts(on: boolean) {
   save({ ...state, alerts: { ...state.alerts, email: on } })
 }
 /** Les envies dont le prix du jour est au prix cible ou en dessous. */
-export const wishHits = (s: State) => Object.values(s.wish ?? {}).filter(w => { const p = toEur(w.price); return w.target != null && p != null && p <= w.target })
+export const wishHits = (s: State) => Object.values(s.wish ?? {}).filter(w => { const p = livePrice(w.price); return w.target != null && p != null && p <= w.target })
 
 /** Change le nombre d'exemplaires d'une carte (0 = la retirer). */
 export function setQty(key: string, qty: number) {

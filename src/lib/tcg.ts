@@ -1,5 +1,5 @@
 import { saneMarket } from './priceAvg'
-import { cachedMap } from './cache'
+import { cachedJson, cachedMap } from './cache'
 import { boxRows, dayOf, euBox, euPrice, euRows, shinyOnly } from './euPrices'
 import type { Card, GameId, Price, SetInfo } from './types'
 import { USD_TO_EUR } from './rate'
@@ -217,11 +217,17 @@ export function tcgCover(cat: number, group: string): Promise<string> {
 }
 
 /** Une extension TCGplayer retrouvée par son nom (cartes, photos, prix), ou null (pour Yu-Gi-Oh!). */
-export async function tcgSetByName(game: GameId, cat: number, setName: string) {
+export async function tcgSetByName(game: GameId, cat: number, setName: string): Promise<(Awaited<ReturnType<typeof tcgSet>> & { alias?: boolean }) | null> {
   const groups = await cachedMap<{ results: G[] }, { id: number; name: string }[]>(`${BASE}/${cat}/groups`, 24, d => d.results.map(g => ({ id: g.groupId, name: g.name })))
   const n = setName.trim().toLowerCase()
   const g = groups.find(x => x.name.toLowerCase() === n) ?? groups.find(x => x.name.toLowerCase().replace(/^the /, '') === n.replace(/^the /, ''))
-  return g ? tcgSet(game, cat, String(g.id)) : null
+  if (g) return tcgSet(game, cat, String(g.id))
+  // Pas le même nom des deux côtés (« 2014 Mega-Tin… », « 2014 Mega-Tins… ») : table faite d'après les numéros des cartes (scripts/ygo-groupes.py)
+  const alias = cat === 2 ? (await cachedJson<Record<string, number[]>>('/data/ygo-groupes.json', 24).catch((): Record<string, number[]> => ({})))[setName.trim()] : undefined
+  const parts = await Promise.all((alias ?? []).map(id => tcgSet(game, cat, String(id))))
+  if (!parts.length) return null
+  // Ce groupe peut contenir d'autres extensions : on y prend des prix, jamais des cartes en plus (`alias`)
+  return { ...parts[0], cards: parts.flatMap(p => p.cards), prices: Object.assign({}, ...parts.map(p => p.prices)) as Record<string, Price>, alias: true }
 }
 
 /** Toutes les cartes d'une extension TCGplayer retrouvée par son nom, avec numéro, rareté et prix (pour Yu-Gi-Oh!). */

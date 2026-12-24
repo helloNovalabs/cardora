@@ -65,6 +65,8 @@ export interface Price {
   unsure?: boolean
   /** Prix instable : il a doublé ou chuté de moitié par rapport au mois */
   shaky?: boolean
+  /** Pas un prix du jour (src/lib/secours.ts) : dernière vente connue, dernière annonce, version la moins chère (un minimum), carte du même nom (un repère), ou une des deux cartes à assembler */
+  est?: 'sale' | 'ask' | 'min' | 'like' | 'part'
   /** Une seule vente connue : pas de prix fiable */
   thin?: boolean
   avg1?: number | null

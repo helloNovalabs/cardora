@@ -1,4 +1,5 @@
 import type { Card, Price } from './types'
+import { USD_TO_EUR } from './rate'
 import type { State } from './store'
 
 type Print = { set_name: string; set_rarity?: string; set_price?: string }
@@ -15,17 +16,24 @@ export function ygoPrintPrice(c: { card_sets?: Print[]; card_prices: Prices[] },
   return { value: num(c.card_prices[0]?.cardmarket_price), currency: 'EUR', source: 'Cardmarket, prix le plus bas toutes éditions (via YGOPRODeck)' }
 }
 
+const ODD = /^(\d|new artwork)$/i
+const eur = (p: Price) => (p.value ?? Infinity) * (p.currency === 'USD' ? USD_TO_EUR : 1)
 export type TpRow = { num: string; r?: string; price: Price }
-const en = (n: string) => n.toUpperCase().replace(/-[A-Z]{2}(?=\d)/, '-EN')
+/** La même rareté écrite autrement chez YGOPRODeck et chez TCGplayer. Le même que dans api/alerts.ts. */
+const RARITY: Record<string, string> = { "collector's rare": "prismatic collector's rare", 'ultimate rare': 'prismatic ultimate rare', "ultra rare (pharaoh's rare)": "ultra pharaoh's rare", starfoil: 'starfoil rare', 'short print': 'common', 'super short print': 'common' }
+export const sameRarity = (a = '', b = '') => { const f = (s: string) => s.trim().toLowerCase().replace(/’/g, "'"); return f(a) === f(b) || RARITY[f(a)] === f(b) }
+const en = (n: string) => n.toUpperCase().replace(/-(?:[A-Z]{2})?(?=\d)/, '-EN')
 
 /** Prix TCGplayer d'une carte d'après son numéro (GFTP-EN128) et sa rareté ; un numéro français est lu comme l'anglais. */
 export function tpFor(rows: TpRow[], number: string, rarity?: string): Price | null {
   const same = rows.filter(x => en(x.num) === en(number))
   if (same.length === 0) return null
-  const hit = same.find(x => x.r?.toLowerCase() === rarity?.toLowerCase())
+  const hit = same.find(x => x.r?.toLowerCase() === rarity?.toLowerCase()) ?? same.find(x => sameRarity(rarity, x.r))
   if (hit) return hit.price
   // Plusieurs raretés pour ce numéro et aucune n'est la bonne : pas de prix au hasard
-  return same.length === 1 ? same[0].price : null
+  if (same.length === 1) return same[0].price
+  // « 2 », « 3 » (nombre d'exemplaires dans le deck) ou « New artwork » à la place de la rareté : la version la moins chère de ce numéro
+  return ODD.test(rarity ?? '') ? same.reduce((a, b) => (eur(b.price) < eur(a.price) ? b : a)).price : null
 }
 
 /** Les cartes TCGplayer d'une extension dont le numéro manque chez YGOPRODeck (extensions récentes encore incomplètes là-bas). */

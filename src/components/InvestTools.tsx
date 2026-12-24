@@ -4,7 +4,7 @@ import { Locked } from './Locked'
 import { Link, useNavigate } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import { priceFor } from '../lib/games'
-import { defaultLang, fmt, getState, setEmailAlerts, setWishPrice, setWishTarget, toEur, toggleWish, unitValue, useCollection, wishHits, type State } from '../lib/store'
+import { defaultLang, fmt, getState, setEmailAlerts, setWishPrice, setWishTarget, toEur, toggleWish, unitValue, useCollection, wishHits, type State, livePrice } from '../lib/store'
 import { useAccount } from '../lib/sync'
 import type { Card, Price } from '../lib/types'
 import { CardFace } from './CardFace'
@@ -46,7 +46,7 @@ export function WishList() {
       {list.length === 0 ? <p className="muted small box">{tr('Touche « Je la veux » sur une carte et fixe ton prix cible : Cardora te montre ici quand elle passe en dessous.')}</p> : (
         <div className="rail">
           {list.map(w => {
-            const p = toEur(w.price), hit = w.target != null && p != null && p <= w.target
+            const p = livePrice(w.price), hit = w.target != null && p != null && p <= w.target
             return (
               <Link key={w.card.key} to={url(w.card)} className={'mini' + (hit ? ' wish-hit' : '')}>
                 <div className="pic"><CardFace card={w.card} /></div>

@@ -19,7 +19,8 @@ import { GradeTag, SetMark } from '../components/Marks'
 import { currentMode } from '../lib/mode'
 import { PriceHistory, useHistory } from '../components/PriceHistory'
 import { SiteTable, StockHead } from '../components/StockHead'
-import { PriceSource } from '../components/PriceSource'
+import { isSport } from '../lib/sport'
+import { EST_TEXT, PriceSource, priceText } from '../components/PriceSource'
 import { CardMarket } from '../components/CardMarket'
 import { GradedPrices, Variants, ebayRawSold, useGraded, type Graded } from '../components/PriceMore'
 import { PriceVerdict } from '../components/PriceVerdict'
@@ -270,12 +271,14 @@ export default function CardPage() {
             {fromTwin(card) && <span>{!card.extra?.tw ? tr('Photo d’une autre édition') : card.extra.tw.startsWith('*') ? tr('Photo du joueur sur une autre carte') : tr('Photo d’une autre version')}</span>}
           </p>
 
+          {price?.value == null && !isSport(game) && <p className="small muted">{tr('Pas de prix trouvé pour cette carte.')}</p>}
           {price?.value != null && (
             <div className="cp-price">
-              {price.thin ? <strong className="none">{tr('Pas de prix fiable')}</strong> : <><strong>{fmt(price.value, price.currency)}</strong><StockHead pts={hist} price={price} brief /></>}
+              {price.thin ? <strong className="none">{tr('Pas de prix fiable')}</strong> : <><strong>{priceText(price)}</strong>{!price.est && <StockHead pts={hist} price={price} brief />}</>}
               <PriceSource price={price} />
               {price.thin && <p className="small unsure">{tr('Trop peu de ventes. La seule connue : {p}.', { p: fmt(price.value, price.currency) })}</p>}
-              {game === 'pokemon' && price.currency === 'USD' && price.value >= 800 && !price.unsure && <p className="small unsure">{tr('Carte rare, très peu vendue : ce prix américain peut être loin du vrai. Regarde les ventes récentes.')}</p>}
+              {game === 'pokemon' && price.currency === 'USD' && price.value >= 800 && !price.unsure && !price.est && <p className="small unsure">{tr('Carte rare, très peu vendue : ce prix américain peut être loin du vrai. Regarde les ventes récentes.')}</p>}
+              {price.est && <p className="small unsure">{tr(EST_TEXT[price.est])}</p>}
               {price.shaky && !price.thin && !price.unsure && <p className="small unsure">{tr('Prix instable : il a beaucoup bougé ce mois-ci.')}</p>}
               {price?.unsure && <p className="small unsure">{tr('Prix peu sûr : l’Europe et les États-Unis ne sont pas d’accord sur cette carte. Regarde les annonces avant d’acheter ou de vendre.')}</p>}
             </div>
