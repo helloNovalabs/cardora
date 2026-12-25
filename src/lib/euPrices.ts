@@ -32,7 +32,7 @@ export async function euRows(cat: number): Promise<Record<string, Row> | null> {
 }
 
 /** Les cartes Pokémon que TCGdex relie à une autre fiche : les chiffres de la bonne (scripts/pokemon.py). null : pas de réponse. */
-export const pokeFix = () => cachedMap<Record<string, Row>, Record<string, Row>>('/api/cm?g=pokefix', 6, d => d, false).catch(() => null)
+export const pokeFix = () => cachedMap<Record<string, Row>, Record<string, Row>>('/api/cm?g=pokefix&v=2', 6, d => d, false).catch(() => null)
 /** Une ligne de ce tableau sous la forme des chiffres de TCGdex. Le même que dans api/alerts.ts. */
 export const pokeFigs = (r: Row): Record<string, number> => Object.fromEntries(['avg', 'avg30', 'trend', 'avg7', 'low', 'avg1'].flatMap((k, i) => [[k, r[i] ?? 0], [`${k}-holo`, r[i + 6] ?? 0]]))
 

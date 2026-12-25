@@ -29,6 +29,12 @@ describe('versions du master set', () => {
   it('une Holo aussi sortie en Normale dans un deck compte une fois', () => {
     expect(masterVersions({ variants_detailed: [{ type: 'Holo' }, { type: 'Reverse' }, { type: 'Normal' }] }, ['holofoil', 'reverse-holofoil'])).toEqual(['holo', 'reverse'])
   })
+  it('époque EX : la Reverse porte le logo de l’extension', () => {
+    expect(masterVersions({ variants_detailed: [{ type: 'Holo', size: S }, { type: 'Reverse', size: S, stamp: ['Logo de la série'] }] }, [], true)).toEqual(['holo', 'reverse'])
+    expect(masterVersions({ variants_detailed: [{ type: 'Holo', size: S }, { type: 'Holo', size: S, stamp: ['set-logo'] }, { type: 'Holo', size: S, stamp: ['Défi d’Arène'] }] }, [], true)).toEqual(['holo', 'reverse'])
+    expect(masterVersions({ variants_detailed: [{ type: 'Normal' }, { type: 'Normal', stamp: ['Logo de la série'] }] }, [], true)).toEqual(['normal', 'reverse'])
+    expect(masterVersions({ variants_detailed: [{ type: 'Normal', size: S, stamp: ['Logo de la série'] }, { type: 'Holo', size: S }] }, [])).toEqual(['holo'])
+  })
   it('30e Anniversaire : le tampon est sur toutes les cartes, il ne cache pas la version', () => {
     const d = (type: string) => ({ variants_detailed: [{ type, size: S, stamp: ['30th-anniversary'] }] })
     expect(masterVersions(d('Normal'), ['holofoil'])).toEqual(['holo'])

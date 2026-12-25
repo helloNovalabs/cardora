@@ -32,6 +32,8 @@ def link(c):
     # Plusieurs tirages (tampon, dessin alternatif) : le nom simple
     l = [x for x in l if '(' not in x['name']] or l
     return [g, l[0]['productId']] if len(l) == 1 else None
+# Cartes d'une série à part (Collection Radieuse, galerie, collection classique) que TCGdex relie à la carte simple de même nom : ces liens passent devant les siens
+FIX = {'cel25cc-CC020': [2931, 250337], 'cel25cc-CC021': [2931, 250338], 'bw11-RC12': [1465, 89583], 'bw11-RC23': [1465, 85194], 'bw11-RC2': [1465, 89080], 'bw11-RC3': [1465, 89075], 'bw11-RC18': [1465, 87479], 'bw11-RC1': [1465, 89382], 'bw11-RC8': [1465, 88567], 'bw11-RC22': [1465, 88712], 'bw11-RC9': [1465, 86472], 'bw11-RC19': [1465, 84321], 'bw11-RC6': [1465, 88154], 'swsh9tg-TG17': [3020, 264222], 'swsh9tg-TG07': [3020, 264215], 'swsh9tg-TG26': [3020, 264229], 'swsh9tg-TG24': [3020, 264228], 'swsh9tg-TG08': [3020, 264216], 'swsh9tg-TG06': [3020, 264214], 'swsh9tg-TG16': [3020, 264221]}
 ok = Counter(); out = {}
 for c in C:
     r, known = link(c), ids(c)
@@ -39,4 +41,5 @@ for c in C:
     elif r: out[c['id']] = r
 print('cartes déjà reliées : même réponse', ok[True], ', autre', ok[False], ', sans réponse', ok[None], '; nouvelles', len(out), Counter(i.rsplit('-', 1)[0] for i in out).most_common(30))
 assert ok[False] < .01 * ok[True]
+out.update(FIX)
 json.dump(dict(sorted(out.items())), open(OUT, 'w'), separators=(',', ':'))

@@ -19,6 +19,8 @@ export function saneMarket(market?: number | null, low?: number | null): number 
   const m = pos(market), l = pos(low)
   return m != null && !(l != null && l > 5 && m < l / 10) ? m : null
 }
+/** La version américaine à lire d'abord : la Holo quand la carte n'existe pas en Normale. Le même choix dans api/alerts.ts. */
+export const usMain = (v?: { normal?: boolean; holo?: boolean }): [string, string] => (v?.holo && !v.normal ? ['holofoil', 'normal'] : ['normal', 'holofoil'])
 /** À partir de là, une annonce est un chiffre écrit pour ne pas vendre. */
 export const MAX_ASK = 20000
 /** Prix, jour, et 1 si c'est une annonce et pas une vente (scripts/dernieres-ventes.py). */
@@ -95,7 +97,7 @@ export interface PokeFigs { avg?: number | null; avg30?: number | null; trend?: 
  * `wrong` : la source relie cette carte au mauvais produit Cardmarket (liste public/data/poke-wrong.json) ; on prend alors l'autre marché.
  * Même calcul dans api/alerts.ts (à garder pareil, un test compare les deux).
  */
-export function pokePrice(id: string, cm0: PokeFigs, us: number | null, wrong = false): PokePrice | null {
+export function pokePrice(id: string, cm0: PokeFigs, us: number | null, wrong = false, usLow?: number | null): PokePrice | null {
   const tp = US_EN_ONLY.has(id) ? null : us
   const cm = tp == null ? realLow(cm0) : cm0
   // Un seul chiffre à plus de 20 000 €, sans aucune vente ce mois-ci : écrit pour ne pas vendre
@@ -114,9 +116,14 @@ export function pokePrice(id: string, cm0: PokeFigs, us: number | null, wrong = 
   if (!isPoke(id) && tp >= 5 && tp > m * 10) return { v: r2(tp), k: 1, us: true }
   // Les deux marchés se contredisent (plus de 4 fois) : on le dira. Au-delà de 5 fois le prix européen, l'usure n'explique plus rien : on s'arrête là.
   const unsure = { ...(tp > m * 4 ? { unsure: true } : {}), ...flags }
-  const v = r2(Math.min(good.v, Math.max(m * CAP, Math.sqrt(m * tp))))
-  return floor(good.k > CAP ? { v, k: v / m } : good, m, low, tp, { us: false, ...unsure })
+  const v = r2(Math.min(good.v, Math.max(m * CAP, Math.sqrt(m * tp)))), x = calm(id, good.k > CAP ? v : good.v, m, usLow)
+  return floor(x === good.v ? good : { v: x, k: x / m }, m, low, tp, { us: false, ...unsure })
 }
+/**
+ * Carte ancienne relevée au prix américain, alors qu'on en trouve une bien moins cher là-bas : entre les deux (Noctali Aquapolis : 3 600 $ d'après
+ * deux ventes, annonce à 749 $). Réglé le 26/12/2026 sur 679 cartes anciennes : 88 % tombent dans les ventes PriceCharting (non notée à note 8) au lieu de 83 %.
+ */
+const calm = (id: string, v: number, m: number, usLow?: number | null) => (usLow && v > m && isOldPoke(id.replace(/^rev-/, '')) && v > usLow * 1.3 ? r2(Math.max(m, Math.sqrt(v * usLow * 1.3))) : v)
 /** Jamais moins que l'annonce la moins chère. Une annonce à plus du double est peut-être rêvée : on s'arrête entre les deux. */
 function floor(g: { v: number; k: number }, m: number, low: number, tp: number | null, rest: Omit<PokePrice, 'v' | 'k'>): PokePrice {
   if (low <= g.v || (tp != null && tp < g.v)) return { ...g, ...rest }

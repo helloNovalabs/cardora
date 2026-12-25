@@ -53,20 +53,24 @@ async function products(cat: number, group: string) {
 }
 
 /** Prix du marché de chaque produit (normal d'abord, sinon foil / holo). */
-type Fig = { v: number | null; low: number | null; foil?: number | null; normal?: boolean; /** Pas de vente récente : la dernière connue (prix, jour) */ last?: LastSale }
+type Fig = { v: number | null; low: number | null; foil?: number | null; normal?: boolean; /** La Reverse, quand elle est vendue à part */ rev?: [number, number | null]; /** Pas de vente récente : la dernière connue (prix, jour) */ last?: LastSale }
 /** Les dernières ventes connues des produits sans prix du jour (scripts/dernieres-ventes.py). */
 export const lastSales = (cat: number) => cachedMap<Record<string, LastSale>, Record<string, LastSale>>(`/data/ventes/${cat}.json`, 24, d => d, false).catch((): Record<string, LastSale> => ({}))
 export async function tcgPrices(cat: number, group: string) {
   const all = await cachedMap<{ results: Pr[] }, Record<number, Fig>>(`${BASE}/${cat}/${group}/prices`, 6, d => {
-    const out: Record<number, Fig> = {}
-    for (const p of d.results) {
+    const out: Record<number, Fig> = {}, revs: Record<number, [number, number | null]> = {}
+    // La Reverse en dernier : elle est parfois écrite avant la Holo, et son prix devenait celui de la carte
+    const late = (p: Pr) => Number(p.subTypeName === 'Reverse Holofoil')
+    for (const p of [...d.results].sort((x, y) => late(x) - late(y))) {
       const v = saneMarket(p.marketPrice, p.lowPrice)
       const cur = out[p.productId]
       const normal = p.subTypeName === 'Normal'
+      if (p.subTypeName === 'Reverse Holofoil' && v != null) revs[p.productId] = [v, p.lowPrice]
       // Deux versions : le prix de la Normale, et celui de la brillante à part
       if (cur?.normal && !normal) { cur.foil ??= v; if (cur.v == null && cur.low == null) { cur.v = v; cur.low = p.lowPrice } }
       else if (!cur || (normal && !cur.normal) || (cur.v == null && v != null)) out[p.productId] = { v: v ?? cur?.v ?? null, low: p.lowPrice, normal, foil: normal ? cur?.v ?? null : null }
     }
+    for (const i in revs) out[i].rev = revs[i]
     return out
   })
   const none = Object.entries(all).filter(([, x]) => x.v == null && !x.last)

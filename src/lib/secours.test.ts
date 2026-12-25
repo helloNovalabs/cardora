@@ -68,3 +68,13 @@ describe('prix retrouvés', () => {
     expect(ygoRow([{ id: 1, num: 'A-EN001', r: 'Common' }, { id: 2, num: 'A-EN001', r: "Prismatic Collector's Rare" }], 'A-EN001', "Collector's Rare")?.id).toBe(2)
   })
 })
+
+describe('Magic : fiche européenne qui n’est pas la bonne', () => {
+  it('vingt fois le prix américain : on prend l’américain', async () => {
+    const { magicPrice } = await import('./games')
+    const p = (x: Record<string, string>) => magicPrice({ eur: null, eur_foil: null, usd: null, usd_foil: null, usd_etched: null, ...x })
+    expect(p({ eur_foil: '216', usd_foil: '2.1' })).toMatchObject({ value: 2.1, currency: 'USD' })
+    expect(p({ eur: '49', usd: '180' })).toMatchObject({ value: 49, currency: 'EUR' })
+    expect(p({ eur: '30', usd_foil: '1' })).toMatchObject({ value: 30, currency: 'EUR' })
+  })
+})

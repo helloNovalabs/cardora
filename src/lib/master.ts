@@ -29,13 +29,15 @@ export const allStamped = (d: TcgdexVariants) => !!d.variants_detailed?.length &
  * Les versions d'une carte à avoir pour le master set : celles des boosters (Normale, Holo, Reverse, Reverse Pokéball…, 1re édition).
  * Les tirages à part (tampon de magasin, Cosmos, cartes géantes) ne comptent pas.
  */
-export function masterVersions(d: TcgdexVariants, tpKeys: string[]): string[] {
+export function masterVersions(d: TcgdexVariants, tpKeys: string[], ex = false): string[] {
   const tp = new Set(tpKeys.map(tpVersion).filter((v): v is string => !!v))
   const out = new Set<string>()
   const printed = allStamped(d)
   for (const x of d.variants_detailed ?? []) {
     if (x.size && !/^(standard|est[aá]ndar|padr[aã]o)$/i.test(x.size)) continue
     const stamps = printed ? [] : stampsOf(x)
+    // `ex`, extensions de 2004 à 2007 : les Reverse des boosters portent le logo de l'extension (notées Normal, Holo ou Reverse), ce n'est pas un tampon d'avant-première
+    if (ex && stamps.length === 1 && /logo/i.test(stamps[0])) { out.add('reverse'); continue }
     if (stamps.length) { if (isFirst(stamps)) out.add('first'); continue }
     const v = canonVersion(x.foil ? `${x.type ?? ''}-${x.foil}` : x.type ?? '')
     if (x.foil && (!v.startsWith('reverse-') || PROMO_FOIL.test(v))) continue

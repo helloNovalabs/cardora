@@ -18,7 +18,7 @@ import { withExtLogo } from './extLogos'
 import { USD_TO_EUR } from './store'
 import { dayOf, euPrice, euRows, pokeFigs, pokeFix } from './euPrices'
 import { jumboCards, jumboEnPic, JUMBO_SET } from './jumbos'
-import { SOLD, SOLD_AT, US_EN_ONLY, midPrice, noSale, pokePrice, saneMarket } from './priceAvg'
+import { SOLD, SOLD_AT, US_EN_ONLY, midPrice, noSale, pokePrice, saneMarket, usMain } from './priceAvg'
 import { SUBS, TCG_PHOTOS, gapPic, isSubSeries, mainPic, matchTcg, officialPic, parentSet, rarityOf, subOf } from './subSeries'
 import { sortJp, sortZh } from './pokeRegions'
 
@@ -179,8 +179,9 @@ const ygoPrints = (c: YCard, setName?: string): { card: Card; price: Price }[] =
 
 /** Le prix d'une carte Magic : européen, sinon américain (beaucoup de brillantes et de gravées n'ont que lui). Même ordre dans api/alerts.ts. */
 export const magicPrice = (p: Record<string, string | null>): Price => {
-  const eur = num(p.eur) ?? num(p.eur_foil)
-  if (eur != null) return { value: eur, currency: 'EUR', source: 'Cardmarket (via Scryfall)', ...foilBy(num(p.eur_foil)) }
+  const eur = num(p.eur) ?? num(p.eur_foil), same = num(p.eur) ? num(p.usd) : num(p.usd_foil) ?? num(p.usd_etched)
+  // Vingt fois le prix américain de la même version : la source s'est trompée de fiche (Le Douzième Docteur : 216 € pour une carte à 2 $)
+  if (eur != null && !(eur >= 20 && same && eur > same * 20)) return { value: eur, currency: 'EUR', source: 'Cardmarket (via Scryfall)', ...foilBy(num(p.eur_foil)) }
   return { value: num(p.usd) ?? num(p.usd_foil) ?? num(p.usd_etched), currency: 'USD', source: 'TCGplayer (via Scryfall)', ...(num(p.usd) ? foilBy(num(p.usd_foil)) : {}) }
 }
 /** Le prix de la version brillante, à part */
@@ -760,16 +761,16 @@ const TP_NAMES: [string, string][] = [['normal', 'Normale'], ['holofoil', 'Holo'
 const tpKey = (k: string) => (k === '1st-edition' ? '1stEditionNormal' : k.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()))
 
 /** Les cartes que TCGdex relie à la fiche Cardmarket d'une autre carte (scripts/pokemon.py) : leur prix vient de pokeFix, sinon des États-Unis. `v` : l'ancienne liste, encore gardée sur les appareils, n'est plus lue. */
-const wrongPoke = () => cachedJson<string[]>('/data/poke-wrong.json?v=3', 6).then(l => new Set(l)).catch(() => new Set<string>())
+const wrongPoke = () => cachedJson<string[]>('/data/poke-wrong.json?v=4', 6).then(l => new Set(l)).catch(() => new Set<string>())
 
 /** Les cartes que TCGdex laisse sans prix américain : leur extension et leur produit chez TCGplayer (scripts/pokemon-us.py). */
 /** Pokémon : l'écart entre la française et l'anglaise, carte par carte (scripts/langues.py). */
 const pokeLangs = () => cachedJson<{ c: Record<string, [number, number]> }>('/data/langues/pokemon.json', 24).then(d => d.c).catch((): Record<string, [number, number]> => ({}))
-const pokeUs = () => cachedJson<Record<string, [number, number]>>('/data/poke-us.json', 24).catch((): Record<string, [number, number]> => ({}))
-async function usFig(id: string): Promise<{ productId: number; v: number; low: number | null } | null> {
+const pokeUs = () => cachedJson<Record<string, [number, number]>>('/data/poke-us.json?v=2', 24).catch((): Record<string, [number, number]> => ({}))
+async function usFig(id: string): Promise<{ productId: number; v: number; low: number | null; rev?: [number, number | null] } | null> {
   const at = (await pokeUs())[id]
   const f = at && (await tcgPrices(3, String(at[0])).catch(() => null))?.[at[1]]
-  return f?.v ? { productId: at[1], v: f.v, low: f.low ?? null } : null
+  return f?.v ? { productId: at[1], v: f.v, low: f.low ?? null, rev: f.rev } : null
 }
 
 export async function pokemonDetail(id: string): Promise<PokeDetail> {
@@ -783,7 +784,9 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   const listed = !US_EN_ONLY.has(id) && await wrongPoke().then(l => l.has(id))
   const fixes = listed ? await pokeFix() : null, fix = fixes?.[id]
   const cm: CM | undefined = fix ? { idProduct: d.pricing?.cardmarket?.idProduct, ...pokeFigs(fix) } : d.pricing?.cardmarket
-  const tps = Object.entries(d.pricing?.tcgplayer ?? {}).filter((e): e is [string, TP] => typeof e[1] === 'object' && e[1] != null)
+  // Reliée à la main (Collection Radieuse…) : TCGdex donne là le prix d'une autre carte du même nom
+  const us = await usFig(id)
+  const tps = Object.entries(us ? {} : d.pricing?.tcgplayer ?? {}).filter((e): e is [string, TP] => typeof e[1] === 'object' && e[1] != null)
     .map(([k, v]): [string, TP] => [tpKey(k), v])
   const tpOf = (x?: TP) => saneMarket(num(x?.marketPrice), num(x?.lowPrice))
   const pick = (a?: number, b?: number) => num(a) ?? num(b)
@@ -801,13 +804,15 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
 
   const wrong = listed && !fix
   const firstTp = tps.map(([, v]) => v).find(v => tpOf(v) != null), firstAny = tps[0]?.[1]
-  const tpMain = tps.find(([k]) => k === 'normal') ?? tps.find(([k]) => k === 'holofoil') ?? tps.find(([k]) => /^unlimited/.test(k)) ?? (firstTp ? tps.find(([, v]) => v === firstTp) : undefined)
+  // Une rare qui n'existe qu'en Holo : la « Normale » de TCGplayer est celle d'un deck à part, moins chère (Nidoking RFVF : 29 $ au lieu de 80 $)
+  const main = usMain(d.variants)
+  const tpMain = tps.find(([k]) => k === main[0]) ?? tps.find(([k]) => k === main[1]) ?? tps.find(([k]) => /^unlimited/.test(k)) ?? (firstTp ? tps.find(([, v]) => v === firstTp) : undefined)
   // Le prix d'une carte en bon état : le chiffre du milieu chez Cardmarket, relevé pour les cartes anciennes souvent vendues usées
-  const us = tps.length ? null : await usFig(id)
   const tpv = us?.v ?? (tpMain && !/^1st/.test(tpMain[0]) ? tpOf(tpMain[1]) : null), tpEur = tpv == null ? null : tpv * USD_TO_EUR
+  const usLow = num((us ?? { low: tpMain?.[1].lowPrice }).low ?? undefined), lowEur = usLow == null ? null : usLow * USD_TO_EUR
   const figsH = { avg: num(cm?.['avg-holo']), avg30: num(cm?.['avg30-holo']), trend: num(cm?.['trend-holo']), avg7: num(cm?.['avg7-holo']), low: num(cm?.['low-holo']), avg1: num(cm?.['avg1-holo']) }
-  const mixed = pokePrice(id, { avg: num(cm?.avg), avg30: num(cm?.avg30), trend: num(cm?.trend), avg7: num(cm?.avg7), low: num(cm?.low), avg1: num(cm?.avg1) }, tpEur, wrong)
-    ?? (wrong ? null : pokePrice(id, figsH, tpEur))
+  const mixed = pokePrice(id, { avg: num(cm?.avg), avg30: num(cm?.avg30), trend: num(cm?.trend), avg7: num(cm?.avg7), low: num(cm?.low), avg1: num(cm?.avg1) }, tpEur, wrong, lowEur)
+    ?? (wrong ? null : pokePrice(id, figsH, tpEur, false, lowEur))
   const good = mixed && !mixed.us ? mixed : null
   const up = (v: number | null) => (v == null || !good ? v : Math.round(v * good.k * 100) / 100)
   const price: Price = SOLD[id] ? { value: SOLD[id], currency: 'EUR', source: 'Ventes eBay', updated: SOLD_AT } : good ? {
@@ -834,11 +839,11 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
     tpLabel: tpMain ? (TP_NAMES.find(n => n[0] === tpMain[0])?.[1] ?? tpMain[0]) : undefined,
   }
   // Master set : les versions des boosters et leur prix (la première au prix de la carte, les Reverse chez Cardmarket sinon TCGplayer)
-  const master: MasterInfo = { versions: masterVersions(raw, tps.map(([k]) => k)), prices: {}, rarity: rarityOf(id, raw.rarity ?? d.rarity ?? undefined) }
+  const master: MasterInfo = { versions: masterVersions(raw, tps.map(([k]) => k), /^ex\d/.test(id)), prices: {}, rarity: rarityOf(id, raw.rarity ?? d.rarity ?? undefined) }
   const usd = (v?: number | null): Price | null => (v == null ? null : { value: v, currency: 'USD', source: 'TCGplayer (via TCGdex)' })
   // Reverse : le milieu des chiffres Cardmarket, sauf produit mal relié ou chiffre très loin de TCGplayer
-  const revTp = tpOf(tps.find(([k]) => tpVersion(k) === 'reverse')?.[1])
-  const rev = good ? pokePrice(`rev-${id}`, figsH, revTp == null ? null : revTp * USD_TO_EUR) : null
+  const revOf = tps.find(([k]) => tpVersion(k) === 'reverse')?.[1], revTp = tpOf(revOf) ?? us?.rev?.[0] ?? null, revLow = num((us?.rev ? us.rev[1] : revOf?.lowPrice) ?? undefined)
+  const rev = good ? pokePrice(`rev-${id}`, figsH, revTp == null ? null : revTp * USD_TO_EUR, false, revLow == null ? null : revLow * USD_TO_EUR) : null
   // Versions vendues à part (Reverse Pokéball, Masterball…) : chacune a son propre produit et son propre prix
   const mainId = cm?.idProduct
   const apart: Record<string, Price> = {}
@@ -849,9 +854,11 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
     if (m != null) apart[canonVersion(`${x.type ?? ''}-${x.foil}`)] ??= { value: m, currency: 'EUR', source: 'Cardmarket (via TCGdex)' }
   }
   for (const v of master.versions) {
-    const tp = usd(tpOf(tps.find(([k, x]) => tpVersion(k) === v && tpOf(x) != null)?.[1]))
+    // Rubis et Saphir à Team Rocket : la seule Reverse est la Reverse Énergie, c'est elle que les marchés appellent « reverse »
+    const w = v === 'reverse-energie' && !master.versions.includes('reverse') ? 'reverse' : v
+    const tp = usd(tpOf(tps.find(([k, x]) => tpVersion(k) === w && tpOf(x) != null)?.[1]))
     const p = v === master.versions[0] && price.value != null ? price
-      : apart[v] ?? (v === 'reverse' && rev && !rev.us ? { value: rev.v, currency: 'EUR' as const, source: 'Cardmarket (via TCGdex)' } : tp)
+      : apart[v] ?? (w === 'reverse' && rev && !rev.us ? { value: rev.v, currency: 'EUR' as const, source: 'Cardmarket (via TCGdex)' } : tp)
     if (p) master.prices[v] = p
   }
   // Le prix de chaque version, gardé avec la carte : une Reverse Masterball ne vaut pas une Normale

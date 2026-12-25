@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SOLD, US_EN_ONLY, goodPrice, isOldPoke, midPrice, noSale, pokePrice, priceRange, saneMarket } from './priceAvg'
+import { SOLD, US_EN_ONLY, goodPrice, isOldPoke, midPrice, noSale, pokePrice, priceRange, saneMarket, usMain } from './priceAvg'
 import { stock } from './stock'
 import { copyValue, unitValue } from './store'
 
@@ -58,6 +58,18 @@ describe('prix en bon état', () => {
       expect(v, id).toBeGreaterThanOrEqual(lo * .98); expect(v, id).toBeLessThanOrEqual(hi)
     }
   })
+  it('annonce américaine bien moins chère que ses ventes : entre les deux, comme le relevé du matin', async () => {
+    const f = { avg: 110, avg30: 93, trend: 126, avg7: 110, low: 26 }, v = pokePrice('ecard2-H29', { ...f, avg: 900, avg30: 900, trend: 900, avg7: 900 }, 3600, false, 700)!.v
+    expect(v).toBeCloseTo(Math.sqrt(3600 * 700 * 1.3), 0)
+    expect(pokePrice('sm9-170', { avg: 900, avg30: 900, trend: 900, avg7: 900 }, 3600, false, 700)!.v).toBe(2520)
+    expect(pokePrice('base1-4', { avg: 370, avg30: 370, trend: 370, avg7: 370 }, 900, false, 800)!.v).toBe(900)
+    const { pokeEur } = await import(/* @vite-ignore */ new URL('../../api/alerts.ts', import.meta.url).pathname)
+    for (const id of ['ecard2-H29', 'sm9-170', 'exu-A']) for (const [tp, low] of [[3000, 700], [400, 90], [90, 80], [150, 20]]) {
+      const c = { ...f, avg1: null }
+      expect(pokeEur(id, c, { marketPrice: tp, lowPrice: low })!.v, id + tp).toBeCloseTo(pokePrice(id, c, tp * .934, false, low * .934)!.v, 0)
+    }
+  })
+  it('n’existe qu’en Holo : la Holo américaine, pas la Normale d’un deck', () => { expect(usMain({ holo: true, normal: false })[0]).toBe('holofoil'); expect(usMain({ holo: true, normal: true })[0]).toBe('normal'); expect(usMain()[0]).toBe('normal') })
   it('un autre jeu garde le prix européen', () => expect(goodPrice('eu', [30], 90)).toEqual({ v: 30, k: 1 }))
   it('carte ancienne tirée vers le bas par les cartes usées : le prix américain', () => {
     const r = goodPrice('base1-4', [375, 334, 353, 472], 920)!
