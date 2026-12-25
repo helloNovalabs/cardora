@@ -89,7 +89,8 @@ export interface PokeFigs { avg?: number | null; avg30?: number | null; trend?: 
  * `wrong` : la source relie cette carte au mauvais produit Cardmarket (liste public/data/poke-wrong.json) ; on prend alors l'autre marché.
  * Même calcul dans api/alerts.ts (à garder pareil, un test compare les deux).
  */
-export function pokePrice(id: string, cm0: PokeFigs, tp: number | null, wrong = false): PokePrice | null {
+export function pokePrice(id: string, cm0: PokeFigs, us: number | null, wrong = false): PokePrice | null {
+  const tp = US_EN_ONLY.has(id) ? null : us
   const cm = tp == null ? realLow(cm0) : cm0
   // Un seul chiffre à plus de 20 000 €, sans aucune vente ce mois-ci : écrit pour ne pas vendre
   if (tp == null && !cm.avg30 && !cm.avg7 && Math.max(cm.avg ?? 0, cm.trend ?? 0) >= MAX_ASK) return null
@@ -132,7 +133,9 @@ export function boxPrice(avg: number | null, trend: number | null, us: number | 
 const r2 = (x: number) => Math.round(x * 100) / 100
 
 /** Cartes que les deux marchés estiment mal : prix en euros tirés de leurs ventes eBay notées (relevé le SOLD_AT) : le milieu entre PSA 7 et PSA 8 ; pour ecard1-6 et col1-SL6, le milieu entre le prix américain non noté et le PSA. Même milieu pour dp3-14, hgss3-88 et col1-SL10. ex8-107 : ventes non notées en très bon état. Les autres, à partir de ex8-107 : relues en PSA le 25/12, ou PriceCharting (notes 7 et 8 à 75 %) quand il n'y a pas assez de ventes PSA. Attention, PriceCharting a une page par version (brillante ou non) : vérifier la bonne. À refaire de temps en temps. */
-export const SOLD: Record<string, number> = { 'ex11-113': 3420, 'sv08.5-161': 990, 'ecard1-6': 950, 'ex3-100': 920, 'col1-SL6': 500, 'ex6-7': 78, 'ex15-100': 10950, 'ex13-104': 10160, 'ex8-105': 6560, 'ex13-102': 4840, 'ex15-101': 4830, 'bw8-134': 1025, 'np-7': 870, 'smp-SM166': 200, 'smp-SM148': 175, 'exu-H': 28, 'ex11-112': 3790, 'ex16-102': 2200, 'np-31': 175, 'ex8-107': 24500, 'ex8-106': 5100, 'ex14-99': 2840, 'ex14-100': 2210, 'ex12-92': 1700, 'dpp-DP05': 2000, 'dpp-DP25': 500, 'ex12-88': 680, 'bwp-BW74': 590, 'dp3-14': 445, 'np-5': 410, 'xy7-89': 45, 'ex13-6': 60, 'bwp-BW53': 60, 'ecard2-30': 60, 'ecard2-33': 80, 'hgss3-88': 415, 'ex11-12': 520, 'svp-150': 375, 'svp-224': 315, 'np-9': 175, 'ex15-94': 115, 'xy10-105a': 115, 'col1-SL10': 1570, 'pop4-5': 750 }
+export const SOLD: Record<string, number> = { 'ex11-113': 3420, 'sv08.5-161': 990, 'ecard1-6': 950, 'ex3-100': 920, 'col1-SL6': 500, 'ex6-7': 78, 'ex15-100': 10950, 'ex13-104': 10160, 'ex8-105': 6560, 'ex13-102': 4840, 'ex15-101': 4830, 'bw8-134': 1025, 'np-7': 870, 'smp-SM166': 200, 'smp-SM148': 175, 'exu-H': 28, 'ex11-112': 3790, 'ex16-102': 2200, 'np-31': 175, 'ex8-107': 24500, 'ex8-106': 5100, 'ex14-99': 2840, 'ex14-100': 2210, 'ex12-92': 1700, 'dpp-DP05': 2000, 'dpp-DP25': 500, 'ex12-88': 680, 'bwp-BW74': 590, 'dp3-14': 445, 'np-5': 410, 'xy7-89': 45, 'ex13-6': 60, 'bwp-BW53': 60, 'ecard2-30': 60, 'ecard2-33': 80, 'hgss3-88': 415, 'ex11-12': 520, 'np-9': 175, 'ex15-94': 115, 'xy10-105a': 115, 'col1-SL10': 1570, 'pop4-5': 750 }
+/** Cartes données dans chaque langue, dont l'anglaise vaut trois fois les autres : le prix américain ne vaut que pour elle (voir OWN_LANG dans langPrice.ts). Le même que dans api/alerts.ts. */
+export const US_EN_ONLY = new Set(['svp-150', 'svp-224'])
 export const SOLD_AT = '2026-12-25'
 /** Un prix fixé d'après les ventes eBay : ses anciens relevés sont calculés autrement, on n'en tire ni hausse ni baisse. */
 export const isSold = (p?: { source: string } | null) => p?.source === 'Ventes eBay'

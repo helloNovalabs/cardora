@@ -32,6 +32,15 @@ const TO_EN: Record<string, number[]> = {
   de: [1, 1, .94, .89, .79],
   it: [1, .66, .64, .68, .8],
 }
+/**
+ * Cartes dont les langues n'ont rien à voir avec l'écart habituel : ce que vaut chaque langue par rapport au prix affiché.
+ * « Hôtel Au paradis » 2024 et 2025, annonces Cardmarket en très bon état et ventes américaines du 25/12/2026 :
+ * n° 150 = 97 € en français, 375 anglais, 80 allemand, 60 espagnol et italien ; n° 224 = 95, 315, 60, 35 et 45.
+ */
+export const OWN_LANG: Record<string, Record<string, number>> = {
+  'svp-150': { fr: .84, en: 3.23, de: .69, es: .52, it: .52 },
+  'svp-224': { fr: 1, en: 3.39, de: .64, es: .38, it: .48 },
+}
 /** L'édition du baromètre Manakodex d'où viennent les écarts carte par carte (mise à jour par scripts/langues.py). */
 export const LANG_AT = '2026-12'
 /** Les langues dont on connaît l'écart de prix (Pokémon seulement). */
@@ -41,6 +50,8 @@ export const hasLangPrice = (c?: Who | null) => c?.game === 'pokemon' && !/^\d+$
 /** De combien le prix affiché change dans cette langue ; 1 quand on ne sait pas. `eur` : le prix affiché, en euros. */
 export function langRate(c: Who & Pick<Card, 'langs'> | null | undefined, price: Pick<Price, 'lg' | 'source' | 'k'> | null | undefined, lang: string | undefined, eur: number): number {
   if (!c || !lang || !hasLangPrice(c) || c.langs?.length === 1 || !PRICED_LANGS.includes(lang) || !(eur >= 1)) return 1
+  const mine = OWN_LANG[c.id]
+  if (mine) return /^(TCGplayer|Ventes eBay)/.test(price?.source ?? '') ? mine[lang] / mine.en : mine[lang]
   const i = STEPS.filter(s => eur >= s).length
   // Le prix affiché est entre le français et l'anglais : on partage l'écart en deux
   const [fr, en] = price?.lg ?? [Math.sqrt(TO_EN.fr[i]), 1 / Math.sqrt(TO_EN.fr[i])]

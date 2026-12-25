@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SOLD, goodPrice, isOldPoke, midPrice, noSale, pokePrice, saneMarket } from './priceAvg'
+import { SOLD, US_EN_ONLY, goodPrice, isOldPoke, midPrice, noSale, pokePrice, saneMarket } from './priceAvg'
 import { stock } from './stock'
 import { copyValue, unitValue } from './store'
 
@@ -124,6 +124,13 @@ describe('un exemplaire vaut le prix de sa version et de son état', () => {
     })
     it('sans écart propre à la carte : celui de sa tranche de prix', () => expect(v('fr', { lg: undefined })! / v('en', { lg: undefined })!).toBeCloseTo(1.07))
   })
+  it('« Hôtel Au paradis » : la française ne suit pas le prix américain', async () => {
+    const { pokeEur } = await import(/* @vite-ignore */ new URL('../../api/alerts.ts', import.meta.url).pathname)
+    const cm = { avg: 83.06, avg30: 81.42, trend: 93, avg7: 76.94, low: 33.95 }, p = pokePrice('svp-224', cm, 475)!
+    expect(p.v).toBeLessThan(110); expect(pokeEur('svp-224', { ...cm }, { marketPrice: 475 })!.v).toBeCloseTo(p.v, 1)
+    const v = (lang: string) => copyValue({ value: p.v, currency: 'EUR', source: 'Cardmarket' }, { v: 'normal', lang }, { game: 'pokemon', setId: 'svp', id: 'svp-224', key: '', number: '224', name: '', image: '' })!
+    expect(v('fr')).toBeGreaterThan(85); expect(v('fr')).toBeLessThan(105); expect(v('en')).toBeGreaterThan(280); expect(v('es')).toBeLessThan(40)
+  })
   it('le total de plusieurs exemplaires est juste', () => {
     const o = { card: { key: 'x', game: 'magic', id: 'x', setId: 's', number: '1', name: 'x', image: '' }, qty: 3, price, addedAt: 0, copies: [{ v: 'normal', lang: 'fr', qty: 2 }, { v: 'reverse-masterball', lang: 'fr', qty: 1 }] }
     expect(unitValue(o)! * 3).toBeCloseTo(52)
@@ -131,8 +138,9 @@ describe('un exemplaire vaut le prix de sa version et de son état', () => {
 })
 
 it('les prix tirés des ventes eBay sont les mêmes dans l’appli et dans le relevé du matin', async () => {
-  const api = (await import(/* @vite-ignore */ new URL('../../api/alerts.ts', import.meta.url).pathname)) as { SOLD: Record<string, number> }
+  const api = (await import(/* @vite-ignore */ new URL('../../api/alerts.ts', import.meta.url).pathname)) as { SOLD: Record<string, number>; US_EN_ONLY: Set<string> }
   expect(api.SOLD).toEqual(SOLD)
+  expect(api.US_EN_ONLY).toEqual(US_EN_ONLY)
 })
 
 it('un prix fixé d’après les ventes eBay ne montre ni hausse ni baisse', () => {

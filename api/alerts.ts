@@ -56,7 +56,7 @@ export function goodEur(id: string, cm: (number | null)[], tp?: TPx): number | n
 }
 
 /** Le même que SOLD dans src/lib/priceAvg.ts : prix tirés des ventes eBay, en euros. */
-export const SOLD: Record<string, number> = { 'ex11-113': 3420, 'sv08.5-161': 990, 'ecard1-6': 950, 'ex3-100': 920, 'col1-SL6': 500, 'ex6-7': 78, 'ex15-100': 10950, 'ex13-104': 10160, 'ex8-105': 6560, 'ex13-102': 4840, 'ex15-101': 4830, 'bw8-134': 1025, 'np-7': 870, 'smp-SM166': 200, 'smp-SM148': 175, 'exu-H': 28, 'ex11-112': 3790, 'ex16-102': 2200, 'np-31': 175, 'ex8-107': 24500, 'ex8-106': 5100, 'ex14-99': 2840, 'ex14-100': 2210, 'ex12-92': 1700, 'dpp-DP05': 2000, 'dpp-DP25': 500, 'ex12-88': 680, 'bwp-BW74': 590, 'dp3-14': 445, 'np-5': 410, 'xy7-89': 45, 'ex13-6': 60, 'bwp-BW53': 60, 'ecard2-30': 60, 'ecard2-33': 80, 'hgss3-88': 415, 'ex11-12': 520, 'svp-150': 375, 'svp-224': 315, 'np-9': 175, 'ex15-94': 115, 'xy10-105a': 115, 'col1-SL10': 1570, 'pop4-5': 750 }
+export const SOLD: Record<string, number> = { 'ex11-113': 3420, 'sv08.5-161': 990, 'ecard1-6': 950, 'ex3-100': 920, 'col1-SL6': 500, 'ex6-7': 78, 'ex15-100': 10950, 'ex13-104': 10160, 'ex8-105': 6560, 'ex13-102': 4840, 'ex15-101': 4830, 'bw8-134': 1025, 'np-7': 870, 'smp-SM166': 200, 'smp-SM148': 175, 'exu-H': 28, 'ex11-112': 3790, 'ex16-102': 2200, 'np-31': 175, 'ex8-107': 24500, 'ex8-106': 5100, 'ex14-99': 2840, 'ex14-100': 2210, 'ex12-92': 1700, 'dpp-DP05': 2000, 'dpp-DP25': 500, 'ex12-88': 680, 'bwp-BW74': 590, 'dp3-14': 445, 'np-5': 410, 'xy7-89': 45, 'ex13-6': 60, 'bwp-BW53': 60, 'ecard2-30': 60, 'ecard2-33': 80, 'hgss3-88': 415, 'ex11-12': 520, 'np-9': 175, 'ex15-94': 115, 'xy10-105a': 115, 'col1-SL10': 1570, 'pop4-5': 750 }
 
 /** Une ligne de cmPrices('pokefix') sous la forme des chiffres de TCGdex. Le même que dans src/lib/euPrices.ts. */
 export const pokeFigs = (r: CmRow): Record<string, number> => Object.fromEntries(['avg', 'avg30', 'trend', 'avg7', 'low', 'avg1'].flatMap((k, i) => [[k, r[i] ?? 0], [`${k}-holo`, r[i + 6] ?? 0]]))
@@ -77,8 +77,12 @@ const doubtful = (id: string, f: Figs, t: number | null, m: number): boolean => 
   if (one && one >= 5 && one === f.avg7 && one === f.avg30 && (t == null || Math.max(t / one, one / t) > 2)) return true
   return t != null && Math.max(m, t) >= 2 && t > m * 4
 }
+/** Le même que US_EN_ONLY dans src/lib/priceAvg.ts : le prix américain ne vaut que pour la carte anglaise. */
+export const US_EN_ONLY = new Set(['svp-150', 'svp-224'])
+
 /** Le même calcul que pokePrice dans src/lib/priceAvg.ts. `us` : le prix vient de TCGplayer. */
 export function pokeEur(id: string, cm0: Figs, tp?: TPx, wrong = false): { v: number; m: number; us: boolean; doubt?: boolean } | null {
+  if (US_EN_ONLY.has(id)) tp = undefined
   const usd = sale(tp), t = usd ? Math.round(usd * USD_TO_EUR * 100) / 100 : null, cm = t ? cm0 : realLow(cm0)
   if (!t && !cm.avg30 && !cm.avg7 && Math.max(cm.avg ?? 0, cm.trend ?? 0) >= 20000) return null
   const all = wrong ? [] : [cm.avg, cm.avg30, cm.trend, cm.avg7].filter(x => x != null && x >= (cm.low ?? 0) / 2)
@@ -117,7 +121,7 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
   const [rate, bads] = await Promise.all([get('https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR').catch(() => null), get(`${SITE}/data/poke-wrong.json`).catch(() => null)])
   if (rate?.rates?.EUR > 0.6 && rate.rates.EUR < 1.5) USD_TO_EUR = rate.rates.EUR
   // Cartes que TCGdex relie au mauvais produit Cardmarket
-  const wrong = new Set<string>(Array.isArray(bads) ? bads : [])
+  const wrong = new Set<string>((Array.isArray(bads) ? bads as string[] : []).filter(x => !US_EN_ONLY.has(x)))
   // La bonne fiche de ces cartes (scripts/pokemon.py), comme dans l'appli
   const fixes = of('pokemon').some(c => wrong.has(c.id)) ? await cmPrices('pokefix') : null
   // Les cartes que TCGdex laisse sans prix américain (scripts/pokemon-us.py), par extension TCGplayer

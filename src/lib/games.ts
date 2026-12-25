@@ -18,7 +18,7 @@ import { withExtLogo } from './extLogos'
 import { USD_TO_EUR } from './store'
 import { dayOf, euPrice, euRows, pokeFigs, pokeFix } from './euPrices'
 import { jumboCards, jumboEnPic, JUMBO_SET } from './jumbos'
-import { SOLD, SOLD_AT, midPrice, noSale, pokePrice, saneMarket } from './priceAvg'
+import { SOLD, SOLD_AT, US_EN_ONLY, midPrice, noSale, pokePrice, saneMarket } from './priceAvg'
 import { SUBS, TCG_PHOTOS, gapPic, isSubSeries, mainPic, matchTcg, officialPic, parentSet, rarityOf, subOf } from './subSeries'
 import { sortJp, sortZh } from './pokeRegions'
 
@@ -779,7 +779,8 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   const info = { illustrator: d.illustrator, hp: d.hp, types: d.types, stage: d.stage, mark: d.regulationMark, category: d.category }
   // Pas de prix dans cette langue : on essaie la fiche anglaise (mêmes cartes, mêmes prix)
   if (!d.pricing?.cardmarket && !d.pricing?.tcgplayer) d = await cachedJson<D>(`${tcgdexAt('en')}/cards/${encodeURIComponent(id)}`, 12).catch(() => d)
-  const listed = await wrongPoke().then(l => l.has(id))
+  // « Hôtel Au paradis » : bien reliées ; seul l'écart avec le prix américain les avait fait croire mal reliées
+  const listed = !US_EN_ONLY.has(id) && await wrongPoke().then(l => l.has(id))
   const fixes = listed ? await pokeFix() : null, fix = fixes?.[id]
   const cm: CM | undefined = fix ? { idProduct: d.pricing?.cardmarket?.idProduct, ...pokeFigs(fix) } : d.pricing?.cardmarket
   const tps = Object.entries(d.pricing?.tcgplayer ?? {}).filter((e): e is [string, TP] => typeof e[1] === 'object' && e[1] != null)
