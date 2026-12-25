@@ -100,7 +100,10 @@ def find(cs):
     return sc[0][2] if ok else None
 R, why, left = {}, {}, []
 # Vérifiées à la main : même carte, écrite autrement chez Cardmarket
-HAND = {'dp6-58': 278207, 'pl2-42': 278616, 'ex6-98': 276274, 'ex4-48': 276025, 'ex13-103': 277073, 'ex8-98': 276501}
+HAND = {'dp6-58': 278207, 'pl2-42': 278616, 'ex6-98': 276274, 'ex4-48': 276025, 'ex13-103': 277073, 'ex8-98': 276501,
+        # 25/12/2026 : cartes Star sans aucun prix, Suicune Star, et promos ou secrètes aux fiches voisines. Les autres Star ne sont pas reliées exprès :
+        # Cardmarket y mêle des exemplaires abîmés, le prix américain ou celui des ventes (SOLD) est plus juste.
+        'ex7-107': 276399, 'ex7-108': 276400, 'ex7-109': 276401, 'ex10-115': 276761, 'smp-SM247': 576719, 'smp-SM248': 576720, 'sm5-163': 316087}
 EXP = {'tk-bw-e': 1630, 'tk-dp-l': 1628, 'sma': 2514, 'tk-xy-w': 1632, 'tk-xy-b': 1632}  # kits et coffre chromatique dont aucune carte n'est bien reliée
 test = Counter()
 for s, cs in bys.items():
