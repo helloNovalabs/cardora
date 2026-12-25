@@ -2839,6 +2839,7 @@ const d: Record<string, string> = {
   "Ventes en Europe et aux États-Unis": "Ventas en Europa y Estados Unidos",
   "Pas de prix fiable": "Sin precio fiable",
   "Trop peu de ventes. La seule connue : {p}.": "Muy pocas ventas. La única conocida: {p}.",
+  "Prix instable : entre {a} et {b} ce mois-ci.": "Precio inestable: entre {a} y {b} este mes.",
   "Prix instable : il a beaucoup bougé ce mois-ci.": "Precio inestable: se ha movido mucho este mes.",
   "Blister français, sans carte promo. Estimé d’après le booster emballé en Europe.": "Blíster francés, sin carta promo. Estimado según el sobre empaquetado en Europa.",
   "Sans carte promo": "Sin carta promo",

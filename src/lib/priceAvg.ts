@@ -68,6 +68,12 @@ export function steady(cm: { trend?: number | null; avg30?: number | null }, all
 }
 /** Prix instable : la tendance, la semaine et le mois se contredisent (plus du double). Pas pour les cartes à moins de 5 €. */
 export const shaky = (...figs: (number | null | undefined)[]) => { const l = figs.filter((x): x is number => !!x && x > 0); return l.length > 1 && Math.max(...l) >= 5 && Math.max(...l) / Math.min(...l) > 2 }
+/** Pour un prix instable : du plus bas au plus haut entre le prix affiché, la semaine et le mois. null quand l'écart ne dépasse pas 20 %. */
+export function priceRange(p: Pick<Price, 'value' | 'avg7' | 'avg30'>): [number, number] | null {
+  const l = [p.value, p.avg7, p.avg30].filter((x): x is number => typeof x === 'number' && x > 0)
+  const a = Math.min(...l), b = Math.max(...l)
+  return l.length > 1 && b > a * 1.2 ? [a, b] : null
+}
 /** Trop peu de ventes : hier, la semaine et le mois donnent le même chiffre, donc une seule vente connue ; et aucun autre marché ne le confirme. */
 export const thin = (f: PokeFigs, tp: number | null) => !!f.avg1 && f.avg1 >= 5 && f.avg1 === f.avg7 && f.avg1 === f.avg30 && (tp == null || Math.max(tp / f.avg1, f.avg1 / tp) > 2)
 

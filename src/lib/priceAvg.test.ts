@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { SOLD, US_EN_ONLY, goodPrice, isOldPoke, midPrice, noSale, pokePrice, saneMarket } from './priceAvg'
+import { SOLD, US_EN_ONLY, goodPrice, isOldPoke, midPrice, noSale, pokePrice, priceRange, saneMarket } from './priceAvg'
 import { stock } from './stock'
 import { copyValue, unitValue } from './store'
 
 describe('prix en bon état', () => {
+  it('donne une fourchette quand le prix bouge de plus de 20 %', () => {
+    expect(priceRange({ value: 235, avg7: 264, avg30: 437 })).toEqual([235, 437])
+    expect(priceRange({ value: 100, avg7: 110, avg30: 95 })).toBeNull()
+    expect(priceRange({ value: 100, avg7: null })).toBeNull()
+  })
   it('prend le chiffre du milieu : un prix fou isolé ne compte pas', () => {
     expect(midPrice([213.4, 405.11, 47.71, 220.49])).toBe(216.95)
     expect(midPrice([3.26, 3.25, 3.25])).toBe(3.25)

@@ -1,4 +1,4 @@
-import { isSold } from '../lib/priceAvg'
+import { isSold, priceRange } from '../lib/priceAvg'
 import { WishBox } from '../components/InvestTools'
 import { useAlertRoom, useRights } from '../lib/plus'
 import { Locked } from '../components/Locked'
@@ -239,6 +239,7 @@ export default function CardPage() {
     ...(nVer > 1 ? [['versions', tr('Versions'), String(nVer)]] : []),
     ['buy', tr('Acheter')], ['grade', tr('Gradation')], ['facts', tr('Fiche de la carte')],
   ] as [Row, string, string?][])
+  const range = price?.shaky ? priceRange(price) : null
   return (
     <div className="cp fade-in" style={{ '--gc': gameColor(game) } as CSSProperties}>
       <div className="cp-top">
@@ -280,7 +281,7 @@ export default function CardPage() {
               {price.thin && <p className="small unsure">{tr('Trop peu de ventes. La seule connue : {p}.', { p: fmt(price.value, price.currency) })}</p>}
               {game === 'pokemon' && price.currency === 'USD' && price.value >= 800 && !price.unsure && !price.est && <p className="small unsure">{tr('Carte rare, très peu vendue : ce prix américain peut être loin du vrai. Regarde les ventes récentes.')}</p>}
               {price.est && <p className="small unsure">{tr(EST_TEXT[price.est])}</p>}
-              {price.shaky && !price.thin && !price.unsure && <p className="small unsure">{tr('Prix instable : il a beaucoup bougé ce mois-ci.')}</p>}
+              {price.shaky && !price.thin && !price.unsure && <p className="small unsure">{range ? tr('Prix instable : entre {a} et {b} ce mois-ci.', { a: fmt(range[0], price.currency), b: fmt(range[1], price.currency) }) : tr('Prix instable : il a beaucoup bougé ce mois-ci.')}</p>}
               {price?.unsure && <p className="small unsure">{tr('Prix peu sûr : l’Europe et les États-Unis ne sont pas d’accord sur cette carte. Regarde les annonces avant d’acheter ou de vendre.')}</p>}
             </div>
           )}
