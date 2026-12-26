@@ -17,7 +17,7 @@ export function VendorList({ links }: { links: Vendor[] }) {
   )
 }
 
-function VendorSheet({ links, title, sub, pic, price, onClose }: { links: Vendor[]; title: string; sub?: ReactNode; pic: ReactNode; price?: ReactNode; onClose: () => void }) {
+export function VendorSheet({ links, title, sub, pic, price, action, onClose }: { links: Vendor[]; title: string; sub?: ReactNode; pic: ReactNode; price?: ReactNode; action?: ReactNode; onClose: () => void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', k); document.body.style.overflow = 'hidden'
@@ -35,6 +35,7 @@ function VendorSheet({ links, title, sub, pic, price, onClose }: { links: Vendor
             {price && <p className="vend-p">{price}</p>}
           </div>
         </div>
+        {action}
         <VendorList links={links} />
         <p className="muted tiny">{tr('Cardora ne vend rien : chaque site s’ouvre avec la recherche déjà faite. Vérifie la langue et l’état avant de payer.')}</p>
         <button className="btn ghost" onClick={onClose}>{tr('Fermer')}</button>

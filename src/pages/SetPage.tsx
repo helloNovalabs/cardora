@@ -11,7 +11,7 @@ import { fillPrices, gameColor, loadSet, type SetData } from '../lib/games'
 import { masterStats, withPatternPrices, type MasterInfo, withoutDear } from '../lib/master'
 import { MasterSet } from '../components/MasterSet'
 import { priceText } from '../components/PriceSource'
-import { addCard, fmt, follow, getState, refreshFollowed, removeCard, saveSealed, toEur, unfollow, updatePrices, useCollection, ownedInSet, guessKind, defaultLang, counted } from '../lib/store'
+import { addCard, fmt, follow, getState, refreshFollowed, removeCard, toEur, unfollow, updatePrices, useCollection, ownedInSet, defaultLang, counted } from '../lib/store'
 import { CardFace } from '../components/CardFace'
 import { LangTag } from '../components/Lang'
 import { isSport } from '../lib/sport'
@@ -23,9 +23,9 @@ import { CountUp } from '../components/CountUp'
 import { GradeTag } from '../components/Marks'
 import { GameMark } from '../components/Logos'
 import { SetLogo, useSetNames } from '../components/SetLogo'
-import { hasFr, isFr, rarityLabel, onlyFr, setCardsToFr, usOnly } from '../lib/frNames'
-import { namer, type Namer } from '../lib/sealedSearch'
+import { hasFr, isFr, rarityLabel, onlyFr, setCardsToFr } from '../lib/frNames'
 import { BinderMoney } from '../components/BinderMoney'
+import { SetSealed } from '../components/SetSealed'
 import { SubSets } from '../components/SubSets'
 import { change30 } from '../lib/binderInvest'
 import { pctTxt } from '../lib/portfolio'
@@ -70,15 +70,12 @@ export default function SetPage() {
   const [rar, setRar] = useState('')
   const [view, setView] = useState<View>(savedView)
   const pickView = (v: View) => { setView(v); setPage(0); try { localStorage.setItem(VIEW, v) } catch { /* rien */ } }
-  const [added, setAdded] = useState<Record<number, boolean>>({})
   const touchX = useRef(0)
   const [master, setMaster] = useState(wantsMaster)
   const [infos, setInfos] = useState<Record<string, MasterInfo>>({})
   const [patterns, setPatterns] = useState<Patterns>(NO_PATTERNS)
 
   const fr = useSetNames(game)
-  const [named, setNamed] = useState<Namer | null>(null)
-  useEffect(() => { let live = true; setNamed(null); namer(game, isFr()).then(n => { if (live) setNamed(n) }).catch(() => {}); return () => { live = false } }, [game])
   useEffect(() => {
     let alive = true
     setData(null); setErr(false); setInfos({}); setPatterns(NO_PATTERNS); setPage(0); setRar(''); setOrder('num')
@@ -291,12 +288,13 @@ export default function SetPage() {
         ? tn(data.twinPics, '{n} carte n’a pas encore sa photo : tu vois le même joueur sur une autre carte.', '{n} cartes n’ont pas encore leur photo : tu vois le même joueur sur une autre carte.')
         : tn(data.twinPics, '{n} carte n’a pas sa propre photo : tu vois la même carte dans une autre édition.', '{n} cartes n’ont pas leur propre photo : tu vois la même carte dans une autre édition.')}</p>}
       <SubSets game={game} setId={data.set.id} />
+      <SetSealed game={game} data={data} />
 
       {party && <Confetti />}
       {ms && <MasterSet key={data.set.id} pics={patterns.pics} cards={cards} infos={full} stats={ms} loading={loadingPrices} set={followedInfo ?? undefined} url={cardUrl} />}
       {!ms && <>
       {data.cards.length === 0 ? (
-        <section className="panel"><p className="small">{tr(sealedList.length > 0 && !data.set.soon && !(Date.parse(data.set.date ?? '') > Date.now() - 90 * 864e5) ? 'Cette extension n’a pas de liste de cartes. Ses boîtes et ses boosters sont plus bas.' : 'La liste des cartes de cette extension n’est pas encore publiée. Elle apparaîtra ici dès qu’elle le sera.')}</p></section>
+        <section className="panel"><p className="small">{tr(sealedList.length > 0 && !data.set.soon && !(Date.parse(data.set.date ?? '') > Date.now() - 90 * 864e5) ? 'Cette extension n’a pas de liste de cartes. Ses boîtes et ses boosters sont juste au-dessus.' : 'La liste des cartes de cette extension n’est pas encore publiée. Elle apparaîtra ici dès qu’elle le sera.')}</p></section>
       ) : sport ? (
         <section className="panel">
           <span className="kicker">{tr('Les prix')}</span>
@@ -378,30 +376,6 @@ export default function SetPage() {
           </div>
           <p className="muted tiny">{tr(usd ? 'Prix TCGplayer convertis depuis le dollar.' : game === 'pokemon' ? 'Prix Cardmarket pour une carte en bon état.' : usN ? 'Prix Cardmarket du moment. Quelques cartes gardent le prix américain, converti en euros.' : 'Prix Cardmarket du moment.')}</p>
         </section>)}
-
-      {sealedList.length > 0 && (
-        <section className="stack" style={{ gap: 8 }}>
-          <div className="sec-h"><h2>{tr('Produits scellés de cette extension')}</h2><span className="muted small">{sealedList.length}</span></div>
-          <p className="muted tiny" style={{ marginTop: -4 }}>{tr('Prix TCGplayer convertis depuis le dollar, mis à jour chaque jour. Ajoute-en un à ton scellé : son prix suivra tout seul.')}</p>
-          <div className="rail">
-            {sealedList.filter(x => !(isFr() && usOnly(x.name))).slice(0, 30).map(x => { const nm = named?.item(x, data.set).name ?? x.name; return (
-              <div key={x.id} className="sealed-mini">
-                <div className="pic">{x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="muted tiny">{tr('Pas de photo')}</span>}</div>
-                <span className="nm" title={nm}>{nm}</span>
-                <span className="price-pill">{x.price ? fmt(toEur(x.price)!) : tr('Pas de prix')}</span>
-                <button className={'btn sm' + (added[x.id] ? '' : ' primary')} disabled={added[x.id]} onClick={() => {
-                  saveSealed({
-                    id: `tcg-${x.id}`, game, kind: guessKind(x.name), name: nm, setName: fr(data.set.name), logo: data.set.logo,
-                    qty: 1, buy: null, value: x.price?.value != null ? Math.round(toEur(x.price)! * 100) / 100 : null,
-                    valueAt: x.price ? Date.now() : null, addedAt: Date.now(), image: x.image || undefined, src: x.src,
-                  })
-                  setAdded(a => ({ ...a, [x.id]: true }))
-                }}>{added[x.id] ? tr('✓ Ajouté') : tr('Ajouter')}</button>
-              </div>
-            ) })}
-          </div>
-        </section>
-      )}
       </>}
 
       <BinderMoney mine={ownedInSet(col, game, data.set.id)} url={cardUrl} />

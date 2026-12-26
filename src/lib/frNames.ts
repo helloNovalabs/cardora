@@ -242,7 +242,7 @@ const TYPES: [RegExp, string, string][] = [
 ]
 
 /** Pas un article français : édition dans une autre langue, ou vendu seulement dans une chaîne de magasins américaine. */
-export const usOnly = (name: string) => /\((japanese|korean|chinese|german|italian|spanish|portuguese)[^)]*\)/i.test(name) || /\b(costco|walmart|target|gamestop|sam's club|best buy|barnes (and|&) noble|five below)\b/i.test(name)
+export const usOnly = (name: string) => /\((japanese|korean|chinese|german|italian|spanish|portuguese)[^)]*\)/i.test(name) || /\b(costco|walmart|target|gamestop|sam's club|best buy|barnes (and|&) noble|five below|dollar general|walgreens)\b/i.test(name)
 
 /** Le nom français d'un produit scellé, et les mots à taper dans une boutique française. */
 export function sealedToFr(name: string, setName: string, sets: Map<string, string>, game: GameId): { name: string; q: string } {

@@ -311,6 +311,8 @@ const POKE_SWAP: Record<string, [group: number, name?: string]> = {
 }
 /** La page du catalogue qui remplace une extension TCGdex (« 2023sv » → « tcg-23306 »), ou null. */
 export const swapPage = (id: string): string | null => (POKE_SWAP[id] && !ownFr(id) ? 'tcg-' + POKE_SWAP[id][0] : null)
+/** Le groupe TCGplayer d'une de ces extensions (kits du dresseur, McDonald's…). */
+export const swapGroup = (id: string): number | undefined => (Object.hasOwn(POKE_SWAP, id) ? POKE_SWAP[id][0] : undefined)
 /** En français, cette collection garde sa vraie page française (noms, numéros et photos), au lieu de la page américaine. */
 const ownFr = (id: string) => getPokeLang() === 'fr' && Object.hasOwn(FR_OWN, id)
 /** Une carte reconnue sur la page américaine d'une de ces collections (« tcg-2555 ») : la même, dans la page française. */
