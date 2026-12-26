@@ -2,6 +2,8 @@
  *  Chaque carte du catalogue a une empreinte de quelques octets (public/empreintes, fabriquées par scripts/empreintes.mjs).
  *  On calcule celle de ce que voit la caméra, et on garde la plus proche. */
 
+import type { Fast } from './eyeFast'
+
 /** L'image est ramenée à une grille de 16 × 22 cases en couleur */
 export const GW = 16, GH = 22, DIM = GW * GH * 3
 /** Où est la carte dans l'image : son centre, sa taille (en pixels) et son angle (en radians) */
@@ -32,14 +34,15 @@ export function cells(px: Uint8ClampedArray | Uint8Array, W: number, H: number, 
 }
 
 /** Ce qui transforme une grille en empreinte : K directions, apprises pour séparer les cartes sans être gênées par le cadrage. */
-export interface Lens { K: number; W: Float32Array; mean: Float32Array }
+export interface Lens { K: number; W: Float32Array; mean: Float32Array; /** Le calcul rapide, quand l'appareil le permet ; chaque jeu y est ajouté dans le même ordre que `albums` */ fast?: Fast | null }
 /** Les empreintes d'un jeu : K octets par carte, à la suite */
 export interface Album { game: string; n: number; X: Int8Array }
 export interface Hit { album: number; i: number; score: number; place: Place }
 
 function print(l: Lens, c: Float32Array, out: Float32Array) {
   let s = 0
-  for (let k = 0, o = 0; k < l.K; k++) { let x = 0; for (let j = 0; j < DIM; j++, o++) x += l.W[o] * (c[j] * 32 - l.mean[j]); out[k] = x; s += x * x }
+  if (l.fast) { l.fast.print(c, out); for (let k = 0; k < l.K; k++) s += out[k] * out[k] }
+  else for (let k = 0, o = 0; k < l.K; k++) { let x = 0; for (let j = 0; j < DIM; j++, o++) x += l.W[o] * (c[j] * 32 - l.mean[j]); out[k] = x; s += x * x }
   s = 1 / (Math.sqrt(s) || 1)
   for (let k = 0; k < l.K; k++) out[k] *= s
   return out
@@ -62,9 +65,10 @@ export function find(px: Uint8ClampedArray | Uint8Array, W: number, H: number, a
     // Les meilleures au premier tri, puis notées en entier
     const best = new Float32Array(SHORT).fill(-1e9), who = new Int32Array(SHORT), where = new Uint8Array(SHORT)
     albums.forEach(({ X, n }, album) => {
+      const quick = lens.fast?.sort(album, q)
       for (let i = 0, o = 0; i < n; i++, o += lens.K) {
         let x = 0
-        for (let k = 0; k < FIRST; k++) x += X[o + k] * q[k]
+        if (quick) x = quick[i]; else for (let k = 0; k < FIRST; k++) x += X[o + k] * q[k]
         if (x <= best[SHORT - 1]) continue
         let j = SHORT - 1
         for (; j > 0 && best[j - 1] < x; j--) { best[j] = best[j - 1]; who[j] = who[j - 1]; where[j] = where[j - 1] }

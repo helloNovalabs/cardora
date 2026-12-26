@@ -1,5 +1,6 @@
 /** L'œil travaille à part, pour que la caméra reste fluide. */
 import { DIM, find, type Album, type Lens, type Place } from './eye'
+import { fastEye } from './eyeFast'
 
 let lens: Lens | null = null
 const albums: Album[] = []
@@ -10,10 +11,10 @@ self.onmessage = async (e: MessageEvent<Ask>) => {
   const m = e.data
   if ('load' in m) {
     try {
-      if (!lens) { const f = new Float32Array(await bytes(m.load.url)); lens = { K: m.load.K, mean: f.subarray(0, DIM), W: f.subarray(DIM) } }
+      if (!lens) { const f = new Float32Array(await bytes(m.load.url)); lens = { K: m.load.K, mean: f.subarray(0, DIM), W: f.subarray(DIM) }; lens.fast = fastEye(lens) }
       // Un jeu après l'autre, le plus probable d'abord : on peut déjà scanner pendant que les autres arrivent
       for (const g of m.load.games) {
-        try { const X = new Int8Array(await bytes(g.url)); albums.push({ game: g.game, X, n: X.length / m.load.K }); self.postMessage({ ready: g.game }) } catch { /* ce jeu attendra la prochaine fois */ }
+        try { const X = new Int8Array(await bytes(g.url)); try { lens.fast?.add(X) } catch { lens.fast = null /* plus de place : le calcul d'avant, pour tous */ } albums.push({ game: g.game, X, n: X.length / m.load.K }); self.postMessage({ ready: g.game }) } catch { /* ce jeu attendra la prochaine fois */ }
       }
     } catch { self.postMessage({ failed: true }) }
     return

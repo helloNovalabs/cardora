@@ -124,43 +124,54 @@ const drawn = (src: CanvasImageSource, w: number, h: number, max: number) => {
   c.width = W; c.height = H; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, W, H)
   return { d: x.getImageData(0, 0, W, H).data, W, H, k }
 }
-let finder: Worker | null = null
+/** Deux ouvriers : la photo droite et la photo tournée se cherchent en même temps */
+const finders: Worker[] = []
 /** Les places possibles, dans les pixels de `src`. Peut partir avant de savoir si on en aura besoin : c'est autant de temps gagné. */
 export function scout(src: CanvasImageSource, w: number, h: number): Promise<Place[]> {
   const s = typeof Worker === 'undefined' ? null : drawn(src, w, h, 640)
   if (!s) return Promise.resolve([])
-  finder ??= new Worker(new URL('./locateWorker.ts', import.meta.url), { type: 'module' })
-  const f = finder, id = nextId++
+  const id = nextId++, f = finders[id % 2] ??= new Worker(new URL('./locateWorker.ts', import.meta.url), { type: 'module' })
   return new Promise(done => {
     const end = (l: Place[]) => { f.removeEventListener('message', hear); done(l.map(p => ({ ...p, quad: p.quad?.map(v => v / s.k) }))) }
     const hear = (e: MessageEvent<{ id: number; places: Place[] }>) => { if (e.data.id === id) end(e.data.places) }
     f.addEventListener('message', hear); f.postMessage({ id, views: [toGray(s.d), vivid(s.d)], W: s.W, H: s.H }); window.setTimeout(() => end([]), 8000)
   })
 }
-export async function seeFar(src: CanvasImageSource, w: number, h: number, fits: (seen: Seen[], flat: Flat) => Promise<boolean>, ms = 6000, places: Promise<Place[]> = scout(src, w, h)): Promise<boolean> {
-  const big = drawn(src, w, h, 1800)
-  if (!big) return false
-  const end = Date.now() + ms, fw = FW + 2 * EDGE, fh = FH + 2 * EDGE, list = await places
-  let rest: { seen: Seen[]; flat: Flat }[] = [], tried = 0
-  for (const [n, p] of list.entries()) {
-    const f = p.quad && quadFit(p.quad.map(v => v * big.k))
-    if (f) {
-      const c = document.createElement('canvas'); c.width = fw; c.height = fh
-      c.getContext('2d')!.putImageData(new ImageData(straighten(big.d, big.W, big.H, f, FW, FH, EDGE), fw, fh), 0, 0)
-      const flat = { c, w: fw, h: fh }, seen = await seeCard(c, 0, 0, fw, fh, { x: EDGE, y: EDGE, w: FW, h: FH }, [1.04], true)
-      if ((seen[0]?.score ?? 0) >= 0.48) rest.push({ seen, flat })
+export interface Source { c: CanvasImageSource; w: number; h: number; places: Promise<Place[]> }
+/** Cherche dans plusieurs images à la fois (la photo droite, la photo couchée…), une place de chacune à tour de rôle.
+ *  `go(n)` : regarde `n` places de plus et ne vérifie que les très ressemblantes ; `go()` : va jusqu'au bout. true : trouvée. */
+export function hunt(sources: Source[], fits: (seen: Seen[], flat: Flat) => Promise<boolean>, ms = 6000, limit = Infinity): { go: (n?: number) => Promise<boolean> } {
+  const fw = FW + 2 * EDGE, fh = FH + 2 * EDGE, bigs = sources.map(() => undefined as ReturnType<typeof drawn> | undefined)
+  let rest: { seen: Seen[]; flat: Flat }[] = [], list: { s: number; p: Place }[] | null = null, n = 0, tried = 0
+  const go = async (more = Infinity) => {
+    const end = Date.now() + ms
+    if (!list) { const all = await Promise.all(sources.map(s => s.places)); list = Array.from({ length: Math.max(0, ...all.map(l => l.length)) }, (_, k) => all.flatMap((l, s) => (l[k] ? [{ s, p: l[k] }] : []))).flat() }
+    for (const stop = Math.min(list.length, n + more); n < stop;) {
+      if (Date.now() > limit) return false
+      const { s, p } = list[n++], big = bigs[s] ??= drawn(sources[s].c, sources[s].w, sources[s].h, 1800), f = big && p.quad && quadFit(p.quad.map(v => v * big.k))
+      if (big && f) {
+        const c = document.createElement('canvas'); c.width = fw; c.height = fh
+        c.getContext('2d')!.putImageData(new ImageData(straighten(big.d, big.W, big.H, f, FW, FH, EDGE), fw, fh), 0, 0)
+        // Un contour ne dit pas où est le haut : la carte peut avoir la tête en bas
+        const back = document.createElement('canvas'), z = back.getContext('2d', { willReadFrequently: true })!; back.width = fw; back.height = fh
+        z.translate(fw, fh); z.rotate(Math.PI); z.drawImage(c, 0, 0)
+        const both = await Promise.all([c, back].map(async c => ({ flat: { c, w: fw, h: fh }, seen: await seeCard(c, 0, 0, fw, fh, { x: EDGE, y: EDGE, w: FW, h: FH }, [1.04], true) })))
+        const l = both.sort((x, y) => (y.seen[0]?.score ?? 0) - (x.seen[0]?.score ?? 0))[0]
+        if ((l.seen[0]?.score ?? 0) >= 0.48) rest.push(l)
+      }
+      // Très ressemblante, ou plutôt ressemblante une fois les trois meilleures places de chaque image vues : on vérifie sans regarder les autres. À la fin, on vérifie tout
+      const bar = n === list.length && more === Infinity ? 0 : n < 3 * sources.length || more < Infinity ? 0.8 : 0.62
+      rest.sort((x, y) => y.seen[0].score - x.seen[0].score)
+      while (rest.length && rest[0].seen[0].score >= bar) {
+        // Au premier scan, les images à comparer se téléchargent encore : on essaie toujours au moins trois places, sans dépasser le double du temps
+        if (Date.now() > limit || Date.now() > end && (tried >= 3 || Date.now() > end + ms)) return false
+        const l = rest[0]; rest = rest.slice(1); tried++
+        if (await fits(l.seen, l.flat)) return true
+      }
     }
-    // Très ressemblante, ou plutôt ressemblante une fois les trois meilleures places vues : on vérifie sans regarder les autres. À la fin, on vérifie tout
-    const last = n === list.length - 1, bar = last ? 0 : n < 2 ? 0.8 : 0.62
-    rest.sort((x, y) => y.seen[0].score - x.seen[0].score)
-    while (rest.length && rest[0].seen[0].score >= bar) {
-      // Au premier scan, les images à comparer se téléchargent encore : on essaie toujours au moins trois places, sans dépasser le double du temps
-      if (Date.now() > end && (tried >= 3 || Date.now() > end + ms)) return false
-      const l = rest[0]; rest = rest.slice(1); tried++
-      if (await fits(l.seen, l.flat)) return true
-    }
+    return false
   }
-  return false
+  return { go }
 }
 
 const shelf = (game: string) => {
@@ -174,6 +185,10 @@ export async function picturesOf(s: Seen): Promise<{ url: string; lang?: string 
   let i = s.i
   for (const x of await shelf(s.game)) {
     if (i >= x.cards.length) { i -= x.cards.length; continue }
+    // Magic, Yu-Gi-Oh!, Lorcana : l'image de leur source habituelle (en anglais ; le dessin et le cadre suffisent)
+    if (s.game === 'magic') return [{ url: `https://api.scryfall.com/cards/${encodeURIComponent(x.id)}/${encodeURIComponent(x.cards[i])}?format=image&version=normal` }]
+    if (s.game === 'yugioh') return [{ url: `/photo/ygo/images/cards/${x.cards[i]}.jpg` }]
+    if (x.cards[i].startsWith('crd_')) return [{ url: `/photo/lorcast/card/digital/normal/${x.cards[i]}.avif` }]
     const [num, , l = 'fr'] = x.cards[i].split('|')
     if (x.at) return [...new Set([l, 'fr', 'en', 'de', 'es', 'it', 'pt'])].map(lang => ({ lang, url: `https://assets.tcgdex.net/${lang}/${x.at}/${num}/high.webp` }))
     if (/^\d+$/.test(x.cards[i])) return [{ url: `https://tcgplayer-cdn.tcgplayer.com/product/${x.cards[i]}_400w.jpg`, ...(s.game === 'pokemon' ? { lang: 'en' } : s.game === 'pokemonjp' ? { lang: 'ja' } : {}) }]

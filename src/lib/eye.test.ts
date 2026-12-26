@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DIM, cells, find, type Album, type Lens } from './eye'
 import { pickSeen, settle, shareOut } from './eyeClient'
+import { fastEye } from './eyeFast'
 import type { Card } from './types'
 
 /** Des « cartes » de taches de couleur, dessinées dans une image avec de la table autour */
@@ -36,6 +37,16 @@ describe('reconnaître une carte à son image', () => {
       const hit = find(photo(s, { dx: 5, dy: -4, a: 0.04, size: 0.95, light: 0.6 }), W, H, at, lens, [album])
       expect(hit[0].i).toBe(s - 1)
       expect(hit[0].score).toBeGreaterThan(0.9)
+    }
+  })
+  it('le calcul rapide trouve les mêmes cartes, avec les mêmes notes', () => {
+    const fast = fastEye(lens)
+    expect(fast).not.toBeNull()
+    fast!.add(album.X)
+    for (const s of [3, 58, 120]) {
+      const p = photo(s, { dx: 3, a: 0.03, light: 0.7 }), a = find(p, W, H, at, lens, [album]), b = find(p, W, H, at, { ...lens, fast }, [album])
+      expect(b[0].i).toBe(a[0].i)
+      expect(b[0].score).toBeCloseTo(a[0].score, 3)
     }
   })
   it('n’est pas sûr devant une carte inconnue', () => {

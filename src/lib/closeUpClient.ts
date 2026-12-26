@@ -84,7 +84,7 @@ async function look(src: CanvasImageSource, w: number, h: number, seen: Seen[], 
   if (!first.length) return null
   // La meilleure place d'abord, calée sur l'image qui colle le mieux
   const ok = await ask<number>({ op: 'align', places: (deep ? first.filter((t, i) => first.findIndex(x => x.hit === t.hit) === i) : first.slice(0, 3)).map(t => ({ key: t.url, at: t.hit.at ?? top.at!, k: W / EYE_W })) })
-  if (ok < ALIGNED) return { ok, hits: near, sure: false }
+  if (ok < (unsure ? ALIGNED_FAR : ALIGNED)) return { ok, hits: near, sure: false }
   const judge = async (l: Try[]) => { const lead = l.length > 1 ? await ask<number[]>({ op: 'judge', keys: l.map(t => t.url) }) : [Infinity]; return l.map((t, i) => ({ ...t, lead: lead[i] })).sort((a, b) => b.lead - a.lead) }
   let all = await judge(first)
   // Une seule langue par carte a été regardée : les deux, maintenant qu'on sait laquelle c'est

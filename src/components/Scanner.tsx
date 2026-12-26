@@ -4,11 +4,11 @@ import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { identify, identifyPage, scanPhoto, warmScan, type Found, type PageCard } from '../lib/identify'
 import type { PackType, ScanMode, ScanRead, ScanReply } from '../lib/scanTypes'
-import { byTongue, cardsOf, eyeOpen, openEye, pickSeen, scout, seeCard, seeFar, settle, withPatterns, MAYBE, SURE, warmShelf, type Seen } from '../lib/eyeClient'
+import { cardsOf, eyeOpen, openEye, pickSeen, seeCard, settle, withPatterns, MAYBE, SURE, warmShelf, type Seen } from '../lib/eyeClient'
+import { find, judge, upsideDown, WEAK, type Frame, type Look } from '../lib/scanLook'
 import { toast } from '../lib/toast'
 import { AutoShutter, LOOK_W, outline, toGray } from '../lib/autoScan'
 import { locate } from '../lib/locate'
-import { ALIGNED, ALIGNED_FAR, lookClose } from '../lib/closeUpClient'
 import { versionLabel, versionsForGame } from '../lib/versions'
 import { bestPack, byPack, FR_BLISTER, noPromo, packOf } from '../lib/packs'
 import { isPokeTcgCard, JUMBO_SET, jumboOf, pokemonDetail, priceFor } from '../lib/games'
@@ -35,10 +35,6 @@ type Phase = { at: 'live' } | { at: 'busy'; shot: string } | { at: 'found'; shot
 /** Une carte reconnue, posée sur la pile en bas de l'écran. Elle n'est rangée que quand la personne le demande.
  *  `top` : les cartes possibles quand plusieurs ont la même image. */
 interface Piled { id: number; card: Card; top: Card[]; sure: boolean; shot: string; price?: Price | null; read: ScanRead | null; log?: string; grade?: Grade; v?: string }
-/** L'image que l'œil a vue, en grand : on y compare la carte de près */
-interface Shot { c: CanvasImageSource; w: number; h: number }
-/** En dessous, même de près, ce n'est aucune des cartes trouvées par l'œil */
-const WEAK = 0.55
 /** Son prix dans la version choisie : une reverse n'a pas le prix d'une normale */
 const worthOf = (x: Piled) => copyValue(x.price, { v: x.v ?? 'normal', lang: langRead(x.card, x.read) }, x.card)
 const NO_READ: ScanRead = { kind: 'card', game: 'autre', confidence: 0 }
@@ -150,25 +146,17 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     return x
   }, [])
 
-  /** L'œil a trouvé des cartes : on les compare de près à la photo (langue, dessin, numéro et code de l'extension), puis on montre la bonne.
-   *  Encore plusieurs possibles : l'IA lit le numéro pendant ce temps pour choisir. false : aucune ne va. */
-  /** Comparées de près, les cartes trouvées par l'œil n'allaient pas : on ne les propose pas */
-  const ruled = useRef(false)
-  const accept = useCallback(async (seen: Seen[], blob: Blob | (() => Promise<Blob | null>), auto = false, src?: Shot, far = false) => {
-    ruled.current = false
-    if (!far && !(seen[0]?.score >= WEAK)) return false
-    const close = src ? await lookClose(src.c, src.w, src.h, seen, far) : null, good = !!close && close.ok >= (far ? ALIGNED_FAR : ALIGNED)
-    ruled.current = !!close && !good
-    // Comparée, et ce n'est pas elle : en automatique on ne pose rien (un tapis peut ressembler à une carte de loin)
-    if (!good && (far || seen[0].score < SURE || (auto && close && seen[0].score < 0.84))) return false
-    const { main, other } = good ? { main: close.hits.slice(0, 8), other: [] } : byTongue(pickSeen(seen)), cards = await withPatterns(await cardsOf(main))
+  /** La carte est reconnue (à l'image, puis comparée de près) : on la pose sur la pile.
+   *  Encore plusieurs possibles : l'IA lit le numéro pendant ce temps pour choisir. false : introuvable dans le catalogue. */
+  const accept = useCallback(async (look: Look, blob: Blob | (() => Promise<Blob | null>), auto = false) => {
+    const { hits: main, other, close: good } = look, cards = await withPatterns(await cardsOf(main))
     if (!cards.length) return false
     const same = auto && twice(cards)
-    kept1.current.keys = new Set([...main, ...pickSeen(seen, WEAK)].map(h => h.game + h.i)); kept1.current.at = Date.now()
+    kept1.current.keys = new Set([...main, ...pickSeen(look.seen, WEAK)].map(h => h.game + h.i)); kept1.current.at = Date.now()
     if (same) return true
     const pic = typeof blob === 'function' ? await blob() : blob
     if (!pic) return false
-    const lang = good ? close.lang : undefined
+    const lang = good ? look.lang : undefined
     const shot = URL.createObjectURL(pic), x = put(cards, cards.length === 1, shot, lang ? { ...NO_READ, lang } : null)
     // La même carte en japonais : proposée à côté, sans rien demander à l'IA
     if (other.length) void cardsOf(other.slice(0, 2)).then(l => { if (l.length) change(x.id, { top: [...cards, ...l] }) }).catch(() => {})
@@ -243,22 +231,20 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
   /** Une photo choisie dans l'appareil : l'œil d'abord, l'IA ensuite */
   const pickFile = async (f: File) => {
     if (shut) return
-    let seen: Seen[] = []
+    let guess: Seen[] = []
     if (mode === 'card' && eyeOpen()) {
       const q = await createImageBitmap(f).catch(() => null)
       if (q) {
         // La recherche peut durer quelques secondes sur une photo difficile : on montre qu'elle est en cours
         const shot = URL.createObjectURL(f)
         setPhase({ at: 'busy', shot })
-        const places = scout(q, q.width, q.height)
-        seen = await seeCard(q, 0, 0, q.width, q.height, null)
-        const src = { c: q, w: q.width, h: q.height }
-        const ok = await accept(seen, f, false, src) || await seeFar(q, q.width, q.height, (l, flat) => accept(l, f, false, flat, true), 6000, places)
+        const r = await find(q, q.width, q.height, null), ok = !!r.look && await accept(r.look, f)
+        guess = r.ruled ? [] : pickSeen(r.seen, MAYBE)
         q.close(); URL.revokeObjectURL(shot)
         if (ok) { setPhase({ at: 'live' }); return }
       }
     }
-    void run(f, false, ruled.current ? [] : pickSeen(seen, MAYBE))
+    void run(f, false, guess)
   }
 
   // Photo de la vidéo, recadrée sur le cadre (la vidéo remplit l'écran en « cover »)
@@ -297,22 +283,23 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
       if (n > top) { top = n; best = c }
     }
     const blob = await new Promise<Blob | null>(ok => best!.toBlob(ok, 'image/jpeg', 0.92))
-    let seen: Seen[] = []
+    let guess: Seen[] = []
     if (blob && mode === 'card' && eyeOpen()) {
-      seen = await seeCard(best!, 0, 0, best!.width, best!.height, { x: at.x - sx, y: at.y - sy, w: at.w, h: at.h }, [1, 1.2, 0.8])
-      const src = { c: best!, w: best!.width, h: best!.height }
-      if (await accept(seen, blob, auto, src) || (!auto && await seeFar(src.c, src.w, src.h, (l, flat) => accept(l, blob, false, flat, true), 2500))) { shooting.current = false; return }
+      if (auto) setHint(tr('Je regarde ta carte…'))
+      const r = await find(best!, best!.width, best!.height, { x: at.x - sx, y: at.y - sy, w: at.w, h: at.h }, auto, auto ? 1500 : 2500)
+      if (r.look && await accept(r.look, blob, auto)) { shooting.current = false; return }
+      guess = r.ruled ? [] : pickSeen(r.seen, MAYBE)
     }
     shooting.current = false
-    if (blob && stream.current) void run(blob, auto, ruled.current ? [] : pickSeen(seen, MAYBE))
+    if (blob && stream.current) void run(blob, auto, guess)
   }
 
   // On regarde la caméra environ 11 fois par seconde, sur une toute petite image : rien ne quitte le téléphone avant la photo
   /** L'œil a reconnu pendant que la carte bougeait encore : pas la peine d'attendre la photo. `c` : l'image exacte qu'il a vue */
-  const spot = async (seen: Seen[], c: HTMLCanvasElement, at: { x: number; y: number; w: number; h: number }) => {
+  const spot = async (seen: Seen[], c: HTMLCanvasElement, at: Frame) => {
     if (shooting.current) return false
     shooting.current = true
-    const ok = await accept(seen, () => jpegOf(c, at), true, { c, w: c.width, h: c.height }).catch(() => false)
+    const ok = await judge(seen, { c, w: c.width, h: c.height }).then(r => !!r.look && accept(r.look, () => jpegOf(c, at), true)).catch(() => false)
     if (ok) shutter.current.keep(shutter.current.last())
     shooting.current = false
     return ok
@@ -327,7 +314,7 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     if (cam !== 'on' || phase.at !== 'live' || mode === 'page') return
     const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })
     if (!x) return
-    let ticks = 0, looking = false, alive = true, before = '', fails = 0, turn = 0, empty = 0, real = 0, bad = 0
+    let ticks = 0, looking = false, alive = true, before = '', fails = 0, turn = 0, empty = 0, real = 0, bad = 0, over = false
     const id = window.setInterval(() => {
       const b = eye.current(0.14)
       // Les premières images d'une caméra sont noires ou floues
@@ -341,7 +328,7 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
       const there = state !== 'none' && Date.now() - real < 700
       frame.current?.parentElement?.classList.toggle('seen', there)
       if (ring.current) ring.current.style.strokeDashoffset = String(1 - (there ? shutter.current.progress : 0))
-      if (state === 'none') { fails = 0; bad = 0 }
+      if (state === 'none') { fails = 0; bad = 0; over = false }
       // Plus rien dans le cadre depuis un moment : la même carte peut revenir, c'est un deuxième exemplaire
       empty = state === 'none' && !shutter.current.same ? empty + 1 : 0
       if (empty === 4) kept1.current.at = 0
@@ -356,8 +343,12 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
       const pic = document.createElement('canvas')
       pic.width = Math.round(e.sw); pic.height = Math.round(e.sh)
       pic.getContext('2d')!.drawImage(e.v, e.sx, e.sy, e.sw, e.sh, 0, 0, pic.width, pic.height)
-      void seeCard(pic, 0, 0, pic.width, pic.height, { x: e.at.x - e.sx, y: e.at.y - e.sy, w: e.at.w, h: e.at.h }, [[1, 1.25, 0.8][turn++ % 3]]).then(async seen => {
-        const at = { x: e.at.x - e.sx, y: e.at.y - e.sy, w: e.at.w, h: e.at.h }
+      // Pas reconnue à l'endroit : une fois sur deux, on la regarde tête en bas
+      const box = { x: e.at.x - e.sx, y: e.at.y - e.sy, w: e.at.w, h: e.at.h }
+      const eyes = over ? upsideDown(pic, pic.width, pic.height, box) : seeCard(pic, 0, 0, pic.width, pic.height, box, [[1, 1.25, 0.8][turn++ % 3]]).then(seen => ({ seen, src: { c: pic, w: pic.width, h: pic.height } }))
+      void eyes.then(async ({ seen, src }) => {
+        // L'image regardée est peut-être retournée : la photo gardée l'est aussi, la carte y est à l'endroit
+        const back = over, at = back ? { ...box, x: src.w - (box.x + box.w) * src.w / pic.width, y: src.h - (box.y + box.h) * src.h / pic.height, w: box.w * src.w / pic.width, h: box.h * src.h / pic.height } : box
         const top = seen[0], key = top ? top.game + top.i : ''
         if (top && top.score >= 0.6 && kept1.current.keys.has(key) && Date.now() - kept1.current.at < 3000) {
           kept1.current.at = Date.now(); shutter.current.keep(shutter.current.last())
@@ -368,9 +359,10 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
         // Très net : une image suffit. Sinon la même carte deux fois de suite. Moins net (reflet, holo) : seulement immobile, et trois essais au plus
         const go = strong ? top.score >= 0.84 || key === before : top.score >= WEAK && state === 'shoot' && bad < 3
         before = strong ? key : ''
-        if (go && (await found.current(seen, pic, at))) { fails = 0; bad = 0; real = Date.now(); return }
+        if (go && (await found.current(seen, src.c, at))) { fails = 0; bad = 0; real = Date.now(); return }
         if (go) bad++
         fails++
+        if (!strong) over = !back && !go
       }).finally(() => { looking = false })
     }, 90)
     return () => { alive = false; window.clearInterval(id) }
