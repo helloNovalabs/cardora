@@ -24,7 +24,9 @@
 .ec-side-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .ec-side-h h2 { margin: 0; font-size: 20px; } .ec-side-h b { font-size: 26px; }
 .ec-side ul { list-style: none; margin: 0; padding: 0; }
 .ec-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto 112px; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
-.ec-row.cash { grid-template-columns: 1fr auto auto; }
+.ec-row.cash { grid-template-columns: minmax(0, 1fr) 132px; }
+.ec-add.money { min-height: 46px; }
+.ec-coin:only-child { right: 50%; bottom: 8px; transform: translateX(50%); }
 .ec-th { width: 46px; aspect-ratio: 63 / 88; overflow: hidden; border-radius: 3px; } .ec-th img { width: 100%; height: 100%; object-fit: cover; display: block; } .ec-th.box img { object-fit: contain; }
 .ec-nm { display: grid; gap: 2px; min-width: 0; justify-items: start; } .ec-nm > * { max-width: 100%; } .ec-nm small { color: var(--muted); font-size: 12.5px; }
 .ec-qty { display: inline-flex; align-items: center; gap: 6px; } .ec-qty button { width: 34px; height: 34px; border: 1px solid var(--line-2); border-radius: 50%; background: none; color: var(--text); font-size: 17px; cursor: pointer; } .ec-qty button:disabled { opacity: .3; cursor: default; } .ec-qty b { min-width: 14px; text-align: center; }

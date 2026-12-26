@@ -1891,6 +1891,8 @@ const d: Record<string, string> = {
   "Ajouter ce que je reçois": "Add what I get",
   "Toutes les cartes": "All cards",
   "Argent": "Cash",
+  "Ajouter de l’argent": "Add cash",
+  "Somme d’argent": "Cash amount",
   "Ce lien est incomplet : certaines cartes n’ont pas pu être lues.": "This link is incomplete: some cards could not be read.",
   "Demander {v}": "Ask for {v}",
   "Envoyer l’échange": "Send the trade",

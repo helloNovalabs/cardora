@@ -8,6 +8,8 @@ const own = (id: string, value: number, qty = 1) => ({ card: { key: id }, qty, p
 
 it('juge un échange, argent compris', () => {
   expect(fairness([], [], 0).fair).toBe('vide')
+  expect(fairness([], [], 50)).toMatchObject({ fair: 'vide', a: 50 })
+  expect(fairness([it1('a', 100)], [], -100).fair).toBe('juste')
   expect(fairness([it1('a', 100)], [it1('b', 100)], 0).fair).toBe('juste')
   expect(fairness([it1('a', 100)], [it1('b', 60)], 0)).toMatchObject({ fair: 'perd', diff: -40 })
   expect(fairness([it1('a', 100)], [it1('b', 60)], -40).fair).toBe('juste')

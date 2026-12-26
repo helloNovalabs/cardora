@@ -137,6 +137,23 @@ function Row({ x, max, onChange, onDel }: { x: Item; max: number; onChange: (p: 
   )
 }
 
+/** Une somme d'argent posée d'un côté, écrite à la main. */
+function Money({ v, fresh, onChange, onLeave, onDel }: { v: number; fresh: boolean; onChange: (n: number) => void; onLeave: () => void; onDel: () => void }) {
+  const [txt, setTxt] = useState<string | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (fresh) input.current?.focus() }, [fresh])
+  return (
+    <li className="ec-row cash">
+      <span className="ec-nm"><b>{tr('Argent')}</b><button className="link tiny" onClick={onDel}>{tr('Retirer')}</button></span>
+      <label className="ec-price">
+        <input ref={input} className="field num" inputMode="decimal" aria-label={tr('Somme d’argent')} placeholder="0,00" value={txt ?? (v > 0 ? v.toFixed(2).replace('.', ',') : '')}
+          onFocus={e => e.target.select()} onChange={e => { setTxt(e.target.value); onChange(Math.min(1e6, Math.round((toNum(e.target.value) ?? 0) * 100) / 100)) }} onBlur={() => { setTxt(null); onLeave() }} />
+        <span>€</span>
+      </label>
+    </li>
+  )
+}
+
 const packed = (s: Sides) => packTrade({ give: s.give.map(toLink), get: s.get.map(toLink), cash: s.cash })
 
 /** Échange : deux tas sur une balance, des prix qu'on peut corriger, de quoi équilibrer, et un lien à envoyer. */
@@ -156,6 +173,7 @@ export default function Exchange() {
   useFreshFriends()
   const [s, setS] = useState<Sides>(() => (readTrade(hash) || recu ? EMPTY : draft(key)))
   const [pick, setPick] = useState<Side | null>(null)
+  const [coin, setCoin] = useState<Side | null>(null)
   const [got, setGot] = useState<'non' | 'charge' | 'lu' | 'mauvais'>('non')
 
   useEffect(() => {
@@ -215,7 +233,8 @@ export default function Exchange() {
   const f = fairness(s.give, s.get, s.cash)
   const used = new Set([...s.give, ...s.get].map(x => x.key))
   const ideas = f.diff > 0 ? toBalance(Object.values(col.owned), used, f.diff) : []
-  const ready = s.give.length > 0 && s.get.length > 0
+  // Une carte contre de l'argent, c'est aussi un échange complet
+  const ready = s.give.length + s.get.length > 0 && (s.give.length > 0 || s.cash > 0) && (s.get.length > 0 || s.cash < 0)
   const words = { vide: tr('Pose tes cartes des deux côtés'), inconnu: tr('Il manque un prix : écris-le pour avoir la réponse'), juste: tr('L’échange est juste'), presque: f.diff > 0 ? tr('Presque juste, {v} pour toi', { v: fmt(f.diff) }) : tr('Presque juste, {v} pour l’autre', { v: fmt(-f.diff) }), gagne: tr('Tu y gagnes {v}', { v: fmt(f.diff) }), perd: tr('Tu y perds {v}', { v: fmt(-f.diff) }) }[f.fair]
 
   const send = async () => {
@@ -252,11 +271,13 @@ export default function Exchange() {
         <div className="ec-side-h"><h2>{side === 'give' ? tr('Je donne') : tr('Je reçois')}</h2><b className="num">{fmt(total(l) + money)}</b></div>
         <ul>
           {l.map(x => <Row key={x.key} x={x} max={maxOf(side, x)} onChange={p => change(side, a => a.map(y => (y.key === x.key ? { ...y, ...p } : y)))} onDel={() => change(side, a => a.filter(y => y.key !== x.key))} />)}
-          {money > 0 && <li className="ec-row cash"><span className="ec-nm"><b>{tr('Argent')}</b></span><b className="num">{fmt(money)}</b><button className="link" onClick={() => setS(x => ({ ...x, cash: 0 }))}>{tr('Retirer')}</button></li>}
+          {(money > 0 || coin === side) && <Money v={money} fresh={coin === side} onChange={n => setS(x => ({ ...x, cash: n ? (side === 'give' ? n : -n) : 0 }))} onLeave={() => setCoin(null)}
+            onDel={() => { setCoin(null); if (money > 0) setS(x => ({ ...x, cash: 0 })) }} />}
         </ul>
         {pick === side
           ? <Picker key={his ? 'ami' : 'moi'} side={side} used={used} his={friend ? his : null} friend={friend?.pseudo} onPick={x => add(side, x)} onClose={() => setPick(null)} />
           : <button className="ec-add" onClick={() => setPick(side)}><IPlus />{side === 'give' ? tr('Ajouter ce que je donne') : tr('Ajouter ce que je reçois')}</button>}
+        {money === 0 && coin !== side && <button className="ec-add money" onClick={() => setCoin(side)}><IPlus />{tr('Ajouter de l’argent')}</button>}
       </section>
     )
   }

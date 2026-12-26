@@ -23,7 +23,7 @@ export function fairness(give: Item[], get: Item[], cash: number): { a: number; 
   const diff = Math.round((b - a) * 100) / 100, top = Math.max(a, b)
   const off = top > 0 ? diff / top : 0
   const tilt = Math.max(-1, Math.min(1, off * 1.6))
-  if (!a && !b && !give.length && !get.length) return { a, b, diff, fair: 'vide', tilt: 0 }
+  if (!give.length && !get.length) return { a, b, diff, fair: 'vide', tilt }
   if ([...give, ...get].some(x => unit(x) == null)) return { a, b, diff, fair: 'inconnu', tilt }
   if (Math.abs(diff) < 0.5 || Math.abs(off) <= 0.05) return { a, b, diff, fair: 'juste', tilt }
   if (Math.abs(off) <= 0.12) return { a, b, diff, fair: 'presque', tilt }
