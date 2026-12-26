@@ -185,6 +185,7 @@ export default function SetPage() {
   const cost = ms ? ms.all.cost : stats.cost, value = ms ? ms.all.value : stats.value, unknown = ms ? ms.all.unknown : stats.unknown
   const cheaper = loadingPrices ? null : withoutDear(ms ? ms.left : stats.left)
   const priced = !sport && game !== 'pokemonzh' && cards.length > 0
+  const sportPriced = sport && cards.some(c => prices[c.key])
   const pricedCount = data.cards.filter(c => prices[c.key]).length
   const cardUrl = (c: Card) => `/carte/${game}/${encodeURIComponent(data.set.id)}/${encodeURIComponent(c.id)}`
 
@@ -217,7 +218,7 @@ export default function SetPage() {
         {q > 0 && <ScanBadge o={col.owned[c.key]} small />}
         {q > 0 && <VersionTags o={col.owned[c.key]} slot />}
         {q > 1 && <span className="qty">×{q}</span>}
-        {!sport && <span className="tag" title={ch != null ? tr('{p} sur 30 jours', { p: pctTxt(ch) }) : undefined}>{pr?.value != null ? priceText(pr) : c.number ? `n° ${c.number}` : '–'}{ch != null && Math.abs(ch) >= 2 && <i className={'tag-ch ' + (ch > 0 ? 'up' : 'down')} aria-label={tr('{p} sur 30 jours', { p: pctTxt(ch) })}>{ch > 0 ? '▲' : '▼'}</i>}</span>}
+        {(!sport || pr?.value != null) && <span className="tag" title={ch != null ? tr('{p} sur 30 jours', { p: pctTxt(ch) }) : undefined}>{pr?.value != null ? priceText(pr) : c.number ? `n° ${c.number}` : '–'}{ch != null && Math.abs(ch) >= 2 && <i className={'tag-ch ' + (ch > 0 ? 'up' : 'down')} aria-label={tr('{p} sur 30 jours', { p: pctTxt(ch) })}>{ch > 0 ? '▲' : '▼'}</i>}</span>}
       </button>
     )
   }
@@ -300,7 +301,8 @@ export default function SetPage() {
         <section className="panel">
           <span className="kicker">{tr('Les prix')}</span>
           <p className="small" style={{ marginTop: 8 }}>
-            {tr("Pour les cartes de sport, il n'existe pas de prix fiable et gratuit. Ouvre une carte pour noter ce que tu l'as payée ou ce qu'elle vaut, avec un lien vers les ventes eBay pour t'aider.")}
+            {sportPriced ? tr('Prix neufs, à l’unité, chez Panini. Les cartes rares ou d’occasion peuvent valoir autre chose : le lien montre les ventes eBay.')
+              : tr("Pour cette collection, il n'existe pas encore de prix fiable. Ouvre une carte pour noter ce que tu l'as payée ou ce qu'elle vaut, avec un lien vers les ventes eBay pour t'aider.")}
           </p>
           <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
             <a className="btn sm" href={`https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent(data.set.name)}&LH_Sold=1&LH_Complete=1`} target="_blank" rel="noreferrer">{tr('Ventes eBay de cette collection')}</a>
@@ -319,9 +321,9 @@ export default function SetPage() {
       <div className="chips set-sort" role="group" aria-label={tr('Trier les cartes')}>
         {phone ? (
           <select className="field chip-select" value={order} onChange={e => { setOrder(e.target.value as Order); setPage(0) }} aria-label={tr('Trier les cartes')}>
-            {ORDERS.filter(([o]) => !sport || o === 'num' || o === 'name').map(([o, l]) => <option key={o} value={o}>{o === 'num' ? tr('Par numéro') : tr(l)}</option>)}
+            {ORDERS.filter(([o]) => !sport || sportPriced || o === 'num' || o === 'name').map(([o, l]) => <option key={o} value={o}>{o === 'num' ? tr('Par numéro') : tr(l)}</option>)}
           </select>
-        ) : ORDERS.filter(([o]) => !sport || o === 'num' || o === 'name').map(([o, l]) => <button key={o} className="chip-btn" aria-pressed={order === o} onClick={() => { setOrder(o); setPage(0) }}>{tr(l)}</button>)}
+        ) : ORDERS.filter(([o]) => !sport || sportPriced || o === 'num' || o === 'name').map(([o, l]) => <button key={o} className="chip-btn" aria-pressed={order === o} onClick={() => { setOrder(o); setPage(0) }}>{tr(l)}</button>)}
         {rarities.length > 1 && rarities.length <= 30 && (
           <select className="field chip-select" value={rar} onChange={e => { setRar(e.target.value); setPage(0) }} aria-label={tr('Filtrer par rareté')}>
             <option value="">{sport ? tr('Tous les types') : tr('Toutes les raretés')}</option>

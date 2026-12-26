@@ -7,7 +7,7 @@ import { quadFit, straighten } from './closeUp'
 
 /** Reconnaître une carte à son image : ce que le scan utilise d'abord. L'IA (api/scan.ts) ne sert que si l'œil hésite. */
 /** `at` : où est la carte, dans une image ramenée à EYE_W pixels de large */
-export interface Seen { game: string; i: number; score: number; at?: Place }
+export interface Seen { game: string; i: number; score: number; at?: Place; /** Même image qu'une autre de la liste */ twin?: boolean }
 export const EYE_W = 160
 type Shelf = { id: string; at?: string; cards: string[] }
 
@@ -17,6 +17,8 @@ export const SURE = 0.74
 export const MAYBE = 0.64
 /** Les cartes qui ont presque la même image (rééditions, autres versions) sont à moins de ça */
 const NEAR = 0.05
+/** Vue à travers un reflet, une carte n'est jamais sûre avant d'avoir été comparée de près : sa note reste sous SURE */
+const HAZY = 0.73
 /** Une ou plusieurs cartes possibles ; vide : pas reconnue */
 export const pickSeen = (hits: Seen[], min = SURE): Seen[] => (hits[0]?.score >= min ? hits.filter(h => hits[0].score - h.score < NEAR).slice(0, 8) : [])
 
@@ -82,8 +84,9 @@ const loadOf = (games: string[]) => ({ K: index!.K, url: url('lens.bin'), games:
 export const eyeOpen = () => crew.some(c => c.ready > 0)
 
 /** `sizes` : la taille de la carte par rapport au cadre (1,2 : tenue trop près ; 0,8 : trop loin).
+ *  `haze` : cherche malgré un gros reflet, sans regarder les endroits effacés ; vide s'il n'y a pas de reflet.
  *  Regarde une image. `frame` : le cadre, dans les mêmes pixels que la source. Sans cadre (photo choisie), on essaie plusieurs places. */
-export function seeCard(src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, frame: { x: number; y: number; w: number; h: number } | null, sizes: number[] = [1], known = false): Promise<Seen[]> {
+export function seeCard(src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, frame: { x: number; y: number; w: number; h: number } | null, sizes: number[] = [1], known = false, haze = false): Promise<Seen[]> {
   const on = crew.filter(c => c.ready > 0)
   if (!on.length) return Promise.resolve([])
   const W = EYE_W, H = Math.max(40, Math.min(420, Math.round((sh / sw) * W)))
@@ -104,11 +107,11 @@ export function seeCard(src: CanvasImageSource, sx: number, sy: number, sw: numb
   const e = W / 96, edges = locate(toGray(z.getImageData(0, 0, q.width, q.height).data), q.width, q.height, known ? 1 : 2).map(p => ({ cx: p.cx * e, cy: p.cy * e, w: p.w * e * 1.04, h: p.h * e * 1.04, a: p.a }))
   const spots = !frame ? [fit(0.98), fit(0.84), fit(0.7)] : sizes.map(k => ({ cx: (frame.x + frame.w / 2 - sx) * W / sw, cy: (frame.y + frame.h / 2 - sy) * H / sh, w: k * frame.w * W / sw, h: k * frame.h * H / sh, a: 0 }))
   // `known` : carte remise à plat. Sa place d'abord ; un bord vu à l'intérieur ensuite (c'était celui de la pochette)
-  const at = known ? [...spots, ...edges] : [...edges, ...spots]
+  const at = known ? (haze ? spots : [...spots, ...edges]) : [...edges, ...spots]
   const id = nextId++
   return new Promise(done => {
-    waiting.set(id, { left: on.length, hits: [], done })
-    for (const c of on) c.w.postMessage({ id, px, W, H, at, known })
+    waiting.set(id, { left: on.length, hits: [], done: haze ? l => done(l.map(h => ({ ...h, score: h.score * HAZY }))) : done })
+    for (const c of on) c.w.postMessage({ id, px, W, H, at, known, haze })
     window.setTimeout(() => { if (waiting.delete(id)) done([]) }, 6000)
   })
 }
@@ -139,23 +142,36 @@ export function scout(src: CanvasImageSource, w: number, h: number): Promise<Pla
 }
 export interface Source { c: CanvasImageSource; w: number; h: number; places: Promise<Place[]> }
 /** Cherche dans plusieurs images à la fois (la photo droite, la photo couchée…), une place de chacune à tour de rôle.
+ *  `hazy(n)` : regarde les `n` premières places malgré un reflet, sans vérifier.
  *  `go(n)` : regarde `n` places de plus et ne vérifie que les très ressemblantes ; `go()` : va jusqu'au bout. true : trouvée. */
-export function hunt(sources: Source[], fits: (seen: Seen[], flat: Flat) => Promise<boolean>, ms = 6000, limit = Infinity): { go: (n?: number) => Promise<boolean> } {
+export function hunt(sources: Source[], fits: (seen: Seen[], flat: Flat) => Promise<boolean>, ms = 6000, limit = Infinity): { go: (n?: number) => Promise<boolean>; hazy: (n: number) => Promise<{ seen: Seen[]; flat: Flat }[]> } {
   const fw = FW + 2 * EDGE, fh = FH + 2 * EDGE, bigs = sources.map(() => undefined as ReturnType<typeof drawn> | undefined)
   let rest: { seen: Seen[]; flat: Flat }[] = [], list: { s: number; p: Place }[] | null = null, n = 0, tried = 0
+  const order = async () => { const all = await Promise.all(sources.map(s => s.places)); return Array.from({ length: Math.max(0, ...all.map(l => l.length)) }, (_, k) => all.flatMap((l, s) => (l[k] ? [{ s, p: l[k] }] : []))).flat() }
+  /** Une place remise à plat, à l'endroit et tête en bas : un contour ne dit pas où est le haut */
+  const flats = ({ s, p }: { s: number; p: Place }): HTMLCanvasElement[] | null => {
+    const big = bigs[s] ??= drawn(sources[s].c, sources[s].w, sources[s].h, 1800), f = big && p.quad && quadFit(p.quad.map(v => v * big.k))
+    if (!big || !f) return null
+    const c = document.createElement('canvas'); c.width = fw; c.height = fh
+    c.getContext('2d')!.putImageData(new ImageData(straighten(big.d, big.W, big.H, f, FW, FH, EDGE), fw, fh), 0, 0)
+    const back = document.createElement('canvas'), z = back.getContext('2d', { willReadFrequently: true })!; back.width = fw; back.height = fh
+    z.translate(fw, fh); z.rotate(Math.PI); z.drawImage(c, 0, 0)
+    return [c, back]
+  }
+  const look = (l: HTMLCanvasElement[], haze = false) => Promise.all(l.map(async c => ({ flat: { c, w: fw, h: fh }, seen: await seeCard(c, 0, 0, fw, fh, { x: EDGE, y: EDGE, w: FW, h: FH }, [1.04], true, haze) })))
+  const hazy = async (count: number) => {
+    const out: { seen: Seen[]; flat: Flat }[] = []
+    for (const x of (list ??= await order()).slice(0, count)) { if (Date.now() > limit) break; const two = flats(x); if (two) out.push(...(await look(two, true)).filter(l => l.seen.length)) }
+    return out
+  }
   const go = async (more = Infinity) => {
     const end = Date.now() + ms
-    if (!list) { const all = await Promise.all(sources.map(s => s.places)); list = Array.from({ length: Math.max(0, ...all.map(l => l.length)) }, (_, k) => all.flatMap((l, s) => (l[k] ? [{ s, p: l[k] }] : []))).flat() }
+    list ??= await order()
     for (const stop = Math.min(list.length, n + more); n < stop;) {
       if (Date.now() > limit) return false
-      const { s, p } = list[n++], big = bigs[s] ??= drawn(sources[s].c, sources[s].w, sources[s].h, 1800), f = big && p.quad && quadFit(p.quad.map(v => v * big.k))
-      if (big && f) {
-        const c = document.createElement('canvas'); c.width = fw; c.height = fh
-        c.getContext('2d')!.putImageData(new ImageData(straighten(big.d, big.W, big.H, f, FW, FH, EDGE), fw, fh), 0, 0)
-        // Un contour ne dit pas où est le haut : la carte peut avoir la tête en bas
-        const back = document.createElement('canvas'), z = back.getContext('2d', { willReadFrequently: true })!; back.width = fw; back.height = fh
-        z.translate(fw, fh); z.rotate(Math.PI); z.drawImage(c, 0, 0)
-        const both = await Promise.all([c, back].map(async c => ({ flat: { c, w: fw, h: fh }, seen: await seeCard(c, 0, 0, fw, fh, { x: EDGE, y: EDGE, w: FW, h: FH }, [1.04], true) })))
+      const two = flats(list[n++])
+      if (two) {
+        const both = await look(two)
         const l = both.sort((x, y) => (y.seen[0]?.score ?? 0) - (x.seen[0]?.score ?? 0))[0]
         if ((l.seen[0]?.score ?? 0) >= 0.48) rest.push(l)
       }
@@ -171,7 +187,7 @@ export function hunt(sources: Source[], fits: (seen: Seen[], flat: Flat) => Prom
     }
     return false
   }
-  return { go }
+  return { go, hazy }
 }
 
 const shelf = (game: string) => {

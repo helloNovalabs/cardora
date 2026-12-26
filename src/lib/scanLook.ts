@@ -1,6 +1,6 @@
 /** Reconnaître une carte sur une photo ou dans le cadre de la caméra, sans IA : l'œil d'abord, puis la comparaison de près.
  *  La carte peut être à l'endroit, à l'envers, couchée, petite ou de travers. */
-import { ALIGNED, ALIGNED_FAR, lookClose } from './closeUpClient'
+import { ALIGNED, ALIGNED_FAR, fetchAhead, lookClose } from './closeUpClient'
 import { byTongue, hunt, pickSeen, scout, seeCard, SURE, type Source, type Flat, type Seen } from './eyeClient'
 
 /** En dessous, même de près, ce n'est aucune des cartes trouvées par l'œil */
@@ -13,10 +13,10 @@ export interface Answer { look: Look | null; seen: Seen[]; ruled: boolean }
 export interface Frame { x: number; y: number; w: number; h: number }
 
 /** L'œil a vu des cartes : on les compare de près. null : aucune ne va.
- *  `far` : la place a été cherchée dans toute la photo.*/
-export async function judge(seen: Seen[], src: Flat, far = false): Promise<{ look: Look | null; ruled: boolean }> {
+ *  `far` : la place a été cherchée dans toute la photo. `many` : combien de cartes essayer quand l'œil hésite. */
+export async function judge(seen: Seen[], src: Flat, far = false, many?: number): Promise<{ look: Look | null; ruled: boolean }> {
   if (!far && !(seen[0]?.score >= WEAK)) return { look: null, ruled: false }
-  const close = await lookClose(src.c, src.w, src.h, seen, far), good = !!close && close.ok >= (far ? ALIGNED_FAR : ALIGNED), ruled = !!close && !good
+  const close = await lookClose(src.c, src.w, src.h, seen, far, many), good = !!close && close.ok >= (far ? ALIGNED_FAR : ALIGNED), ruled = !!close && !good
   // De près, ce n'est pas elle : on ne la propose jamais, même ressemblante (un tapis à motifs ressemble à une carte pour l'œil)
   if (!good && (far || ruled || seen[0].score < SURE)) return { look: null, ruled }
   const { main, other } = good ? { main: close.hits.slice(0, 8), other: [] } : byTongue(pickSeen(seen))
@@ -44,10 +44,10 @@ export async function upsideDown(src: CanvasImageSource, w: number, h: number, f
 export async function find(c: CanvasImageSource, w: number, h: number, frame: Frame | null, strict = false, ms = 6000): Promise<Answer> {
   const src: Flat = { c: c as HTMLCanvasElement, w, h }, sizes = [1, 1.2, 0.8]
   // Au-delà, on arrête : personne n'attend plus longtemps devant son téléphone, et l'IA prend le relais
-  const limit = Date.now() + ms + 4000, late = () => Date.now() > limit
+  let limit = Date.now() + ms + 4000, late = () => Date.now() > limit
   let look: Look | null = null, best: Seen[] = [], ruled = false
   const answer = (): Answer => ({ look, seen: best, ruled: ruled && !look })
-  const fits = async (l: Seen[], f: Flat) => { const r = await judge(l, f, true); look = r.look; return !!r.look }
+  const fits = async (l: Seen[], f: Flat, many?: number) => { const r = await judge(l, f, true, many); look = r.look; return !!r.look }
   const spin = (deg: number): Source => { const t = deg ? turned(c, w, h, deg) : src; return { ...t, places: scout(t.c, t.w, t.h) } }
   /** Regarde l'image entière. true : c'est trouvé */
   const whole = async (x: { seen: Seen[]; src: Flat }) => {
@@ -65,6 +65,14 @@ export async function find(c: CanvasImageSource, w: number, h: number, frame: Fr
   // Très penchée : les meilleures places tout de suite, le reste à la fin
   const lean = strict ? null : hunt([spin(30), spin(-30)], fits, ms / 2, limit)
   if (await lean?.go(4)) return answer()
+  if (late()) return answer()
+  // Un gros reflet : on regarde encore les meilleures places, sans tenir compte de ce qu'il efface. Seule la comparaison de près décide
+  const hazy = [{ seen: await seeCard(c, 0, 0, w, h, frame, [1], false, true), flat: src }, ...await far.hazy(8)].filter(x => x.seen.length).sort((a, b) => b.seen[0].score - a.seen[0].score)
+  // Avec un reflet, l'IA a du mal elle aussi : ça vaut deux secondes de plus
+  if (hazy.length) limit += 2000
+  hazy.slice(0, 7).forEach(x => fetchAhead(x.seen.filter(s => !s.twin), 4))
+  for (const x of hazy.slice(0, 7)) { if (late()) return answer(); if (await fits([...x.seen.filter(s => !s.twin).slice(0, 8), ...x.seen.filter(s => s.twin).slice(0, 12)], x.flat, 4)) return answer() }
+  if (late()) return answer()
   if (await far.go() || late()) return answer()
   // Bords invisibles (carte sombre sur table sombre) : l'image entière, tête en bas puis couchée
   const ways = [await upsideDown(c, w, h, frame, sizes)]

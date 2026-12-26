@@ -16,7 +16,13 @@ self.onmessage = (e: MessageEvent<Job>) => {
   else if (m.op === 'align') {
     let best: { fit: Fit; ok: number } | null = null
     // Beaucoup de cartes à essayer : un calage rapide pour toutes, puis en grand les deux meilleures
-    const places = m.places.length > 3 && photo ? m.places.filter(p => refs.has(p.key)).map(p => ({ p, ok: align(photo!, fitOf(p.at, p.k), refs.get(p.key)!, true, true).ok })).sort((a, b) => b.ok - a.ok).slice(0, 2).map(x => x.p) : m.places
+    let places = m.places, first = 1
+    if (places.length > 3 && photo) {
+      const quick = places.filter(p => refs.has(p.key)).map(p => ({ p, ok: align(photo!, fitOf(p.at, p.k), refs.get(p.key)!, true, true).ok })).sort((a, b) => b.ok - a.ok)
+      places = quick.slice(0, 2).map(x => x.p); first = quick[0]?.ok ?? 0
+    }
+    // Déjà rien à voir en petit : inutile de regarder en grand (la bonne carte dépasse largement cette note)
+    if (first < 0.12) places = []
     if (photo) for (const p of places) { const r = refs.get(p.key); if (!r) continue; const a = align(photo, fitOf(p.at, p.k), r); if (!best || a.ok > best.ok) best = a; if (best.ok > 0.6) break }
     fit = best?.fit ?? null
     out = best?.ok ?? 0

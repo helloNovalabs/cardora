@@ -6,6 +6,7 @@ import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
 import { cheapestTwin, lastSales, plain, tcgImage, tcgPrices, tcgSet, tcgSetByName, tcgSets, type TcgSealed } from './tcg'
 import { sportSet, sportSets, SPORT_SETS } from './sport'
+import { sportPrice } from './sportPrice'
 import { fillPics } from './twins'
 import { fillSecours, secoursPrice } from './secours'
 import { sortByShelf } from './shelves'
@@ -530,7 +531,11 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
 }
 
 async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
-  if (SPORT_SETS[game]) return { ...(await sportSet(game, setId)), prices: {} }
+  if (SPORT_SETS[game]) {
+    const d = await sportSet(game, setId), prices: Record<string, Price> = {}
+    for (const c of d.cards) { const p = sportPrice(c); if (p) prices[c.key] = p }
+    return { ...d, prices }
+  }
   if (isTcgOnly(game) && !oldOnePiece(game, setId)) return tcgSet(game, gameMeta(game)!.tcg!, setId)
   if (game === 'pokemon' && isPokeTcgSet(setId)) {
     const g = setId.slice(4)

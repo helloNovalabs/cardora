@@ -10,6 +10,8 @@ export interface Fast {
   print: (c: Float32Array, out: Float32Array) => void
   /** Pour chaque carte du jeu, à quel point ses 32 premiers nombres ressemblent à q. À lire tout de suite. */
   sort: (album: number, q: Float32Array) => Int32Array
+  /** La même chose sur les 96 nombres, q de n'importe quelle longueur */
+  all: (album: number, q: Float32Array) => Float32Array
 }
 export function fastEye(l: Lens): Fast | null {
   try {
@@ -34,6 +36,18 @@ export function fastEye(l: Lens): Fast | null {
         for (let k = 0; k < 32; k++) v[k] = Math.round(p[k] * 8191)
         it.sort(g.at, g.n, l.K, q, g.out)
         return new Int32Array(it.m.buffer, g.out, g.n)
+      },
+      all: (album, p) => {
+        const g = games[album], sum = new Float32Array(g.n), k0 = 8191 / Math.max(1e-9, ...p.map(Math.abs))
+        // Le programme compte 32 nombres à la fois : on le lance sur chaque tiers de l'empreinte
+        for (let from = 0; from < l.K; from += 32) {
+          const v = new Int16Array(it.m.buffer, q, 32)
+          for (let k = 0; k < 32; k++) v[k] = Math.round((p[from + k] ?? 0) * k0)
+          it.sort(g.at + from, g.n, l.K, q, g.out)
+          const part = new Int32Array(it.m.buffer, g.out, g.n)
+          for (let i = 0; i < g.n; i++) sum[i] += part[i]
+        }
+        return sum
       },
     }
   } catch { return null }
