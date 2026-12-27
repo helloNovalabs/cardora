@@ -147,6 +147,18 @@ export function readGroup(v: unknown): GroupData | null {
     return isUuid(r.id) && isUuid(r.from) && isUuid(r.to) && typeof r.link === 'string' && readTrade(r.link) && Number.isFinite(at) ? { id: r.id, from: r.from, to: r.to, link: r.link, at } : null
   })) }
 }
+/** Ce qui se passe chez mes amis : leurs ajouts récents, ce que je cherche chez eux, ce qu'ils cherchent chez moi. */
+export interface News extends GroupCard { at: number }
+export interface Feed { news: News[]; get: GroupCard[]; give: GroupCard[] }
+export function readFeed(v: unknown): Feed | null {
+  if (!v || typeof v !== 'object') return null
+  const x = bag(v)
+  return { get: readGroupCards(x.get), give: readGroupCards(x.give), news: some(list(x.news, 300).map((n): News | null => {
+    const c = one(n), r = bag(n), at = num0(r.at)
+    return c && at && isUuid(r.who) ? { ...c, who: r.who, at } : null
+  })) }
+}
+const num0 = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= Date.now() + 864e5 ? v : null)
 /** Son prix, sauf pour une carte gradée : seul son propriétaire sait ce qu'elle vaut. */
 export const friendValue = (x: FriendCard) => (x.tag ? null : toEur(x.price))
 

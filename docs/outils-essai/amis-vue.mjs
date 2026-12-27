@@ -10,7 +10,7 @@ const U = n => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`
 const worth = [...all].sort((a, b) => (b.price?.value ?? 0) - (a.price?.value ?? 0)), pick = (l, n) => l.filter((_, i) => i % 5 === n)
 const pics = fs.existsSync(S + 'faces.json') ? JSON.parse(fs.readFileSync(S + 'faces.json', 'utf8')) : []
 const names = ['Lea', 'Tom_TCG', 'Nassim', 'Manon', 'Hugo92'], friends = names.map((p, i) => ({ id: U(10 + i), pseudo: p, photo: pics[i] ?? null, show: i !== 4 }))
-const mine = { ...seed, owned: Object.fromEntries(pick(worth, 0).concat(pick(worth, 4)).map(o => [o.card.key, o])), wish: {} }
+const mine = { ...seed, owned: Object.fromEntries(pick(worth, 0).concat(pick(worth, 4)).map(o => [o.card.key, { ...o, price: o.price && { ...o.price, updated: new Date().toISOString() } }])), wish: {} }
 for (const o of [...pick(worth, 1).slice(0, 3), ...pick(worth, 2).slice(1, 2)]) mine.wish[o.card.key] = { card: o.card, price: o.price, target: null, addedAt: 1 }
 const small = o => ({ card: o.card, qty: 1, price: o.price }), li = o => ({ game: o.card.game, set: o.card.setId, id: o.card.id, qty: 1 })
 const cards = i => (i === 4 ? null : { cards: pick(worth, 1 + i % 3).map(small), wish: pick(worth, 0).slice(2 + i, 4 + i).map(small) })
@@ -23,7 +23,16 @@ const FULL = {
   my_groups: { groups: [{ id: U(40), name: 'Les collectionneurs', boss: U(1), show: true, members: [U(10), U(11), U(12)], waiting: 0 }], asked: [], people: [] },
   my_bonus: { n: 50, friends: 1, wait: 0, mine: null }, my_group_pics: { [U(40)]: worth[0].card.image },
   my_chats: [{ room: U(10), group: false, new: 2, last: msg(9, U(10), .4, 'Tu me laisses ton Ariel contre ma Buggy ?') }, { room: U(40), group: true, new: 0, last: msg(8, U(12), 5, 'Qui vient à la convention samedi ?') }, { room: U(11), group: false, new: 0, last: msg(7, U(1), 28, '', { mine: true, kind: 'card', data: worth[3].card }) }] }
-const EMPTY = { ...FULL, my_friends: { ...FULL.my_friends, friends: [], asked: [], sent: [], trades: [] }, my_groups: { groups: [], asked: [], people: [] }, my_group_pics: {}, my_chats: [] }
+// Ce que rend friends_feed (supabase/014_quoi_de_neuf.sql), refait à partir des mêmes faux amis
+const hand = [0, 1, 2, 3].map(i => ({ who: U(10 + i), ...cards(i) }))
+FULL.friends_feed = {
+  news: hand.flatMap((h, i) => h.cards.slice(1, 2 + i).map((c, j) => ({ ...c, who: h.who, at: now - (3 + i * 21) * 36e5 - j * 6e4 }))),
+  get: hand.flatMap(h => h.cards.filter(c => mine.wish[c.card.key]).map(c => ({ ...c, who: h.who }))), give: hand.flatMap(h => h.wish.filter(c => mine.owned[c.card.key]).map(c => ({ ...c, who: h.who }))) }
+// Deux échanges équilibrés (Manon, puis Nassim avec un peu d'argent), et la réponse de la base aux boutons
+FULL.friends_feed.give.push(...pick(worth, 0).slice(2, 4).map(o => ({ ...small(o), who: U(13) })), { ...small(pick(worth, 0)[2]), who: U(12) })
+FULL.friends_feed.get.push({ ...FULL.friends_feed.news.find(x => x.who === U(12)) })
+FULL.send_trade = 'envoye'; FULL.send_message = msg(50, U(1), 0, '❤️', { mine: true })
+const EMPTY = { ...FULL, my_friends: { ...FULL.my_friends, friends: [], asked: [], sent: [], trades: [] }, friends_feed: { news: [], get: [], give: [] }, my_groups: { groups: [], asked: [], people: [] }, my_group_pics: {}, my_chats: [] }
 const ONE = { ...FULL, my_friends: { ...FULL.my_friends, friends: friends.slice(0, 1), asked: [], sent: [], trades: [] }, my_groups: { groups: [], asked: [], people: [] }, my_group_pics: {}, my_chats: [] }
 const H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
 async function shot(tag, D, w, theme) {

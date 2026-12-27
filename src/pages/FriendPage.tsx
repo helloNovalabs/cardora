@@ -13,9 +13,9 @@ import { useChats } from '../lib/chat'
 import { CallButtons } from '../components/CallHost'
 import { IBubble, ISearch, IBack } from '../components/Icons'
 import { Go } from '../components/Go'
+import { cardUrl as url, Fan } from '../components/Circle'
 
 const STEP = 60
-const url = (c: Card) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
 function Tile({ card, value, qty = 1, tag }: { card: Card; value: number | null; qty?: number; tag?: string }) {
   return (
@@ -71,6 +71,8 @@ export default function FriendPage() {
         <div className="am-id"><h1>{p}</h1>{open && <p>{[tn(n, '{n} carte', '{n} cartes'), tn(open.wish.length, '{n} envie', '{n} envies')].join(', ')}</p>}</div>
         <div className="af-do">{friend && chat.status === 'ok' && <><Link to={`/amis/${f.id}/discussion`} className="btn primary"><IBubble />{tr('Écrire')}</Link><CallButtons id={f.id} name={p} /></>}<Link to={`/echange?ami=${f.id}`} className={'btn' + (friend && chat.status === 'ok' ? '' : ' primary')}>{tr('Échanger')}</Link></div>
       </section>
+
+      {open && <Fan cards={open.cards} />}
 
       {his === null && <div className="skel" style={{ height: 260 }} role="status" aria-label={tr('Chargement…')} />}
       {his === 'error' && <section className="box am-hello"><h2>{tr('Pas de connexion')}</h2><p>{tr('Vérifie ton réseau, puis réessaie.')}</p><div><button className="btn" onClick={() => setAgain(a => a + 1)}>{tr('Réessayer')}</button></div></section>}

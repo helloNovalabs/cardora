@@ -3,11 +3,12 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { loc, t as tr, tn } from '../lib/i18n'
 import { GIFT, GIFT_FRIENDS, isUuid, okPseudo, suggestPseudo, tradeOf, type Bonus, type FriendTrade, type Mine, type Peek } from '../lib/friendData'
-import { answerFriend, askFriend, joinGroup, keepBand, keepInvite, loadFriends, peekGroup, pendingBand, pendingInvite, personOf, removeFriend, savePerson, seeTrades, useFreshFriends, useFriends } from '../lib/friends'
+import { answerFriend, askFriend, isDone, joinGroup, keepBand, keepInvite, loadFeed, loadFriends, peekGroup, pendingBand, pendingInvite, personOf, removeFriend, savePerson, seeTrades, useFreshFriends, useFriends } from '../lib/friends'
 import { useChats, type Msg } from '../lib/chat'
 import { Logo } from '../components/Brand'
 import { CardFace } from '../components/CardFace'
 import { Circle } from '../components/Circle'
+import { Deals, News } from '../components/FriendFeed'
 import { saveProfile, useAccount } from '../lib/sync'
 import { shareUrl } from '../lib/share'
 import { toast } from '../lib/toast'
@@ -26,7 +27,7 @@ async function invite(code: string) {
   try { if (await shareUrl('Cardora', tr('Ajoute-moi sur Cardora pour voir mes cartes et faire des échanges'), inviteUrl(code))) toast(tr('Lien copié. Colle-le dans un message.')) } catch { toast(tr('Impossible de copier le lien.'), { tone: 'down' }) }
 }
 
-/** Mes amis : mon pseudo, les invitations, les demandes, nos échanges et leurs collections. */
+/** Mes amis : les demandes, les visages, un échange trouvé, les nouvelles et les discussions. */
 export default function Friends() {
   const s = useFriends(), acc = useAccount()
   const [params, setParams] = useSearchParams()
@@ -36,6 +37,9 @@ export default function Friends() {
   useFreshFriends()
   // Le code du lien est gardé sur l'appareil : il survit à la création du compte
   useEffect(() => { if (!params.has('i') && !params.has('g')) return; if (code) keepInvite(code); if (band) keepBand(band); setParams({}, { replace: true }) }, [])
+  // Les nouvelles : à l'ouverture, et quand j'ai un ami de plus ou de moins
+  const pals = s.friends.map(f => f.id + (f.show ? 1 : 0)).join()
+  useEffect(() => { if (s.status === 'ok' && pals) loadFeed() }, [s.status, pals])
   // Les réponses à mes échanges sont vues : la pastille s'éteint en quittant la page
   useEffect(() => () => seeTrades(), [])
   const forget = () => { keepInvite(null); setCode(null); keepBand(null); setBand(null) }
@@ -78,7 +82,9 @@ export default function Friends() {
       {alone ? <section className="box fr-first"><Meet /><Invite me={me} bonus={s.bonus} />{s.hasGroups && <button className="link fr-more" onClick={() => setSheet('group')}>{tr('Créer un groupe')}</button>}</section>
         : <Circle invite={() => setSheet('invite')} group={s.hasGroups ? () => setSheet('group') : undefined} />}
 
-      <div className="fr-two"><Talks /><Trades /></div>
+      <Deals />
+      <News />
+      <Talks />
 
       <section className="fr-show"><ShowCards /></section>
 
@@ -96,45 +102,43 @@ function Meet() {
   return <div className="fr-meet" aria-hidden>{hand(mine)}<ISwap />{hand([null, <Logo size={40} />, null], ' none')}</div>
 }
 
-/** Nos échanges, avec les cartes de chaque côté. Ceux qui attendent ma réponse passent en premier. */
-function Trades() {
-  const s = useFriends()
-  const [all, setAll] = useState(false)
-  const todo = (t: FriendTrade) => (t.mine ? t.status !== 'new' && !s.seen.has(t.id) : t.status === 'new')
-  const list = [...s.trades].sort((a, b) => Number(todo(b)) - Number(todo(a)) || b.at - a.at)
-  if (!list.length) return null
-  const say = (t: FriendTrade) => (t.mine ? t.status === 'new' ? tr('Attend sa réponse') : t.status === 'yes' ? tr('A accepté') : tr('A refusé') : t.status === 'new' ? tr('Attend ta réponse') : t.status === 'yes' ? tr('Tu as accepté') : tr('Tu as refusé'))
-  return (
-    <section>
-      <h2>{tr('Nos échanges')}</h2>
-      <ul className="am-list">{list.slice(0, all ? undefined : 3).map(t => {
-        const f = personOf(s, t.who)!, x = tradeOf(t)
-        return (
-          <li key={t.id}><Link to={`/echange?ami=${f.id}&recu=${t.id}`} className={'fr-tr' + (todo(t) ? ' new' : '')}>
-            <span className="fr-tr-h"><Face photo={f.photo} name={f.pseudo} size={34} /><b className="ellipsis">{f.pseudo}</b><small>{say(t)}</small></span>
-            <span className="fr-swap"><span><small>{tr('Tu donnes')}</small><Pile items={x?.give ?? []} /></span><ISwap /><span><small>{tr('Tu reçois')}</small><Pile items={x?.get ?? []} /></span></span>
-          </Link></li>)
-      })}</ul>
-      {list.length > 3 && <button className="link fr-more" onClick={() => setAll(a => !a)}>{all ? tr('Moins') : tr('Voir les {n}', { n: list.length })}</button>}
-    </section>
-  )
+const when = (at: number) => { const x = new Date(at); return x.toDateString() === new Date().toDateString() ? x.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }) : x.toLocaleDateString(loc(), { day: 'numeric', month: 'short' }) }
+const line = (m: Msg) => (m.kind === 'card' ? [m.body, m.card!.name].filter(Boolean).join(' ') : m.kind === 'set' ? m.body || m.set!.name : m.kind === 'call' ? (m.call === 'done' ? tr('Appel') : m.mine ? tr('Appel sans réponse') : tr('Appel manqué')) : m.body)
+const about = (t: FriendTrade) => (t.mine ? t.status === 'new' ? tr('Attend sa réponse') : t.status === 'yes' ? tr('A accepté') : tr('A refusé') : t.status === 'new' ? tr('Attend ta réponse') : t.status === 'yes' ? tr('Tu as accepté') : tr('Tu as refusé'))
+
+/** Un échange sur une ligne : ce que je donne, ce que je reçois, où il en est. */
+function Swap({ t, todo }: { t: FriendTrade; todo?: boolean }) {
+  const x = tradeOf(t)
+  return <Link to={`/echange?ami=${t.who}&recu=${t.id}`} className={'fr-sw' + (todo ? ' new' : '')}><Pile items={x?.give ?? []} /><ISwap /><Pile items={x?.get ?? []} /><small>{about(t)}</small></Link>
 }
 
-const when = (d: string) => { const x = new Date(d); return x.toDateString() === new Date().toDateString() ? x.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }) : x.toLocaleDateString(loc(), { day: 'numeric', month: 'short' }) }
-const line = (m: Msg) => (m.kind === 'card' ? m.body || m.card!.name : m.kind === 'set' ? m.body || m.set!.name : m.kind === 'call' ? (m.call === 'done' ? tr('Appel') : m.mine ? tr('Appel sans réponse') : tr('Appel manqué')) : m.body)
-/** Mes discussions, la plus récente d'abord. */
+/** Une ligne par personne ou par groupe : le dernier message, et l'échange en cours juste dessous. Ce qui attend ma réponse passe en premier. */
 function Talks() {
   const s = useFriends(), { chats } = useChats()
-  const list = chats.map(c => ({ c, p: c.group ? undefined : s.friends.find(f => f.id === c.room), g: c.group ? s.groups.find(g => g.id === c.room) : undefined })).filter(x => x.p || x.g)
-  if (!list.length) return null
+  const [old, setOld] = useState(false)
+  const todo = (t: FriendTrade) => (t.mine ? t.status !== 'new' && !s.seen.has(t.id) : t.status === 'new')
+  // En cours : sans réponse, réponse pas encore vue, ou accepté mais pas encore rangé dans ma collection
+  const live = s.trades.filter(t => personOf(s, t.who) && (t.status === 'new' || todo(t) || (t.status === 'yes' && !isDone(t.id) && Date.now() - t.at < 30 * 864e5)))
+  const past = s.trades.filter(t => personOf(s, t.who) && !live.includes(t))
+  const rooms = [...new Set([...chats.map(c => c.room), ...live.map(t => t.who)])]
+  const rows = rooms.map(id => {
+    const c = chats.find(x => x.room === id), g = c?.group ? s.groups.find(x => x.id === id) : undefined, p = c?.group ? undefined : personOf(s, id), deals = live.filter(t => t.who === id)
+    return { id, c, g, p, deals, at: Math.max(c ? Date.parse(c.last.at) : 0, ...deals.map(t => t.at)), rank: deals.some(todo) ? 2 : c?.fresh ? 1 : 0 }
+  }).filter(r => r.p || r.g).sort((a, b) => b.rank - a.rank || b.at - a.at)
+  if (!rows.length && !past.length) return null
   return (
     <section>
-      <h2>{tr('Messages')}</h2>
-      <ul className="am-list">{list.map(({ c, p, g }) => { const m = c.last, by = m.mine ? tr('Toi') : g ? personOf(s, m.who)?.pseudo ?? '' : ''; return (
-        <li key={c.room}><Link to={g ? `/amis/groupe/${c.room}/discussion` : `/amis/${c.room}/discussion`} className="am-tr">
-          {g ? <Cover pic={g.pic ?? ''} /> : <Face photo={p!.photo} name={p!.pseudo} />}
-          <span className="am-tx"><b className="ellipsis">{g?.name ?? p!.pseudo}</b><small className={'ellipsis' + (c.fresh ? ' new' : '')}>{by && by + ' : '}{line(m)}</small></span>
-          <span className="tk-r"><small className="num">{when(m.at)}</small>{c.fresh > 0 && <i className="new-n num">{c.fresh > 9 ? '9+' : c.fresh}</i>}</span></Link></li>) })}</ul>
+      <h2>{tr('Discussions')}</h2>
+      {rows.length > 0 && <ul className="am-list fr-talks">{rows.map(({ id, c, g, p, deals, at }) => { const m = c?.last, by = m && (m.mine ? tr('Toi') : g ? personOf(s, m.who)?.pseudo ?? '' : ''); return (
+        <li key={id}>
+          <Link to={g ? `/amis/groupe/${id}/discussion` : c ? `/amis/${id}/discussion` : `/amis/${id}`} className="am-tr">
+            {g ? <Cover pic={g.pic ?? ''} /> : <Face photo={p!.photo} name={p!.pseudo} />}
+            <span className="am-tx"><b className="ellipsis">{g?.name ?? p!.pseudo}</b><small className={'ellipsis' + (c?.fresh ? ' new' : '')}>{m ? <>{by && by + ' : '}{line(m)}</> : tr('Un échange entre vous')}</small></span>
+            <span className="tk-r"><small className="num">{when(at)}</small>{!!c?.fresh && <i className="new-n num">{c.fresh > 9 ? '9+' : c.fresh}</i>}</span></Link>
+          {deals.map(t => <Swap key={t.id} t={t} todo={todo(t)} />)}
+        </li>) })}</ul>}
+      {past.length > 0 && <button className="link fr-more" aria-expanded={old} onClick={() => setOld(o => !o)}>{old ? tr('Cacher les anciens échanges') : tn(past.length, 'Voir {n} ancien échange', 'Voir {n} anciens échanges')}</button>}
+      {old && <ul className="am-list fr-talks fr-past">{past.map(t => { const p = personOf(s, t.who)!; return <li key={t.id}><span className="am-tr"><Face photo={p.photo} name={p.pseudo} size={34} /><b className="ellipsis">{p.pseudo}</b><small className="muted num">{when(t.at)}</small></span><Swap t={t} /></li> })}</ul>}
     </section>
   )
 }

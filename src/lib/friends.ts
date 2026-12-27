@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { NOBODY, NO_BANDS, newsCount, okPhoto, readBanner, readBonus, readPeek, readBands, readCircle, readFriendCards, readGroup, readGroupCards, type Bands, type Bonus, type Circle, type FriendCards, type GroupCard, type GroupData, type Peek } from './friendData'
+import { NOBODY, NO_BANDS, newsCount, okPhoto, readBanner, readBonus, readPeek, readBands, readCircle, readFeed, readFriendCards, readGroup, readGroupCards, type Bands, type Bonus, type Circle, type Feed, type FriendCards, type GroupCard, type GroupData, type Peek } from './friendData'
 import type { Card } from './types'
 import { getAccount, onAccount } from './sync'
 
@@ -11,14 +11,16 @@ export type FriendStatus = 'off' | 'load' | 'ok' | 'absent' | 'error'
 /** hasGroups : la base connaît les groupes (supabase/008_groupes.sql est lancé). */
 interface State extends Circle, Bands { status: FriendStatus; seen: Set<string>; hasGroups: boolean
   /** null : la base ne connaît pas encore le parrainage ni les liens de groupe (supabase/009_parrainage.sql). */
-  bonus: Bonus | null }
+  bonus: Bonus | null
+  /** Ce qui se passe chez mes amis. null : pas encore lu, ou la base ne le connaît pas (supabase/014_quoi_de_neuf.sql). */
+  feed: Feed | null }
 
 const PHOTO = 'cardora-photo', SEEN = 'cardora-echanges-vus', INVITE = 'cardora-invitation', BAND = 'cardora-invitation-groupe', DONE = 'cardora-echanges-faits'
 const read = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
 const write = (k: string, v: string | null) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v) } catch { /* navigation privée */ } }
 const readList = (k: string): string[] => { try { const l = JSON.parse(read(k) ?? '[]'); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : [] } catch { return [] } }
 
-let state: State = { ...NOBODY, ...NO_BANDS, hasGroups: false, bonus: null, status: 'off', seen: new Set(readList(SEEN)) }
+let state: State = { ...NOBODY, ...NO_BANDS, hasGroups: false, bonus: null, feed: null, status: 'off', seen: new Set(readList(SEEN)) }
 const subs = new Set<() => void>()
 const set = (s: Partial<State>) => { state = { ...state, ...s }; subs.forEach(f => f()) }
 const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
@@ -67,7 +69,7 @@ export function startFriends() {
     email = e; banners.clear()
     const photo = e ? savedPhoto(e) : null
     if (!e) write(PHOTO, null)
-    set({ ...NOBODY, ...NO_BANDS, hasGroups: false, bonus: null, status: e ? 'load' : 'off', me: photo ? { pseudo: null, photo, show: true, code: '' } : null })
+    set({ ...NOBODY, ...NO_BANDS, hasGroups: false, bonus: null, feed: null, status: e ? 'load' : 'off', me: photo ? { pseudo: null, photo, show: true, code: '' } : null })
     // Après l'affichage de la page
     if (e) window.setTimeout(loadFriends, 600)
   }
@@ -172,6 +174,16 @@ export async function friendCards(id: string): Promise<FriendCards | 'ferme' | '
   if (!got) return r.bad ? 'error' : 'ferme'
   const fr = await inFr([...got.cards, ...got.wish])
   return { cards: got.cards.map(fr), wish: got.wish.map(fr) }
+}
+
+/** Les nouvelles de mes amis et les échanges possibles, en une seule lecture. Sans réseau, on garde ce qui est à l'écran. */
+export async function loadFeed() {
+  const who = email
+  if (!who) return
+  const r = await rpc('friends_feed'), got = r.bad ? null : readFeed(r.data)
+  if (!got) return
+  const fr = await inFr([...got.news, ...got.get, ...got.give])
+  if (email === who) set({ feed: { news: got.news.map(fr), get: got.get.map(fr), give: got.give.map(fr) } })
 }
 
 /** Mes groupes. Chaque action renvoie un message d'erreur, ou null. */

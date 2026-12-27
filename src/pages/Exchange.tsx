@@ -4,12 +4,12 @@ import { t as tr } from '../lib/i18n'
 import { isFr } from '../lib/frNames'
 import { gameName, pickGames, priceFor } from '../lib/games'
 import { canFind, findCards } from '../lib/cardSearch'
-import { fmt, getState, toEur, unitValue, useCollection, type Owned } from '../lib/store'
-import { applyTrade, fairness, fromSealed, hidePaid, toBalance, toLink, total, unit, type Item } from '../lib/trade'
+import { fmt, getState, toEur, unitValue, useCollection } from '../lib/store'
+import { applyTrade, draftKey, fairness, fromFriend, fromOwned, fromSealed, hidePaid, toBalance, toLink, total, unit, type Item } from '../lib/trade'
 import { isSealed, packTrade, readTrade, shareUrl, type LinkItem } from '../lib/share'
 import { openCard } from '../lib/openLink'
 import { answerTrade, friendCards, isDone, markDone, personOf, seeTrades, sendTrade, useFreshFriends, useFriends } from '../lib/friends'
-import { arrange, friendValue, tradeOf, type FriendCard, type FriendCards } from '../lib/friendData'
+import { arrange, tradeOf, type FriendCards } from '../lib/friendData'
 import { Face } from '../components/Face'
 import type { Card, Price } from '../lib/types'
 import { toast } from '../lib/toast'
@@ -17,13 +17,10 @@ import { CardFace } from '../components/CardFace'
 import { GradeTag, SealedPic } from '../components/Marks'
 import { IPlus, ISearch, IShare } from '../components/Icons'
 
-const DRAFT = 'cardora-echange'
 type Sides = { give: Item[]; get: Item[]; cash: number }
 const EMPTY: Sides = { give: [], get: [], cash: 0 }
 type Side = 'give' | 'get'
 
-const fromOwned = (o: Owned): Item => ({ key: o.card.key, card: o.card, qty: 1, market: unitValue(o), price: o.price, tag: o.grade ? `${o.grade.by} ${o.grade.g}` : undefined })
-const fromFriend = (x: FriendCard): Item => ({ key: x.card.key, card: x.card, qty: 1, market: friendValue(x), price: x.price, tag: x.tag })
 const nameOf = (x: Item) => x.card?.name ?? x.sealed?.name ?? ''
 const toNum = (v: string) => { const n = parseFloat(v.replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : null }
 /** Un brouillon par ami, plus celui des échanges par lien. */
@@ -165,7 +162,7 @@ export default function Exchange() {
   // Avec un ami : ?ami=<id>, et ?recu=<id de l'échange> pour ouvrir celui qu'on s'est envoyé
   const circle = useFriends(), ami = params.get('ami'), recu = params.get('recu')
   const friend = personOf(circle, ami), trade = friend && circle.trades.find(t => t.id === recu && t.who === friend.id)
-  const key = ami ? `${DRAFT}-${ami}` : DRAFT, link = hash || trade?.link
+  const key = draftKey(ami), link = hash || trade?.link
   const [his, setHis] = useState<FriendCards | null>(null)
   const [orig, setOrig] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)

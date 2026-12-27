@@ -1,5 +1,6 @@
 import type { Card, Price } from './types'
 import type { LinkItem } from './share'
+import { friendValue, type FriendCard } from './friendData'
 import { addCard, deleteSealed, getState, restoreCards, saveSealed, setQty, unitValue, type Owned, type Sealed } from './store'
 
 /** Une ligne d'un côté de l'échange. `own` : le prix changé à la main (il passe devant le marché). */
@@ -9,6 +10,10 @@ export interface Item {
   sealed?: Pick<Sealed, 'name' | 'kind' | 'game' | 'setName' | 'image'>
   price?: Price | null
 }
+export const fromOwned = (o: Owned): Item => ({ key: o.card.key, card: o.card, qty: 1, market: unitValue(o), price: o.price, tag: o.grade ? `${o.grade.by} ${o.grade.g}` : undefined })
+export const fromFriend = (x: FriendCard): Item => ({ key: x.card.key, card: x.card, qty: 1, market: friendValue(x), price: x.price, tag: x.tag })
+/** Où l'échange pas encore envoyé est gardé sur l'appareil : un par ami, plus celui des échanges par lien. */
+export const draftKey = (friend?: string | null) => 'cardora-echange' + (friend ? '-' + friend : '')
 /** Un produit scellé, à sa valeur notée seulement : ce qu'on a payé ne part jamais chez l'autre. */
 export const fromSealed = (x: Sealed): Item => ({ key: x.id, qty: 1, market: x.value, sealed: { name: x.name, kind: x.kind, game: x.game, setName: x.setName, image: x.image } })
 /** Un ancien brouillon pouvait contenir le prix payé : on reprend la valeur notée. */
