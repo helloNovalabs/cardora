@@ -1,0 +1,70 @@
+/** Les coffrets Pokémon en français : les noms du site officiel quand ils existent (« Boîte Légendes Azur »), sinon les mots traduits.
+ *  `before` passe avant la recherche du type de produit, `after` une fois les Pokémon traduits. */
+type R = [RegExp, string]
+export const POKE_TYPES: [RegExp, string, string][] = [
+  [/trainer's toolkit/i, 'Nécessaire du Dresseur', 'necessaire du dresseur'],
+  [/collector('s)? (chest|bundle)( tin)?/i, 'Coffre de collection', 'coffre de collection'],
+  [/holiday calendar/i, 'Calendrier des fêtes', 'calendrier'],
+  [/BallTin/, 'Boîte', 'boite'],
+  [/^poke ball tins?/i, 'Boîte Poké Ball', 'boite poke ball'],
+  [/epic collection ex deck/i, 'Deck Collection épique ex', 'deck ex'],
+  [/twin mini portfolio and booster packs/i, 'Lot 2 mini-classeurs et boosters', 'mini classeur boosters'],
+  [/trio pin blister/i, 'Blister trio avec pin’s', 'blister pins'],
+  [/back to school eraser blister/i, 'Blister de rentrée avec gomme', 'blister rentree gomme'],
+  [/back to school pencil case/i, 'Trousse de rentrée', 'trousse rentree'],
+  [/back to school bundle/i, 'Lot de rentrée', 'lot rentree'],
+  [/premium tournament collection( box)?/i, 'Coffret Tournoi premium', 'tournoi premium'],
+  [/collector'?s? pin two pack blisters?|checklane 2-pack pin blister/i, 'Blister 2 boosters avec pin’s', 'blister pins'],
+  [/(collector )?pin 3 pack blister/i, 'Blister 3 boosters avec pin’s', 'blister pins'],
+  [/(enhanced )?2[- ]pack blister( pack)?|checklane 2-pack blister/i, 'Blister 2 boosters', 'duopack'],
+  [/checklane 2 mini-pack blister/i, 'Blister 2 mini-boosters', 'blister'],
+  [/league battle decks?/i, 'Deck Combat de Ligue', 'deck combat de ligue'],
+  [/deluxe battle decks?/i, 'Deck Combat Deluxe', 'deck combat deluxe'],
+  [/mega battle decks?/i, 'Deck Méga-Combat', 'deck mega combat'],
+  [/rival battle decks?/i, 'Deck Combat Rivalité', 'deck combat rivalite'],
+  [/battle arena decks?/i, 'Deck Arène de Combat', 'deck arene de combat'],
+  [/(^(ex|V) )?\bbattle decks?( bundle)?\b/i, 'Deck Combat', 'deck combat'],
+  [/battle box/i, 'Coffret Combat', 'coffret combat'],
+  [/treasure chest tin/i, 'Coffre au trésor', 'coffre tresor'],
+  [/adventure chest/i, 'Coffre d’aventure', 'coffre aventure'],
+  [/mini tins?/i, 'Mini-boîte', 'mini boite'],
+  [/stacking tins?:?/i, 'Boîte empilable', 'boite empilable'],
+  [/\btins\b/i, 'Pokébox', 'pokebox'],
+]
+const BEFORE: R[] = [
+  [/\bPok[eé]mon TCG:\s*/i, ''], [/^Pokemon (- )?(?=(Poke Ball|Stacking) Tin)/i, ''], [/^(Pok[eé]mon )?Collector's Chest Plus Pencil Case/i, "Collector's Chest (avec trousse)"],
+  [/^(.*?) Showcase$/i, 'Showcase Box $1'],
+  [/\b(Spring|Summer|Fall|Winter) (\d{4}) (Collector('s)? (?:Chest|Bundle)( Tin)?)/i, '$3 ($1 $2)'], [/Back[- ]to[- ]School (\d{4}) Collector Chest/i, 'Collector Chest (rentrée $1)'],
+  [/(?: Tin)? \+ (.+? Ball) 2-Pack(?= \(|$)/, ' (avec une $1)'], [/(Poke Ball Tin) \+ 2 Kanto Power Mini Tins - (.+)/i, '$1 - $2 (avec 2 mini-boîtes Puissance de Kanto)'],
+  [/^Poke Ball Tin - ((?:\w+ )?Ball)/i, '$1 BallTin'],
+  [/^2 Booster Packs (?:&|and) (.+?) Collector's Pin$/i, "Collector's Pin Two Pack Blister [$1]"], [/\bwith (?=(Zacian|Zamazenta))/g, 'avec '], [/ (\d+)-Pack$/, ' [Set of $1]'], [/[([](?:Bundle|Set) of (\d+)[)\]]/i, '[Set of $1]'],
+  [/[([](?:International(?: Edition)?|EU Exclusive)[)\]]/i, '(International Version)'], [/Live Code Card/i, 'avec code Live'], [/General Mills 25th Anniversary/i, 'promo céréales General Mills (25 ans)'], [/Portfolio & Booster/, 'Portfolio and Booster'],
+  [/Battle Deck & 2 Booster Bundle/i, 'Battle Deck (avec 2 boosters)'], [/^Retail Exclusive Pokemon (.+) \+ Poke Ball Tin$/i, '$1 (avec une Boîte Poké Ball)'],
+  [/\bSpring (?=\d{4})/, 'printemps '], [/\bSummer (?=\d{4})/, 'été '], [/\bFall (?=\d{4})/, 'automne '], [/\(Q1 (\d{4})\)/, '(début $1)'], [/\(Q2 (\d{4})\)/, '(printemps $1)'], [/\(Q3 (\d{4})\)/, '(été $1)'], [/\(Q4 (\d{4})\)/, '(automne $1)'],
+  // Noms officiels
+  [/Azure Legends/i, 'Légendes Azur'], [/Slashing Legends/i, 'Légendes Tranchantes'], [/Paradox Destinies/i, 'Destinée Paradoxe'], [/Paradox Clash/i, 'Choc Paradoxe'], [/Mega Forces/i, 'Méga Puissances'], [/Mega Moonlit/i, 'Méga Clair de Lune'],
+  [/Lumiose City/i, 'Illumis'], [/Vibrant Paldea/i, 'Magnifique Paldea'], [/Wonderful Waters/i, 'Eaux Extraordinaires'],
+  // Mots traduits
+  [/Paldea Legends/i, 'Légendes de Paldea'], [/Paldea Partners/i, 'Partenaires de Paldea'], [/Paldea Friends/i, 'Amis de Paldea'], [/Kanto Friends/i, 'Amis de Kanto'], [/Kanto Power/i, 'Puissance de Kanto'], [/Galar Power/i, 'Puissance de Galar'], [/Galar Pals?\b/i, 'Copains de Galar'], [/Galar Challengers/i, 'Challengers de Galar'],
+  [/Sinnoh Stars?/i, 'Étoiles de Sinnoh'], [/Hidden Potential/i, 'Potentiel caché'], [/Divergent Powers/i, 'Pouvoirs divergents'], [/Elemental Power/i, 'Pouvoir élémentaire'], [/Strong Bonds/i, 'Liens forts'], [/Triple Whammy/i, 'Triple Choc'], [/Mighty Mysterious/i, 'Mystère et Puissance'],
+  [/V Powers/i, 'Pouvoirs V'], [/V Heroes/i, 'Héros V'], [/V Forces/i, 'Forces V'], [/Eevee Evolutions?/i, 'Évolutions d’Évoli'], [/(Dragonite|Salamence) Dragons/i, 'Dragons $1'], [/VMAX Dragons/i, 'Dragons VMAX'],
+  [/Legendary Beasts/i, 'Chiens légendaires'], [/Legendary Birds/i, 'Oiseaux légendaires'], [/Legendary Warriors/i, 'Guerriers légendaires'], [/Legendary Dragons of Unova/i, 'Dragons légendaires d’Unys'], [/Legends of Johto/i, 'Légendes de Johto'], [/Clash of Legends/i, 'Choc des Légendes'], [/World of Illusions/i, 'Monde des Illusions'],
+  [/Paradox Wisdom/i, 'Sagesse Paradoxe'], [/Paradox Fury/i, 'Fureur Paradoxe'], [/Paradox Powers/i, 'Pouvoirs Paradoxe'], [/Dark Powers/i, 'Pouvoirs obscurs'], [/Combined Powers/i, 'Pouvoirs combinés'], [/Evolving Powers/i, 'Pouvoirs en évolution'], [/Heavy Hitters/i, 'Poids lourds'], [/Grand Adventure/i, 'Grande Aventure'],
+  [/Masks of Ogerpon/i, 'Masques d’Ogerpon'], [/Small But Mighty/i, 'Petits mais costauds'], [/Mythical Squishy/i, 'Fabuleux tout doux'], [/Tera Team/i, 'Équipe Téra'], [/Tera Brawlers/i, 'Bagarreurs Téra'], [/Meddling Sparks/i, 'Étincelles farceuses'], [/TAG TEAM Generations/i, 'Générations Escouade'], [/TAG TEAM Powers/i, 'Pouvoirs Escouade'],
+  [/Treasures of Ruin/i, 'Trésors du Fléau'], [/Paradox Pok[eé]mon/i, 'Pokémon Paradoxe'], [/Trainer's Legendary/i, 'Légendaire du Dresseur'], [/Pokemon Champions/i, 'Champions Pokémon'], [/Pokemon Day/i, 'Jour Pokémon'], [/Valentine[’']s Day/i, 'Saint-Valentin'], [/Let's Play( Pokemon TCG)?/i, 'À toi de jouer'], [/BW Sneak-Peek/i, 'Aperçu Noir et Blanc'],
+  [/EX (Series )?Collector's/i, 'Collector EX'], [/Diamond & Pearl Collector's/i, 'Collector Diamant et Perle'], [/(SWSH )?Basic Energy/i, 'Énergies de base'], [/General Mills Promo/i, 'promo céréales General Mills'], [/Double Album/i, 'Double Album'], [/Sword & Shield - /i, ''], [/Mythical (?=2-Pack)/i, ''],
+  [/(\d+)th Movie Commemoration Set/i, 'Souvenir du $1e film Box'], [/Kanto\]/i, 'Kanto]'], [/Sun & Moon\]/i, 'Soleil et Lune]'], [/Retail Version/i, ''],
+  [/\bWater\b/, 'Eau'], [/\bGrass\b/, 'Plante'], [/\bElectric\b/, 'Électrique'], [/\bPsychic\b/, 'Psy'], [/\bMetal\b/, 'Métal'], [/ Cards\]$/, ']'], [/ (GX|EX|V|ex) \/ /g, ' $1 / '],
+  // Les Balls
+  [/\bGreat Ball\b/i, 'Super Ball'], [/\bUltra Ball\b/i, 'Hyper Ball'], [/\bPremier Ball\b/i, 'Honor Ball'], [/\bQuick Ball\b/i, 'Rapide Ball'], [/\bLuxury Ball\b/i, 'Luxe Ball'], [/\bDive Ball\b/i, 'Scuba Ball'], [/\bDusk Ball\b/i, 'Sombre Ball'], [/\bLevel Ball\b/i, 'Niveau Ball'], [/\bLure Ball\b/i, 'Appât Ball'], [/\bMoon Ball\b/i, 'Lune Ball'], [/\bRepeat Ball\b/i, 'Bis Ball'], [/\bPoke Ball\b(?! Tin)/i, 'Poké Ball'],
+]
+const WHO: Record<string, string> = { Hop: 'de Nabil', Iono: 'de Mashynn', Cynthia: 'de Cynthia', 'Team Rocket': 'de la Team Rocket' }
+const AFTER: R[] = [
+  [/Sword (&|et) Shield - /i, ''], [/Ice Rider Sylveroy( VMAX)?/gi, 'Sylveroy$1 le Cavalier du Froid'], [/Shadow Rider\/Sylveroy VMAX le Cavalier du Froid/, 'Sylveroy VMAX, Cavaliers d’Effroi et du Froid'], [/Shadow Rider Sylveroy( VMAX)?/gi, 'Sylveroy$1 le Cavalier d’Effroi'], [/Dawn Wings Necrozma/gi, 'Necrozma Ailes de l’Aurore'], [/Dusk Mane Necrozma/gi, 'Necrozma Crinière du Couchant'], [/Sirfetch['’]d de Galar/gi, 'Palarticho de Galar'], [/^(.*)Évoli Pokemon$/, '$1Évoli'],
+  [/Black Kyurem/gi, 'Kyurem Noir'], [/White Kyurem/gi, 'Kyurem Blanc'], [/Bloodmoon (Ursaking(-ex)?)/gi, '$1 Lune Vermeille'], [/Origin Forme (Palkia( VSTAR)?)/gi, '$1 Forme Originelle'], [/Single Strike/gi, 'Poing Final'], [/Rapid Strike/gi, 'Mille Poings'], [/Rapid\/Poing Final/gi, 'Mille Poings / Poing Final'],
+  [/\bMarnie\b/g, 'Rosemary'], [/\bSteven\b/g, 'Pierre'], [/\bKlara\b/g, 'Sophora'], [/\bCyrus\b/g, 'Hélio'], [/\bLillie\b/g, 'Lilie'], [/\bIono\b(?!['’])/g, 'Mashynn'], [/Professor Juniper/g, 'Professeure Keteleeria'],
+  [/\bLegend\b/g, 'LÉGENDE'], [/\bPins?\]/g, ']'], [/\bPin\)/g, ')'], [/,? (&|and) /g, ' et '], [/&\./g, 'et'], [/\(3-tab\)/i, '(grand carton)'], [/\(1-tab\)/i, '(petit carton)'], [/ +\)/g, ')'],
+]
+const run = (s: string, l: R[]) => l.reduce((a, [re, to]) => a.replace(re, to), s)
+export const pokeBefore = (s: string) => run(s, BEFORE)
+export const pokeAfter = (s: string) => run(s.replace(/\b(Hop|Iono|Cynthia|Team Rocket)['’]s ([^(),&/]+?)(?=\s*($|[(),&/]| and ))/g, (_, w: string, m: string) => `${m} ${WHO[w]}`), AFTER)

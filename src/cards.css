@@ -140,5 +140,6 @@ img.lying { object-fit: contain !important; }
 .sb-pic img.wide { position: absolute; inset: 0; object-fit: cover; }
 .sb-pic em { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--up); color: #fff; } .sb-pic em svg { width: 15px; height: 15px; }
 .sb-n { font-size: 13.5px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sb-l { justify-self: start; align-self: flex-start; padding: 2px 7px; border-radius: 6px; background: var(--bg-2); color: var(--muted); font-size: 11.5px; font-weight: 600; }
 .sb-p { font-weight: 700; } .sb-p small { font-weight: 400; color: var(--muted); }
 .sb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 16px 12px; }

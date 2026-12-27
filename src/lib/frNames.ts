@@ -1,3 +1,4 @@
+import { POKE_TYPES, pokeAfter, pokeBefore } from './pokeBoxFr'
 import { cachedJson } from './cache'
 import { politeFetch } from './polite'
 import { getAppLang } from './i18n'
@@ -125,7 +126,7 @@ export async function markFr(game: GameId, sets: SetInfo[]): Promise<SetInfo[]> 
     : game === 'fab' ? /^Histor(y|ic) Pack/i.test(s.name)
     : game === 'lorcana' ? !/^(D23|EPCOT)\b/.test(s.name)
     : !!opSetFr(s.name) || s.code === 'OP-PR'
-  return sets.map(s => ({ ...s, region: is(s) ? 'fr' as const : 'us' as const }))
+  return sets.map(s => ({ ...s, region: s.id === 'coffrets' || is(s) ? 'fr' as const : 'us' as const }))
 }
 
 /** Extensions annoncées, pas encore dans les listes : noms lus sur les sites officiels français (décembre 2026). */
@@ -209,6 +210,7 @@ const TYPES: [RegExp, string, string][] = [
   [/(\d+)[- ]pack blisters?/i, 'Blister $1 boosters', 'tripack'],
   [/blisters?( pack)?/i, 'Blister', 'blister'],
   [/collector booster( pack)?/i, 'Booster collector', 'booster collector'],
+  [/(sleeved )?play booster$/i, 'Booster de jeu', 'booster'],
   [/(omega|play|set|draft)? ?booster pack/i, 'Booster', 'booster'],
   [/build (&|and) battle (stadium|box)/i, 'Kit d’avant-première', 'kit avant premiere'],
   [/prerelease (pack|box|kit)/i, 'Kit d’avant-première', 'avant premiere'],
@@ -247,13 +249,14 @@ export const usOnly = (name: string) => /\((japanese|korean|chinese|german|itali
 /** Le nom français d'un produit scellé, et les mots à taper dans une boutique française. */
 export function sealedToFr(name: string, setName: string, sets: Map<string, string>, game: GameId): { name: string; q: string } {
   let rest = name.replace(/^disney lorcana:\s*/i, '').replace(/[“”]/g, '"')
+  if (game === 'pokemon') rest = pokeBefore(rest)
   const bare = bareSet(setName).replace(/^(Commander|Structure Deck|Extra Booster): /, '').replace(/\s*\([^)]*\)$/, '')
   const fr = sets.get(clean(setName))
   let hit = false
   if (bare.length > 2) rest = rest.replace(new RegExp(esc(bare), 'i'), () => { hit = true; return '\u0001' })
   // Le type est cherché hors du nom de l'extension (« Deck », « Box » peuvent en faire partie)
-  const t = TYPES.find(([re]) => re.test(rest))
-  if (!t) return { name: (game === 'pokemon' ? monsToFr(rest) : rest).replace('\u0001', fr ?? bare), q: rest.replace('\u0001', fr ?? bare) }
+  const t = (game === 'pokemon' ? [...POKE_TYPES, ...TYPES] : TYPES).find(([re]) => re.test(rest))
+  if (!t) return { name: (game === 'pokemon' ? pokeAfter(monsToFr(rest)) : rest).replace('\u0001', fr ?? bare), q: rest.replace('\u0001', fr ?? bare) }
   const lead = t[1].replace('$1', rest.match(t[0])?.[1] ?? '')
   const tin = lead === 'Pokébox' && game !== 'pokemon' ? 'Boîte métal' : lead
   rest = rest.replace(t[0], ' ')
@@ -276,7 +279,7 @@ export function sealedToFr(name: string, setName: string, sets: Map<string, stri
   if (/^Deck/.test(lead)) rest = rest.replace(/\bdecks?\b/gi, ' ')
   if (/Extra Booster/.test(lead)) { rest = rest.replace(/\b(box|booster pack|booster box|sleeved booster pack|pack)\b/gi, ' ') }
   rest = rest.replace(/ Line\]/g, ']').replace(/[[(]([^\])]+)[\])]/g, '($1)')
-  if (game === 'pokemon') rest = monsToFr(rest)
+  if (game === 'pokemon') rest = pokeAfter(monsToFr(rest))
   if (game === 'lorcana') rest = rest.replace(/ - (.+?)( Edition)?$/i, (_, n: string) => ` - ${charToFr(n)}`)
   if (game === 'onepiece') rest = rest.replace(/\b(RED|GREEN|BLUE|PURPLE|BLACK|YELLOW)\b/g, c => ({ RED: 'rouge', GREEN: 'vert', BLUE: 'bleu', PURPLE: 'violet', BLACK: 'noir', YELLOW: 'jaune' } as Record<string, string>)[c])
   rest = rest.replace(/- (\d+)(st|nd|rd|th) Anniversary Tournament/i, '(tournoi du $1e anniversaire)').replace(/- Foil$/i, '(brillant)').replace(/^\s*(\d+): /, '$1 : ')

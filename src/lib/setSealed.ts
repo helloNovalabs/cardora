@@ -1,6 +1,8 @@
 import { cachedJson } from './cache'
-import { gameMeta, isPokeTcgSet, swapGroup, tcgdexAt, type SetData } from './games'
+import { LEFT, seriesSealed, soldBadge, soldIn, soloBadge, soloSealed } from './coffrets'
+import { gameMeta, isPokeTcgSet, swapFrom, swapGroup, tcgdexAt, type SetData } from './games'
 import { frBoxes, boxPic } from './frBoxes'
+import { getAppLang } from './i18n'
 import { getPokeLang } from './pokeLang'
 import { kindOf } from './sealedSearch'
 import { sealedPictures, tcgSealed, tcgSets, type TcgSealed } from './tcg'
@@ -63,34 +65,67 @@ async function groupsOf(game: GameId, set: SetInfo): Promise<[cat: number, ids: 
   return null
 }
 
+/** Une page Pokémon prise chez TCGplayer (« tcg-24451 ») : les extensions TCGdex qu'elle remplace. */
+export function seriesIds(game: GameId, id: string): string[] {
+  if (game !== 'pokemon' || !isPokeTcgSet(id)) return [id]
+  const g = Number(id.slice(4))
+  return [id, ...Object.keys(POKE).filter(k => POKE[k].includes(g)), ...swapFrom(id)]
+}
+
 /** Un carton entier (la caisse d'un magasin) : montré en dernier. */
 const isCase = (n: string) => /\bcase\b/i.test(n)
 const RANK = { coffret: 0, display: 1, booster: 2, deck: 3 }
-/** Les coffrets d'abord, puis displays, boosters et decks ; dans chaque sorte, du plus cher au moins cher. Cartons et produits sans photo à la fin. */
-export function sortSealed(list: TcgSealed[]): TcgSealed[] {
-  const key = (x: TcgSealed) => (isCase(x.name) ? 20 : 0) + (x.image ? 0 : 10) + RANK[kindOf(x.name)]
+/** Les coffrets d'abord, puis displays, boosters et decks ; dans chaque sorte, du plus cher au moins cher. Cartons et produits sans photo à la fin.
+ *  `far` : 0 = les produits de l'extension, 1 = ceux qui mélangent plusieurs extensions, 2 = ceux d'une autre langue. */
+export function sortSealed(list: TcgSealed[], far: (x: TcgSealed) => number = () => 0): TcgSealed[] {
+  const key = (x: TcgSealed) => (isCase(x.name) ? 200 : far(x) * 50) + (x.image ? 0 : 10) + RANK[kindOf(x.name)]
   return [...list].sort((a, b) => key(a) - key(b) || (toEur(b.price) ?? 0) - (toEur(a.price) ?? 0))
 }
 
-/** Chaque produit avec son extension chez TCGplayer : c'est ce nom anglais qui permet de traduire le sien. */
-export async function setSealed(game: GameId, d: SetData): Promise<{ x: TcgSealed; set: SetInfo; /** Son nom officiel en français */ fr?: string }[]> {
+/** Un produit d'une collection. `set` : son extension chez TCGplayer (c'est ce nom anglais qui permet de traduire le sien). */
+export interface Boxed { x: TcgSealed; set: SetInfo; /** Son nom, déjà dans la bonne langue */ own?: string; /** « En anglais », « Exclusivité française »… */ badge?: string; /** Sorti seulement dans cette langue : quand, et où */ solo?: { date?: string; shop?: string; card?: string } }
+
+/** La langue du catalogue : celle choisie pour les cartes Pokémon, sinon celle de l'appli. */
+const catalogLang = (game: GameId) => (game === 'pokemon' ? getPokeLang() : game === 'pokemonzh' ? 'zh' : getAppLang())
+/** Montré dans ce catalogue ? Pokémon a un catalogue par langue : ce qui n'existe que dans une autre y reste. Les autres jeux n'en ont qu'un : on garde tout, étiqueté. */
+export const soldHere = (game: GameId, name: string, lang = catalogLang(game)) => {
+  const t = soldIn(name)
+  return game !== 'pokemon' || !t || t === lang || t === 'eu' || t === 'en' || (t === 'us' && lang === 'en')
+}
+
+export async function setSealed(game: GameId, d: SetData): Promise<Boxed[]> {
+  const lang = catalogLang(game), ids = seriesIds(game, d.set.id)
   let list = d.sealed ?? []
-  if (!d.sealed && !isPokeTcgSet(d.set.id)) {
+  const seen = new Set<number>(), once = (l: TcgSealed[]) => l.filter(x => !seen.has(x.id) && seen.add(x.id))
+  if (!d.sealed && !isPokeTcgSet(d.set.id) && d.set.id !== LEFT) {
     const g = await groupsOf(game, d.set)
-    if (!g) return []
-    const seen = new Set<number>()
-    list = (await Promise.all(g[1].map(id => tcgSealed(g[0], id)))).flat().filter(x => !seen.has(x.id) && seen.add(x.id)).map(x => ({ ...x }))
+    list = g ? once((await Promise.all(g[1].map(id => tcgSealed(g[0], id)))).flat()).map(x => ({ ...x })) : []
     sealedPictures(list)
-  }
+  } else once(list)
+  // Le japonais a son propre catalogue : pas de coffrets occidentaux dedans
+  const mixed = lang === 'ja' ? [] : once(await seriesSealed(game, ids)), far = new Set(d.set.id === LEFT ? [] : mixed.map(x => x.id))
+  list = [...list, ...mixed].filter(x => soldHere(game, x.name, lang))
   const names = new Map<string, string>()
-  if (game === 'pokemon' && getPokeLang() === 'fr' && list.length) {
+  if (game === 'pokemon' && lang === 'fr' && list.length) {
     // La photo et le nom officiels français, quand la fiche montre ce produit seul
     const boxes = (await frBoxes().catch(() => [])).filter(b => b.src && !/^(lots|coffrets|collections|decks)\b/i.test(b.n))
     const pics = new Map(boxes.map(b => [b.src, boxPic(b)]))
     for (const b of boxes) names.set(b.src, b.n)
     list = list.map(x => (pics.has(x.src) ? { ...x, image: pics.get(x.src)! } : x))
   }
-  if (!list.length) return []
-  const sets = new Map((await tcgSets(gameMeta(game)!.tcg!)).map(s => [s.id, s]))
-  return sortSealed(list).map(x => ({ x, set: sets.get(x.src.split('/')[1]) ?? d.set, fr: names.get(x.src) }))
+  const solo: Boxed[] = (game === 'pokemon' || game === 'pokemonzh' ? await soloSealed(lang, ids) : []).map(b => {
+    const card = b.c && d.cards.find(c => c.id === b.c)
+    return { x: { id: b.id, name: b.n, image: (card && card.image) || '', price: null, src: '' }, set: d.set, own: b.n, badge: soloBadge(lang), solo: { date: b.d, shop: b.m, card: card && card.image ? card.name : undefined } }
+  })
+  if (!list.length) return solo
+  const cat = gameMeta(game)?.tcg
+  const sets = new Map((cat ? await tcgSets(cat) : []).map(s => [s.id, s]))
+  const away = (x: TcgSealed) => { const t = soldIn(x.name); return t && t !== lang && t !== 'eu' && !(t === 'us' && lang === 'en') ? 2 : far.has(x.id) ? 1 : 0 }
+  const all = sortSealed(list, away).map((x): Boxed => {
+    const t = soldIn(x.name)
+    return { x, set: sets.get(x.src.split('/')[1]) ?? d.set, own: names.get(x.src), badge: t && t !== lang ? soldBadge(t) : undefined }
+  })
+  // Les exclusivités de la langue juste après les produits de l'extension
+  const at = all.findIndex(b => away(b.x) > 0 || isCase(b.x.name))
+  return at < 0 ? [...all, ...solo] : [...all.slice(0, at), ...solo, ...all.slice(at)]
 }

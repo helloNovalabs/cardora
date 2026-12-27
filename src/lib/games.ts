@@ -1,4 +1,5 @@
 import { getPokeLang } from './pokeLang'
+import { hasLeft, LEFT, seriesSealed } from './coffrets'
 import { passcodeOf, tpFor, ygoId, ygoKey, ygoMissing, ygoPrintPrice, ygoStamp } from './ygo'
 import { versionsOf, type TcgdexVariants, canonVersion } from './versions'
 import { allStamped, byVersion, masterVersions, tpVersion, type MasterInfo } from './master'
@@ -311,6 +312,8 @@ const POKE_SWAP: Record<string, [group: number, name?: string]> = {
 }
 /** La page du catalogue qui remplace une extension TCGdex (« 2023sv » → « tcg-23306 »), ou null. */
 export const swapPage = (id: string): string | null => (POKE_SWAP[id] && !ownFr(id) ? 'tcg-' + POKE_SWAP[id][0] : null)
+/** L'inverse : les extensions TCGdex que montre une page « tcg-<numéro> ». */
+export const swapFrom = (page: string) => Object.keys(POKE_SWAP).filter(k => swapPage(k) === page)
 /** Le groupe TCGplayer d'une de ces extensions (kits du dresseur, McDonald's…). */
 export const swapGroup = (id: string): number | undefined => (Object.hasOwn(POKE_SWAP, id) ? POKE_SWAP[id][0] : undefined)
 /** En français, cette collection garde sa vraie page française (noms, numéros et photos), au lieu de la page américaine. */
@@ -368,9 +371,16 @@ export const isPokeTcgCard = (id: string) => /^\d+$/.test(id)
 /** Vieilles extensions sans aucune carte ni aucun produit chez TCGplayer (vu le 23/12/2026) : rien à montrer. */
 const NOTHING = new Set(['yugioh:tcg-1844', 'yugioh:tcg-574', 'yugioh:tcg-586', 'yugioh:tcg-585', 'yugioh:tcg-229', 'yugioh:tcg-579', 'yugioh:tcg-199', 'akora:23422'])
 
+const BOXES = 'Coffrets et éditions spéciales'
 /** Les extensions d'un jeu, avec leur vrai logo quand on l'a (One Piece et Lorcana : pris sur les sites officiels). */
 export async function listSets(game: GameId): Promise<SetInfo[]> {
-  return (await listSetsRaw(game)).filter(s => !NOTHING.has(`${game}:${s.id}`)).map(s => withExtLogo(game, s))
+  const list = (await listSetsRaw(game)).filter(s => !NOTHING.has(`${game}:${s.id}`)).map(s => withExtLogo(game, s))
+  // Les coffrets qui n'appartiennent à aucune extension (decks Challenger, coffrets cadeaux…) : une page à eux, en dernier
+  if (await hasLeft(game)) {
+    const at = list.map(x => x.group).lastIndexOf(BOXES)
+    list.splice(at < 0 ? list.length : at + 1, 0, { id: LEFT, name: t('Autres coffrets'), total: 0, group: at < 0 ? 'Autres' : BOXES })
+  }
+  return list
 }
 
 async function listSetsRaw(game: GameId): Promise<SetInfo[]> {
@@ -533,6 +543,7 @@ export async function loadSet(game: GameId, setId: string): Promise<SetData> {
 }
 
 async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
+  if (setId === LEFT) return { set: { id: LEFT, name: t('Autres coffrets'), total: 0 }, cards: [], prices: {}, sealed: await seriesSealed(game, [LEFT]) }
   if (SPORT_SETS[game]) {
     const d = await sportSet(game, setId), prices: Record<string, Price> = {}
     for (const c of d.cards) { const p = sportPrice(c); if (p) prices[c.key] = p }

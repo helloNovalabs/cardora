@@ -1,4 +1,5 @@
 import { usePhone } from '../lib/usePhone'
+import { LEFT } from '../lib/coffrets'
 import { subLabel, subOf } from '../lib/subSeries'
 import { getPokeLang } from '../lib/pokeLang'
 import { loadPatterns, NO_PATTERNS, type Patterns } from '../components/Versions'
@@ -245,11 +246,13 @@ export default function SetPage() {
         {!sport && <span className="sh-logo"><SetLogo game={game} set={data.set} /></span>}
         <div className="sh-main">
           <h1>{fr(data.set.name)}</h1>
+          {data.cards.length > 0 && <>
           <p className="sh-count"><b className="num">{have}</b> {tr(asVersions ? 'sur {n} versions' : goal > 1 ? 'sur {n} cartes' : 'sur {n} carte', { n: goal })}<span className="num">{pct} %</span></p>
           <span className="bar"><span style={{ width: `${pct}%` }} /></span>
+          </>}
           {parts.length > 1 && !asVersions && <p className="sh-sec">{parts.join(', ')}</p>}
           <div className="sh-act">
-            {followedInfo && (
+            {followedInfo && data.cards.length > 0 && (
               <button className={'btn sm' + (isFollowed ? '' : ' primary')} aria-pressed={isFollowed} onClick={() => (isFollowed ? unfollow(game, data.set.id) : follow(followedInfo))}>
                 {isFollowed ? <><ICheck />{tr('Dans mes classeurs')}</> : tr('Suivre ce classeur')}
               </button>
@@ -293,7 +296,7 @@ export default function SetPage() {
       {party && <Confetti />}
       {ms && <MasterSet key={data.set.id} pics={patterns.pics} cards={cards} infos={full} stats={ms} loading={loadingPrices} set={followedInfo ?? undefined} url={cardUrl} />}
       {!ms && <>
-      {data.cards.length === 0 ? (
+      {data.set.id === LEFT ? null : data.cards.length === 0 ? (
         <section className="panel"><p className="small">{tr(sealedList.length > 0 && !data.set.soon && !(Date.parse(data.set.date ?? '') > Date.now() - 90 * 864e5) ? 'Cette extension n’a pas de liste de cartes. Ses boîtes et ses boosters sont juste au-dessus.' : 'La liste des cartes de cette extension n’est pas encore publiée. Elle apparaîtra ici dès qu’elle le sera.')}</p></section>
       ) : sport ? (
         <section className="panel">
