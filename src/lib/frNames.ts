@@ -89,9 +89,9 @@ const isTcgPoke = (c: Card) => c.game === 'pokemon' && /^\d+$/.test(c.id)
 
 // ---------- Extensions ----------
 
-const clean = (s: string) => low(s).replace(/^[a-z0-9&.-]{1,9}:\s*/i, '').replace(/ base set$/, '').replace(/^scarlet & violet 151$/, '151').replace(/^the /, '').trim()
+const clean = (s: string) => low(s).replace(/^[a-z0-9&.-]{1,9}:\s*/i, '').replace(/^(sm|xy) - /, '').replace(/ base set$/, '').replace(/^scarlet & violet 151$/, '151').replace(/^the /, '').trim()
 /** Le nom sans le code de TCGplayer devant (« ME05: Pitch Black » → « Pitch Black »). */
-export const bareSet = (s: string) => s.replace(/^(?:[A-Z]{2,4}[0-9.]*|[A-Z]+-?\d+):\s*/, '')
+export const bareSet = (s: string) => s.replace(/^(?:(?:[A-Z]{2,4}[0-9.]*|[A-Z]+-?\d+):|(?:SM|XY) -)\s*/, '')
 
 /** One Piece : les noms officiels du site français, à partir de OP09 (aucun nom français trouvé pour celles d'avant). Clé : le code. */
 const OP_FR: Record<string, string> = {

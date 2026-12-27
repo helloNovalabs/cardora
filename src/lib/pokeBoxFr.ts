@@ -2,6 +2,7 @@
  *  `before` passe avant la recherche du type de produit, `after` une fois les Pokémon traduits. */
 type R = [RegExp, string]
 export const POKE_TYPES: [RegExp, string, string][] = [
+  [/build (&|and) battle stadium/i, 'Kit d’avant-première Stadium', 'kit avant premiere stadium'],
   [/trainer's toolkit/i, 'Nécessaire du Dresseur', 'necessaire du dresseur'],
   [/collector('s)? (chest|bundle)( tin)?/i, 'Coffre de collection', 'coffre de collection'],
   [/holiday calendar/i, 'Calendrier des fêtes', 'calendrier'],
@@ -15,7 +16,7 @@ export const POKE_TYPES: [RegExp, string, string][] = [
   [/back to school bundle/i, 'Lot de rentrée', 'lot rentree'],
   [/premium tournament collection( box)?/i, 'Coffret Tournoi premium', 'tournoi premium'],
   [/collector'?s? pin two pack blisters?|checklane 2-pack pin blister/i, 'Blister 2 boosters avec pin’s', 'blister pins'],
-  [/(collector )?pin 3 pack blister/i, 'Blister 3 boosters avec pin’s', 'blister pins'],
+  [/(collector('?s)? )?pin 3[- ]pack blisters?/i, 'Blister 3 boosters avec pin’s', 'blister pins'],
   [/(enhanced )?2[- ]pack blister( pack)?|checklane 2-pack blister/i, 'Blister 2 boosters', 'duopack'],
   [/checklane 2 mini-pack blister/i, 'Blister 2 mini-boosters', 'blister'],
   [/league battle decks?/i, 'Deck Combat de Ligue', 'deck combat de ligue'],
@@ -24,7 +25,7 @@ export const POKE_TYPES: [RegExp, string, string][] = [
   [/rival battle decks?/i, 'Deck Combat Rivalité', 'deck combat rivalite'],
   [/battle arena decks?/i, 'Deck Arène de Combat', 'deck arene de combat'],
   [/(^(ex|V) )?\bbattle decks?( bundle)?\b/i, 'Deck Combat', 'deck combat'],
-  [/battle box/i, 'Coffret Combat', 'coffret combat'],
+  [/(?<!build (&|and) )battle box/i, 'Coffret Combat', 'coffret combat'],
   [/treasure chest tin/i, 'Coffre au trésor', 'coffre tresor'],
   [/adventure chest/i, 'Coffre d’aventure', 'coffre aventure'],
   [/mini tins?/i, 'Mini-boîte', 'mini boite'],
@@ -32,6 +33,7 @@ export const POKE_TYPES: [RegExp, string, string][] = [
   [/\btins\b/i, 'Pokébox', 'pokebox'],
 ]
 const BEFORE: R[] = [
+  [/\bThree Pack(?= Blister)/i, '3 Pack'], [/(?<!Pin )\bTwo Pack(?= Blister)/i, '2-Pack'],
   [/\bPok[eé]mon TCG:\s*/i, ''], [/^Pokemon (- )?(?=(Poke Ball|Stacking) Tin)/i, ''], [/^(Pok[eé]mon )?Collector's Chest Plus Pencil Case/i, "Collector's Chest (avec trousse)"],
   [/^(.*?) Showcase$/i, 'Showcase Box $1'],
   [/\b(Spring|Summer|Fall|Winter) (\d{4}) (Collector('s)? (?:Chest|Bundle)( Tin)?)/i, '$3 ($1 $2)'], [/Back[- ]to[- ]School (\d{4}) Collector Chest/i, 'Collector Chest (rentrée $1)'],
@@ -45,7 +47,7 @@ const BEFORE: R[] = [
   [/Azure Legends/i, 'Légendes Azur'], [/Slashing Legends/i, 'Légendes Tranchantes'], [/Paradox Destinies/i, 'Destinée Paradoxe'], [/Paradox Clash/i, 'Choc Paradoxe'], [/Mega Forces/i, 'Méga Puissances'], [/Mega Moonlit/i, 'Méga Clair de Lune'],
   [/Lumiose City/i, 'Illumis'], [/Vibrant Paldea/i, 'Magnifique Paldea'], [/Wonderful Waters/i, 'Eaux Extraordinaires'],
   // Mots traduits
-  [/Paldea Legends/i, 'Légendes de Paldea'], [/Paldea Partners/i, 'Partenaires de Paldea'], [/Paldea Friends/i, 'Amis de Paldea'], [/Kanto Friends/i, 'Amis de Kanto'], [/Kanto Power/i, 'Puissance de Kanto'], [/Galar Power/i, 'Puissance de Galar'], [/Galar Pals?\b/i, 'Copains de Galar'], [/Galar Challengers/i, 'Challengers de Galar'],
+  [/Legends? of Kalos/i, 'Légendes de Kalos'], [/Mysterious Powers/i, 'Pouvoirs mystérieux'], [/Kalos Starter Figure/i, 'Figurine Starter de Kalos'], [/Paldea Legends/i, 'Légendes de Paldea'], [/Paldea Partners/i, 'Partenaires de Paldea'], [/Paldea Friends/i, 'Amis de Paldea'], [/Kanto Friends/i, 'Amis de Kanto'], [/Kanto Power/i, 'Puissance de Kanto'], [/Galar Power/i, 'Puissance de Galar'], [/Galar Pals?\b/i, 'Copains de Galar'], [/Galar Challengers/i, 'Challengers de Galar'],
   [/Sinnoh Stars?/i, 'Étoiles de Sinnoh'], [/Hidden Potential/i, 'Potentiel caché'], [/Divergent Powers/i, 'Pouvoirs divergents'], [/Elemental Power/i, 'Pouvoir élémentaire'], [/Strong Bonds/i, 'Liens forts'], [/Triple Whammy/i, 'Triple Choc'], [/Mighty Mysterious/i, 'Mystère et Puissance'],
   [/V Powers/i, 'Pouvoirs V'], [/V Heroes/i, 'Héros V'], [/V Forces/i, 'Forces V'], [/Eevee Evolutions?/i, 'Évolutions d’Évoli'], [/(Dragonite|Salamence) Dragons/i, 'Dragons $1'], [/VMAX Dragons/i, 'Dragons VMAX'],
   [/Legendary Beasts/i, 'Chiens légendaires'], [/Legendary Birds/i, 'Oiseaux légendaires'], [/Legendary Warriors/i, 'Guerriers légendaires'], [/Legendary Dragons of Unova/i, 'Dragons légendaires d’Unys'], [/Legends of Johto/i, 'Légendes de Johto'], [/Clash of Legends/i, 'Choc des Légendes'], [/World of Illusions/i, 'Monde des Illusions'],

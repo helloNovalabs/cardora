@@ -6,7 +6,7 @@
 - `src/components/SetSealed.tsx` : l'affichage. Exclusivités de magasins américains cachées en français (ajout de Dollar General et Walgreens).
 - Pas de coffrets : promos, Pokémon chinois, sport (aucune source). Les coffrets Pokémon sans extension dans leur nom restent dans « Cartes et produits divers » (tcg-2374).
 
-## Suite : tous les coffrets rangés, avec leur langue (26/12 soir, PAS PUBLIÉ)
+## Suite : tous les coffrets rangés, avec leur langue (EN LIGNE le 27/12, 4bda3e1)
 
 - 660 coffrets Pokémon sur 672, laissés sans collection par TCGplayer, sont rangés dans leur extension (d'après les boosters qu'ils contiennent, sinon dans les promos de leur époque). Les 12 autres restent dans « Cartes et produits divers ».
 - Magic : page « Autres coffrets » (44) pour ceux qui n'ont aucune extension. Yu-Gi-Oh! et Lorcana : les réimpressions sont aussi dans l'extension d'origine, le reste a déjà sa page.
@@ -14,3 +14,9 @@
 - Exclusivités ajoutées : 30 françaises, 21 du Brésil, 15 chinoises, 2 italiennes, 1 allemande. Pas de prix ; la photo est la carte promo du coffret quand on l'a.
 - Noms des coffrets Pokémon en français : src/lib/pokeBoxFr.ts.
 - À relancer aux nouvelles sorties : `python3 scripts/coffrets-series.py` (écrit public/data/coffrets-series.json).
+
+## Noms corrigés (EN LIGNE le 27/12)
+
+- Extensions « SM - … » et « XY - … » enfin traduites (« Burning Shadows » → « Ombres Ardentes »).
+- « Build & Battle Box » : de nouveau « Kit d’avant-première » (cassé par 4bda3e1) ; la version Stadium a son propre nom.
+- Fichiers : src/lib/frNames.ts, src/lib/pokeBoxFr.ts, src/lib/pokeBoxFr.test.ts, ce résumé.
