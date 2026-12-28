@@ -27,6 +27,7 @@ const Account = lazy(() => import('./pages/Account'))
 const Invest = lazy(() => import('./pages/Invest'))
 const Positions = lazy(() => import('./pages/Positions'))
 const SealedPage = lazy(() => import('./pages/SealedPage'))
+const MySealed = lazy(() => import('./pages/MySealed'))
 const Journal = lazy(() => import('./pages/Journal'))
 const Wishes = lazy(() => import('./pages/Wishes'))
 const Stats = lazy(() => import('./pages/Stats'))
@@ -56,10 +57,11 @@ const MENU: Tab[] = [
   { to: '/boutique', label: 'Marché', short: 'Marché', icon: <IBag />, match: p => p.startsWith('/boutique') },
   { to: '/investir', label: 'Investissement', short: 'Investir', icon: <IChart />, match: p => p.startsWith('/investir') },
 ]
-/** Les onglets de « Ma collection » : mes classeurs, toutes mes cartes, mes envies, mes statistiques. */
+/** Les onglets de « Ma collection » : mes classeurs, toutes mes cartes, mon scellé, mes envies, mes statistiques. */
 const COL_TABS: Tab[] = [
   { to: '/classeurs', label: 'Classeurs', short: 'Classeurs', icon: <IBinder />, match: p => p.startsWith('/classeurs') },
-  { to: '/collection', label: 'Toutes mes cartes', short: 'Cartes', icon: <ICards />, match: p => p.startsWith('/collection') },
+  { to: '/collection', label: 'Toutes mes cartes', short: 'Cartes', icon: <ICards />, match: p => p === '/collection' },
+  { to: '/collection/scelle', label: 'Scellé', short: 'Scellé', icon: <IBox />, match: p => p.startsWith('/collection/scelle') },
   { to: '/envies', label: 'Envies', short: 'Envies', icon: <IHeart />, match: p => p.startsWith('/envies') },
   { to: '/stats', label: 'Statistiques', short: 'Stats', icon: <IPie />, match: p => p.startsWith('/stats') },
 ]
@@ -212,6 +214,7 @@ export default function App() {
           <Route path="/ajouter" element={<Add />} />
           <Route path="/classeurs" element={<Binders />} />
           <Route path="/collection" element={<Collection />} />
+          <Route path="/collection/scelle" element={<MySealed />} />
           <Route path="/investir" element={<Invest />} />
           <Route path="/investir/positions" element={<Positions />} />
           <Route path="/investir/scelle" element={<SealedPage />} />

@@ -683,7 +683,7 @@ function SealedResult({ found, shot, log, onKept, onNext, onRetry, onPick, onHan
           </div>)}
         {!done && <div className="scn-links"><button type="button" className="link" onClick={() => { if (!ask && packs.length > 1) setAsk(true); else setItem(null) }}>{tr('Ce n’est pas celui-là')}</button><button type="button" className="link" onClick={onRetry}>{tr('Reprendre la photo')}</button></div>}
         <div className="scn-acts stick">
-          {done ? <><button type="button" className="btn primary" onClick={onNext}>{tr('Scanner le suivant')}</button><Link to="/investir/scelle" className="btn" data-close>{tr('Voir mon scellé')}</Link></>
+          {done ? <><button type="button" className="btn primary" onClick={onNext}>{tr('Scanner le suivant')}</button><Link to="/collection/scelle" className="btn" data-close>{tr('Voir mon scellé')}</Link></>
             : <button type="button" className="btn primary" onClick={save}>{onPick ? tr('Choisir') : tr('Enregistrer dans mon scellé')}</button>}
         </div>
       </div>

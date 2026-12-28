@@ -143,3 +143,5 @@ img.lying { object-fit: contain !important; }
 .sb-l { justify-self: start; align-self: flex-start; padding: 2px 7px; border-radius: 6px; background: var(--bg-2); color: var(--muted); font-size: 11.5px; font-weight: 600; }
 .sb-p { font-weight: 700; } .sb-p small { font-weight: 400; color: var(--muted); }
 .sb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 16px 12px; }
+.my-sealed .col-qty { font-style: normal; background: #111; color: #fff; } .my-sealed .sb-c { align-items: stretch; }
+.my-sealed .sealed-photo:not(.fr) { max-height: none; padding: 0; border-radius: 0; background: none; } .my-sealed .sealed-photo.fr { position: absolute; inset: 0; max-height: none; padding: 0; }

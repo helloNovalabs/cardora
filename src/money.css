@@ -151,7 +151,8 @@
 
 /* ---------- Téléphone ---------- */
 @media (max-width: 760px) {
-  .shell .inv-tabs a { flex: 1 0 auto; justify-content: center; padding: 0 12px; } .st-l { display: none; } .st-s { display: inline; }
+  .shell .inv-tabs { gap: 4px; } .shell .inv-tabs a { flex: 1 0 auto; justify-content: center; padding: 0 10px; }
+  .iv-none { grid-template-columns: minmax(0, 1fr); } .iv-shelf { zoom: .8; } .st-l { display: none; } .st-s { display: inline; }
   .iv { gap: 26px; } .iv h2 { font-size: 21px; } .iv-panel { padding: 20px; border-radius: 26px; }
   .iv-hero { gap: 6px; } .iv-total { margin: 4px 0 10px; font-size: 52px; }
   .iv .iv-hero-sub { font-size: 15.5px; line-height: 1.5; }
