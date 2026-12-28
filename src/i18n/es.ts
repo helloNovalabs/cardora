@@ -601,6 +601,7 @@ const d: Record<string, string> = {
   "Aucun prix connu pour les cartes chinoises. C’est celui de la même carte vendue en Europe : un simple repère, la chinoise peut se vendre moins cher.": "No hay ningún precio conocido para las cartas chinas. Es el de la misma carta vendida en Europa: una simple referencia, la china puede venderse más barata.",
   "Même carte vendue en Europe": "La misma carta vendida en Europa",
   "Boutique Panini France": "Tienda Panini Francia",
+  "Boutique Panini Royaume-Uni, prix converti en euros": "Tienda Panini Reino Unido, precio convertido a euros",
   "Boutique officielle Panini": "Tienda oficial Panini",
  "On additionne le prix du marché de chaque carte qui te manque (une seule de chaque). C'est une estimation : en achetant malin (lots, échanges), tu peux payer moins.": "Sumamos el precio de mercado de cada carta que te falta (una de cada). Es una estimación: comprando bien (lotes, intercambios) puedes pagar menos.",
  "Il te manque": "Te faltan",

@@ -2,7 +2,8 @@
 Le lien vient de TCGdex, qui donne les deux numéros sur la même carte. Il n'est gardé que si les deux sites nomment le même Pokémon.
 Les extensions que TCGdex ne relie pas : Cardmarket les range dans l'ordre des numéros. On retrouve l'extension par la suite de ses noms
 (vérifié sur les 48 déjà reliées : 48 justes, 5 364 cartes sur 5 371), puis chaque carte par son nom et son rang. Tout ce qui est ambigu est laissé.
-Écrit la ligne « pokemonjp » de api/_cmIds.ts. À relancer quand une extension sort : python3 -I scripts/pokemonjp.py"""
+Écrit la ligne « pokemonjp » de api/_cmIds.ts. À relancer quand une extension sort : python3 -I scripts/pokemonjp.py
+Elle réécrit toute la ligne : remettre ensuite les 45 promos reliées par leurs attaques (docs/outils-essai/prix/reste/japonais-attaques.py)."""
 import json, os, re, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
