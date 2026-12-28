@@ -79,7 +79,7 @@ export default function Privacy() {
         <dl className="cf-list">
           <div><dt>Supabase</dt><dd>{tr('Garde les comptes et les données de cette page.')}</dd></div>
           <div><dt>Vercel</dt><dd>{tr('Héberge le site. Tes photos à analyser passent par son serveur sans y être enregistrées par Cardora.')}</dd></div>
-          <div><dt>Stripe</dt><dd>{tr('Seulement si tu t’abonnes à Cardora Plus : il reçoit ton e-mail et ta carte bancaire, et gère les paiements. Cardora garde ton numéro de client et la date de fin, jamais ta carte bancaire.')}</dd></div>
+          <div><dt>Stripe</dt><dd>{tr('Seulement si tu t’abonnes à Cardora Pro : il reçoit ton e-mail et ta carte bancaire, et gère les paiements. Cardora garde ton numéro de client et la date de fin, jamais ta carte bancaire.')}</dd></div>
           <div><dt>Cloudflare</dt><dd>{tr('Aide deux appareils à se trouver au début d’un appel : il voit ton adresse IP, jamais le son ni l’image.')}</dd></div>
           <div><dt>Brevo</dt><dd>{tr('Envoie les codes de connexion et les alertes : il reçoit ton adresse e-mail et le contenu du message.')}</dd></div>
           <div><dt>Google Gemini</dt><dd>{tr('L’IA qui lit une photo de carte, une page de classeur ou une capture d’annonces quand tu le demandes. Si tu lui poses une question sur ta collection, elle reçoit ta question et un résumé : tes classeurs, tes cartes les plus chères, tes doubles, tes envies et ton budget. Cardora ne lui envoie ni ton nom ni ton e-mail. Évite les photos où l’on voit une personne ou une adresse.')} <a className="link" href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">{tr('Lire les règles de Google')}</a></dd></div>

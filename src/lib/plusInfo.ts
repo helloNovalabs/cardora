@@ -4,7 +4,7 @@ export type Paid = Exclude<Tier, 'free'>
 export type Period = 'month' | 'year'
 /** En centimes, par mois */
 export const PRICE: Record<Paid, number> = { plus: 399, ultra: 799 }
-export const TIER_NAME: Record<Tier, string> = { free: 'Gratuit', plus: 'Plus', ultra: 'Ultra' }
+export const TIER_NAME: Record<Tier, string> = { free: 'Gratuit', plus: 'Pro', ultra: 'Ultra' }
 
 /** Ce que chaque formule permet. `reads` et `pages` : par mois ; `history` : en jours ; `alerts` : prix suivis en même temps. */
 export interface Rights { reads: number; pages: number; history: number; graded: boolean; alerts: number; csv: boolean; profit: boolean }

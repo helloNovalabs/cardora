@@ -122,7 +122,7 @@ function Me() {
           </div>
           <div>
             <h3>Cardora</h3>
-            {(plus?.open || plus?.plus) && <Link to="/formules" className="ln"><IReceipt /><span>{plus.plus ? tr('Mon abonnement') : tr('Les formules')}<small>{tr(TIER_NAME[tierIn(plus)])}</small></span><IChevron /></Link>}
+            {plus && <Link to="/formules" className="ln"><IReceipt /><span>{plus.plus ? tr('Mon abonnement') : tr('Les formules')}<small>{tr(TIER_NAME[tierIn(plus)])}</small></span><IChevron /></Link>}
             <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="ln"><IInsta /><span>Instagram<small>@cardoratcg</small></span><IChevron /></a>
             <Link to="/nouveautes" className="ln"><IStar /><span>{tr('Nouveautés')}</span><IChevron /></Link>
             <button className="ln" onClick={() => signOut()}><IOut /><span>{tr('Se déconnecter')}<small>{tr('Tes cartes restent sur cet appareil')}</small></span></button>
@@ -175,9 +175,9 @@ function MyInfo() {
   const put = (k: keyof Profile) => (e: { target: { value: string } }) => { setF(x => ({ ...x, [k]: e.target.value })); setMsg(null) }
   const save = async () => {
     setBusy(true)
-    // Le pseudo connu de mes amis change en même temps : il doit être libre et sans espace
+    // L'identifiant est réservé dans la base : il doit être libre et sans espace, même sans avoir encore d'amis
     const next = f.pseudo?.trim() ?? '', known = next !== (acc.profile.pseudo ?? '') ? await knownPseudo() : null
-    const e = (known && next !== known ? await savePerson({ pseudo: next }) : null) ?? await saveProfile(known ? { ...f, pseudo: next || known } : f)
+    const e = ((next || known) && next !== (acc.profile.pseudo ?? '') && next !== known ? await savePerson({ pseudo: next }) : null) ?? await saveProfile(known ? { ...f, pseudo: next || known } : f)
     setBusy(false)
     setMsg(e ?? 'Enregistré ✓')
   }

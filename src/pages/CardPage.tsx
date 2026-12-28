@@ -421,7 +421,7 @@ function GradePicker({ card, grade, graded, raw }: { card: Card; grade: Grade | 
     setGrade(card.key, { ...(grade.n ? { n: grade.n } : {}), ...(grade.cert ? { cert: grade.cert } : {}), by: grade.by, g: grade.g, value, auto: value == null ? undefined : false })
   }
   const rights = useRights()
-  if (!grade && !rights.graded) return <Locked tier="plus">{tr('Ranger une carte gradée avec sa note est dans Plus.')}</Locked>
+  if (!grade && !rights.graded) return <Locked tier="plus">{tr('Ranger une carte gradée avec sa note est dans Pro.')}</Locked>
   const search = grade ? encodeURIComponent(`${card.name} ${card.number} ${grade.by} ${grade.g}`) : ''
   return (
     <section className="box stack" style={{ gap: 12 }}>
@@ -506,7 +506,7 @@ function SellTarget({ cardKey, sell, now }: { cardKey: string; sell: number | nu
     if (next !== sell) { setSell(cardKey, next); toast(next == null ? tr('Prix de vente retiré') : tr('Prix de vente enregistré')) }
   }
   const reached = sell != null && now != null && now >= sell, room = useAlertRoom(), { alerts } = useRights()
-  if (sell == null && !room) return <Locked tier={alerts ? 'ultra' : 'plus'}>{alerts ? tr('Tu suis déjà {n} prix, le maximum de ta formule.', { n: alerts }) : tr('Être prévenu quand elle atteint ton prix est dans Plus.')}</Locked>
+  if (sell == null && !room) return <Locked tier={alerts ? 'ultra' : 'plus'}>{alerts ? tr('Tu suis déjà {n} prix, le maximum de ta formule.', { n: alerts }) : tr('Être prévenu quand elle atteint ton prix est dans Pro.')}</Locked>
   return (
     <section className="box buy">
       <label className="stack" style={{ gap: 6, maxWidth: 320 }}>

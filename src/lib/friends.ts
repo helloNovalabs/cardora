@@ -1,7 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { NOBODY, NO_BANDS, newsCount, okPhoto, readBanner, readBonus, readPeek, readBands, readCircle, readFeed, readFriendCards, readGroup, readGroupCards, type Bands, type Bonus, type Circle, type Feed, type FriendCards, type GroupCard, type GroupData, type Peek } from './friendData'
+import { NOBODY, NO_BANDS, newsCount, okPhoto, readBanner, readBonus, readPeek, readBands, readCircle, readFeed, readFriendCards, readGroup, readGroupCards, suggestPseudo, type Bands, type Bonus, type Circle, type Feed, type FriendCards, type GroupCard, type GroupData, type Peek } from './friendData'
 import type { Card } from './types'
-import { getAccount, onAccount } from './sync'
+import { getAccount, onAccount, saveProfile } from './sync'
+import { toast } from './toast'
+import { t as tr } from './i18n'
 
 /**
  * Mes amis, leurs demandes et nos échanges (tables de supabase/007_amis.sql, jamais lues directement : seulement par ses fonctions).
@@ -15,7 +17,7 @@ interface State extends Circle, Bands { status: FriendStatus; seen: Set<string>;
   /** Ce qui se passe chez mes amis. null : pas encore lu, ou la base ne le connaît pas (supabase/014_quoi_de_neuf.sql). */
   feed: Feed | null }
 
-const PHOTO = 'cardora-photo', SEEN = 'cardora-echanges-vus', INVITE = 'cardora-invitation', BAND = 'cardora-invitation-groupe', DONE = 'cardora-echanges-faits'
+const PHOTO = 'cardora-photo', SEEN = 'cardora-echanges-vus', INVITE = 'cardora-invitation', BAND = 'cardora-invitation-groupe', DONE = 'cardora-echanges-faits', TAKEN = 'cardora-identifiant-pris'
 const read = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
 const write = (k: string, v: string | null) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v) } catch { /* navigation privée */ } }
 const readList = (k: string): string[] => { try { const l = JSON.parse(read(k) ?? '[]'); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : [] } catch { return [] } }
@@ -52,6 +54,31 @@ export async function loadFriends() {
   const c = readCircle(r.data, bands.mates)
   write(PHOTO, c.me?.photo ? JSON.stringify([email, c.me.photo]) : null)
   set({ ...c, groups: bands.groups, invites: bands.invites, mates: bands.mates, hasGroups: bands.hasGroups, bonus: g.bad === 'error' ? state.bonus : readBonus(g.data), status: 'ok' })
+  if (c.me?.pseudo == null) reserve()
+}
+/**
+ * L'identifiant écrit à l'inscription n'est qu'un texte dans le profil : on le réserve dans la base, qui n'en accepte qu'un
+ * (majuscules et minuscules confondues). Déjà pris par quelqu'un d'autre : on le retire du profil et on le dit.
+ */
+let tried: string | null = null
+/** L'identifiant voulu par ce compte mais déjà pris, pour le dire là où on en choisit un autre. */
+export function takenPseudo() {
+  try { const [e, p] = JSON.parse(read(TAKEN) ?? '[]'); return e === email && typeof p === 'string' ? p : '' } catch { return '' }
+}
+async function reserve() {
+  const who = email, old = getAccount().profile.pseudo, pseudo = suggestPseudo(old)
+  if (!who || !pseudo || tried === who) return
+  tried = who
+  const r = await rpc('save_person', { p_pseudo: pseudo })
+  if (who !== email || getAccount().profile.pseudo !== old) return
+  if (r.bad) { tried = null; return }
+  const free = r.data === 'ok'
+  if (!free && r.data !== 'pris') return
+  if (!free) write(TAKEN, JSON.stringify([who, pseudo]))
+  if (!free || pseudo !== old) await saveProfile({ ...getAccount().profile, pseudo: free ? pseudo : undefined }).catch(() => {})
+  if (who !== email) return
+  if (free) await loadFriends()
+  else toast(tr('Ce pseudo est déjà pris. Essaies-en un autre.'), { tone: 'down', action: { label: tr('Choisir'), run: () => location.assign('/amis') } })
 }
 /** La photo gardée sur l'appareil, pour l'afficher tout de suite (seulement celle de ce compte). */
 function savedPhoto(who: string) {
@@ -97,6 +124,7 @@ export async function savePerson(p: { pseudo?: string; photo?: string; show?: bo
   if (r.data === 'pseudo') return 'Un pseudo fait 3 à 20 lettres ou chiffres, sans espace. Les signes _ . et - sont permis.'
   if (r.data === 'pris') return 'Ce pseudo est déjà pris. Essaies-en un autre.'
   if (r.data === 'photo') return 'Cette photo ne passe pas. Essaies-en une autre.'
+  if (p.pseudo) write(TAKEN, null)
   await loadFriends()
   return null
 }

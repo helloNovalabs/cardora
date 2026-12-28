@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { loc, t as tr, tn } from '../lib/i18n'
 import { GIFT, GIFT_FRIENDS, isUuid, okPseudo, suggestPseudo, tradeOf, type Bonus, type FriendTrade, type Mine, type Peek } from '../lib/friendData'
-import { answerFriend, askFriend, isDone, joinGroup, keepBand, keepInvite, loadFeed, loadFriends, peekGroup, pendingBand, pendingInvite, personOf, removeFriend, savePerson, seeTrades, useFreshFriends, useFriends } from '../lib/friends'
+import { answerFriend, askFriend, isDone, joinGroup, keepBand, keepInvite, loadFeed, loadFriends, peekGroup, pendingBand, pendingInvite, personOf, removeFriend, savePerson, seeTrades, takenPseudo, useFreshFriends, useFriends } from '../lib/friends'
 import { useChats, type Msg } from '../lib/chat'
 import { Logo } from '../components/Brand'
 import { CardFace } from '../components/CardFace'
@@ -146,9 +146,12 @@ function Talks() {
 /** La première fois : choisir le pseudo que ses amis écriront. */
 function Pseudo({ first, invited }: { first: string; invited: boolean }) {
   const acc = useAccount()
-  const [v, setV] = useState(first)
+  // Celui de l'inscription appartient déjà à quelqu'un : on le montre, avec la raison
+  const s = useFriends(), taken = s.me?.pseudo ? '' : takenPseudo()
+  const [v, setV] = useState(taken || first)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  useEffect(() => { if (taken) { setV(taken); setErr('Ce pseudo est déjà pris. Essaies-en un autre.') } }, [taken])
   const go = async () => {
     if (!okPseudo(v)) { setErr('Un identifiant fait 3 à 20 lettres ou chiffres, sans espace. Les signes _ . et - sont permis.'); return }
     setBusy(true); setErr(null)

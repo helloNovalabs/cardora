@@ -398,7 +398,7 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
         </button> : <span />}
       </div>
 
-      {shut && phase.at === 'live' && <div className="scn-drop" data-close><b>{mode === 'slab' ? tr('Les cartes gradées') : tr('Une page d’un coup')}</b><Locked tier="plus">{mode === 'slab' ? tr('Scanner un boîtier et ranger la carte avec sa note est dans Plus.') : tr('Scanner 9 cartes en une photo est dans Plus.')}</Locked></div>}
+      {shut && phase.at === 'live' && <div className="scn-drop" data-close><b>{mode === 'slab' ? tr('Les cartes gradées') : tr('Une page d’un coup')}</b><Locked tier="plus">{mode === 'slab' ? tr('Scanner un boîtier et ranger la carte avec sa note est dans Pro.') : tr('Scanner 9 cartes en une photo est dans Pro.')}</Locked></div>}
       {!shut && (busy || (cam !== 'off' && phase.at === 'live')) && (
         <div className={'scn-stage' + (busy ? ' busy' : '') + (pile.length && !busy ? ' piled' : '')}>
           <div ref={frame} className={'scn-frame ' + mode}>

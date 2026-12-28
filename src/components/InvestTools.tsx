@@ -27,7 +27,7 @@ export function WishBox({ card, price, compact }: { card: Card; price: Price | n
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path d="M12 20.5S3.5 15.4 3.5 9A4.7 4.7 0 0 1 12 6.4 4.7 4.7 0 0 1 20.5 9c0 6.4-8.5 11.5-8.5 11.5Z" /></svg>
         {!compact && (w ? tr('Dans mes envies') : tr('Je la veux'))}
       </button>
-      {w && w.target == null && !room ? <Locked tier={alerts ? 'ultra' : 'plus'}>{alerts ? tr('Tu suis déjà {n} prix, le maximum de ta formule.', { n: alerts }) : tr('Être prévenu quand elle atteint ton prix est dans Plus.')}</Locked> : w && <label className="wish-target">{tr('Mon prix cible')}<input className="field" inputMode="decimal" placeholder="€" value={v} onChange={e => { setV(e.target.value); setWishTarget(card.key, toNum(e.target.value)) }} /></label>}
+      {w && w.target == null && !room ? <Locked tier={alerts ? 'ultra' : 'plus'}>{alerts ? tr('Tu suis déjà {n} prix, le maximum de ta formule.', { n: alerts }) : tr('Être prévenu quand elle atteint ton prix est dans Pro.')}</Locked> : w && <label className="wish-target">{tr('Mon prix cible')}<input className="field" inputMode="decimal" placeholder="€" value={v} onChange={e => { setV(e.target.value); setWishTarget(card.key, toNum(e.target.value)) }} /></label>}
     </div>
   )
 }
