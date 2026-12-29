@@ -118,8 +118,8 @@ export default function Stats() {
       <section className="stt-tiles">
         <div><b className="num">{fmt(st.avgCard)}</b><span>{tr('Prix moyen d’une carte')}</span></div>
         <div><b className="num">{Math.round(st.top10Share)} %</b><span>{tr(st.top10N > 1 ? 'Part de tes {n} plus chères' : 'Part de ta plus chère', { n: st.top10N })}</span></div>
-        <Link to="/collection?voir=Doubles"><b className="num">{nb(st.doubles)}</b><span>{tr(st.doubles > 1 ? 'doubles' : 'double')}</span></Link>
-        <Link to="/collection?voir=Gradées"><b className="num">{st.graded}</b><span>{tr(st.graded > 1 ? 'gradées' : 'gradée')}</span></Link>
+        {st.doubles > 0 && <Link to="/collection?voir=Doubles"><b className="num">{nb(st.doubles)}</b><span>{tr(st.doubles > 1 ? 'doubles' : 'double')}</span></Link>}
+        {st.graded > 0 && <Link to="/collection?voir=Gradées"><b className="num">{st.graded}</b><span>{tr(st.graded > 1 ? 'gradées' : 'gradée')}</span></Link>}
       </section>
 
       <section className="stack">

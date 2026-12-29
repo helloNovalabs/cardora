@@ -78,7 +78,7 @@ function Suggested({ s, room, only }: { s: State; room: number; only?: boolean }
           <Book mine={g.cards} game={g.game} set={{ id: g.setId, name: g.name, total: 0 }} />
           <span className="hb-t">
             <b>{g.name}</b>
-            <small>{tr(g.cards.length > 1 ? 'Tu as déjà {n} cartes de cette extension' : 'Tu as déjà {n} carte de cette extension', { n: g.cards.length })}</small>
+            <small>{tr(g.cards.length > 1 ? '{n} cartes' : '{n} carte', { n: g.cards.length })}</small>
             <span className="hm-follow">{tr('Suivre')}</span>
           </span>
         </Link>

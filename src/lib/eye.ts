@@ -204,3 +204,12 @@ export function findGlare(px: Uint8ClampedArray | Uint8Array, W: number, H: numb
   }
   return [...out.filter(h => !twins.has(key(h))), ...twins.values()]
 }
+
+/** À partir de là, deux empreintes viennent du même dessin (réédition dans une autre collection, autre langue) */
+const SAME = 0.93
+/** Les cartes d'un jeu qui ont le même dessin que l'empreinte `me`, elle comprise ; la plus ressemblante d'abord. */
+export function sameDrawing(X: Int8Array, me: ArrayLike<number>): { i: number; score: number }[] {
+  const K = me.length, out: { i: number; score: number }[] = []
+  for (let i = 0, o = 0; o + K <= X.length; i++, o += K) { let s = 0; for (let k = 0; k < K; k++) s += X[o + k] * me[k]; if ((s /= 127 * 127) > SAME) out.push({ i, score: s }) }
+  return out.sort((a, b) => b.score - a.score)
+}

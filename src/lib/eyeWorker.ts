@@ -1,10 +1,10 @@
 /** L'œil travaille à part, pour que la caméra reste fluide. */
-import { DIM, find, findGlare, type Album, type Lens, type Place } from './eye'
+import { DIM, find, findGlare, sameDrawing, type Album, type Lens, type Place } from './eye'
 import { fastEye } from './eyeFast'
 
 let lens: Lens | null = null
 const albums: Album[] = []
-type Ask = { load: { K: number; url: string; games: { game: string; url: string }[] } } | { id: number; px: ArrayBuffer; W: number; H: number; at: Place[]; known?: boolean; haze?: boolean }
+type Ask = { load: { K: number; url: string; games: { game: string; url: string }[] } } | { id: number; print: { game: string; i: number } } | { id: number; games: string[]; like: number[] } | { id: number; px: ArrayBuffer; W: number; H: number; at: Place[]; known?: boolean; haze?: boolean }
 const bytes = async (url: string) => { const r = await fetch(url); if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer() }
 
 self.onmessage = async (e: MessageEvent<Ask>) => {
@@ -19,6 +19,9 @@ self.onmessage = async (e: MessageEvent<Ask>) => {
     } catch { self.postMessage({ failed: true }) }
     return
   }
+  // L'empreinte d'une carte, puis toutes les cartes qui ont le même dessin
+  if ('print' in m) { const a = albums.find(x => x.game === m.print.game), K = lens?.K ?? 0; self.postMessage({ id: m.id, got: a ? [...a.X.subarray(m.print.i * K, (m.print.i + 1) * K)] : [] }); return }
+  if ('like' in m) { self.postMessage({ id: m.id, got: albums.filter(a => m.games.includes(a.game)).flatMap(a => sameDrawing(a.X, m.like).map(x => ({ game: a.game, ...x }))) }); return }
   const px = new Uint8ClampedArray(m.px)
   let hits: { game: string; i: number; score: number; at: Place; twin?: boolean }[] = []
   if (lens && albums.length) for (const at of m.at) {

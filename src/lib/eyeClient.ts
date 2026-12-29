@@ -26,7 +26,8 @@ export const pickSeen = (hits: Seen[], min = SURE): Seen[] => (hits[0]?.score >=
 type Crew = { w: Worker; ready: number }
 let crew: Crew[] = [], version = '', nextId = 1
 const waiting = new Map<number, { left: number; hits: Seen[]; done: (h: Seen[]) => void }>(), shelves = new Map<string, Promise<Shelf[]>>()
-const stop = () => { crew.forEach(c => c.w.terminate()); crew = []; have.clear(); waiting.forEach(x => x.done([])); waiting.clear() }
+const asked = new Map<number, { left: number; got: unknown[]; done: (l: unknown[]) => void }>()
+const stop = () => { crew.forEach(c => c.w.terminate()); crew = []; have.clear(); asked.forEach(x => x.done([])); asked.clear(); drawings.clear(); waiting.forEach(x => x.done([])); waiting.clear() }
 
 /** Toujours chargés. Les autres (Vanguard, Weiss Schwarz…) seulement si on scanne dans ce jeu ou si on en a déjà : inutile de tout télécharger pour tous. */
 const ALWAYS = new Set(['pokemon', 'pokemonjp', 'onepiece', 'dbfw', 'lorcana', 'swu', 'digimon', 'gundam', 'riftbound', 'unionarena', 'fab', 'dbs', 'yugioh', 'magic'])
@@ -49,6 +50,32 @@ export function shareOut(games: [string, number][], n: number): string[][] {
   return parts.map(p => p.games.sort((a, b) => rank.get(a)! - rank.get(b)!)).filter(l => l.length)
 }
 
+/** Demande quelque chose à tous les ouvriers et réunit leurs réponses */
+function askAll<T>(job: object): Promise<T[]> {
+  if (!crew.length) return Promise.resolve([])
+  const id = nextId++
+  return new Promise(done => {
+    asked.set(id, { left: crew.length, got: [], done: l => done(l as T[]) })
+    for (const c of crew) c.w.postMessage({ ...job, id })
+    window.setTimeout(() => { if (asked.delete(id)) done([]) }, 3000)
+  })
+}
+const drawings = new Map<string, Promise<Seen[]>>()
+/** Les autres cartes au même dessin (réédition, japonaise…), sans elle-même. Ça ne dépend pas de la photo : c'est comparé dans le catalogue. */
+export function twinsOf(s: Seen): Promise<Seen[]> {
+  const k = s.game + s.i
+  let p = drawings.get(k)
+  if (!p) {
+    p = askAll<number>({ print: { game: s.game, i: s.i } }).then(async like => {
+      const l = like.length ? await askAll<Seen>({ like, games: s.game.startsWith('pokemon') ? ['pokemon', 'pokemonjp'] : [s.game] }) : []
+      if (!l.length) drawings.delete(k) // pas encore chargé : on redemandera
+      return l.filter(x => x.game !== s.game || x.i !== s.i).sort((a, b) => b.score - a.score).slice(0, 24)
+    })
+    drawings.set(k, p)
+  }
+  return p
+}
+
 /** Télécharge les empreintes (une fois, puis gardées sur l'appareil). `first` : les jeux à avoir tout de suite. */
 export async function openEye(first: string[], owned: string[] = []): Promise<void> {
   if (typeof Worker === 'undefined') return
@@ -62,9 +89,11 @@ export async function openEye(first: string[], owned: string[] = []): Promise<vo
     games.forEach(g => have.add(g))
     crew = shareOut(games.map(g => [g, idx.games[g]]), Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 1))).map(mine => {
       const c: Crew = { w: new Worker(new URL('./eyeWorker.ts', import.meta.url), { type: 'module' }), ready: 0 }
-      c.w.onmessage = (e: MessageEvent<{ ready?: string; failed?: boolean; id?: number; hits?: Seen[] }>) => {
+      c.w.onmessage = (e: MessageEvent<{ ready?: string; failed?: boolean; id?: number; hits?: Seen[]; got?: unknown[] }>) => {
         const m = e.data, x = m.id ? waiting.get(m.id) : undefined
         if (m.ready) c.ready++
+        const y = m.got && m.id ? asked.get(m.id) : undefined
+        if (y) { y.got.push(...m.got!); if (--y.left <= 0) { asked.delete(m.id!); y.done(y.got) } return }
         if (!x) return
         x.hits.push(...(m.hits ?? []))
         if (--x.left > 0) return

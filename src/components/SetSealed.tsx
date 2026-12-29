@@ -8,7 +8,8 @@ import { setSealed, type Boxed } from '../lib/setSealed'
 import { fmt, guessKind, saveSealed, toEur, useCollection } from '../lib/store'
 import { toast } from '../lib/toast'
 import type { GameId } from '../lib/types'
-import { ICheck } from './Icons'
+import { usePhone } from '../lib/usePhone'
+import { ICheck, IRight } from './Icons'
 import { buyLinks, frFirst } from './Lang'
 import { VendorSheet } from './Vendors'
 
@@ -42,7 +43,15 @@ export function SetSealed({ game, data }: { game: GameId; data: SetData }) {
     // Une fois par extension : les noms français des cartes changent `data`, pas ses produits
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game, id])
+  const phone = usePhone()
   if (!items.length) return null
+  // Au téléphone, les cartes d'abord : une ligne avec trois photos, qui ouvre tous les produits
+  if (phone && !all && items.length > 3 && !data.set.soon && data.cards.length > 0) return (
+    <button type="button" className="sb-row" aria-expanded={false} onClick={() => setAll(true)}>
+      <span className="sb-three" aria-hidden>{items.filter(i => i.x.image).slice(0, 3).map(i => <img key={i.x.id} src={i.x.image} alt="" loading="lazy" />)}</span>
+      <b>{tr('Coffrets et boosters')}</b><span className="muted num">{items.length}</span><IRight />
+    </button>
+  )
 
   const kinds = KINDS.filter(([k]) => items.some(i => i.kind === k))
   const list = all && kind !== 'all' ? items.filter(i => i.kind === kind) : items

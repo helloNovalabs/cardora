@@ -82,3 +82,19 @@
 .my-price-add { justify-self: start; margin-top: 12px; }
 .my-price-form .field { flex: 1 1 0; min-width: 0; height: 48px; font-size: 16px; } .my-price-form .btn { height: 48px; }
 .my-price-links { display: flex; flex-wrap: wrap; gap: 4px 18px; } .my-price-links .link { padding: 8px 0; }
+
+/* La page d'une collection : au téléphone, les cartes arrivent vite, les filtres sont rangés */
+.ms-tools { display: grid; gap: inherit; min-width: 0; } .ms-tools:empty, .ms-tune { display: none; }
+@media (max-width: 899px) {
+  .ms-tune { display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 16px; } .ms-tune b { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 99px; background: var(--act); color: var(--act-ink); font-size: 12px; }
+  .ms { display: flex; flex-direction: column; } .ms-bar { order: 1; } .ms-tools { order: 2; gap: 12px; } .ms > :not(.ms-bar, .ms-tools) { order: 3; }
+  .ms:not(.tune) :is(.ms-tools, .ms-sort) { display: none; } .ms .ms-bar { align-items: center; gap: 8px; } .ms .ms-find { flex: 1 1 0; min-width: 0; } .ms.tune .ms-sort { order: 9; flex: 1 1 100%; }
+  .subsets { gap: 6px; } .subset { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; } .subset small { font-size: 13px; font-weight: 500; } .subset > .muted { margin-left: auto; }
+  .set-hero .sh-money { gap: 4px 14px; } .set-hero .sh-money dd { font-size: 19px; }
+  .shell .set-hero .sh-act .btn { height: 44px; } .set-hero .sh-count { margin-top: 12px; }
+  .hh-g { margin-top: 0; }
+}
+.sb-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); font: inherit; font-size: 15.5px; text-align: left; cursor: pointer; }
+.sb-row .num { margin-left: auto; } .sb-row svg { flex: none; width: 18px; height: 18px; color: var(--muted); } .sb-row:focus-visible { outline: 2px solid var(--act); outline-offset: 3px; }
+.sb-three { display: flex; } .sb-three img { width: 42px; height: 42px; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: #fff; object-fit: contain; } .sb-three img + img { margin-left: -14px; }
+@media (max-width: 899px) { .subset > .muted { display: none; } .subset b { margin-left: auto; } }

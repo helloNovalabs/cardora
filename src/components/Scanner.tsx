@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { identify, identifyPage, scanPhoto, warmScan, type Found, type PageCard } from '../lib/identify'
 import type { PackType, ScanMode, ScanRead, ScanReply } from '../lib/scanTypes'
-import { cardsOf, eyeOpen, openEye, pickSeen, seeCard, settle, withPatterns, MAYBE, SURE, warmShelf, type Seen } from '../lib/eyeClient'
+import { cardsOf as rawCards, eyeOpen, openEye, pickSeen, seeCard, settle, withPatterns, MAYBE, SURE, warmShelf, type Seen } from '../lib/eyeClient'
 import { find, judge, upsideDown, WEAK, type Frame, type Look } from '../lib/scanLook'
 import { toast } from '../lib/toast'
 import { AutoShutter, LOOK_W, outline, toGray } from '../lib/autoScan'
@@ -27,14 +27,26 @@ import { PriceSource } from './PriceSource'
 import { Locked } from './Locked'
 import { isOpen, useRights } from '../lib/plus'
 import { gradeValue, withValue } from '../lib/gradeValue'
-import { variantFr } from '../lib/frNames'
+import { mixToFr, setToFr, frSets, isFr, variantFr } from '../lib/frNames'
+
+/** Les cartes vues, avec leur nom et leur collection en français comme partout ailleurs. Une source lente ne fait pas attendre : le nom d'origine reste. */
+async function cardsOf(l: Seen[]): Promise<Card[]> {
+  const cards = await rawCards(l)
+  if (!isFr() || !cards.length) return cards
+  const all = (async () => {
+    const [by, ...sets] = await Promise.all([mixToFr(cards), ...[...new Set(cards.map(c => c.game))].map(async g => [g, await frSets(g).catch(() => new Map<string, string>())] as const)])
+    const names = new Map(sets)
+    return cards.map(c => { const f = by.get(c.key) ?? c, m = names.get(c.game); return f.setName && m ? { ...f, setName: setToFr(f.setName, m) } : f })
+  })().catch(() => cards)
+  return Promise.race([all, new Promise<Card[]>(ok => window.setTimeout(() => ok(cards), 1500))])
+}
 
 type Err = NonNullable<ScanReply['error']> | 'nothing'
 type Phase = { at: 'live' } | { at: 'busy'; shot: string } | { at: 'found'; shot: string; found: Found; log?: string; pile?: number; grade?: Grade; ask?: Ask; v?: string } | { at: 'pile' } | { at: 'page'; shot: string; cards: PageCard[]; logs: (string | undefined)[] } | { at: 'error'; shot?: string; err: Err }
 
 /** Une carte reconnue, posée sur la pile en bas de l'écran. Elle n'est rangée que quand la personne le demande.
  *  `top` : les cartes possibles quand plusieurs ont la même image. */
-interface Piled { id: number; card: Card; top: Card[]; sure: boolean; shot: string; price?: Price | null; read: ScanRead | null; log?: string; grade?: Grade; ask?: Ask; v?: string }
+interface Piled { id: number; card: Card; top: Card[]; sure: boolean; shot: string; price?: Price | null; read: ScanRead | null; log?: string; grade?: Grade; ask?: Ask; v?: string; /** Les cartes au même dessin, cherchées dans le catalogue seulement si on ouvre la carte */ kin?: Seen[] }
 /** Dans un boîtier, mais la note n'est pas lue : c'est à la personne de la dire, Cardora n'en invente pas. `by` : la société, si elle est lue. */
 interface Ask { by?: string }
 /** Son prix dans la version choisie : une reverse n'a pas le prix d'une normale */
@@ -159,7 +171,8 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
     const pic = typeof blob === 'function' ? await blob() : blob
     if (!pic) return false
     const lang = good ? look.lang : undefined
-    const shot = URL.createObjectURL(pic), x = put(cards, cards.length === 1, shot, lang ? { ...NO_READ, lang } : null)
+    const shot = URL.createObjectURL(pic), x = put(cards, cards.length === 1 && main.length === 1, shot, lang ? { ...NO_READ, lang } : null)
+    if (look.kin.length) change(x.id, { kin: look.kin.slice(0, 12) })
     // La même carte en japonais : proposée à côté, sans rien demander à l'IA
     if (other.length) void cardsOf(other.slice(0, 2)).then(l => { if (l.length) change(x.id, { top: [...cards, ...l] }) }).catch(() => {})
     // Toutes au même numéro (motif Poke Ball ou Master Ball) : lire le numéro ne servirait à rien, c'est à choisir à l'œil
@@ -482,7 +495,7 @@ export function Scanner({ mode: start, game, onClose, onSealed, onSearch }: {
       )}
 
       {phase.at === 'found' && phase.found.kind === 'card' && (
-        <CardResult key={phase.pile} found={phase.found} graded={phase.grade} ask={phase.ask} version={phase.v} onVersion={v => { if (phase.pile) change(phase.pile, { v }); editScan(phase.log, { v }) }} onGrade={g => { if (phase.pile) change(phase.pile, { grade: g ?? undefined, ask: undefined }); editScan(phase.log, { grade: g ?? undefined }) }} shot={phase.shot} log={phase.log} onKept={v => { keep(1, v); if (phase.pile) drop(phase.pile) }} onPick={(c, p) => { if (phase.pile) change(phase.pile, { card: c, sure: true, price: p }) }} onNext={() => again()} onSearch={name => { onSearch?.(name); onClose() }} />
+        <CardResult key={phase.pile} found={phase.found} kin={pile.find(x => x.id === phase.pile)?.kin} graded={phase.grade} ask={phase.ask} version={phase.v} onVersion={v => { if (phase.pile) change(phase.pile, { v }); editScan(phase.log, { v }) }} onGrade={g => { if (phase.pile) change(phase.pile, { grade: g ?? undefined, ask: undefined }); editScan(phase.log, { grade: g ?? undefined }) }} shot={phase.shot} log={phase.log} onKept={v => { keep(1, v); if (phase.pile) drop(phase.pile) }} onPick={(c, p) => { if (phase.pile) change(phase.pile, { card: c, sure: true, price: p }) }} onNext={() => again()} onSearch={name => { onSearch?.(name); onClose() }} />
       )}
       {phase.at === 'found' && phase.found.kind === 'sealed' && (
         <SealedResult found={phase.found} shot={phase.shot} log={phase.log} onKept={(v, n) => keep(n, v)} onNext={() => again()} onRetry={() => again(true)} onHand={() => leave('/investir/scelle?voir=nouveau')} onPick={onSealed ? item => {
@@ -534,10 +547,16 @@ function sharpness(c: HTMLCanvasElement): number {
   return sum
 }
 
-function CardResult({ found, graded, ask, version, onVersion, onGrade, shot, log, onKept, onPick, onNext, onSearch }: { found: Extract<Found, { kind: 'card' }>; graded?: Grade; ask?: Ask; version?: string; onVersion: (v?: string) => void; onGrade: (g: Grade | null) => void; shot: string; log?: string; onKept: (value: number | null) => void; onPick: (c: Card, price: Price | null | undefined) => void; onNext: () => void; onSearch: (name: string) => void }) {
+function CardResult({ found, kin, graded, ask, version, onVersion, onGrade, shot, log, onKept, onPick, onNext, onSearch }: { found: Extract<Found, { kind: 'card' }>; kin?: Seen[]; graded?: Grade; ask?: Ask; version?: string; onVersion: (v?: string) => void; onGrade: (g: Grade | null) => void; shot: string; log?: string; onKept: (value: number | null) => void; onPick: (c: Card, price: Price | null | undefined) => void; onNext: () => void; onSearch: (name: string) => void }) {
   const col = useCollection()
   const [card, setCard] = useState<Card>(found.sure ?? found.top[0])
   const [others, setOthers] = useState(!found.sure)
+  // Le même dessin existe dans d'autres collections, à un autre prix : on les montre toutes, la carte trouvée d'abord
+  const [all, setAll] = useState(found.top)
+  useEffect(() => { if (!kin?.length) return; let ok = true; void cardsOf(kin).then(l => { if (ok) setAll(a => [...a, ...l.filter(c => !a.some(x => x.key === c.key))]) }).catch(() => {}); return () => { ok = false } }, [kin])
+  /** Rééditée ailleurs avec le même numéro : lui non plus ne les départage pas */
+  const twinNumber = all.some(c => c.setId !== card.setId && c.number === card.number)
+  const sets = new Set(all.filter(c => c.setId !== card.setId).map(c => c.setId)).size
   const [got, setGot] = useState<{ key: string; p: Price | null } | null>(null)
   const price = got?.key === card.key ? got.p : undefined
   const [done, setDone] = useState<'owned' | 'wish' | null>(null)
@@ -595,13 +614,16 @@ function CardResult({ found, graded, ask, version, onVersion, onGrade, shot, log
         {grade?.g === '10' && TOP[grade.by] && <div><button type="button" aria-pressed={!!grade.top} onClick={() => choose(grade.by, '10', !grade.top)}>{TOP[grade.by]}</button></div>}
       </div>}
       {done && <p className="scn-done" role="status"><ICheck />{done === 'wish' ? tr('Enregistrée dans tes envies') : have > 1 ? tr('Enregistrée, tu en as {n}', { n: have }) : tr('Enregistrée dans ta collection')}</p>}
+      {!others && !done && sets > 0 && !grade && <button type="button" className="scn-kin" onClick={() => setOthers(true)}>
+        <span>{tn(sets, 'Ce dessin existe aussi dans {n} autre collection', 'Ce dessin existe aussi dans {n} autres collections')}</span><b>{tr('Comparer')}</b>
+      </button>}
       {others && !done && (
         <div className="scn-packs">
-          <p>{found.top.length > 1 ? tr('Laquelle est la tienne ?') : tr('Vérifie que c’est la bonne')}</p>
-          {found.top.length > 1 && <div className="scn-rail">
-            {found.top.map(c => (
+          <p>{all.length > 1 ? tr('Laquelle est la tienne ?') : tr('Vérifie que c’est la bonne')}{sets > 0 && <small>{twinNumber ? tr('Même dessin et même numéro : choisis la collection du booster ou du coffret d’où elle vient.') : tr('Même dessin, plusieurs collections : compare le numéro en bas de ta carte.')}</small>}</p>
+          {all.length > 1 && <div className="scn-rail">
+            {all.map(c => (
               <button key={c.key} type="button" className={'scn-mini' + (c.key === card.key ? ' on' : '')} aria-pressed={c.key === card.key} onClick={() => pick(c)} aria-label={[c.name, c.setName, c.number].filter(Boolean).join(', ')}>
-                <CardFace card={c} /><small>{variant(c, found.top)}</small>
+                <CardFace card={c} /><small>{variant(c, all)}</small>{sets > 0 && c.number && <b className="num">{`n° ${c.number}`}</b>}
               </button>
             ))}
           </div>}

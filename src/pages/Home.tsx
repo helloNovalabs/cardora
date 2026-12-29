@@ -81,7 +81,7 @@ export default function Home() {
           {Math.abs(diff) >= 0.01 && <em className={diff > 0 ? 'up' : 'down'}>{diff > 0 ? '+' : '−'}{fmt(Math.abs(diff))} {tr('depuis ta dernière visite')}</em>}
           <p className="pg-facts">
             <span><b>{count}</b> {tr(count > 1 ? 'cartes' : 'carte')}</span>
-            <span><b>{s.followed.length}</b> {tr(s.followed.length > 1 ? 'classeurs' : 'classeur')}</span>
+            {s.followed.length > 0 && <span><b>{s.followed.length}</b> {tr(s.followed.length > 1 ? 'classeurs' : 'classeur')}</span>}
           </p>
           {curve.length > 1 && <div className="hh-c"><ValueChart points={curve} label="Valeur de la collection" /></div>}
           {byGame.length === 1 && value > 0 && (

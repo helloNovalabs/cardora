@@ -1,6 +1,6 @@
 import { CH, CW } from './closeUp'
 import type { Job } from './closeUpWorker'
-import { EYE_W, picturesOf, SURE, type Seen } from './eyeClient'
+import { EYE_W, picturesOf, SURE, twinsOf, type Seen } from './eyeClient'
 
 /** Après l'œil : plusieurs cartes ont le même dessin (réédition, japonaise, anglaise…). On les regarde de près, sans IA :
  *  la langue d'abord, puis le numéro et le code de l'extension en bas de la carte. */
@@ -77,7 +77,9 @@ async function look(src: CanvasImageSource, w: number, h: number, seen: Seen[], 
   // 1 600 px de large suffisent pour lire le bas de la carte
   const k = Math.min(1, 1600 / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k), px = pixels(src, W, H)
   const triesOf = async (s: Seen) => (await picturesOf(s)).map((p): Try => ({ hit: s, ...p }))
-  const got = async (l: Try[]) => (await Promise.all(l.map(async t => ((await hold(t.url)) ? t : null)))).filter((t): t is Try => !!t)
+  // `shown` : les cartes dont on a pu voir au moins une image. `tried` : celles dont on a demandé l'image
+  const name = (s: Seen) => s.game + s.i, tried = new Set<string>(), shown = new Set<string>()
+  const got = async (l: Try[]) => (await Promise.all(l.map(async t => { tried.add(name(t.hit)); if (!(await hold(t.url))) return null; shown.add(name(t.hit)); return t }))).filter((t): t is Try => !!t)
   const twoTongues = async (l: Seen[]) => {
     const all = await Promise.all(l.slice(0, deep ? many : 5).map(triesOf))
     // L'œil hésite entre plusieurs jeux : une image de chacune, pour voir laquelle se cale
@@ -117,9 +119,18 @@ async function look(src: CanvasImageSource, w: number, h: number, seen: Seen[], 
     // Les images « françaises » de Base Set 2 sont en anglais : si le texte collait à l'une d'elles, la carte est en anglais
     if (out) { const english = all[0].url.includes(out) && out === '/base4/'; all = await judge(all.filter(t => !t.url.includes(out))); lang = english ? 'en' : all[0].lang }
   }
+  // Les cartes au même dessin que l'œil n'a pas données : on les regarde aussi
+  const rivalsOf = async (s: Seen) => (await twinsOf(s)).filter(k => k.game === s.game || !all.some(t => t.hit.game === k.game))
+  const more = (await rivalsOf(all[0].hit)).filter(k => !tried.has(name(k))).slice(0, 12)
+  if (more.length) {
+    const extra = await got((await Promise.all(more.map(async s => { const l = await triesOf(s), fit = l.filter(t => t.lang === lang); return fit.length ? fit : l.slice(0, 1) }))).flat())
+    if (extra.length) { all = await judge([...all.slice(0, 6), ...extra]); lang = all[0].lang }
+  }
   // Sûre : elle passe nettement devant la meilleure des AUTRES cartes (deux langues de la même carte à égalité n'y changent rien)
   const best = all[0], one = best.hit, rivals = all.filter(t => t.hit !== one)
   const ahead = !rivals.length ? Infinity : all[1].hit === one ? (await ask<number[]>({ op: 'judge', keys: [best, ...rivals].map(t => t.url) }))[0] : best.lead
-  const sure = ahead > LEAD, left = sure ? [one] : [one, ...rivals.filter(t => best.lead - t.lead < 2 * LEAD + 0.02).map(t => t.hit)]
+  // Une carte au même dessin dont l'image n'est pas venue : on n'a pas pu la départager, c'est à la personne de choisir
+  const blind = (await rivalsOf(one)).filter(k => !shown.has(name(k)))
+  const sure = ahead > LEAD && !blind.length, left = sure ? [one] : [one, ...(ahead > LEAD ? [] : rivals.filter(t => best.lead - t.lead < 2 * LEAD + 0.02).map(t => t.hit)), ...blind]
   return { ok, sure, lang, hits: left.filter((s, i) => left.findIndex(x => x.game === s.game && x.i === s.i) === i) }
 }

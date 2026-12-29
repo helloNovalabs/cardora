@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DIM, cells, find, type Album, type Lens } from './eye'
+import { DIM, cells, find, type Album, type Lens, sameDrawing } from './eye'
 import { pickSeen, settle, shareOut } from './eyeClient'
 import { fastEye } from './eyeFast'
 import type { Card } from './types'
@@ -72,4 +72,9 @@ describe('le partage du travail', () => {
     expect(parts.find(p => p.length > 1)![0]).toBe('pokemon')
   })
   it('jamais d’ouvrier sans travail', () => expect(shareOut([['pokemon', 1]], 3)).toEqual([['pokemon']]))
+})
+it('le même dessin dans une autre collection est retrouvé, pas une carte différente', () => {
+  const K = 96, X = new Int8Array(K * 3), unit = (f: (k: number) => number) => { const v = Array.from({ length: K }, (_, k) => f(k)), n = Math.hypot(...v); return v.map(x => Math.round(x / n * 127)) }
+  X.set(unit(k => Math.sin(k)), 0); X.set(unit(k => Math.sin(k) + 0.1 * Math.cos(3 * k)), K); X.set(unit(k => Math.cos(2 * k)), 2 * K)
+  expect(sameDrawing(X, X.subarray(0, K)).map(x => x.i)).toEqual([0, 1])
 })

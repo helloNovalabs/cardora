@@ -1,13 +1,14 @@
 /** Reconnaître une carte sur une photo ou dans le cadre de la caméra, sans IA : l'œil d'abord, puis la comparaison de près.
  *  La carte peut être à l'endroit, à l'envers, couchée, petite ou de travers. */
 import { ALIGNED, ALIGNED_FAR, fetchAhead, lookClose } from './closeUpClient'
-import { byTongue, hunt, pickSeen, scout, seeCard, SURE, type Source, type Flat, type Seen } from './eyeClient'
+import { byTongue, hunt, pickSeen, scout, seeCard, SURE, twinsOf, type Source, type Flat, type Seen } from './eyeClient'
 
 /** En dessous, même de près, ce n'est aucune des cartes trouvées par l'œil */
 export const WEAK = 0.55
 
-/** `hits` : la bonne carte d'abord. `close` : comparée de près, et c'est bien elle. `other` : la même carte dans une autre langue. `seen` : tout ce que l'œil a vu. */
-export interface Look { hits: Seen[]; other: Seen[]; close: boolean; sure: boolean; lang?: string; seen: Seen[] }
+/** `hits` : la bonne carte d'abord. `close` : comparée de près, et c'est bien elle. `other` : la même carte dans une autre langue. `seen` : tout ce que l'œil a vu.
+ *  `kin` : les cartes du catalogue au même dessin que la première. */
+export interface Look { hits: Seen[]; other: Seen[]; kin: Seen[]; close: boolean; sure: boolean; lang?: string; seen: Seen[] }
 /** `ruled` : comparées de près, les cartes vues n'allaient pas. Il ne faut pas les proposer. */
 export interface Answer { look: Look | null; seen: Seen[]; ruled: boolean }
 export interface Frame { x: number; y: number; w: number; h: number }
@@ -20,7 +21,10 @@ export async function judge(seen: Seen[], src: Flat, far = false, many?: number)
   // De près, ce n'est pas elle : on ne la propose jamais, même ressemblante (un tapis à motifs ressemble à une carte pour l'œil)
   if (!good && (far || ruled || seen[0].score < SURE)) return { look: null, ruled }
   const { main, other } = good ? { main: close.hits.slice(0, 8), other: [] } : byTongue(pickSeen(seen))
-  return { look: main.length ? { hits: main, other, close: good, sure: good ? close.sure : main.length === 1, lang: good ? close.lang : undefined, seen } : null, ruled }
+  // Pas comparée de près : le même dessin existe peut-être dans d'autres collections, on ne tranche pas à leur place
+  const kin = main.length ? await twinsOf(main[0]) : []
+  if (!good) for (const k of kin) if (k.game === main[0].game && main.length < 8 && !main.some(m => m.game === k.game && m.i === k.i)) main.push(k)
+  return { look: main.length ? { hits: main, other, kin, close: good, sure: good ? close.sure : main.length === 1, lang: good ? close.lang : undefined, seen } : null, ruled }
 }
 
 /** L'image tournée de `deg` degrés (dans le sens des aiguilles d'une montre), tout entière */

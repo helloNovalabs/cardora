@@ -30,6 +30,8 @@ export function MasterSet({ pics, cards, infos, stats, loading, set, url }: {
   const [q, setQ] = useState('')
   const [order, setOrder] = useState<Order>('num')
   const [list, setList] = useState(wantsList)
+  /** Sur téléphone, les versions, les raretés et le tri sont rangés derrière « Filtrer » : les cartes se voient tout de suite */
+  const [tune, setTune] = useState(false), tuned = [only, rar, order !== 'num'].filter(Boolean).length
   const { per, rar: byRar, full } = stats
   // Une extension sans Reverse ni 1re édition (30e Anniversaire) : pas de versions à distinguer, seulement des raretés
   const families = per.length > 1 ? per : []
@@ -73,7 +75,8 @@ export function MasterSet({ pics, cards, infos, stats, loading, set, url }: {
   const filtered = !!(only || rar || words || show !== 'all')
 
   return (
-    <div className="ms">
+    <div className={'ms' + (tune ? ' tune' : '')}>
+      <div className="ms-tools">
       {families.length > 0 && (
         <div className="ms-vers" role="group" aria-label={tr('Voir une seule version')}>
           {families.map(([v, t]) => (
@@ -99,9 +102,11 @@ export function MasterSet({ pics, cards, infos, stats, loading, set, url }: {
         </div>
       )}
 
+      </div>
       <div className="ms-bar">
         <Seg value={show} onChange={setShow} options={[['all', tr('Toutes')], ['todo', tr('À compléter')], ['done', tr('Complètes')]]} />
         <label className="ms-find"><ISearch /><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Nom ou numéro')} aria-label={tr('Chercher dans l’extension')} /></label>
+        <button type="button" className={'btn ms-tune' + (tuned ? ' on' : '')} aria-expanded={tune} onClick={() => setTune(t => !t)}>{tr('Filtrer')}{tuned > 0 && <b className="num">{tuned}</b>}</button>
         <select className="field ms-sort" value={order} onChange={e => setOrder(e.target.value as Order)} aria-label={tr('Trier les cartes')}>
           <option value="num">{tr('Par numéro')}</option><option value="down">{tr('Les plus chères')}</option><option value="up">{tr('Les moins chères')}</option><option value="name">{tr('Par nom')}</option>
         </select>
