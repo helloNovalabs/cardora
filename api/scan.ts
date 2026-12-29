@@ -83,12 +83,16 @@ function cleanScan(raw: Record<string, unknown>): ScanRead | null {
 
 const GRADERS: [RegExp, string][] = [[/psa|professional sports/i, 'PSA'], [/bgs|beckett|bvg|bccg/i, 'BGS'], [/cgc/i, 'CGC'], [/sgc/i, 'SGC'], [/pca/i, 'PCA'], [/collect\s*aura/i, 'CollectAura'], [/^tag\b/i, 'TAG'], [/^ace\b/i, 'ACE']]
 /** L'étiquette d'un boîtier : la société, la note (de 1 à 10, par demi-points) et le certificat. Rien d'inventé : une note hors de l'échelle est ignorée. */
-export function cleanGrade(raw: Record<string, unknown>): Pick<ScanRead, 'gradeBy' | 'grade' | 'cert'> {
+export function cleanGrade(raw: Record<string, unknown>): Pick<ScanRead, 'gradeBy' | 'grade' | 'cert' | 'gradeTop' | 'subs'> {
   const by = typeof raw.grade_company === 'string' ? GRADERS.find(([r]) => r.test((raw.grade_company as string).trim()))?.[1] : undefined
   if (!by) return {}
-  const m = String(raw.grade_note ?? '').replace(',', '.').match(/\d+(?:\.\d+)?/), g = m ? Number(m[0]) : NaN
-  const cert = String(raw.cert ?? '').replace(/[^0-9A-Za-z]/g, '')
-  return { gradeBy: by, ...(g >= 1 && g <= 10 && Number.isInteger(g * 2) ? { grade: String(g) } : {}), ...(/^[0-9A-Za-z]{5,14}$/.test(cert) ? { cert } : {}) }
+  const note = (v: unknown) => { const m = String(v ?? '').replace(',', '.').match(/\d+(?:\.\d+)?/), n = m ? Number(m[0]) : NaN; return n >= 1 && n <= 10 && Number.isInteger(n * 2) ? String(n) : null }
+  const g = note(raw.grade_note), cert = String(raw.cert ?? '').replace(/[^0-9A-Za-z]/g, '')
+  const list = by === 'BGS' && Array.isArray(raw.sub_grades) && raw.sub_grades.length === 4 ? raw.sub_grades.map(note) : [], subs = list.length && list.every(x => x) ? (list as string[]) : null
+  const said = `${typeof raw.grade_label === 'string' ? raw.grade_label : ''} ${raw.grade_note ?? ''}`
+  // Chez BGS, « Pristine » est écrit sur tous les 10 : seule l'étiquette noire compte (quatre sous-notes à 10)
+  const top = g === '10' && (by === 'BGS' ? /black/i.test(said) || !!subs?.every(x => x === '10') : by === 'PCA' ? /10\s*\+|black/i.test(said) : (by === 'CGC' || by === 'TAG') && /pristine|perfect/i.test(said))
+  return { gradeBy: by, ...(g ? { grade: g } : {}), ...(/^[0-9A-Za-z]{5,14}$/.test(cert) ? { cert } : {}), ...(top ? { gradeTop: true } : {}), ...(subs ? { subs } : {}) }
 }
 
 /** Place d'une carte : Gemini donne [haut, gauche, bas, droite] de 0 à 1000. undefined si ça ne tient pas debout. */
@@ -188,7 +192,7 @@ Réponds uniquement avec un objet JSON, sans texte autour, avec ces champs :
 - "kind" : "card" pour une carte seule, "sealed" pour un produit fermé. Un blister montre souvent une carte promo à côté du booster : c'est quand même "sealed".
 - "game" : ${GAME_HELP}.
 - Pour une carte : ${CARD_HELP}.
-- Si la carte est dans un boîtier de gradation : "grade_company" (la société écrite sur l'étiquette), "grade_note" (la note générale en nombre, par exemple 10, 9.5 ou 9, jamais les sous-notes), "cert" (le numéro de certificat de l'étiquette). Sinon laisse-les vides.${mode === 'slab' ? ' Lis le nom et le numéro sur la carte elle-même ; l\'étiquette, souvent en anglais, aide quand la carte est peu lisible ("kind" est alors "card").' : ''}
+- Si la carte est dans un boîtier de gradation : "grade_company" (la société écrite sur l'étiquette), "grade_note" (la note générale en nombre, par exemple 10, 9.5 ou 9, jamais les sous-notes), "cert" (le numéro de certificat de l'étiquette), "grade_label" (le mot écrit à côté de la note, recopié, par exemple "GEM MT", "PRISTINE", "MINT+" ; ajoute "BLACK LABEL" si une étiquette BGS ou PCA est noire), "sub_grades" (seulement chez BGS / Beckett, les quatre sous-notes dans cet ordre : centering, corners, edges, surface, par exemple [9.5, 10, 9.5, 9.5]). Sinon laisse-les vides.${mode === 'slab' ? ' Pour reconnaître la société : PSA a un cadre rouge et une petite note sous le numéro, à droite ; CGC a un bandeau noir « CERTIFIED GUARANTY COMPANY » ; BGS écrit BECKETT à gauche d\'un panneau doré, argenté ou noir ; SGC est noir avec un panneau gris et la note en très gros ; PCA a une languette noire en haut et la note dans une étoile ; CollectAura imprime une illustration, avec son nom sous la note ; TAG n\'a qu\'un cadre blanc sur le plastique transparent ; ACE imprime une illustration au-dessus d\'une bande blanche. Si un reflet cache la note, laisse "grade_note" vide. Lis le nom et le numéro sur la carte elle-même ; l\'étiquette, souvent en anglais, aide quand la carte est peu lisible ("kind" est alors "card").' : ''}
 - Pour un produit scellé : "product_type" ("booster" pour un ou trois boosters, nus ou sous emballage, "display" pour une boîte de boosters, "etb" pour un coffret dresseur d'élite, "coffret" pour les autres coffrets, "tin" pour une boîte en métal, "deck" pour un deck), "set_name" (le nom de l'extension tel qu'écrit, par exemple "Étincelles Déferlantes", sans le nom de la série comme "Écarlate et Violet"), "set_name_en" (son nom anglais, par exemple "Surging Sparks"), "lang".
 - Pour un booster, "pack", l'emballage : "loose" (le sachet nu, rien autour), "blister" (un booster vu à travers une coque ou un film en plastique transparent, posé sur un carton plus grand que lui ; en France il n'y a souvent aucune carte promo, juste le booster sur un carton blanc avec un trou en haut pour l'accrocher), "sleeved" (un booster glissé dans un étui en carton imprimé, sans plastique transparent devant), "tripack" (trois boosters dans le même emballage). Regarde la matière, pas la carte promo : du plastique transparent et un carton qui dépasse autour du sachet, c'est "blister" ; seulement du carton imprimé, c'est "sleeved". Et "promo" : le nom anglais du personnage de la carte promo visible à côté du sachet, sinon "". Le Pokémon dessiné sur le sachet lui-même n'est pas une carte promo.
 - "confidence" : un nombre de 0 à 1, ta certitude d'avoir reconnu le bon objet.

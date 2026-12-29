@@ -2923,5 +2923,6 @@ const d: Record<string, string> = {
   "{p} sans gradation": "{p} ungraded",
   "À la note probable, chez {g}": "At the likely grade, with {g}",
   "Avec un 10 chez {g}": "With a 10 from {g}",
+  "Prix d’un {g} ordinaire. Un {t} se vend souvent plus cher.": "Price of a regular {g}. A {t} often sells for more.",
 }
 export default d

@@ -145,7 +145,7 @@ export async function scanPhoto(file: Blob, mode: AskMode, game?: string): Promi
   const token = (await supabase.auth.getSession()).data.session?.access_token
   if (!token) return { read: null, left: 0, error: 'login' }
   try {
-    const image = await shrinkPhoto(file, mode === 'page' || mode === 'deals' ? 2400 : mode === 'card' || mode === 'slab' ? 1280 : 1100)
+    const image = await shrinkPhoto(file, mode === 'page' || mode === 'deals' ? 2400 : mode === 'slab' ? 1700 : mode === 'card' ? 1280 : 1100)
     const r = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ image, mode, game }) })
     const j = (await r.json().catch(() => null)) as ScanReply | null
     return j ?? { read: null, left: 0, error: 'source' }

@@ -6,7 +6,7 @@ import { loadPatterns, VersionPic, VersionStrip } from '../components/Versions'
 import { CopiesBox } from '../components/CopiesBox'
 import { copiesOf, nextToRemove } from '../lib/copies'
 import { versionLabel, versionsForGame } from '../lib/versions'
-import { COMPANIES, NOTES, Slab } from '../components/Slab'
+import { COMPANIES, NOTES, Slab, TOP } from '../components/Slab'
 import { estimateGraded, type GradedEstimate } from '../lib/graded'
 import { ScanBadge } from '../components/ScanBadge'
 import { t as tr, loc } from '../lib/i18n'
@@ -418,7 +418,7 @@ function GradePicker({ card, grade, graded, raw }: { card: Card; grade: Grade | 
     const value = Number.isFinite(n) && n >= 0 ? n : null
     if (value === (grade.value ?? null)) return
     // Prix noté par la personne : Cardora ne le remplace plus (ni ventes ni estimation)
-    setGrade(card.key, { ...(grade.n ? { n: grade.n } : {}), ...(grade.cert ? { cert: grade.cert } : {}), by: grade.by, g: grade.g, value, auto: value == null ? undefined : false })
+    setGrade(card.key, { ...(grade.n ? { n: grade.n } : {}), ...(grade.cert ? { cert: grade.cert } : {}), ...(grade.top ? { top: true } : {}), ...(grade.subs ? { subs: grade.subs } : {}), by: grade.by, g: grade.g, value, auto: value == null ? undefined : false })
   }
   const rights = useRights()
   if (!grade && !rights.graded) return <Locked tier="plus">{tr('Ranger une carte gradée avec sa note est dans Pro.')}</Locked>
@@ -436,8 +436,10 @@ function GradePicker({ card, grade, graded, raw }: { card: Card; grade: Grade | 
           <div className="chips wrap" role="group" aria-label={tr('Note')}>
             {NOTES.map(n => <button key={n} className="chip-btn round" aria-pressed={grade.g === n} onClick={() => pick(grade.by, n)}>{n}</button>)}
             <button className="chip-btn" aria-pressed={grade.g === '5'} onClick={() => pick(grade.by, '5')}>{tr('5 ou moins')}</button>
+            {grade.g === '10' && TOP[grade.by] && <button className="chip-btn" aria-pressed={!!grade.top} onClick={() => setGrade(card.key, { ...grade, top: grade.top ? undefined : true, subs: undefined })}>{TOP[grade.by]}</button>}
           </div>
           <EstimateLine est={est} graded={graded} label={`${grade.by} ${grade.g}`} />
+          {grade.top && TOP[grade.by] && est && <p className="small muted">{tr('Prix d’un {g} ordinaire. Un {t} se vend souvent plus cher.', { g: `${grade.by} 10`, t: TOP[grade.by] })}</p>}
           <label className="stack" style={{ gap: 6 }}>
             <span className="kicker">{tr("Ce qu'elle vaut en {g}, en euros", { g: `${grade.by} ${grade.g}` })}</span>
             <input className="field" inputMode="decimal" placeholder={tr('Regarde les ventes eBay, puis note le prix')} value={v} onChange={e => setV(e.target.value)}

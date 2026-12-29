@@ -31,7 +31,9 @@ export const fromDayInput = (v: string) => { const t = new Date(v + 'T12:00').ge
 /** Carte gradée : société (PSA, CGC…), note, et sa valeur gradée notée par la personne (en euros). */
 export interface Grade { by: string; g: string; value?: number | null; auto?: boolean; est?: boolean
   /** Combien d'exemplaires sont gradés (absent : tous), et le numéro de certificat de l'étiquette. */
-  n?: number; cert?: string }
+  n?: number; cert?: string
+  /** Le 10 au-dessus du 10 (Pristine chez CGC, Black Label chez BGS…), et les quatre sous-notes de BGS : centrage, coins, bords, surface. */
+  top?: boolean; subs?: string[] }
 /* auto = valeur mise par Cardora (remplacée dès que la personne note la sienne) ; est = c'est une estimation, pas de vraies ventes de cette note */
 
 /** Ce que vaut UNE carte : sa valeur gradée si elle est notée, sinon le prix du marché (brut). */

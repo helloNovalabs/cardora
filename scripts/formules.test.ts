@@ -34,6 +34,13 @@ describe('les cartes gradées', () => {
     expect(cleanGrade({ grade_company: 'PSA', grade_note: 'GEM MT 10', cert: '8123 4567' })).toEqual({ gradeBy: 'PSA', grade: '10', cert: '81234567' })
     expect(cleanGrade({ grade_company: 'Beckett', grade_note: '9,5' })).toEqual({ gradeBy: 'BGS', grade: '9.5' })
     expect(cleanGrade({ grade_company: 'PSA', grade_note: '45' })).toEqual({ gradeBy: 'PSA' })
+    expect(cleanGrade({ grade_company: 'CGC', grade_note: 10, grade_label: 'PRISTINE' })).toEqual({ gradeBy: 'CGC', grade: '10', gradeTop: true })
+    expect(cleanGrade({ grade_company: 'CGC', grade_note: 10, grade_label: 'GEM MINT' })).toEqual({ gradeBy: 'CGC', grade: '10' })
+    // Un BGS 10 doré porte aussi le mot « Pristine » : ce n'est pas un Black Label
+    expect(cleanGrade({ grade_company: 'BGS', grade_note: 10, grade_label: 'PRISTINE', sub_grades: [10, 10, 9.5, 10] })).toEqual({ gradeBy: 'BGS', grade: '10', subs: ['10', '10', '9.5', '10'] })
+    expect(cleanGrade({ grade_company: 'Beckett', grade_note: 10, sub_grades: [10, 10, 10, 10] })).toMatchObject({ gradeTop: true })
+    expect(cleanGrade({ grade_company: 'PCA', grade_note: '10+' })).toEqual({ gradeBy: 'PCA', grade: '10', gradeTop: true })
+    expect(cleanGrade({ grade_company: 'BGS', grade_note: 9, sub_grades: [9, 9, '', 9] })).toEqual({ gradeBy: 'BGS', grade: '9' })
     expect(cleanGrade({ grade_company: 'Panini', grade_note: '10' })).toEqual({})
   })
   it('laissent leur prix aux exemplaires non gradés', () => {

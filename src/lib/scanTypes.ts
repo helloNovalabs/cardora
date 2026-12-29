@@ -20,6 +20,8 @@ export interface ScanRead {
   special?: boolean
   /** Carte gradée : la société, la note et le numéro de certificat écrits sur l'étiquette du boîtier */
   gradeBy?: string; grade?: string; cert?: string
+  /** Le 10 au-dessus du 10 (Pristine, Black Label, 10+), et les sous-notes de BGS (centrage, coins, bords, surface) */
+  gradeTop?: boolean; subs?: string[]
 }
 /** Une carte lue sur une page, avec sa place sur la photo (en fractions de 0 à 1 : gauche, haut, largeur, hauteur). */
 export interface PageRead { read: ScanRead | null; box?: { x: number; y: number; w: number; h: number } }
