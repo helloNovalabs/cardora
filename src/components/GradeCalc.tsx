@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { CardFace } from './CardFace'
 import { GradeTag } from './Marks'
+import { Slab } from './Slab'
 import { IGrade } from './Icons'
 import { t as tr } from '../lib/i18n'
 import type { GradedSales } from '../lib/graded'
@@ -57,6 +59,11 @@ export function GradeCalc({ card, price, graded }: { card: Card; price: Price | 
     <section className="box stack" style={{ gap: 18 }}>
       <div className="row" style={{ gap: 10 }}><span className="lav"><IGrade /></span><h2>{tr('Faut-il la faire grader ?')}</h2></div>
 
+      <div className="gk-top">
+      <figure className="gk-see">
+        <Slab key={gid} grade={{ by: g.name, g: note }} card={card} shine><CardFace card={card} /></Slab>
+        <figcaption>{prob ? tr('À la note probable, chez {g}', { g: g.name }) : tr('Avec un 10 chez {g}', { g: g.name })}</figcaption>
+      </figure>
       <div className="stack" style={{ gap: 10 }}>
         <h3 className="shop-h">{tr('L’état de ta carte')}</h3>
         {CRITERIA.map(k => (
@@ -69,6 +76,7 @@ export function GradeCalc({ card, price, graded }: { card: Card; price: Price | 
           {prob ? <><b className="num">{prob.likely === '5' ? tr('5 ou moins') : prob.likely}</b><span>{tr('Note probable')}<small>{prob.low === prob.high ? '' : tr('entre {a} et {b}, d’après ce que tu as vu', { a: prob.low, b: prob.high })}</small></span></>
             : <span>{tr(left > 1 ? 'Encore {n} points à regarder pour estimer la note.' : 'Encore 1 point à regarder pour estimer la note.', { n: left })}<small>{tr('En attendant, les calculs sont faits pour un 10.')}</small></span>}
         </div>
+      </div>
       </div>
 
       {raw == null ? <p className="small muted">{tr('Sans prix brut fiable, on ne peut pas calculer si c’est rentable.')}</p> : <>

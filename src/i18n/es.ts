@@ -2915,5 +2915,13 @@ const d: Record<string, string> = {
   "{p} aujourd’hui, {g} ce mois-ci": "{p} hoy, {g} este mes",
   "Jusqu’à {p} ce mois-ci": "Hasta {p} este mes",
   "Elles ont atteint ton prix de vente": "Han alcanzado tu precio de venta",
+  "Mes cartes gradées": "Mis cartas gradadas",
+  "dont {n} notée 10": "{n} con nota 10",
+  "dont {n} notées 10": "{n} con nota 10",
+  "dont {n} gradées": "{n} gradadas",
+  "dont {n} gradée": "{n} gradada",
+  "{p} sans gradation": "{p} sin gradar",
+  "À la note probable, chez {g}": "Con la nota probable, en {g}",
+  "Avec un 10 chez {g}": "Con un 10 en {g}",
 }
 export default d

@@ -1,14 +1,15 @@
 import { useRights } from '../lib/plus'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { VersionTags } from '../components/CopiesBox'
 import { ScanBadge } from '../components/ScanBadge'
 import { Link, useSearchParams } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import { GAMES, gameName } from '../lib/games'
-import { fmt, setQty, unitValue, useCollection, type Owned } from '../lib/store'
+import { fmt, gradedQty, setQty, unitValue, useCollection, type Owned } from '../lib/store'
 import { onRefresh, pricesAt, refreshPrices } from '../lib/refresh'
 import { CardFace } from '../components/CardFace'
 import { SellSheet } from '../components/SellSheet'
+import { Slab } from '../components/Slab'
 import { Sheet } from '../components/Sheet'
 import { usePhone } from '../lib/usePhone'
 import { ISearch } from '../components/Icons'
@@ -34,6 +35,12 @@ const SORTS: [string, (a: Owned, b: Owned) => number][] = [
   ['Nom', (a, b) => a.card.name.localeCompare(b.card.name)],
   ['Extension', (a, b) => (a.card.setName ?? a.card.setId).localeCompare(b.card.setName ?? b.card.setId) || a.card.number.localeCompare(b.card.number, 'en', { numeric: true })],
 ]
+
+const GRADED = FILTERS.findIndex(x => x[0] === 'Gradées')
+/** Ce que la même carte vaut sans son boîtier. */
+const bare = (o: Owned) => unitValue({ ...o, grade: undefined })
+/** La carte telle qu'elle est rangée : dans son boîtier si elle est gradée. */
+const Piece = ({ o }: { o: Owned }) => (o.grade ? <Slab grade={o.grade} card={o.card} mini><CardFace card={o.card} /></Slab> : <CardFace card={o.card} />)
 
 const BY_SET = SORTS.findIndex(x => x[0] === 'Extension')
 
@@ -101,9 +108,8 @@ export default function Collection() {
     return (
 
       <Link key={o.card.key} to={cardUrl(o.card)} className="mini col-card">
-        <div className="pic">
-          <CardFace card={o.card} />
-          {o.grade && <GradeTag by={o.grade.by} g={o.grade.g} size="xs" className="on-card" />}
+        <div className={'pic' + (o.grade ? ' in-slab' : '')}>
+          <Piece o={o} />
           {o.qty > 1 && <span className="col-qty">×{o.qty}</span>}
           <ScanBadge o={o} small className="on-pic" />
         </div>
@@ -112,6 +118,7 @@ export default function Collection() {
           <b className="num">{fmt(unitValue(o))}</b>
           {g != null && Math.round(g) !== 0 && <small className={g > 0 ? 'up' : 'down'}>{signed(g)}</small>}
         </span>
+        {filter === GRADED && bare(o) != null && <span className="col-bare">{tr('{p} sans gradation', { p: fmt(bare(o)) })}</span>}
       </Link>
     )
   }
@@ -144,18 +151,34 @@ export default function Collection() {
       {!prog && <button className="btn sm ghost" onClick={() => refreshPrices(true)}>{tr('Mettre à jour')}</button>}
     </div>
   )
+  // En tête : les trois plus belles, dans leur boîtier si elles en ont un
+  const best = [...shown].filter(o => unitValue(o) != null).sort(SORTS[0][1]).slice(0, 3)
+  const inSlab = shown.filter(o => o.grade), slabs = inSlab.reduce((x, o) => x + gradedQty(o), 0), tens = inSlab.reduce((x, o) => x + (parseFloat(o.grade!.g) >= 10 ? gradedQty(o) : 0), 0)
   const many = tr(n > 1 ? '{n} cartes' : '{n} carte', { n }), on = (filter ? 1 : 0) + (game ? 1 : 0)
 
   return (
     <div className="stack fade-in col" style={{ gap: phone ? 14 : 18 }}>
-      <div className="row between wrap" style={{ gap: 12 }}><h1>{tr('Toutes mes cartes')}</h1></div>
+      <section className={'clh' + (best.length ? '' : ' alone')}>
+        <div className="clh-txt">
+          <h1>{tr(filter === GRADED ? 'Mes cartes gradées' : 'Toutes mes cartes')}</h1>
+          <b className={'clh-v num' + (v >= 100_000 ? ' long' : '')}>{fmt(v)}</b>
+          <p>
+            <span>{many}</span>
+            {filter === GRADED
+              ? tens > 0 && <span>{tr(tens > 1 ? 'dont {n} notées 10' : 'dont {n} notée 10', { n: tens })}</span>
+              : slabs > 0 && <button type="button" className="link" onClick={() => set('voir', 'Gradées')}>{tr(slabs > 1 ? 'dont {n} gradées' : 'dont {n} gradée', { n: slabs })}</button>}
+          </p>
+          {gain != null && Math.abs(gain) >= 0.5 && <p><em className={gain > 0 ? 'up' : 'down'}>{signed(gain)}</em> {tr('sur ce que tu as payé')}</p>}
+          {!phone && fresh}
+        </div>
+        {best.length > 0 && <div className={'clh-fan n' + best.length}>{best.map(o => <Link key={o.card.key} to={cardUrl(o.card)} aria-label={o.card.name} className={o.grade ? 'in-slab' : ''}><Piece o={o} /></Link>)}</div>}
+      </section>
 
       {phone && <>
         <div className="col-top">
           <div className="search grow"><ISearch /><input className="field" placeholder={tr('Chercher')} value={q} onChange={e => setQ(e.target.value)} aria-label={tr('Chercher dans ma collection')} /></div>
           <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setTune(true)}>{tr('Filtrer')}{on > 0 && <b className="new-n num">{on}</b>}</button>
         </div>
-        <p className="col-sum"><b>{many}</b><b className="num">{fmt(v)}</b></p>
       </>}
       {tune && (
         <Sheet title={tr('Filtrer')} onClose={() => setTune(false)} foot={<button type="button" className="btn primary" onClick={() => setTune(false)}>{tr('Voir mes cartes')} ({n})</button>}>
@@ -167,25 +190,7 @@ export default function Collection() {
         </Sheet>
       )}
 
-      {!phone && <><section className="cs-sum">
-        <div className="cs-total">
-          <span>{(game || filter || q.trim()) ? tr('Valeur de ta sélection') : tr('Valeur de tes cartes')}</span>
-          <b className="num">{fmt(v)}</b>
-          {gain != null && Math.abs(gain) >= 0.5
-            ? <small><em className={gain > 0 ? 'up' : 'down'}>{signed(gain)}</em> {tr('sur ce que tu as payé')}</small>
-            : <small>{tr(n > 1 ? '{n} cartes' : '{n} carte', { n })}</small>}
-        </div>
-        <div className="cs-prog">
-          <ul className="cs-facts" style={{ '--cols': 4 } as CSSProperties}>
-            <li><b className="num">{n}</b><span>{tr(n > 1 ? 'cartes' : 'carte')}</span></li>
-            <li><b className="num">{shown.length}</b><span>{tr(shown.length > 1 ? 'différentes' : 'différente')}</span></li>
-            <li><b className="num">{shown.filter(o => o.qty > 1).length}</b><span>{tr('en double')}</span></li>
-            <li><b className="num">{shown.filter(o => o.grade).length}</b><span>{tr(shown.filter(o => o.grade).length > 1 ? 'gradées' : 'gradée')}</span></li>
-          </ul>
-        </div>
-        {fresh}
-      </section>
-
+      {!phone && <>
       <div className="po-tools">
         <div className="search grow"><ISearch /><input className="field" placeholder={tr('Chercher dans ma collection')} value={q} onChange={e => setQ(e.target.value)} aria-label={tr('Chercher dans ma collection')} /></div>
         <select className="field sm" value={sort} onChange={e => setSort(Number(e.target.value))} aria-label={tr('Trier')}>
@@ -250,7 +255,7 @@ export default function Collection() {
               <div className="col-grid">{g.cards.map(tile)}</div>
             </section>
           ))
-        ) : <div className="col-grid">{shown.map(tile)}</div>}
+        ) : <div className={'col-grid' + (filter === GRADED ? ' slabs' : '')}>{shown.map(tile)}</div>}
       {sell && <SellSheet o={sell} onClose={() => setSell(null)} />}
     </div>
   )
