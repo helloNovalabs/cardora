@@ -5,7 +5,7 @@ import { ScanBadge } from '../components/ScanBadge'
 import { Link, useSearchParams } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import { GAMES, gameName } from '../lib/games'
-import { fmt, gradedQty, setQty, unitValue, useCollection, type Owned } from '../lib/store'
+import { fmt, gradedQty, noted, setQty, unitValue, useCollection, type Owned } from '../lib/store'
 import { onRefresh, pricesAt, refreshPrices } from '../lib/refresh'
 import { CardFace } from '../components/CardFace'
 import { SellSheet } from '../components/SellSheet'
@@ -116,6 +116,7 @@ export default function Collection() {
         <span className="nm">{o.card.rarity && <RarityMark r={o.card.rarity} />}<span className="ellipsis">{o.card.name}</span></span>
         <span className="col-sub">
           <b className="num">{fmt(unitValue(o))}</b>
+          {noted(o) && o.grade?.value == null && <small className="muted">{tr('ton prix')}</small>}
           {g != null && Math.round(g) !== 0 && <small className={g > 0 ? 'up' : 'down'}>{signed(g)}</small>}
         </span>
         {filter === GRADED && bare(o) != null && <span className="col-bare">{tr('{p} sans gradation', { p: fmt(bare(o)) })}</span>}

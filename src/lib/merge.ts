@@ -15,6 +15,9 @@ export function mergeStates(a: State, b: State): State {
     // À égalité, on garde la fiche qui a le détail des versions (sinon un vieil appareil l'effacerait)
     const keep = x.qty > y.qty ? x : y.qty > x.qty ? y : y.copies && !x.copies ? y : x
     owned[k] = { ...keep, addedAt: Math.min(x.addedAt, y.addedAt), buy: keep.buy ?? (keep === x ? y.buy : x.buy) ?? null, grade: keep.grade ?? (keep === x ? y.grade : x.grade) ?? null, boughtAt: keep.boughtAt ?? (keep === x ? y.boughtAt : x.boughtAt) ?? null, scanned: Math.min(keep.qty, Math.max(x.scanned ?? 0, y.scanned ?? 0)) }
+    // Mon prix noté : le plus récent des deux
+    const note = [x.mine, y.mine].filter(n => !!n).sort((p, q) => q.at - p.at)[0]
+    if (note) owned[k] = { ...owned[k], mine: note }
     // Fiche avec détail : le détail suit le nombre de scannés gardé
     const m = owned[k]
     if (m.copies) owned[k] = { ...m, copies: markScanned(m.copies, m.scanned ?? 0) }

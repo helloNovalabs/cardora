@@ -43,6 +43,8 @@ export const ELSEWHERE: Record<string, Row[]> = {
 /** Les autres boutiques (Allemagne, Italie), numéros comparés un par un : le type et le numéro suffisent, même pour « C1 » ou « P1 ». */
 export const CHECKED: Record<string, Row[]> = {
   // LaLiga : les autocollants 1 à 749. Les Kronix (611k…), les Extra Gold et les chewing-gums ne sont pas vendus à l'unité
+  // LaLiga 2026-2027 : 0,40 € l'autocollant (Panini Espagne, relevé le 29/12/2026) ; numéros simples seulement, ni Kromix (631k…), ni Extra Sticker, ni chewing-gums
+  'ls-este-liga-2026-2027': [[.4, /^(Nuevos I{1,3}|Nuevos IV|ADN \/ LaLiga Prime|LaLiga Fantasy|Draft 23)$/, undefined, /^\d+$/]],
   'liga-2526': [[.8, /./, undefined, /^([1-9]|[1-9]\d|[1-6]\d\d|7[0-4]\d)$/]],
   'ls-panini-3-liga-2026-2027': [[.4, /^(|M[ée]tal)$/]], 'ls-panini-frauen-bundesliga-2026-2027': [[.4, /^$/]], 'ls-panini-frauen-bundesliga-2025-2026': [[.4, /^$/]], 'ls-panini-dfb-2025': [[.8, /^$/]],
   'ls-panini-calciatori-serie-bkt-2025-2026': [[.4, /^(|Brillante|M[ée]tal)$/]], 'ls-panini-calciatrici-2025-2026': [[.4, /^(|Brillante|Update)$/]], 'ls-panini-calciatrici-2024-2025': [[.8, /^$/]],
@@ -60,5 +62,5 @@ export function sportPrice(c: Card): Price | null {
   const type = c.rarity === 'Normale' || c.rarity === 'Base' ? '' : c.rarity ?? ''
   const find = (t: Record<string, Row[]>) => t[c.setId]?.find(([, re, name, num]) => re.test(type) && (!name || name.test(c.name)) && (!num || num.test(c.number)))
   const fr = find(PANINI), uk = find(UK), row = fr ?? find(CHECKED) ?? uk ?? (/^\d/.test(c.number) ? find(ELSEWHERE) : undefined)
-  return row ? { value: row === uk ? Math.round(row[0] * GBP * 100) / 100 : row[0], currency: 'EUR', source: fr ? 'Boutique Panini France' : uk ? 'Boutique Panini Royaume-Uni, prix converti en euros' : 'Boutique officielle Panini', est: 'shop', updated: fr && !FR_NEW.has(c.setId) || c.setId in ELSEWHERE ? DAY : NEW } : null
+  return row ? { value: row === uk ? Math.round(row[0] * GBP * 100) / 100 : row[0], currency: 'EUR', source: fr ? 'Boutique Panini France' : uk ? 'Boutique Panini Royaume-Uni, prix converti en euros' : 'Boutique officielle Panini', est: 'shop', updated: c.setId === 'ls-este-liga-2026-2027' ? '2026-12-29' : fr && !FR_NEW.has(c.setId) || c.setId in ELSEWHERE ? DAY : NEW } : null
 }

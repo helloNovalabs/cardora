@@ -12,7 +12,7 @@ import { fillPrices, gameColor, loadSet, type SetData } from '../lib/games'
 import { masterStats, withPatternPrices, type MasterInfo, withoutDear } from '../lib/master'
 import { MasterSet } from '../components/MasterSet'
 import { priceText } from '../components/PriceSource'
-import { addCard, fmt, follow, getState, refreshFollowed, removeCard, toEur, unfollow, updatePrices, useCollection, ownedInSet, defaultLang, counted } from '../lib/store'
+import { addCard, fmt, follow, getState, refreshFollowed, removeCard, toEur, unfollow, updatePrices, useCollection, ownedInSet, defaultLang, counted, noted } from '../lib/store'
 import { CardFace } from '../components/CardFace'
 import { LangTag } from '../components/Lang'
 import { isSport } from '../lib/sport'
@@ -139,7 +139,7 @@ export default function SetPage() {
     }
     const priced = missing.filter(c => counted(prices[c.key]) != null).sort((a, b) => toEur(prices[a.key])! - toEur(prices[b.key])!)
     const haveCount = data.cards.length - missing.length
-    const value = data.cards.reduce((n, c) => n + (counted(prices[c.key]) ?? 0) * (col.owned[c.key]?.qty ?? 0), 0)
+    const value = data.cards.reduce((n, c) => n + (counted(prices[c.key]) ?? noted(col.owned[c.key])?.v ?? 0) * (col.owned[c.key]?.qty ?? 0), 0)
     return { missing, cost, left, unknown, cheapest: priced.slice(0, 8), dearest: priced.slice(-6).reverse(), haveCount, value }
   }, [data, prices, col.owned])
 

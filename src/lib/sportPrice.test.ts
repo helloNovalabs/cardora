@@ -40,3 +40,9 @@ it('les albums du 27/12/2026 : seulement les numéros que Panini vend à l’uni
   // Les anciens albums ne changent pas : C1 de la Liga F reste sans prix
   expect(sportPrice((await of('ls-panini-liga-f-2025-2026')).find(c => c.number === 'C1')!)).toBeNull()
 })
+it('LaLiga 2026-2027 : seuls les autocollants numérotés ont le prix de la boutique', async () => {
+  const { cards } = await sportSet('foot', 'ls-este-liga-2026-2027')
+  const p = (n: string) => { const c = cards.find(x => x.number === n); if (!c) throw new Error(n); return sportPrice(c)?.value ?? null }
+  expect([p('1'), p('653')]).toEqual([.4, .4])
+  expect([p('631k'), p('EX-LY-o'), p('E1'), p('CC1'), p('UF40')]).toEqual([null, null, null, null, null])
+})

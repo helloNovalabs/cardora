@@ -77,3 +77,8 @@
 .rise .wa-txt { flex: 1; } .rise .wa-txt > * { text-wrap: balance; } .rise strong { flex: none; font-size: 20px; white-space: nowrap; }
 .rise .news-x { width: 44px; height: 44px; }
 @media (max-width: 600px) { .rise > a { gap: 12px; padding-left: 12px; } .rise strong { font-size: 17px; } .rise .news-x { width: 40px; } }
+/* « Noter mon prix », sur une carte à soi sans prix */
+.my-price { margin-top: 10px; } .my-price p { flex-basis: 100%; margin: 0; } .my-price .link { padding: 8px 6px; }
+.my-price-add { justify-self: start; margin-top: 12px; }
+.my-price-form .field { flex: 1 1 0; min-width: 0; height: 48px; font-size: 16px; } .my-price-form .btn { height: 48px; }
+.my-price-links { display: flex; flex-wrap: wrap; gap: 4px 18px; } .my-price-links .link { padding: 8px 0; }

@@ -17,6 +17,8 @@ export interface Owned { card: Card; qty: number; price: Price | null; addedAt: 
   boughtAt?: number | null
   /** Prix de vente visé (pour une) : Cardora prévient quand la carte l'atteint. */
   sell?: number | null
+  /** Le prix noté par la personne pour UNE carte (en euros), et quand. Il ne sert que si aucun prix trouvé ne compte. */
+  mine?: { v: number; at: number } | null
   /** Combien d'exemplaires ont été ajoutés en scannant la carte (jamais plus que qty). */
   scanned?: number
   /** Le détail des exemplaires (version, langue, état). Absent sur les fiches d'avant : une Normale dans `lang`. */
@@ -54,8 +56,19 @@ export function copyValue(price: Price | null | undefined, c: { v: string; lang?
   const eur = own != null ? toEur({ ...price!, value: own })! : base
   return eur * langRate(card, price, c.lang, eur) * condRate(card, c.cond)
 }
+/** Le prix noté par la personne, tant qu'aucun prix trouvé ne compte dans les totaux. Un vrai prix passe devant. */
+export const noted = (o: Owned | null | undefined) => (o?.mine && counted(o.price) == null ? o.mine : null)
+/** « 1 200,50 » → 1200.5 ; null si ce n'est pas un montant. */
+export function parseEuro(s: string): number | null {
+  const x = s.replace(/[\s€]/g, '').replace(',', '.')
+  if (!/^\d+(\.\d*)?$|^\.\d+$/.test(x)) return null
+  const n = Math.round(Number(x) * 100) / 100
+  return n > 0 && n < 1e7 ? n : null
+}
 /** Plusieurs exemplaires différents : la moyenne (multipliée par la quantité, elle donne le bon total). */
 function copiesValue(o: Owned): number | null {
+  const own = noted(o)
+  if (own) return own.v
   const base = toEur(o.price)
   if (base == null || o.qty <= 0 || (!o.copies?.length && !o.lang)) return base
   const l = copiesOf(o, o.lang ?? 'fr'), n = l.reduce((k, c) => k + c.qty, 0)
@@ -276,6 +289,13 @@ export function setSell(key: string, sell: number | null) {
   const cur = state.owned[key]
   if (!cur || (cur.sell ?? null) === sell) return
   save({ ...state, owned: { ...state.owned, [key]: { ...cur, sell } } })
+}
+/** Note (ou retire) mon prix pour une carte. */
+export function setMine(key: string, v: number | null) {
+  const cur = state.owned[key]
+  if (!cur) return
+  const { mine: _old, ...rest } = cur
+  save({ ...state, owned: { ...state.owned, [key]: v == null ? rest : { ...rest, mine: { v, at: Date.now() } } } })
 }
 export function setBought(key: string, at: number | null) {
   const cur = state.owned[key]

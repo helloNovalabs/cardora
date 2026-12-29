@@ -21,13 +21,14 @@ import { PriceHistory, useHistory } from '../components/PriceHistory'
 import { SiteTable, StockHead } from '../components/StockHead'
 import { isSport } from '../lib/sport'
 import { EST_TEXT, PriceSource, priceText } from '../components/PriceSource'
+import { MyPrice } from '../components/MyPrice'
 import { YourPrice } from '../components/YourPrice'
 import { CardMarket } from '../components/CardMarket'
 import { GradedPrices, Variants, ebayRawSold, useGraded, type Graded } from '../components/PriceMore'
 import { PriceVerdict } from '../components/PriceVerdict'
 import { BoughtButton } from '../components/PurchaseSheet'
 import { annualize, pctTxt, since } from '../lib/portfolio'
-import { addCard, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setSell, setGrade, toEur, totals, useCollection, USD_TO_EUR, unitValue, type Grade, type Owned } from '../lib/store'
+import { addCard, counted, noted, dayInput, defaultLang, fmt, fromDayInput, removeCard, setBought, setBuy, setCardLang, setSell, setGrade, toEur, totals, useCollection, USD_TO_EUR, unitValue, type Grade, type Owned } from '../lib/store'
 import { LangPicker, buyLang, cardLinks } from '../components/Lang'
 import { VendorList } from '../components/Vendors'
 import { GradeCalc } from '../components/GradeCalc'
@@ -160,6 +161,9 @@ export default function CardPage() {
     [tr('Marque de règlement'), detail?.mark],
   ] as [string, React.ReactNode | null | undefined][]).filter((x): x is [string, React.ReactNode] => !!x[1])
   const mine = col.owned[card.key]
+  const held = mine && price ? { ...mine, price } : mine
+  // Une carte à moi sans prix qui compte : je peux noter le mien (une carte gradée a sa propre case)
+  const canNote = !!held && held.grade?.value == null && counted(held.price) == null
   const mineValue = mine ? unitValue(price ? { ...mine, price } : mine) : null
   const mineGain = mine?.buy != null && mineValue != null ? (mineValue - mine.buy) * mine.qty : null
   const share = async () => {
@@ -273,7 +277,7 @@ export default function CardPage() {
             {fromTwin(card) && <span>{!card.extra?.tw ? tr('Photo d’une autre édition') : card.extra.tw.startsWith('*') ? tr('Photo du joueur sur une autre carte') : tr('Photo d’une autre version')}</span>}
           </p>
 
-          {price?.value == null && !isSport(game) && <p className="small muted">{tr('Pas de prix trouvé pour cette carte.')}</p>}
+          {price?.value == null && !isSport(game) && !noted(held) && <p className="small muted">{tr('Pas de prix trouvé pour cette carte.')}</p>}
           {price?.value != null && (
             <div className="cp-price">
               {price.thin ? <strong className="none">{tr('Pas de prix fiable')}</strong> : <><strong>{priceText(price)}</strong>{!price.est && !price.shaky && !price.unsure && <StockHead pts={hist} price={price} brief />}</>}
@@ -307,9 +311,10 @@ export default function CardPage() {
               <span className="muted">{(d => (d < 1 ? tr('depuis aujourd’hui') : tr('depuis {d}', { d: since(d, tr) })))(Math.floor((Date.now() - (mine.boughtAt ?? mine.addedAt)) / 864e5))}</span>
             </button>
           )}
-          {price?.value != null ? null : (
-            <p className="cp-noprice">{tr('Pas de prix fiable pour cette carte. On préfère ne rien inventer.')}</p>
+          {price?.value != null || noted(held) ? null : (
+            <p className="cp-noprice">{tr('Pas de prix fiable pour cette carte. On préfère ne rien inventer.')}{!held && <> {tr('Ajoute-la à ta collection pour noter le tien.')}</>}</p>
           )}
+          {canNote && <MyPrice key={card.key} o={held} />}
 
           <div className="cp-act">
             {q > 0 ? (
