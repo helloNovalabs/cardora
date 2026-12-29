@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
-import { cmIds, cmTable, FLAT as FLAT_API, pokeIds } from '../../api/_cm'
+import { describe, expect, it, vi } from 'vitest'
+import { cmIds, cmTable, FLAT as FLAT_API, magicIds, pokeIds } from '../../api/_cm'
 import wrong from '../../public/data/poke-wrong.json'
-import { BOX_GAME, dayOf, euBox, euPrice, FLAT, pokeFigs, shinyOnly } from './euPrices'
+import { BOX_GAME, dayOf, euBox, euPrice, FLAT, magicFix, pokeFigs, shinyOnly } from './euPrices'
 import { USD_TO_EUR } from './rate'
 import { tpFor } from './ygo'
 import type { Price } from './types'
@@ -118,5 +118,26 @@ describe('cartes Pokémon que la source relie à une autre carte', () => {
     const { pokeFigs: server } = await import(/* @vite-ignore */ file)
     expect(pokeFigs(row)).toEqual(server(row))
     expect(pokeFigs(row)).toMatchObject({ avg: 90, low: 20, 'avg-holo': 200, 'trend-holo': 210 })
+  })
+})
+
+describe('cartes Magic que Scryfall laisse sans prix (Art Series)', () => {
+  const links = magicIds()
+  it('chaque carte a sa propre fiche Cardmarket', () => {
+    expect(links.length).toBeGreaterThan(2000)
+    expect(links.every(([k, id]) => /^[0-9a-f]{8}$/.test(k) && id > 0)).toBe(true)
+    expect(new Set(links.map(x => x[0])).size).toBe(links.length)
+    expect(new Set(links.map(x => x[1])).size).toBe(links.length)
+  })
+  it('prix du jour, sans jamais remplacer un prix de Scryfall ni inventer', async () => {
+    const [k, id] = links[0], rows = cmTable('magicfix', { priceGuides: [{ idProduct: id, avg: .2, avg30: .2, trend: .2, avg7: .2, low: .05, avg1: .2, 'avg-foil': null }] })
+    vi.stubGlobal('fetch', async () => Response.json({ ...rows, _d: [20261229] }))
+    const card = (x: string) => ({ key: `magic:${x}`, id: x }), a = card(`${k}-aaaa`), b = card(`${k}-bbbb`), c = card('zzzzzzzz-cccc')
+    const prices: Record<string, Price> = { [b.key]: { value: 7, currency: 'EUR' } as Price }
+    await magicFix([a, b, c], prices)
+    expect(prices[a.key]).toMatchObject({ value: .2, currency: 'EUR', source: 'Cardmarket', updated: '2026-12-29' })
+    expect(prices[b.key].value).toBe(7)
+    expect(prices[c.key]).toBeUndefined()
+    vi.unstubAllGlobals()
   })
 })

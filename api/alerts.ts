@@ -161,6 +161,9 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
     const d = await get('https://api.scryfall.com/cards/collection', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identifiers: part.map(c => ({ id: c.id })) }) }).catch(() => null)
     for (const x of d?.data ?? []) { const v = n(x.prices?.eur) ?? n(x.prices?.eur_foil), us = n(x.prices?.usd) ?? n(x.prices?.usd_foil) ?? n(x.prices?.usd_etched), same = n(x.prices?.eur) ? n(x.prices?.usd) : n(x.prices?.usd_foil) ?? n(x.prices?.usd_etched); if (v && !(v >= 20 && same && v > same * 20)) out.set(`magic:${x.id}`, { v, cur: 'EUR' }); else if (us) out.set(`magic:${x.id}`, { v: us, cur: 'USD' }) }
   }
+  // Ce que Scryfall ne relie pas (Art Series) : le même choix que magicFix dans src/lib/euPrices.ts
+  const lone = of('magic').filter(c => !out.has(c.key)), fixed = lone.length ? await cmPrices('magicfix') : null
+  for (const c of lone) { const p = euP(fixed?.[c.id.slice(0, 8)], null, false); if (p) out.set(c.key, p) }
   // Yu-Gi-Oh! : le prix de l'extension chez TCGplayer, ou en Europe quand la carte est reliée à Cardmarket (comme l'appli)
   if (of('yugioh').length) await ygoPrices(of('yugioh'), out)
   // Le reste : YGOPRODeck, 50 codes par demande. Une carte = une impression (id « code~rareté », extension = setId) :

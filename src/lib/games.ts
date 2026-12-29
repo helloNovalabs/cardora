@@ -18,7 +18,7 @@ import { FR_OWN, FR_SET, frPhoto } from './frPhotos'
 import { BW11_NAMES, bw11Fr, enScan, frPage, inFrCatalogue } from './frOnly'
 import { withExtLogo } from './extLogos'
 import { USD_TO_EUR } from './store'
-import { dayOf, euPrice, euRows, pokeFigs, pokeFix } from './euPrices'
+import { dayOf, euPrice, euRows, magicFix, pokeFigs, pokeFix } from './euPrices'
 import { jumboCards, jumboEnPic, JUMBO_SET } from './jumbos'
 import { SOLD, SOLD_AT, US_EN_ONLY, midPrice, noSale, pokePrice, saneMarket, usMain } from './priceAvg'
 import { SUBS, TCG_PHOTOS, gapPic, isSubSeries, mainPic, matchTcg, officialPic, parentSet, rarityOf, subOf } from './subSeries'
@@ -695,6 +695,7 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
         image: c.image_uris?.normal ?? c.card_faces?.[0]?.image_uris?.normal ?? '',
       }
     })
+    await magicFix(cards, prices)
     const sets = await listSets('magic')
     const info = sets.find(x => x.id === setId) ?? { id: setId, name: all[0]?.set_name ?? setId, total: cards.length }
     return { set: { ...info, total: cards.length }, cards, prices }

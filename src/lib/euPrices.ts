@@ -36,6 +36,14 @@ export const pokeFix = () => cachedMap<Record<string, Row>, Record<string, Row>>
 /** Une ligne de ce tableau sous la forme des chiffres de TCGdex. Le même que dans api/alerts.ts. */
 export const pokeFigs = (r: Row): Record<string, number> => Object.fromEntries(['avg', 'avg30', 'trend', 'avg7', 'low', 'avg1'].flatMap((k, i) => [[k, r[i] ?? 0], [`${k}-holo`, r[i + 6] ?? 0]]))
 
+/** Les cartes Magic que Scryfall laisse sans prix, mais que Cardmarket vend (Art Series, scripts/magic-reste.py). Un prix de Scryfall passe toujours avant. */
+export async function magicFix(cards: { key: string; id: string }[], prices: Record<string, Price>) {
+  const left = cards.filter(c => prices[c.key]?.value == null)
+  if (!left.length) return
+  const rows = await cachedMap<Record<string, Row>, Record<string, Row>>('/api/cm?g=magicfix', 6, d => d, false).catch(() => null)
+  for (const c of left) { const p = euPrice(rows?.[c.id.slice(0, 8)], null, false, dayOf(rows)); if (p) prices[c.key] = p }
+}
+
 const nz = (x?: number) => x || null
 const r2 = (x: number) => Math.round(x * 100) / 100
 /** Le prix européen d'une carte, ou le prix américain si Cardmarket n'a rien de sûr. `foil` : la carte n'existe qu'en brillante. */
