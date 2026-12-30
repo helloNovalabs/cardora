@@ -17,6 +17,7 @@
  */
 import { cmPrices, FLAT, type CmRow } from './_cm.js'
 import { stripeKey } from './_plus.js'
+import { sendSignals } from './_signal.js'
 import { RIGHTS, type Tier } from '../src/lib/plusInfo.js'
 import { SITE, button, cards, esc, shell, title } from './_mail.js'
 import { copiesOf } from '../src/lib/copies.js'
@@ -93,7 +94,7 @@ export function pokeEur(id: string, cm0: Figs, tp?: TPx, wrong = false): { v: nu
   if (other && t && list.length > 1) list.push(t)
   const m = goodEur('', list), v = goodEur(id, list, tp)
   if (m == null || v == null) return t ? { v: t, m: t, us: true } : null
-  if (t && Math.max(m, t) >= 2 && m > t * 3 && !(id === 'jp' && (cm.low ?? 0) > t * 1.5 && (cm.avg30 ?? 0) > t * 2)) return { v: t, m: t, us: true }
+  if (t && Math.max(m, t) >= 2 && m > t * 3 && !(id === 'jp' && !(n(tp?.lowPrice) && n(tp?.lowPrice)! * USD_TO_EUR <= t * 1.5 && (cm.avg30 ?? 0) > t * 10) && (cm.low ?? 0) > t * 1.5 && (cm.avg30 ?? 0) > t * 2)) return { v: t, m: t, us: true }
   // Autres jeux : dix fois moins cher qu'aux États-Unis, une panne ou une autre version
   if (other && t && t >= 5 && t > m * 10) return { v: t, m: t, us: true }
   const y = t && v > m * 5 ? Math.round(Math.min(v, Math.max(m * 5, Math.sqrt(m * t))) * 100) / 100 : v, l = cm.low ?? 0
@@ -190,7 +191,7 @@ export async function pricesNow(cards: Card[]): Promise<Map<string, P>> {
   for (const c of cards) { const k = tcgGroup(c.game, c.setId); if (k && !out.has(c.key)) groups.set(k, [...(groups.get(k) ?? []), c]) }
   await pool([...groups.entries()], 6, async ([k, list]) => {
     const [best, eu] = await Promise.all([groupPrices(k), euTable(list[0].game)])
-    for (const c of list) { const b = best.get(Number(c.id)); if (b) { const p = euP(eu?.[c.id], b.v, !FLAT.has(list[0].game) && !b.normal, c.game === 'pokemonjp'); if (p) out.set(c.key, p) }
+    for (const c of list) { const b = best.get(Number(c.id)); if (b) { const p = euP(eu?.[c.id], b.v, !FLAT.has(list[0].game) && !b.normal, c.game === 'pokemonjp', b.low); if (p) out.set(c.key, p) }
       // Pas de prix américain (carte géante ancienne) : le prix européen seul, comme dans l'appli
       else if (eu?.[c.id] && FLAT.has(c.game)) { const p = euP(eu[c.id], null, false, c.game === 'pokemonjp'); if (p) out.set(c.key, p) } }
   })
@@ -213,15 +214,15 @@ async function groupFigs(k: string): Promise<Map<number, TPx>> {
 }
 
 /** Le prix de chaque produit d'une extension TCGplayer (version « Normal » d'abord), en dollars. */
-async function groupPrices(k: string): Promise<Map<number, { v: number | null; normal: boolean }>> {
+async function groupPrices(k: string): Promise<Map<number, { v: number | null; normal: boolean; low: number | null }>> {
   const d = await get(`https://tcgcsv.com/tcgplayer/${k}/prices`)
-  const best = new Map<number, { v: number | null; normal: boolean }>()
+  const best = new Map<number, { v: number | null; normal: boolean; low: number | null }>()
   for (const p of d?.results ?? []) {
     // Sans vente récente : la carte est là, sans prix américain (le prix européen peut suffire)
     const v = sale(p)
     const normal = p.subTypeName === 'Normal'
     const cur = best.get(p.productId)
-    if (!cur || (normal && !cur.normal) || (cur.v == null && !cur.normal && v)) best.set(p.productId, { v, normal })
+    if (!cur || (normal && !cur.normal) || (cur.v == null && !cur.normal && v)) best.set(p.productId, { v, normal, low: n(p.lowPrice) })
   }
   return best
 }
@@ -273,11 +274,11 @@ async function ygoPrices(cards: Card[], out: Map<string, P>) {
 const eus = new Map<string, Promise<Record<string, CmRow> | null>>()
 const euTable = (game: string) => { let t = eus.get(game); if (!t) eus.set(game, t = cmPrices(game)); return t }
 /** Le prix européen d'une carte, sinon le prix américain : le même choix que euPrice dans src/lib/euPrices.ts. */
-export function euP(row: CmRow | undefined, usd: number, foil: boolean, jp?: boolean): P
-export function euP(row: CmRow | undefined, usd: number | null, foil: boolean, jp?: boolean): P | null
-export function euP(row: CmRow | undefined, usd: number | null, foil: boolean, jp?: boolean): P | null {
+export function euP(row: CmRow | undefined, usd: number, foil: boolean, jp?: boolean, usLow?: number | null): P
+export function euP(row: CmRow | undefined, usd: number | null, foil: boolean, jp?: boolean, usLow?: number | null): P | null
+export function euP(row: CmRow | undefined, usd: number | null, foil: boolean, jp?: boolean, usLow?: number | null): P | null {
   const k = foil ? 6 : 0, f = (i: number) => n(row?.[k + i])
-  const p = row && pokeEur(jp ? 'jp' : 'eu', { avg: f(0), avg30: f(1), trend: f(2), avg7: f(3), low: f(4), avg1: f(5) }, { marketPrice: usd ?? undefined })
+  const p = row && pokeEur(jp ? 'jp' : 'eu', { avg: f(0), avg30: f(1), trend: f(2), avg7: f(3), low: f(4), avg1: f(5) }, { marketPrice: usd ?? undefined, ...(jp && usLow ? { lowPrice: usLow } : {}) })
   return p && !p.us ? { v: p.v, cur: 'EUR', raw: p.m, ...(p.doubt ? { doubt: true } : {}) } : usd == null ? null : { v: usd, cur: 'USD' }
 }
 
@@ -452,6 +453,9 @@ export async function GET(req: Request) {
     return r.status === 204 || r.status === 201 ? null : r.json()
   }
 
+  // 0. Un signalement resté en attente (l'envoi immédiat a raté)
+  const signals = await sendSignals(env).catch(() => null)
+
   // 1. Toutes les cartes possédées ou voulues, chez tout le monde
   const cols = (await sb(`/rest/v1/collections?select=user_id,data`)) as { user_id: string; data: Data }[]
   const cards = new Map<string, Card>()
@@ -578,7 +582,7 @@ export async function GET(req: Request) {
       })
     }
   }
-  const result = { collections: cols.length, cards: mine, market: cards.size - mine, priced: prices.size, extra: extra.size, day: d, alerts: brevo && from ? mails : 'Brevo pas réglé' }
+  const result = { signals, collections: cols.length, cards: mine, market: cards.size - mine, priced: prices.size, extra: extra.size, day: d, alerts: brevo && from ? mails : 'Brevo pas réglé' }
   console.log('Cardora matin :', JSON.stringify(result))
   return Response.json(result)
 }

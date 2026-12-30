@@ -21,6 +21,13 @@ describe('cartes japonaises : quand croire l’Europe', () => {
   const f = (v: number, low: number) => ({ avg: v, avg30: v, trend: v, avg7: v, low })
   it('bien plus chère en Europe, annonces comprises : le prix européen', () => expect(pokePrice('jp', f(100, 60), 19)).toMatchObject({ v: 100, us: false }))
   it('bien plus chère, mais des annonces européennes au prix américain : le prix américain', () => expect(pokePrice('jp', f(100, 15), 19)).toMatchObject({ v: 19, us: true }))
+  it('100 fois plus chère, alors qu’on la trouve au prix américain : une autre version', async () => {
+    expect(pokePrice('jp', f(740, 400), 7, false, 4.6)).toMatchObject({ v: 7, us: true })
+    // Annonce américaine bien plus haute : c'est le prix américain qui est vieux
+    expect(pokePrice('jp', f(110, 110), 4.6, false, 255)).toMatchObject({ v: 110, us: false })
+    const api = (await import(/* @vite-ignore */ new URL('../../api/alerts.ts', import.meta.url).pathname)) as { pokeEur: (id: string, f: object, tp: object) => { us: boolean } }
+    expect(api.pokeEur('jp', f(740, 400), { marketPrice: 7 / USD_TO_EUR, lowPrice: 4.6 / USD_TO_EUR }).us).toBe(true)
+  })
   it('les autres jeux gardent leur règle', () => expect(pokePrice('eu', f(100, 60), 19)).toMatchObject({ us: true }))
   it('même choix dans le relevé du matin', async () => {
     const api = (await import(/* @vite-ignore */ new URL('../../api/alerts.ts', import.meta.url).pathname)) as { pokeEur: (id: string, f: object, tp: object) => { v: number; us: boolean } }

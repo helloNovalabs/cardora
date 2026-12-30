@@ -40,8 +40,9 @@ export const isOldPoke = (id: string) => OLD.test(id) && !/^exu/.test(id)
 
 /** Les autres jeux passent par le même calcul sous le nom « eu » : aucun repère vérifié pour eux, on garde Cardmarket. « jp » : les cartes Pokémon japonaises. */
 const isPoke = (id: string) => id !== 'eu' && id !== 'jp'
-/** Cartes japonaises : peu vendues aux États-Unis (Regice ex : 19 € là-bas, aucune annonce européenne sous 60 €). Quand l'annonce la moins chère et la moyenne du mois disent aussi plus cher, l'Europe a raison. */
-export const jpSure = (id: string, f: PokeFigs, tp: number) => id === 'jp' && (f.low ?? 0) > tp * 1.5 && (f.avg30 ?? 0) > tp * 2
+/** Cartes japonaises : peu vendues aux États-Unis (Regice ex : 19 € là-bas, aucune annonce européenne sous 60 €). Quand l'annonce la moins chère et la moyenne du mois disent aussi plus cher, l'Europe a raison.
+ *  Sauf si l'Europe demande plus de 10 fois plus et qu'une annonce américaine est au prix américain : Cardmarket parle d'une autre version (Pikachu ex 227/742 : 740 € au lieu de 7 €). */
+export const jpSure = (id: string, f: PokeFigs, tp: number, usLow?: number | null) => id === 'jp' && !(usLow && usLow <= tp * 1.5 && (f.avg30 ?? 0) > tp * 10) && (f.low ?? 0) > tp * 1.5 && (f.avg30 ?? 0) > tp * 2
 /** La part du prix américain (cartes en très bon état) quand il est nettement plus haut que Cardmarket (tous états mélangés). */
 const usPart = (id: string) => (isOldPoke(id.replace(/^rev-/, '')) ? 1 : .6)
 
@@ -111,7 +112,7 @@ export function pokePrice(id: string, cm0: PokeFigs, us: number | null, wrong = 
   const m = midPrice([good.v / good.k])!, flags = { ...(shaky(cm.trend, cm.avg30, cm.avg7) ? { shaky: true } : {}), ...(thin(cm, tp) ? { thin: true } : {}) }
   if (tp == null || Math.max(m, tp) < 2) return floor(good, m, low, tp, { us: false, ...flags })
   // Bien plus cher en Europe qu'une carte neuve aux États-Unis : c'est une autre version de la carte
-  if (m > tp * 3 && !jpSure(id, cm, tp)) return { v: r2(tp), k: 1, us: true }
+  if (m > tp * 3 && !jpSure(id, cm, tp, usLow)) return { v: r2(tp), k: 1, us: true }
   // Autres jeux : dix fois moins cher qu'aux États-Unis, Cardmarket est en panne ou parle d'une autre version (0,16 € pour une carte à 100 €)
   if (!isPoke(id) && tp >= 5 && tp > m * 10) return { v: r2(tp), k: 1, us: true }
   // Les deux marchés se contredisent (plus de 4 fois) : on le dira. Au-delà de 5 fois le prix européen, l'usure n'explique plus rien : on s'arrête là.

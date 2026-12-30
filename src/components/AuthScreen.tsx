@@ -1,3 +1,4 @@
+import { MIN_AGE, TERMS } from '../lib/terms'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -96,13 +97,19 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
 
   const named = !creating || (!!me.first?.trim() && !!me.last?.trim())
   const ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) && named
-  const profile = creating ? me : undefined
+  const profile = creating ? { ...me, terms: TERMS } : undefined
+  const [agree, setAgree] = useState(false)
   const askCode = async () => {
     if (busy) return
     // Le bouton reste toujours actif : s'il manque quelque chose, on le dit et on y amène
     if (!ok) {
       setErr(named ? 'Écris ton adresse e-mail en entier.' : 'Écris ton prénom et ton nom.')
       document.getElementById(named ? 'au-mail' : me.first?.trim() ? 'au-last' : 'au-first')?.focus()
+      return
+    }
+    if (creating && !agree) {
+      setErr('Coche la case pour accepter les conditions.')
+      document.getElementById('au-agree')?.focus()
       return
     }
     setBusy(true); setErr(null)
@@ -159,10 +166,15 @@ export function AuthScreen({ creating, nb }: { creating: boolean; nb: number }) 
                     </select></div>
                 </div>
               )}
+              {creating && <div className="au-agree">
+                <input id="au-agree" type="checkbox" checked={agree} onChange={e => { setAgree(e.target.checked); setErr(null) }} />
+                <label htmlFor="au-agree">{tr('J’ai {n} ans ou plus, ou l’accord d’un parent, et j’accepte les', { n: MIN_AGE })} <a href="/conditions" target="_blank" rel="noreferrer">{tr('conditions d’utilisation')}</a>.</label>
+              </div>}
               {err && <p className="au-err" role="alert">{tr(err)}</p>}
               <button className="au-go" disabled={busy}>{busy ? tr('Envoi…') : tr('Recevoir mon code')}</button>
               {/* Dans un nouvel onglet : ce qui est déjà tapé n'est pas perdu */}
               {creating && <p className="au-fine">{tr('Ce que Cardora garde sur toi et pourquoi :')} <a href="/confidentialite" target="_blank" rel="noreferrer">{tr('Confidentialité')}</a></p>}
+              {!creating && <p className="au-fine">{tr('En te connectant, tu acceptes les')} <a href="/conditions" target="_blank" rel="noreferrer">{tr('conditions d’utilisation')}</a>.</p>}
               {nb > 0 && <p className="au-note">{tr(nb > 1 ? 'Les {n} cartes déjà sur cet appareil seront ajoutées à ton compte.' : 'La carte déjà sur cet appareil sera ajoutée à ton compte.', { n: nb })}</p>}
               <p className="au-switch">{tr(creating ? 'Déjà un compte ?' : 'Pas encore de compte ?')} <button type="button" onClick={() => mode(!creating)}>{tr(creating ? 'Se connecter' : 'Créer un compte')}</button></p>
             </form>

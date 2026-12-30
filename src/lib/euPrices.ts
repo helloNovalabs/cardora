@@ -51,7 +51,7 @@ export function euPrice(row: Row | undefined, us: Price | null, foil = false, da
   if (!row) return us
   const usEur = us?.value == null || us.est ? null : us.value * (us.currency === 'USD' ? USD_TO_EUR : 1)
   const figs = (k: number) => ({ avg: nz(row[k]), avg30: nz(row[k + 1]), trend: nz(row[k + 2]), avg7: nz(row[k + 3]), low: nz(row[k + 4]), avg1: nz(row[k + 5]) })
-  const at = foil ? 6 : 0, f = figs(at), p = pokePrice(jp ? 'jp' : 'eu', f, usEur)
+  const at = foil ? 6 : 0, f = figs(at), p = pokePrice(jp ? 'jp' : 'eu', f, usEur, false, jp && us?.low ? us.low * (us.currency === 'USD' ? USD_TO_EUR : 1) : null)
   if (!p || p.us) return us
   const usFoil = us?.by?.foil == null ? null : us.by.foil * USD_TO_EUR
   const shiny = foil ? null : pokePrice('eu', figs(6), usFoil)?.v ?? null

@@ -113,6 +113,7 @@ function Me() {
             <Link to="/amis" className="ln"><IUsers /><span>{circle.friends.length ? tn(circle.friends.length, '{n} ami', '{n} amis') : tr('Ajouter des amis')}</span>{circle.friends.length > 0 && <Faces people={circle.friends} size={32} max={4} />}<IChevron /></Link>
             {circle.status === 'ok' && circle.me?.pseudo && <div className="ln"><ICards /><ShowCards /></div>}
             <Link to="/confidentialite" className="ln"><ILock /><span>{tr('Confidentialité')}</span><IChevron /></Link>
+            <Link to="/conditions" className="ln"><IReceipt /><span>{tr('Conditions d’utilisation')}</span><IChevron /></Link>
           </div>
           <div>
             <h3>{tr('Ma collection')}</h3>

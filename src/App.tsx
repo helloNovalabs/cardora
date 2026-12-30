@@ -48,6 +48,7 @@ const GroupPage = lazy(() => import('./pages/GroupPage'))
 const ChatPage = lazy(() => import('./pages/ChatPage'))
 const Releases = lazy(() => import('./pages/Releases'))
 const Privacy = lazy(() => import('./pages/Privacy'))
+const Terms = lazy(() => import('./pages/Terms'))
 const Formules = lazy(() => import('./pages/Formules'))
 
 type Tab = { to: string; label: string; short: string; icon: ReactNode; match: (p: string) => boolean }
@@ -240,6 +241,7 @@ export default function App() {
           <Route path="/sorties" element={<Releases />} />
           <Route path="/formules" element={<Formules />} />
           <Route path="/confidentialite" element={<Privacy />} />
+          <Route path="/conditions" element={<Terms />} />
           <Route path="*" element={<Home />} />
         </Routes>
         </Suspense>

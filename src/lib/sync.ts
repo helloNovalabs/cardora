@@ -11,7 +11,9 @@ export interface Profile { first?: string; last?: string; pseudo?: string; count
   /** Les jeux qu'elle collectionne (demandé juste après l'inscription). Absent = pas encore demandé ; [] = passé. */
   games?: string[]
   /** La carte de sa collection choisie comme photo de profil (sa clé). */
-  face?: string }
+  face?: string
+  /** La version des conditions d'utilisation acceptée à l'inscription (lib/terms.ts). */
+  terms?: string }
 interface Account { email: string | null; status: SyncStatus; savedAt: number | null; profile: Profile; since: string | null }
 
 let account: Account = { email: null, status: 'off', savedAt: null, profile: {}, since: null }
@@ -140,7 +142,7 @@ export function startSync() {
 /** Nettoie ce qui est tapé (espaces en trop, longueur raisonnable). */
 export const cleanProfile = (p: Profile): Profile => {
   const c = (v?: string, n = 40) => v?.replace(/\s+/g, ' ').trim().slice(0, n) || undefined
-  return { first: c(p.first), last: c(p.last), pseudo: c(p.pseudo?.replace(/^@/, ''), 30), country: c(p.country, 2),
+  return { first: c(p.first), last: c(p.last), pseudo: c(p.pseudo?.replace(/^@/, ''), 30), country: c(p.country, 2), ...(p.terms ? { terms: c(p.terms, 10) } : {}),
     ...(Array.isArray(p.games) ? { games: [...new Set(p.games.filter(g => typeof g === 'string'))].slice(0, 20) } : {}) }
 }
 
@@ -165,7 +167,7 @@ export async function verifyCode(email: string, token: string, profile?: Profile
 export async function saveProfile(p: Profile) {
   const profile = { ...cleanProfile(p), ...(account.profile.games ? { games: account.profile.games } : {}), face: account.profile.face }
   // null efface un champ vidé (undefined serait ignoré par Supabase)
-  const { error } = await (await sb()).auth.updateUser({ data: { first: profile.first ?? null, last: profile.last ?? null, pseudo: profile.pseudo ?? null, country: profile.country ?? null } })
+  const { error } = await (await sb()).auth.updateUser({ data: { first: profile.first ?? null, last: profile.last ?? null, pseudo: profile.pseudo ?? null, country: profile.country ?? null, ...(profile.terms ? { terms: profile.terms } : {}) } })
   if (error) return 'Pas pu enregistrer. Vérifie ta connexion internet et réessaie.'
   set({ profile })
   return null

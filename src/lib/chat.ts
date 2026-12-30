@@ -1,3 +1,4 @@
+import { tellOwner } from './signal'
 import { useEffect, useSyncExternalStore } from 'react'
 import { isUuid, readCard } from './friendData'
 import { getAccount, onAccount } from './sync'
@@ -117,7 +118,7 @@ export async function sendMsg(room: string, group: boolean, m: { body?: string; 
 const did = async (name: string, args: Obj) => { const r = await rpc(name, args); return r.bad ? NET : r.data === true ? null : NET }
 export const likeMsg = (id: number, face: FaceId | null) => did('like_message', { p_id: id, p_face: face })
 export const deleteMsg = (id: number) => did('delete_message', { p_id: id })
-export const reportMsg = (id: number) => did('report_message', { p_id: id })
+export const reportMsg = async (id: number) => { const e = await did('report_message', { p_id: id }); if (!e) tellOwner(); return e }
 
 /** Relit la discussion ouverte : tout de suite quand on est prévenu, sinon toutes les 5 secondes si le temps réel est coupé. */
 export function useRoomPing(room: string, again: () => void) {

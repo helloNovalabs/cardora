@@ -1,3 +1,4 @@
+import { tellOwner } from '../lib/signal'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { t as tr, tn } from '../lib/i18n'
@@ -58,6 +59,7 @@ export default function FriendPage() {
   const leave = (opts: { block?: boolean; report?: boolean }, ask: string, ok: string) => async () => {
     if (!confirm(ask)) return null
     const e = await removeFriend(f.id, opts)
+    if (!e && opts.report) tellOwner()
     if (!e) { nav('/amis', { replace: true }); toast(ok) }
     return e
   }
