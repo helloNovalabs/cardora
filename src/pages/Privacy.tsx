@@ -5,7 +5,7 @@ import { t as tr } from '../lib/i18n'
 const OWNER = 'BRILVA Labs'
 const CONTACT = 'contact@brilva.fr'
 /** À changer quand le texte change. */
-const UPDATED = '23 décembre 2026'
+const UPDATED = '30 décembre 2026'
 
 /**
  * Confidentialité : seulement ce que le code fait vraiment.
@@ -48,6 +48,7 @@ export default function Privacy() {
           <div><dt>{tr('Tes messages')}</dt><dd>{tr('Ce que tu écris à tes amis et dans tes groupes, les cartes envoyées, tes réactions et jusqu’où tu as lu. Ils sont gardés pour que vous les retrouviez, pas pour de la publicité.')}</dd></div>
           <div><dt>{tr('Tes appels')}</dt><dd>{tr('L’heure et la durée, affichées dans la discussion. Le son et l’image vont d’un appareil à l’autre : Cardora ne les reçoit pas et ne les enregistre pas.')}</dd></div>
           <div><dt>{tr('Des compteurs')}</dt><dd>{tr('Le nombre de demandes faites à l’IA chaque jour, pour appliquer la limite, et les alertes déjà envoyées, pour ne pas te les renvoyer.')}</dd></div>
+          <div><dt>{tr('Les pannes de l’appli')}</dt><dd>{tr('Quand une page plante, Cardora note le message technique, l’endroit du code, la partie du site, le genre d’appareil et la langue, pour réparer. Ni ton compte, ni ton adresse IP, ni tes cartes n’y sont écrits. Effacé au bout de 90 jours.')}</dd></div>
           <div><dt>{tr('Tes derniers scans')}</dt><dd>{tr('Les 60 dernières cartes et produits reconnus, pour les enregistrer plus tard. Les photos prises pour scanner ne sont pas gardées par Cardora.')}</dd></div>
           <div><dt>{tr('Le parrainage')}</dt><dd>{tr('Qui a invité qui, et les scans bonus qui restent à chacun, pour donner le cadeau une seule fois.')}</dd></div>
         </dl>

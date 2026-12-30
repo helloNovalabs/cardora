@@ -44,3 +44,14 @@ export function frBlister<T extends Named & { src: string }>(items: T[]): T | nu
 }
 /** « Blister 1 booster Étincelles Déferlantes (Axoloto) » sans la carte promo, quand la photo n'en montre pas. */
 export const noPromo = (label: string) => label.replace(/\s*[[(][^()[\]]*[\])]\s*$/, '')
+/** Un blister français déjà rangé (ajouté par frBlister) : pas de carte promo dans son nom, et la photo du booster nu à côté du prix du booster emballé.
+ *  Un blister américain a sa propre photo, avec le même numéro que son prix. */
+export const isFrBlister = (x: { game: string; name: string; image?: string; src?: string }) => {
+  const pic = x.image?.match(/\/product\/(\d+)_/)?.[1]
+  return x.game === 'pokemon' && /^Blister 1 booster\b/.test(x.name) && !/[[(]/.test(x.name) && !!x.src?.startsWith('3/') && !!pic && pic !== x.src.split('/')[2]
+}
+/** Combien de boosters, seulement quand le nom français le dit. */
+export function inBox(name: string): number | null {
+  const m = name.match(/^Blister (\d+) boosters?\b/i)
+  return m ? Number(m[1]) : /^Booster\b/i.test(name) && !/lot|set of|bundle|case|carton/i.test(name) ? 1 : null
+}

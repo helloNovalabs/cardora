@@ -31,7 +31,7 @@ export function useHistory(key: string, cur: 'EUR' | 'USD') {
 }
 
 /** La courbe du prix sur plusieurs mois. Tant qu'il y a moins de 2 jours relevés, on dit que ça démarre. */
-export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; price: Price | null; tracked: boolean }) {
+export function PriceHistory({ cardKey, price, tracked, sealed }: { cardKey: string; price: Price | null; tracked: boolean; sealed?: boolean }) {
   const cur = price?.currency ?? 'EUR'
   const raw = useHistory(cardKey, cur), k = price?.k ?? 1
   // Prix fixé d'après les ventes eBay : la courbe repart du jour où il a été fixé
@@ -55,7 +55,7 @@ export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; pri
     return (
       <>
         <h3 className="small ph-title">{tr('Historique du prix')}</h3>
-        <p className="muted tiny ph-start">{tr('Cardora relève le prix de cette carte chaque matin : la courbe sur plusieurs mois se remplit à partir de maintenant.')}</p>
+        <p className="muted tiny ph-start">{sealed ? tr('Cardora relève le prix de ce produit chaque matin : la courbe se remplit à partir de maintenant.') : tr('Cardora relève le prix de cette carte chaque matin : la courbe sur plusieurs mois se remplit à partir de maintenant.')}</p>
       </>
     )
   }
@@ -78,7 +78,7 @@ export function PriceHistory({ cardKey, price, tracked }: { cardKey: string; pri
         </span>
         {ranges.length > 1 && <Seg value={range} onChange={setRange} options={ranges.map(([k]) => [k, tr(NAMES[k])] as [string, string])} />}
       </div>
-      <ValueChart points={shown} currency={cur} label={tr('Prix de la carte')} />
+      <ValueChart points={shown} currency={cur} label={sealed ? tr('Prix du produit') : tr('Prix de la carte')} />
       {history < 100 ? <Locked tier="plus">{tr('Ta formule montre 30 jours.')}</Locked> : history !== Infinity && <Locked tier="ultra">{tr('Ta formule montre 6 mois.')}</Locked>}
     </div>
     </>

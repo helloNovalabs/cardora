@@ -8,6 +8,8 @@ import { guessKind, type Sealed } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
 import { groupFor } from './SetCover'
 import { SealedArt } from './Sealed'
+import { BlisterFr } from './BlisterFr'
+import { isFrBlister } from '../lib/packs'
 
 /* ---------- Logo des extensions ---------- */
 
@@ -146,6 +148,7 @@ export function SealedPic({ x, size = 44, label }: { x: Sealed; size?: number; l
     return () => { live = false }
   }, [x.src])
   if (fr.pic && fr.of === x.src) return <img className="sealed-photo fr" src={fr.pic} alt="" loading="lazy" onError={() => setFr({ of: '', pic: '' })} />
+  if (!bad && isFrBlister(x)) return <BlisterFr image={x.image!} setName={x.setName} onError={() => setBad(true)} />
   const src = x.image || auto
   if (src && !bad) return <img className={'sealed-photo' + (src.includes('pokemon.com') ? ' fr' : '')} src={src} alt="" loading="lazy" onError={() => setBad(true)} />
   return <SealedArt kind={x.kind} color={gameColor(x.game)} logo={x.logo} label={label ?? ''} size={size} invert={x.game === 'magic'} />

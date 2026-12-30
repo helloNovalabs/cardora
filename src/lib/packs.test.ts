@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestPack, byPack, FR_BLISTER, frBlister, noPromo, packOf } from './packs'
+import { bestPack, byPack, FR_BLISTER, frBlister, noPromo, packOf, inBox, isFrBlister } from './packs'
 import type { ScanRead } from './scanTypes'
 
 const x = (id: number, name: string, value: number | null) => ({ id, name, price: { value } })
@@ -44,5 +44,16 @@ describe('emballage des boosters', () => {
   it('emballage absent du catalogue ou produit autre qu’un booster : ne devine pas', () => {
     expect(bestPack(read({ pack: 'tripack' }), list.slice(0, 2))).toBeNull()
     expect(bestPack(read({ productType: 'etb' }), list)).toBeNull()
+  })
+  it('reconnaît le blister français déjà rangé, jamais un blister américain', () => {
+    const pic = (n: number) => `https://tcgplayer-cdn.tcgplayer.com/product/${n}_in_1000x1000.jpg`
+    const x = { game: 'pokemon', name: 'Blister 1 booster Étincelles Déferlantes', image: pic(565604), src: '3/23651/565602' }
+    expect(isFrBlister(x)).toBe(true)
+    expect(isFrBlister({ ...x, image: pic(565636), src: '3/23651/565636' })).toBe(false)
+    expect(isFrBlister({ ...x, name: x.name + ' (Axoloto)' })).toBe(false)
+    expect(isFrBlister({ ...x, name: 'Booster Étincelles Déferlantes' })).toBe(false)
+  })
+  it('compte les boosters seulement quand le nom le dit', () => {
+    expect(['Blister 1 booster 151', 'Blister 3 boosters 151', 'Booster 151', 'Coffret Dresseur d’élite 151', 'Lot de boosters'].map(inBox)).toEqual([1, 3, 1, null, null])
   })
 })

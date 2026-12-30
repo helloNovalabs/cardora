@@ -18,6 +18,7 @@ import { useMode } from './lib/mode'
 import Home from './pages/Home'
 import { Toaster } from './components/Toaster'
 import { GamePick } from './components/GamePick'
+import { Rescue } from './components/Crash'
 const Explore = lazy(() => import('./pages/Explore'))
 const Sets = lazy(() => import('./pages/Sets'))
 const SetPage = lazy(() => import('./pages/SetPage'))
@@ -204,6 +205,7 @@ export default function App() {
         <Toaster />
         <GamePick />
         <div key={pathname.split('/').slice(0, 2).join('/')} className="page-in">
+        <Rescue at={pathname}>
         <Suspense key={appLang} fallback={<div className="stack" style={{ gap: 16 }}><div className="skel" style={{ height: 60 }} /><div className="skel" style={{ height: 320 }} /></div>}>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -239,6 +241,7 @@ export default function App() {
           <Route path="*" element={<Home />} />
         </Routes>
         </Suspense>
+        </Rescue>
         </div>
       </main>
 

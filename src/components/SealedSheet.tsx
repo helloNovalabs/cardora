@@ -10,6 +10,7 @@ import { SealedPic, englishPokemon, norm } from './Marks'
 import { Scanner } from './Scanner'
 import { toast } from '../lib/toast'
 import { GameMark } from './Logos'
+import { SealedInfo } from './SealedInfo'
 
 export const cardmarketSearch = (game: GameId, q: string) => {
   const cm = gameMeta(game)?.cm
@@ -119,7 +120,7 @@ export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: (
           <ProductGrid cat={cat} set={set} onPick={x => choose({ item: x, setName: set.name, kind: guessKind(x.name) })} onFree={() => { setSetName(set.name); setStep('free') }} />
         )}
 
-        {item && !picked && (step === 'details' || !retype) && <SealedSummary x={item} />}
+        {item && !picked && (step === 'details' || !retype) && <><SealedSummary x={item} /><SealedInfo x={item} onClose={onClose} /><h3 className="si-mine">{tr('Dans ma collection')}</h3></>}
         {step === 'details' && picked && (
           <div className="sl-picked">
             {picked.item.image ? <img src={picked.item.image} alt="" /> : <SealedArt kind={picked.kind} color={color} size={110} />}
@@ -342,7 +343,6 @@ function SealedSummary({ x }: { x: Sealed }) {
         {gain != null && <span className={'small ' + (gain >= 0 ? 'up' : 'down')}><b>{(gain >= 0 ? '+' : '−') + fmt(Math.abs(gain))}</b> {tr('depuis l’achat')}</span>}
         {ch != null && <span className={'small ' + (ch >= 0 ? 'up' : 'down')}>{tr('{p} sur 30 jours', { p: `${ch >= 0 ? '+' : '−'}${Math.abs(ch).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %` })}</span>}
         {!x.src && <span className={'small' + (x.valueAt == null || Date.now() - x.valueAt > 30 * 864e5 ? ' sl-old' : ' muted')}>{x.valueAt == null ? tr('Pas de prix du jour : on compte le prix payé.') : tr('Prix noté le {d}', { d: new Date(x.valueAt).toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' }) })}</span>}
-        <a className="link small" target="_blank" rel="noreferrer" href={cardmarketSearch(x.game, x.setName || x.name)}>{tr('Voir les prix sur Cardmarket')}</a>
       </div>
     </div>
   )

@@ -110,3 +110,13 @@
 .fc-cards li { display: grid; gap: 2px; min-width: 0; } .fc-cards img { display: block; width: 100%; aspect-ratio: 63 / 88; margin-bottom: 6px; border-radius: 4.8% / 3.45%; object-fit: cover; background: rgba(var(--ink), .06); }
 .fc-cards b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 650; } .fc-cards span { font-size: 15.5px; font-weight: 750; }
 @media (min-width: 900px) { .fc { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 56px; align-items: start; } .fc-alt { justify-self: start; padding: 0; } }
+
+/* La fiche d'un produit scellé : autant d'infos qu'une carte */
+.sl-sum-pic { min-height: 0; } .sl-sum-pic > .sealed-photo { display: block; min-width: 0; min-height: 0; object-fit: contain; } .sl-sum-pic > .sealed-photo.fr { object-fit: cover; padding: 0; }
+.sealed-photo.blister-fr { background: none; border-radius: 0; } .sb-pic > .blister-fr { width: 100%; height: 100%; min-height: 0; }
+.si { display: grid; gap: 18px; } .si > * { min-width: 0; margin: 0; } .si .ph-title { margin-top: 0; } .si .cp-facts { order: 0; }
+.si-top { display: grid; gap: 12px; } .si-top h3, .si-mine { margin: 0; font-size: 17px; font-weight: 700; } .si-mine { padding-top: 18px; border-top: 1px solid var(--line); }
+.si-top li > a { display: grid; gap: 2px; min-width: 0; color: inherit; text-decoration: none; } .si-top li > a > :first-child { margin-bottom: 6px; } .si-sk { display: block; aspect-ratio: 63 / 88; border-radius: 8px; }
+.si-top .fc-alt { justify-self: start; padding: 0; }
+.sl-sum-pic:has(> .blister-fr) { aspect-ratio: 4 / 5; } .sl-sum-pic > .sealed-photo.blister-fr { padding: 0; }
+.sheet .sl-sum:has(+ .si) { padding: 0; background: none; box-shadow: none; } .my-sealed .sb-pic:has(> .blister-fr) { padding: 4px; }

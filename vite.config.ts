@@ -3,6 +3,8 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // La version de l'appli, notée avec une panne pour retrouver le bon code
+  define: { __BUILD__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7)) },
   // En ligne, /api/cm est une fonction Vercel ; en local, Vite lance le même code
   plugins: [react(), { name: 'cm', configureServer(s) { s.middlewares.use('/api/cm', async (q, r) => { const a = await (await s.ssrLoadModule('/api/cm.ts')).GET(new Request('http://x/' + (q.url ?? ''))) as Response; r.statusCode = a.status; r.setHeader('Content-Type', 'application/json'); r.end(await a.text()) }) } }],
   server: {

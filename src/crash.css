@@ -1,0 +1,9 @@
+/* L'écran de secours. Il doit rester lisible même si les styles de l'appli ne sont pas arrivés : chaque couleur a sa valeur de secours. */
+.crash { --c: var(--text, #0B0B0C); --m: var(--muted, #5B5D66); display: grid; justify-items: center; align-content: center; gap: 12px; min-height: 60vh; padding: 24px 20px; color: var(--c); font-family: var(--font, system-ui, -apple-system, 'Segoe UI', sans-serif); text-align: center; }
+[data-theme='dark'] .crash { --c: var(--text, #fff); --m: var(--muted, #A6A9B4); }
+.crash.whole { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; }
+.crash h1 { margin: 14px 0 0; font-size: 28px; font-weight: 750; line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
+.crash p { max-width: 30ch; margin: 0; color: var(--m); font-size: 17px; line-height: 1.45; text-wrap: balance; }
+.crash-go { width: min(100%, 300px); height: 54px; margin-top: 16px; border: 0; border-radius: 99px; background: var(--act, #1F4FE0); color: var(--act-ink, #fff); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.crash a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--c); font-size: 16px; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
+.crash :is(.crash-go, a):focus-visible { outline: 2px solid var(--act, #1F4FE0); outline-offset: 3px; border-radius: 99px; }

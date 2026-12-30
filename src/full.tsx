@@ -20,6 +20,7 @@ import './calm.css'
 import './slabs.css'
 import './collection.css'
 import App from './App.tsx'
+import { Rescue } from './components/Crash'
 import { startSync } from './lib/sync'
 import { startFriends } from './lib/friends'
 import { startChat } from './lib/chat'
@@ -29,5 +30,5 @@ import { startTilt } from './lib/tilt'
 let started = false
 export function mount(root: Root) {
   if (!started) { started = true; startSync(); startFriends(); startChat(); startCalls(); startTilt() }
-  root.render(<StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>)
+  root.render(<StrictMode><Rescue whole><BrowserRouter><App /></BrowserRouter></Rescue></StrictMode>)
 }
