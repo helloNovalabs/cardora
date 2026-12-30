@@ -21,6 +21,7 @@ import { TradeRow } from '../components/Trade'
 import { positions, type Position } from '../lib/portfolio'
 import { Later } from '../components/Later'
 import { Fan } from '../components/Fan'
+import { KeepCards } from '../components/KeepCards'
 
 const cardUrl = (c: { game: string; setId: string; id: string }) => `/carte/${c.game}/${encodeURIComponent(c.setId)}/${encodeURIComponent(c.id)}`
 
@@ -110,6 +111,8 @@ export default function Home() {
           <Link to="/collection" className="btn">{tr('Voir toutes mes cartes')}</Link>
         </div>
       </section>
+
+      <KeepCards />
 
       <section className="stack">
         <div className="sec-h"><h2>{tr('Mes classeurs')}</h2><Link to={s.followed.length > 6 ? '/classeurs' : '/jeux'}>{tr(s.followed.length > 6 ? 'Tout voir' : 'Nouveau classeur')}</Link></div>

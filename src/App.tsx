@@ -10,6 +10,7 @@ import { Brand } from './components/Brand'
 import { snapshot, totals, useCollection } from './lib/store'
 import { CardFace } from './components/CardFace'
 import { useAccount } from './lib/sync'
+import { KeepCards } from './components/KeepCards'
 import { useUnread } from './lib/chat'
 import { CallHost } from './components/CallHost'
 import { pendingBand, pendingInvite, useFriendNews, useFriends } from './lib/friends'
@@ -201,6 +202,7 @@ export default function App() {
         </header>
         {pathname.startsWith('/investir') && <SubTabs path={pathname} tabs={INV_TABS} label="Investissement" />}
         {COL_PATHS.some(x => pathname.startsWith(x)) && <SubTabs path={pathname} tabs={COL_TABS} label="Ma collection" />}
+        {(pathname === '/classeurs' || pathname.startsWith('/collection')) && <KeepCards />}
         {isFriends(pathname) && <SubTabs path={pathname} tabs={FRIEND_TABS} label="Amis" />}
         <Toaster />
         <GamePick />

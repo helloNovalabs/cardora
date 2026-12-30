@@ -120,3 +120,10 @@
 .si-top .fc-alt { justify-self: start; padding: 0; }
 .sl-sum-pic:has(> .blister-fr) { aspect-ratio: 4 / 5; } .sl-sum-pic > .sealed-photo.blister-fr { padding: 0; }
 .sheet .sl-sum:has(+ .si) { padding: 0; background: none; box-shadow: none; } .my-sealed .sb-pic:has(> .blister-fr) { padding: 4px; }
+
+/* Rappel : sans compte, la collection reste sur l'appareil */
+.keep { display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--r-lg); }
+.main > .keep { margin-bottom: 18px; }
+.keep a { flex: 1; min-width: 0; display: grid; justify-items: start; gap: 3px; padding: 13px 0 13px 18px; color: inherit; text-decoration: none; font-size: 15px; }
+.keep .link { font-size: 14px; }
+.keep .news-x { width: 44px; height: 44px; margin-right: 4px; }

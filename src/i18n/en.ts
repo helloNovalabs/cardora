@@ -2958,5 +2958,7 @@ const d: Record<string, string> = {
   "Prix du produit": "Product price",
   "Dans ma collection": "In my collection",
   "Prix instable : les dernières ventes sont très différentes les unes des autres.": "Unstable price: the latest sales differ a lot from one another.",
+  "Ta collection n’est que sur cet appareil": "Your collection is only on this device",
+  "Crée un compte gratuit pour ne pas la perdre": "Create a free account so you don’t lose it",
 }
 export default d
