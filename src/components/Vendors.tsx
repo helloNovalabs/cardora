@@ -17,7 +17,7 @@ export function VendorList({ links }: { links: Vendor[] }) {
   )
 }
 
-export function VendorSheet({ links, title, sub, pic, price, action, onClose }: { links: Vendor[]; title: string; sub?: ReactNode; pic: ReactNode; price?: ReactNode; action?: ReactNode; onClose: () => void }) {
+export function VendorSheet({ links, title, sub, pic, price, action, more, onClose }: { links: Vendor[]; title: string; sub?: ReactNode; pic: ReactNode; price?: ReactNode; action?: ReactNode; /** La fiche du produit, avant les vendeurs */ more?: ReactNode; onClose: () => void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', k); document.body.style.overflow = 'hidden'
@@ -25,7 +25,7 @@ export function VendorSheet({ links, title, sub, pic, price, action, onClose }: 
   }, [onClose])
   return (
     <div className="sheet-bg" onClick={onClose}>
-      <div className="sheet sell" role="dialog" aria-modal="true" aria-label={tr('Où l’acheter')} onClick={e => e.stopPropagation()}>
+      <div className="sheet sell" role="dialog" aria-modal="true" aria-label={more ? title : tr('Où l’acheter')} onClick={e => e.stopPropagation()}>
         <div className="sheet-grip" />
         <div className="sell-top">
           <span className="sell-pic vend-pic">{pic}</span>
@@ -36,6 +36,7 @@ export function VendorSheet({ links, title, sub, pic, price, action, onClose }: 
           </div>
         </div>
         {action}
+        {more && <>{more}<h3 className="si-mine">{tr('Où l’acheter')}</h3></>}
         <VendorList links={links} />
         <p className="muted tiny">{tr('Cardora ne vend rien : chaque site s’ouvre avec la recherche déjà faite. Vérifie la langue et l’état avant de payer.')}</p>
         <button className="btn ghost" onClick={onClose}>{tr('Fermer')}</button>

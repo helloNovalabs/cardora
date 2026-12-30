@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import { boxKind, boxPage, boxPic, boxSoon, frBoxes, type BoxKind, type FrBox } from '../lib/frBoxes'
-import { fmt, guessKind, saveSealed, toEur, useCollection } from '../lib/store'
+import { fmt, guessKind, saveSealed, toEur, useCollection, type Sealed } from '../lib/store'
 import { tcgSealedPrice } from '../lib/tcg'
 import { toast } from '../lib/toast'
 import type { Price } from '../lib/types'
 import { buyLinks } from './Lang'
+import { SealedLook } from './SealedLook'
 import { VendorButtons } from './Vendors'
 
 const KINDS: [BoxKind | 'all', string][] = [['all', 'Tout'], ['etb', 'Coffrets Dresseur d’élite'], ['collection', 'Collections'], ['boite', 'Boîtes en métal'], ['lot', 'Lots de boosters'], ['deck', 'Decks']]
@@ -31,11 +32,11 @@ export function FrBoxes() {
   if (err) return null
   const mine = new Set((col.sealed ?? []).map(x => x.id))
   const idOf = (b: FrBox) => (b.src ? `tcg-${b.src.split('/')[2]}` : `fr-${b.u}`)
-  const add = (b: FrBox) => {
+  const asSealed = (b: FrBox): Sealed => {
     const v = toEur(prices[b.u])
-    saveSealed({ id: idOf(b), game: 'pokemon', kind: guessKind(b.n), name: b.n, setName: '', qty: 1, buy: null, value: v != null ? Math.round(v * 100) / 100 : null, valueAt: v != null ? Date.now() : null, addedAt: Date.now(), image: boxPic(b), src: b.src || undefined })
-    toast(tr('Ajouté à ton scellé'), { img: boxPic(b) })
+    return { id: idOf(b), game: 'pokemon', kind: guessKind(b.n), name: b.n, setName: '', qty: 1, buy: null, value: v != null ? Math.round(v * 100) / 100 : null, valueAt: v != null ? Date.now() : null, addedAt: Date.now(), image: boxPic(b), src: b.src || undefined }
   }
+  const add = (b: FrBox) => { saveSealed(asSealed(b)); toast(tr('Ajouté à ton scellé'), { img: boxPic(b) }) }
   return (
     <section className="stack fb" style={{ gap: 14 }}>
       <div className="sec-h"><h2>{tr('Les coffrets vendus en France')}</h2><span className="muted small">{tr('Pokémon, emballage français')}</span></div>
@@ -46,20 +47,20 @@ export function FrBoxes() {
         {!list && Array.from({ length: 6 }, (_, i) => <div key={i} className="skel" style={{ minHeight: 270 }} />)}
         {shown.map(b => {
           const p = toEur(prices[b.u]), soon = boxSoon(b.d), have = mine.has(idOf(b))
+          const shop = { title: b.n, sub: b.d, pic: <img src={boxPic(b)} alt="" />, price: p != null && tr(prices[b.u]?.currency === 'EUR' ? '{v}, prix du marché' : '{v}, prix constaté aux États-Unis', { v: fmt(p) }), links: buyLinks('pokemon', b.n.replace(/[–|]/g, ' ').replace(/\s+/g, ' '), 'fr', '', b.src.split('/')[2], { sealed: true }) }
+          const mineBtn = (cls = 'btn sm ghost') => <button className={cls} disabled={have} onClick={() => add(b)}>{have ? tr('Dans mon scellé') : tr('Je l’ai')}</button>
+          const face = <><img src={boxPic(b)} alt="" loading="lazy" draggable={false} />{soon && <em>{tr('Bientôt')}</em>}</>
           return (
             <article key={b.u} className="fb-c">
-              <a href={boxPage(b)} target="_blank" rel="noreferrer" className="fb-pic" aria-label={tr('{n}, fiche officielle', { n: b.n })}>
-                <img src={boxPic(b)} alt="" loading="lazy" draggable={false} />
-                {soon && <em>{tr('Bientôt')}</em>}
-              </a>
+              <SealedLook x={asSealed(b)} className="fb-pic" {...shop} action={<>{mineBtn(have ? 'btn' : 'btn primary')}<a className="link small" href={boxPage(b)} target="_blank" rel="noreferrer">{tr('Fiche officielle Pokémon')}</a></>}>{face}</SealedLook>
               <div className="fb-t">
                 <h3 title={b.n}>{b.n}</h3>
                 <p>{[b.d.replace(/^1e /, '1er '), b.b > 1 && b.b < 40 ? tr('{n} boosters', { n: b.b }) : ''].filter(Boolean).join(', ')}</p>
                 <div className="fb-b">
                   {p != null ? <span><b className="num">{fmt(p)}</b><small>{prices[b.u]?.currency === 'EUR' ? tr('prix du marché') : tr('prix constaté aux États-Unis')}</small></span> : <span><small>{soon ? tr('Pas encore de prix') : b.src && prices[b.u] === undefined ? tr('Prix…') : tr('Compare chez les vendeurs')}</small></span>}
-                  <button className="btn sm ghost" disabled={have} onClick={() => add(b)}>{have ? tr('Dans mon scellé') : tr('Je l’ai')}</button>
+                  {mineBtn()}
                 </div>
-                <VendorButtons title={b.n} sub={b.d} pic={<img src={boxPic(b)} alt="" />} price={p != null && tr(prices[b.u]?.currency === 'EUR' ? '{v}, prix du marché' : '{v}, prix constaté aux États-Unis', { v: fmt(p) })} links={buyLinks('pokemon', b.n.replace(/[–|]/g, ' ').replace(/\s+/g, ' '), 'fr', '', b.src.split('/')[2], { sealed: true })} />
+                <VendorButtons {...shop} />
               </div>
             </article>
           )

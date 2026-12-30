@@ -29,9 +29,9 @@ const POKE = ['sv/sv03.5/199', 'sv/sv08.5/166', 'me/me01/161', 'sv/sv10/214', 's
 const games = () => pickGames().filter(g => g.ready && g.shelf !== 'sport')
 const SHOWN: GameId[] = ['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'riftbound', 'swu', 'fab', 'fftcg', 'dbfw', 'digimon', 'gundam']
 /** La liste à côté des extensions : les jeux, avec les extensions japonaises de Pokémon juste après Pokémon */
-const side = () => [...games().slice(0, 1), ...ALL_GAMES.filter(g => g.id === 'pokemonjp' && !isFr()), ...games().slice(1)]
-/** Les autres jeux, écrits de A à Z sous les grandes tuiles */
-const othersNow = () => games().filter(g => !SHOWN.includes(g.id)).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+const side = () => [...games().slice(0, 1), ...ALL_GAMES.filter(g => g.id === 'pokemonjp' && !isFr()), ...pickGames().slice(1)]
+/** Les autres jeux et le sport, de A à Z sous les grandes tuiles */
+const othersNow = () => pickGames().filter(g => !SHOWN.includes(g.id)).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 const still = () => typeof window !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Le mur de vraies cartes du haut de la page : des colonnes qui défilent, penchées, et qui suivent la souris. */
@@ -134,9 +134,9 @@ function Head({ title, text, id }: { title: string; text?: string; id?: string }
 }
 
 const FAQ: [string, string][] = [
-  ['Cardora est-il gratuit ?', 'Oui. Ranger tes cartes, suivre leur prix et ton scellé ne coûte rien. Une carte se scanne sans compte et sans limite dans douze jeux, dont Pokémon, Magic et Yu-Gi-Oh!. Avec un compte gratuit, l’IA lit aussi les autres jeux et les boosters, avec un nombre de scans limité.'],
+  ['Cardora est-il gratuit ?', 'Oui. Ranger tes cartes, suivre leur prix et ton scellé ne coûte rien. Une carte se scanne sans compte et sans limite dans tous les jeux de cartes, dont Pokémon, Magic et Yu-Gi-Oh!. Avec un compte gratuit, l’IA lit aussi les boosters et les coffrets, avec un nombre de scans limité.'],
   ['D’où viennent les prix ?', 'Ils sont relevés chaque jour sur Cardmarket, le grand marché européen, pour Pokémon, One Piece, Yu-Gi-Oh!, Magic, Lorcana et la plupart des grands jeux. Pour le reste, c’est le prix américain de TCGplayer converti en euros. Quand on n’a pas de prix fiable, on te le dit.'],
-  ['Quels jeux sont dans Cardora ?', 'Pokémon (en français, anglais et japonais), One Piece, Yu-Gi-Oh!, Magic, Lorcana, Riftbound, Dragon Ball, Star Wars Unlimited, Digimon et une quarantaine d’autres, plus les albums de foot et la Formule 1.'],
+  ['Quels jeux sont dans Cardora ?', '{n} jeux en tout. Des jeux de cartes : Pokémon (en français, anglais et japonais), One Piece, Yu-Gi-Oh!, Magic, Lorcana, Riftbound, Star Wars Unlimited et d’autres. Et du sport : le foot, la Formule 1, le basket, le rugby et d’autres.'],
   ['Et sur téléphone ?', 'Cardora marche dans le navigateur de ton téléphone et peut s’ajouter à ton écran d’accueil comme une appli. Ton compte garde ta collection sur tous tes appareils.'],
   ['Que deviennent mes données ?', 'Ta collection sert seulement à te montrer ce qu’elle vaut. Rien n’est revendu. Tu peux supprimer ton compte et tout ce qu’il contient depuis la page Mon compte.'],
 ]
@@ -151,7 +151,7 @@ function Faq() {
           <button aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
             <span>{t(q)}</span><i aria-hidden />
           </button>
-          <div className="wl-a" role="region"><div><p>{t(a)}</p></div></div>
+          <div className="wl-a" role="region"><div><p>{t(a, { n: pickGames().length })}</p></div></div>
         </div>
       ))}
     </div>

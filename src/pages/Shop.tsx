@@ -9,6 +9,7 @@ import { pickGames, gameColor, gameMeta } from '../lib/games'
 import { tcgSealed, tcgSets } from '../lib/tcg'
 import { findSealed, namer, type Item, type KindId, type Namer } from '../lib/sealedSearch'
 import { isFr, loadMons, numberIn, rarityLabel, usOnly, variantFr } from '../lib/frNames'
+import { SealedLook } from '../components/SealedLook'
 import { VendorButtons } from '../components/Vendors'
 import { canSearch, isTcgOnly, priceFor } from '../lib/games'
 import { applyFilters, canFind, findCards, nameSuggestions, setRanks, type Filters } from '../lib/cardSearch'
@@ -25,7 +26,7 @@ import { favFirst, useStartGame } from '../lib/favGames'
 import { useFavGames } from '../lib/sync'
 import { toEur, counted, livePrice } from '../lib/store'
 import type { Card, Price } from '../lib/types'
-import { fmt, getState, guessKind, saveSealed, setWishPrice, useCollection, type Wish } from '../lib/store'
+import { fmt, getState, guessKind, saveSealed, setWishPrice, useCollection, type Sealed, type Wish } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
 import { toast } from '../lib/toast'
 import { SetMark } from '../components/Marks'
@@ -222,28 +223,27 @@ export default function Shop() {
     return () => { live = false }
   }, [game, named])
 
-  const addMine = ({ x, set, name, setName }: Item) => {
-    saveSealed({
+  const asSealed = ({ x, set, name, setName }: Item): Sealed => ({
       id: `tcg-${x.id}`, game, kind: guessKind(x.name), name, setName, logo: set.logo,
       qty: 1, buy: null, value: x.price?.value != null ? Math.round(toEur(x.price)! * 100) / 100 : null,
       valueAt: x.price ? Date.now() : null, addedAt: Date.now(), image: x.image || undefined, src: x.src,
-    })
-    toast(tr('Ajouté à ton scellé'), { img: x.image || undefined })
-  }
+  })
+  const addMine = (i: Item) => { saveSealed(asSealed(i)); toast(tr('Ajouté à ton scellé'), { img: i.x.image || undefined }) }
 
   const product = (i: Item) => {
     const { x, set, name } = i
     const have = mine.has(`tcg-${x.id}`)
     const price = x.price?.value != null ? fmt(toEur(x.price)!) : null
+    const shop = { title: name, sub: i.setName, price: price && tr('{v}, prix du marché', { v: price }), pic: <img src={x.image} alt="" />, links: buyLinks(game, i.q, lang ?? frFirst(game), '', x.id, { sealed: true, en: x.name.replace(/\s*\[.*?\]\s*/g, ' ').trim() }) }
+    const mineBtn = (cls = 'btn sm ghost') => <button className={cls} disabled={have} onClick={() => addMine(i)} title={tr("L'ajouter à ton scellé")}>{have ? tr('✓ Dans mon scellé') : tr('Je l’ai')}</button>
     return (
       <article key={x.id} className="prod">
-        <div className="prod-pic"><img src={x.image.replace('_400w', '_in_1000x1000')} alt="" loading="lazy" onError={e => { if (e.currentTarget.src !== x.image) e.currentTarget.src = x.image }} /></div>
+        <SealedLook x={asSealed(i)} className="prod-pic" {...shop} action={mineBtn(have ? 'btn' : 'btn primary')}><img src={x.image.replace('_400w', '_in_1000x1000')} alt="" loading="lazy" onError={e => { if (e.currentTarget.src !== x.image) e.currentTarget.src = x.image }} /></SealedLook>
         <h3 title={name}>{name}</h3>
         <div className="prod-price">{price ? <><b>{price}</b><span className="tiny muted">{tr('prix du marché')}</span></> : <span className="tiny muted">{set.soon ? tr('Pas encore de prix') : tr('Pas de prix')}</span>}</div>
         <div className="prod-act">
-          <VendorButtons title={name} sub={i.setName} price={price && tr('{v}, prix du marché', { v: price })} pic={<img src={x.image} alt="" />}
-            links={buyLinks(game, i.q, lang ?? frFirst(game), '', x.id, { sealed: true, en: x.name.replace(/\s*\[.*?\]\s*/g, ' ').trim() })} />
-          <button className="btn sm ghost" disabled={have} onClick={() => addMine(i)} title={tr("L'ajouter à ton scellé")}>{have ? tr('✓ Dans mon scellé') : tr('Je l’ai')}</button>
+          <VendorButtons {...shop} />
+          {mineBtn()}
         </div>
       </article>
     )

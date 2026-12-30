@@ -1,4 +1,5 @@
-import { t as tr, useAppLang } from '../lib/i18n'
+import { GAME_COUNT } from '../lib/gameCount'
+import { getAppLang, t as tr, useAppLang } from '../lib/i18n'
 import { enterAsGuest } from '../lib/gateState'
 import { AppLangPicker } from './AppLang'
 import { Brand } from './Brand'
@@ -20,7 +21,7 @@ export function Gate({ go }: { go: (to: string) => void }) {
       <CardFlow />
       <div className="gate-bottom">
         <h1>{tr('Tes cartes, et leur prix chaque jour')}</h1>
-        <p>{tr('Scanne-les, suis leur valeur, complète tes classeurs. Plus de 60 jeux.')}</p>
+        <p>{tr('Scanne-les, suis leur valeur, complète tes classeurs. {n} jeux.', { n: GAME_COUNT[getAppLang()] })}</p>
         <div className="gate-btns">
           <button type="button" className="gate-btn gate-go" onClick={() => go('/compte?creer=1')}>{tr('Créer mon compte gratuit')}</button>
           <button type="button" className="gate-btn" onClick={() => go('/compte')}>{tr('Connexion')}</button>

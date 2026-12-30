@@ -75,7 +75,7 @@
 .wl-others h3 { margin: 0 0 14px; font-family: var(--display); font-size: 24px; line-height: 1; }
 .wl-others ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .wl-others button { display: grid; place-items: center; width: 100%; height: 92px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: #111114; cursor: pointer; transition: border-color .2s, background .2s; }
-.wl-others .glogo { --gs: 60px; }
+.wl-others .glogo { --gs: 60px; } .wl-others .g-basket { --gs: 48px; }
 .wl-others button:hover { border-color: rgba(255, 255, 255, .45); background: #17171b; }
 
 .wl-ext { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 40px; align-items: start; scroll-margin-top: 80px; }
@@ -164,7 +164,7 @@
   .wl-ext-side li button { width: auto; white-space: nowrap; }
   .wl-others ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .wl-others button { height: 70px; padding: 6px; }
-  .wl-others .glogo { --gs: 44px; }
+  .wl-others .glogo { --gs: 44px; } .wl-others .g-basket { --gs: 36px; }
   .wl-feats { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {

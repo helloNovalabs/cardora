@@ -5,12 +5,13 @@ import { isFr } from '../lib/frNames'
 import type { SetData } from '../lib/games'
 import { kindOf, namer, type Item, type KindId } from '../lib/sealedSearch'
 import { setSealed, type Boxed } from '../lib/setSealed'
-import { fmt, guessKind, saveSealed, toEur, useCollection } from '../lib/store'
+import { fmt, guessKind, saveSealed, toEur, useCollection, type Sealed } from '../lib/store'
 import { toast } from '../lib/toast'
 import type { GameId } from '../lib/types'
 import { usePhone } from '../lib/usePhone'
 import { ICheck, IRight } from './Icons'
 import { buyLinks, frFirst } from './Lang'
+import { SealedInfo } from './SealedInfo'
 import { VendorSheet } from './Vendors'
 
 const KINDS: [KindId, string][] = [['coffret', 'Coffrets'], ['display', 'Displays'], ['booster', 'Boosters'], ['deck', 'Decks']]
@@ -55,11 +56,11 @@ export function SetSealed({ game, data }: { game: GameId; data: SetData }) {
 
   const kinds = KINDS.filter(([k]) => items.some(i => i.kind === k))
   const list = all && kind !== 'all' ? items.filter(i => i.kind === kind) : items
-  const add = ({ x, name, setName, solo }: Tile) => {
+  const asSealed = ({ x, name, setName, solo }: Tile): Sealed => {
     const v = toEur(x.price)
-    saveSealed({ id: `tcg-${x.id}`, game, kind: guessKind(x.name), name, setName: setName || data.set.name, logo: data.set.logo, qty: 1, buy: null, value: v != null ? Math.round(v * 100) / 100 : null, valueAt: v != null ? Date.now() : null, addedAt: Date.now(), image: x.image || undefined, src: solo ? undefined : x.src })
-    toast(tr('Ajouté à ton scellé'), { img: x.image || undefined })
+    return { id: `tcg-${x.id}`, game, kind: guessKind(x.name), name, setName: setName || data.set.name, logo: data.set.logo, qty: 1, buy: null, value: v != null ? Math.round(v * 100) / 100 : null, valueAt: v != null ? Date.now() : null, addedAt: Date.now(), image: x.image || undefined, src: solo ? undefined : x.src }
   }
+  const add = (i: Tile) => { saveSealed(asSealed(i)); toast(tr('Ajouté à ton scellé'), { img: i.x.image || undefined }) }
   const pic = (i: Tile) => (i.x.image ? <img src={i.x.image} className={i.x.image.includes('pokemon.com') && !i.solo ? 'wide' : undefined} alt="" loading="lazy" draggable={false} /> : <span className="muted tiny">{tr('Pas de photo')}</span>)
   const soloLine = ({ solo, badge }: Tile) => [badge && tr(badge), solo?.date && tr('sorti en {d}', { d: month(solo.date) }), solo?.shop && tr('vendu chez {m}', { m: solo.shop }), solo?.card && tr('photo : la carte promo du coffret')].filter(Boolean).join(', ')
   const has = open && mine.has(`tcg-${open.x.id}`)
@@ -93,7 +94,8 @@ export function SetSealed({ game, data }: { game: GameId; data: SetData }) {
         <VendorSheet title={open.name} sub={open.solo ? soloLine(open) : open.badge ? `${open.setName}, ${tr(open.badge)}` : open.setName} pic={pic(open)} onClose={() => setOpen(null)}
           price={toEur(open.x.price) != null && tr(open.x.price?.currency === 'EUR' ? '{v}, prix du marché' : '{v}, prix constaté aux États-Unis', { v: fmt(toEur(open.x.price)!) })}
           links={buyLinks(game, open.q, frFirst(game), '', open.solo ? undefined : open.x.id, { sealed: true, en: open.x.name.replace(/\s*\[.*?\]\s*/g, ' ').trim() })}
-          action={<button className={'btn' + (has ? '' : ' primary')} disabled={!!has} onClick={() => add(open)}>{has ? tr('Dans mon scellé') : tr('Je l’ai')}</button>} />, document.body)}
+          action={<button className={'btn' + (has ? '' : ' primary')} disabled={!!has} onClick={() => add(open)}>{has ? tr('Dans mon scellé') : tr('Je l’ai')}</button>}
+          more={<SealedInfo x={asSealed(open)} onClose={() => setOpen(null)} bare />} />, document.body)}
     </section>
   )
 }

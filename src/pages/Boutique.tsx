@@ -6,7 +6,7 @@ import { isFr, usOnly } from '../lib/frNames'
 import { gameMeta, pickGames } from '../lib/games'
 import { plain } from '../lib/cardSearch'
 import { namer, type KindId, type Namer } from '../lib/sealedSearch'
-import { fmt, guessKind, saveSealed, toEur, useCollection } from '../lib/store'
+import { fmt, guessKind, saveSealed, toEur, useCollection, type Sealed } from '../lib/store'
 import { useFavGames } from '../lib/sync'
 import { tcgSealed, tcgSealedPrice, tcgSets } from '../lib/tcg'
 import type { Price, GameId, SetInfo } from '../lib/types'
@@ -14,6 +14,7 @@ import { toast } from '../lib/toast'
 import { ISearch } from '../components/Icons'
 import { buyLinks, frFirst } from '../components/Lang'
 import { GameLogo } from '../components/Logos'
+import { SealedLook } from '../components/SealedLook'
 import { VendorButtons } from '../components/Vendors'
 
 type Kind = BoxKind | KindId
@@ -114,10 +115,8 @@ export default function Boutique() {
   useEffect(() => { setN(STEP) }, [kind, budget, soonOk, sort, q])
 
   const mine = new Set((col.sealed ?? []).map(x => x.id))
-  const add = (p: Prod) => {
-    saveSealed({ id: p.id, game, kind: guessKind(p.en ?? p.name), name: p.name, setName: p.setName, qty: 1, buy: null, value: p.price ?? null, valueAt: p.price != null ? Date.now() : null, addedAt: Date.now(), image: p.small ?? p.img, src: p.src })
-    toast(tr('Ajouté à ton scellé'), { img: p.small ?? p.img })
-  }
+  const asSealed = (p: Prod): Sealed => ({ id: p.id, game, kind: guessKind(p.en ?? p.name), name: p.name, setName: p.setName, qty: 1, buy: null, value: p.price ?? null, valueAt: p.price != null ? Date.now() : null, addedAt: Date.now(), image: p.small ?? p.img, src: p.src })
+  const add = (p: Prod) => { saveSealed(asSealed(p)); toast(tr('Ajouté à ton scellé'), { img: p.small ?? p.img }) }
   const kinds = ORDER.filter(k => k === kind || prods.some(p => p.kind === k))
   const loading = busy || !!left?.length
   const clean = kind !== 'all' || budget != null || !soonOk || !!q || !!ext
@@ -148,15 +147,17 @@ export default function Boutique() {
           <div className={'bq-grid' + (french && !ext ? ' fr' : '')}>
             {list.slice(0, n).map(p => {
               const have = mine.has(p.id)
+              const shop = { title: p.name, sub: p.sub, pic: <img src={p.small ?? p.img} alt="" />, price: p.price != null && tr('{v}, prix du marché', { v: fmt(p.price) }), links: buyLinks(game, p.q, frFirst(game), '', p.src?.split('/')[2], { sealed: true, en: p.en }) }
+              const mineBtn = (cls = 'btn sm ghost') => <button className={cls} disabled={have} onClick={() => add(p)}>{have ? tr('Dans mon scellé') : tr('Je l’ai')}</button>
               return (
                 <article key={p.id}>
-                  <div className={'bq-pic' + (p.us && french ? ' wide' : '')}><img src={p.img} alt="" loading="lazy" draggable={false} onError={e => { if (p.small && e.currentTarget.src !== p.small) e.currentTarget.src = p.small }} />{p.soon && <em>{tr('Bientôt')}</em>}</div>
+                  <SealedLook x={asSealed(p)} className={'bq-pic' + (p.us && french ? ' wide' : '')} {...shop} action={mineBtn(have ? 'btn' : 'btn primary')}><img src={p.img} alt="" loading="lazy" draggable={false} onError={e => { if (p.small && e.currentTarget.src !== p.small) e.currentTarget.src = p.small }} />{p.soon && <em>{tr('Bientôt')}</em>}</SealedLook>
                   <h3 title={p.name}>{p.name}</h3>
                   <p className="ellipsis">{p.sub}</p>
                   <div className="bq-p">{p.price != null ? <><b className="num">{fmt(p.price)}</b><small>{p.us && french && !p.eu ? tr('prix constaté aux États-Unis') : tr('prix du marché')}</small></> : <small>{p.price === undefined ? tr('Prix…') : tr('Compare chez les vendeurs')}</small>}</div>
                   <div className="bq-a">
-                    <VendorButtons title={p.name} sub={p.sub} pic={<img src={p.small ?? p.img} alt="" />} price={p.price != null && tr('{v}, prix du marché', { v: fmt(p.price) })} links={buyLinks(game, p.q, frFirst(game), '', p.src?.split('/')[2], { sealed: true, en: p.en })} />
-                    <button className="btn sm ghost" disabled={have} onClick={() => add(p)}>{have ? tr('Dans mon scellé') : tr('Je l’ai')}</button>
+                    <VendorButtons {...shop} />
+                    {mineBtn()}
                   </div>
                 </article>
               )

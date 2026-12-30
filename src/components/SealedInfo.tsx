@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { loc, t as tr } from '../lib/i18n'
-import { fillPrices, listSets, loadSet } from '../lib/games'
+import { frSets, isFr, setToFr } from '../lib/frNames'
+import { cachedJson } from '../lib/cache'
+import { fillPrices, listSets, loadSet, tcgdexAt } from '../lib/games'
 import { inBox, isFrBlister } from '../lib/packs'
 import { fmt, toEur, type Sealed } from '../lib/store'
-import { tcgSealed, tcgSealedPrice } from '../lib/tcg'
+import { pokeGroups } from '../lib/setSealed'
+import { tcgSealed, tcgSealedPrice, tcgSets } from '../lib/tcg'
 import type { Card, Price, SetInfo } from '../lib/types'
 import { CardFace } from './CardFace'
 import { buyLinks, frFirst } from './Lang'
@@ -28,8 +31,24 @@ function topCards(set: SetInfo, game: Sealed['game']): Promise<Top> {
   return hits.get(k)!
 }
 
+/** L'extension du produit : son nom s'écrit parfois autrement (« SV: Prismatic Evolutions » chez TCGplayer, nom traduit en français). Deux candidates : aucune, plutôt que la mauvaise. */
+export function findSet(list: SetInfo[], name: string | undefined, group?: string, toFr?: (n: string) => string): SetInfo | undefined {
+  const exact = list.find(i => i.name === name) ?? list.find(i => !!group && i.id === group)
+  if (exact || !name) return exact
+  const bare = (n: string) => n.replace(/^[A-Z0-9]{2,6}: /, '').trim().toLowerCase(), want = bare(name)
+  const near = list.filter(i => bare(i.name) === want || (!!toFr && bare(toFr(i.name)) === want))
+  return near.length === 1 ? near[0] : undefined
+}
+
+/** Pokémon : l'extension qui correspond au groupe TCGplayer du produit, quelle que soit la langue des noms. */
+async function pokeSetOf(list: SetInfo[], group: string) {
+  const [groups, en] = await Promise.all([tcgSets(3), cachedJson<{ id: string; name: string }[]>(`${tcgdexAt('en')}/sets`, 168)])
+  const names = new Map(en.map(e => [e.id, e.name])), hit = list.filter(s => pokeGroups(s.id, names.get(s.id), groups).includes(group))
+  return hit.length === 1 ? hit[0] : undefined
+}
+
 /** Sous le prix d'un produit scellé : d'où il vient, comment il bouge, ce qu'il y a dedans et où l'acheter. Rien n'est affiché sans vraie donnée. */
-export function SealedInfo({ x, onClose }: { x: Sealed; onClose: () => void }) {
+export function SealedInfo({ x, onClose, bare }: { x: Sealed; onClose: () => void; /** Sans le bouton « Où l'acheter » : les vendeurs sont déjà en dessous */ bare?: boolean }) {
   const [price, setPrice] = useState<Price | null>(null)
   const [set, setSet] = useState<SetInfo | null>(null)
   const [top, setTop] = useState<Hit[] | undefined>()
@@ -42,7 +61,8 @@ export function SealedInfo({ x, onClose }: { x: Sealed; onClose: () => void }) {
       tcgSealed(Number(cat), group).then(l => live && setEn(l.find(i => i.src === x.src)?.name)).catch(() => {})
     }
     listSets(x.game).then(async l => {
-      const s = l.find(i => i.name === x.setName) ?? l.find(i => !!group && i.id === group)
+      const fr = isFr() && x.game !== 'pokemon' ? await frSets(x.game).catch(() => null) : null
+      const s = findSet(l, x.setName, group, fr ? n => setToFr(n, fr) : undefined) ?? (x.game === 'pokemon' && group ? await pokeSetOf(l, group).catch(() => undefined) : undefined)
       if (!live) return
       setSet(s ?? null)
       const t: Top = s ? await topCards(s, x.game) : { list: [] }
@@ -84,7 +104,7 @@ export function SealedInfo({ x, onClose }: { x: Sealed; onClose: () => void }) {
           <Link className="fc-alt" to={`/jeux/${x.game}/${encodeURIComponent(set.id)}`} onClick={onClose}>{tr('Voir toute l’extension')}</Link>
         </section>
       )}
-      <VendorButtons title={x.name} sub={x.setName} pic={<SealedPic x={x} size={90} />} links={buyLinks(x.game, x.name, frFirst(x.game), '', x.src?.split('/')[2], { sealed: true, en: ours && en ? en.replace(/\s*(sleeved )?booster( pack)?$/i, ' blister') : en?.replace(/\s*\[.*?\]\s*/g, ' ').trim() })} />
+      {!bare && <VendorButtons title={x.name} sub={x.setName} pic={<SealedPic x={x} size={90} />} links={buyLinks(x.game, x.name, frFirst(x.game), '', x.src?.split('/')[2], { sealed: true, en: ours && en ? en.replace(/\s*(sleeved )?booster( pack)?$/i, ' blister') : en?.replace(/\s*\[.*?\]\s*/g, ' ').trim() })} />}
     </div>
   )
 }
