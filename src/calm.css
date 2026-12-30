@@ -98,3 +98,15 @@
 .sb-row .num { margin-left: auto; } .sb-row svg { flex: none; width: 18px; height: 18px; color: var(--muted); } .sb-row:focus-visible { outline: 2px solid var(--act); outline-offset: 3px; }
 .sb-three { display: flex; } .sb-three img { width: 42px; height: 42px; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: #fff; object-fit: contain; } .sb-three img + img { margin-left: -14px; }
 @media (max-width: 899px) { .subset > .muted { display: none; } .subset b { margin-left: auto; } }
+
+/* Un écran encore vide : scanner d'abord, puis un exemple en petit */
+.fc { display: grid; gap: 34px; } .fc > * { min-width: 0; } .fc-go { display: grid; gap: 6px; }
+.fc .ad-main { text-decoration: none; }
+.fc-alt { justify-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--text); font-size: 16px; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
+.fc-alt:focus-visible { outline: 2px solid var(--act); outline-offset: 2px; border-radius: 8px; }
+.fc-ex { display: grid; gap: 12px; } .fc-ex h2 { margin: 0; color: var(--muted); font-size: 15px; font-weight: 650; letter-spacing: 0; line-height: 1.2; } .fc-ex .bs { border-bottom: 0; padding: 0; }
+.fc .fc-sum { margin: 0; color: var(--text); font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -.035em; }
+.fc-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.fc-cards li { display: grid; gap: 2px; min-width: 0; } .fc-cards img { display: block; width: 100%; aspect-ratio: 63 / 88; margin-bottom: 6px; border-radius: 4.8% / 3.45%; object-fit: cover; background: rgba(var(--ink), .06); }
+.fc-cards b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 650; } .fc-cards span { font-size: 15.5px; font-weight: 750; }
+@media (min-width: 900px) { .fc { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 56px; align-items: start; } .fc-alt { justify-self: start; padding: 0; } }

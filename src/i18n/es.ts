@@ -2939,5 +2939,7 @@ const d: Record<string, string> = {
   "À la note probable, chez {g}": "Con la nota probable, en {g}",
   "Avec un 10 chez {g}": "Con un 10 en {g}",
   "Prix d’un {g} ordinaire. Un {t} se vend souvent plus cher.": "Precio de un {g} normal. Un {t} suele venderse más caro.",
+  "Scanner ma première carte": "Escanear mi primera carta",
+  "Ajouter sans scanner": "Añadir sin escanear",
 }
 export default d

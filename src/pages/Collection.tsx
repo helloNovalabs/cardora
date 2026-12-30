@@ -8,6 +8,7 @@ import { GAMES, gameName } from '../lib/games'
 import { fmt, gradedQty, noted, setQty, unitValue, useCollection, type Owned } from '../lib/store'
 import { onRefresh, pricesAt, refreshPrices } from '../lib/refresh'
 import { CardFace } from '../components/CardFace'
+import { FirstCard } from '../components/FirstCard'
 import { SellSheet } from '../components/SellSheet'
 import { Slab } from '../components/Slab'
 import { Sheet } from '../components/Sheet'
@@ -98,7 +99,7 @@ export default function Collection() {
     return (
       <div className="stack fade-in" style={{ gap: 16 }}>
         <h1>{tr('Toutes mes cartes')}</h1>
-        <p className="muted">{tr('Tu n’as pas encore de carte.')} <Link className="link" to="/ajouter">{tr('Ajouter une carte')}</Link></p>
+        <FirstCard show="cards" />
       </div>
     )
   }

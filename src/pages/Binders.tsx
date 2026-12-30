@@ -5,6 +5,7 @@ import { fmt, ownedInSet, useCollection } from '../lib/store'
 import { binderMoney } from '../lib/binderInvest'
 import { BinderSuggestions } from '../components/Binders'
 import { Book } from '../components/Book'
+import { FirstCard } from '../components/FirstCard'
 import { Coach } from '../components/Coach'
 import { setLabel } from '../components/SetLogo'
 import { IPlus } from '../components/Icons'
@@ -32,7 +33,8 @@ export default function Binders() {
       <div className="pg-head cs-head">
         <h1>{tr('Mes classeurs')}</h1>
       </div>
-      {n === 0 && <Link to="/jeux" className="hm-none">{tr('Ouvre une extension et touche « Suivre ce classeur » : tu verras ici ta progression.')}</Link>}
+      {n === 0 && !Object.keys(s.owned).length && <FirstCard show="binder" />}
+      {n === 0 && Object.keys(s.owned).length > 0 && <Link to="/jeux" className="hm-none">{tr('Ouvre une extension et touche « Suivre ce classeur » : tu verras ici ta progression.')}</Link>}
       {n > 0 && (
         <div className="bs-top">
           <p>

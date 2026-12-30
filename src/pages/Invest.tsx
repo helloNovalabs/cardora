@@ -9,6 +9,7 @@ import { Hero, money, tone, type Range } from '../components/Money'
 import { Quotes, Watch } from '../components/Quotes'
 import { Groups, SellAll, SellNow } from '../components/InvestPlus'
 import { Later } from '../components/Later'
+import { FirstCard } from '../components/FirstCard'
 
 const RANGES: [string, string, number | null][] = [['7', 'en une semaine', 7], ['30', 'en un mois', 30], ['90', 'en trois mois', 90], ['365', 'en un an', 365], ['all', 'depuis le début', null]]
 
@@ -85,12 +86,8 @@ function Versus({ pos }: { pos: Position[] }) {
 function Empty() {
   return (
     <div className="iv">
-      <section className="iv-hero">
-        <h1>{tr('Mon portefeuille')}</h1>
-        <b className="iv-total">{fmt(0)}</b>
-        <p className="iv-hero-sub">{tr('Ajoute tes cartes et ton scellé : tu verras ici ce que tu as payé, ce que ça vaut et ce que tu as gagné.')}</p>
-        <div className="iv-hero-act"><Link to="/ajouter" className="btn primary">{tr('Ajouter une carte')}</Link><Link to="/investir/scelle" className="btn">{tr('Ajouter du scellé')}</Link></div>
-      </section>
+      <h1>{tr('Mon portefeuille')}</h1>
+      <FirstCard show="money" />
     </div>
   )
 }

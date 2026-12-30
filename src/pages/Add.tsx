@@ -38,7 +38,7 @@ export default function Add() {
   const favs = useFavGames()
   const last = Object.values(col.owned).sort((a, b) => b.addedAt - a.addedAt)
   const [game, setGame] = useStartGame(g => OPTIONS.some(o => o.id === g))
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const [q, setQ] = useState(() => params.get('q') ?? '')
   const [res, setRes] = useState<Card[] | null>(null)
   const [busy, setBusy] = useState(false)
@@ -60,7 +60,9 @@ export default function Add() {
     return () => { live = false }
   }, [q, game])
 
-  const [scanning, setScanning] = useState<ScanMode | null>(null)
+  const [scanning, setScanning] = useState<ScanMode | null>(() => (params.has('scan') ? 'card' : null))
+  // Venu d'un écran vide (?scan=1) : la caméra s'ouvre une fois, pas à chaque retour sur la page
+  useEffect(() => { if (params.has('scan')) setParams(p => { p.delete('scan'); return p }, { replace: true }) }, [params, setParams])
   // « Mes scans » touché dans la caméra : on descend jusqu'à la liste
   const { hash } = useLocation()
   useEffect(() => { if (hash === '#scans' && !scanning) window.setTimeout(() => document.getElementById('scans')?.scrollIntoView({ block: 'center' }), 60) }, [hash, scanning])
