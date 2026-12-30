@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { t as tr } from '../lib/i18n'
-import { STARS, loadStarPrice, starPic, starPrice } from '../lib/stars'
+import { loadStarPrice, starPic, starPrice, stars } from '../lib/stars'
 import '../gate.css'
 
-const N = STARS.length, WAIT = 3400
+const WAIT = 3400
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Une carte par jeu, avec son prix du jour : elles sont là tout de suite, défilent seules, et on les fait glisser du doigt.
  *  Tout reste dans son cadre, quelle que soit la hauteur de l'écran. Styles dans src/gate.css. */
 export function CardFlow() {
+  const STARS = stars(), N = STARS.length
   const [at, setAt] = useState(0), [drag, setDrag] = useState(0), [auto, setAuto] = useState(true)
   const [, seen] = useState(0)
   const from = useRef<{ x: number; w: number } | null>(null), moved = useRef(false)
@@ -19,7 +20,7 @@ export function CardFlow() {
     let live = true
     for (const i of [cur, (cur + 1) % N]) if (!starPrice(STARS[i])) loadStarPrice(STARS[i]).then(() => { if (live) seen(n => n + 1) })
     return () => { live = false }
-  }, [cur])
+  }, [cur, STARS])
   // Une carte après l'autre, jusqu'à ce qu'on touche
   useEffect(() => {
     if (!auto || still()) return

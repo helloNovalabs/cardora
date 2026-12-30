@@ -1,10 +1,11 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { t as tr } from '../lib/i18n'
-import { STARS, loadStarPrice, starPic, starPrice } from '../lib/stars'
+import { loadStarPrice, starPic, starPrice, stars } from '../lib/stars'
 
 /** Des cartes tenues en main, une par jeu. On en touche une (ou on la survole) : elle sort de la main, avec son prix du jour.
  *  Elles s'ouvrent en éventail une seule fois, à l'arrivée. Styles dans src/auth.css. */
 export function CardHand() {
+  const STARS = stars()
   const [pick, setPick] = useState(3), [open, setOpen] = useState(false), [, seen] = useState(0)
   const star = STARS[pick], price = starPrice(star), mid = (STARS.length - 1) / 2
   useEffect(() => { const id = window.setTimeout(() => setOpen(true), 120); return () => window.clearTimeout(id) }, [])
