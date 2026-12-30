@@ -1,9 +1,10 @@
 """Les images des e-mails (python3 scripts/mail-image.py, demande Pillow) :
-main.jpg, un éventail de cinq cartes devant un mur de cartes sombre ; bas.jpg, huit cartes qui dépassent du bas, sous le code."""
+main.jpg, un éventail de cinq cartes devant un mur de cartes sombre ; bas.jpg, sept cartes qui dépassent du bas, sous le code.
+Pas de Dragon Ball : ce jeu n'est pas proposé en français."""
 import math
 from PIL import Image, ImageDraw, ImageFilter
 S, BG = 2, (8, 8, 10)
-NAMES = ['pokemon', 'onepiece', 'dbfw', 'lorcana', 'yugioh', 'magic', 'swu', 'riftbound']
+NAMES = ['pokemon', 'onepiece', 'lorcana', 'yugioh', 'magic', 'swu', 'riftbound']
 
 def card(name, w):
     w, h = round(w), round(w * 88 / 63)
@@ -33,14 +34,14 @@ W, H = 1120 * S, 760 * S
 wall = Image.new('RGB', (round(W * 1.5), round(H * 2)), BG); cw, gap = 210 * S, 20 * S; ch = round(cw * 88 / 63)
 for col in range(wall.width // (cw + gap) + 1):
     for row in range(-1, wall.height // (ch + gap) + 1):
-        c = card(NAMES[(col * 3 + row * 5) % 8], cw); wall.paste(c, (col * (cw + gap), row * (ch + gap) + (col % 2) * ch // 2), c)
+        c = card(NAMES[(col * 3 + row * 5) % len(NAMES)], cw); wall.paste(c, (col * (cw + gap), row * (ch + gap) + (col % 2) * ch // 2), c)
 wall = wall.rotate(12, Image.BICUBIC, fillcolor=BG); x, y = (wall.width - W) // 2, (wall.height - H) // 2
 im = Image.blend(Image.new('RGB', (W, H), BG), wall.crop((x, y, x + W, y + H)), .34)
 fade(im, lambda v: max(1 - v / .2, (v - .55) / .33))
-fan(im, [('lorcana', -17), ('yugioh', 17), ('onepiece', -8.8), ('dbfw', 8.8), ('pokemon', 0)], 360 * S, 112 * S, 1560 * S)
+fan(im, [('lorcana', -17), ('yugioh', 17), ('onepiece', -8.8), ('magic', 8.8), ('pokemon', 0)], 360 * S, 112 * S, 1560 * S)
 fade(im, lambda v: ((v - .76) / .23) ** 1.3 if v > .76 else 0)
 save(im, 'main')
-# Le bas : une main de huit cartes qui dépasse
+# Le bas : une main de sept cartes qui dépasse
 im = Image.new('RGB', (W, 300 * S), BG)
-fan(im, [('magic', -24.5), ('riftbound', 24.5), ('swu', -17.5), ('lorcana', 17.5), ('dbfw', -10.5), ('yugioh', 10.5), ('pokemon', -3.5), ('onepiece', 3.5)], 250 * S, 44 * S, 1080 * S)
+fan(im, [('magic', -24), ('riftbound', 24), ('swu', -16), ('lorcana', 16), ('onepiece', -8), ('yugioh', 8), ('pokemon', 0)], 250 * S, 44 * S, 1080 * S)
 save(im, 'bas')
