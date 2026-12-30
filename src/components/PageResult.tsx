@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { priceFor, searchCards } from '../lib/games'
+import { priceFor } from '../lib/games'
+import { askCards } from '../lib/nameSearch'
 import { t as tr } from '../lib/i18n'
 import type { PageCard } from '../lib/identify'
 import type { ScanRead } from '../lib/scanTypes'
@@ -105,7 +106,7 @@ function Fix({ item, current, shot, game, index, onPick, onSkip, onBack }: {
   useEffect(() => {
     if (want.length < 2) return
     let alive = true
-    const t = window.setTimeout(() => { searchCards(game, want).catch(() => [] as Card[]).then(list => { if (alive) setRes({ q: want, list }) }) }, 350)
+    const t = window.setTimeout(() => { askCards(game, want).catch(() => [] as Card[]).then(list => { if (alive) setRes({ q: want, list }) }) }, 350)
     return () => { alive = false; window.clearTimeout(t) }
   }, [want, game])
   const searching = want.length >= 2

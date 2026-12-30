@@ -122,9 +122,29 @@ function load(): State {
   } catch { /* rien */ }
   return { owned: {}, followed: [] }
 }
+/** Le dernier texte lu ou écrit sur l'appareil par cet onglet, et si l'écriture a marché (iPhone plein : non). */
+let written: string | null = null, stored = true
+try { written = localStorage.getItem(KEY) } catch { /* pas de stockage */ }
+export const isStored = () => stored
+/** Un autre onglet a changé la collection : on la reprend, sinon le prochain ajout fait ici l'effacerait. */
+export function takeOtherTab() {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw || raw === written || !stored) return
+    state = migrateYgo(JSON.parse(raw) as State)
+    written = raw
+    subs.forEach(f => f())
+  } catch { /* illisible : on garde la nôtre */ }
+}
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  window.addEventListener('storage', e => { if (e.key === KEY) takeOtherTab() })
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) takeOtherTab() })
+}
 function save(next: State, fromCloud = false) {
   state = next
-  putSafe(KEY, JSON.stringify(state), true)
+  const raw = JSON.stringify(state)
+  stored = putSafe(KEY, raw, true)
+  if (stored) written = raw
   subs.forEach(f => f())
   if (!fromCloud) onLocalChange?.()
 }

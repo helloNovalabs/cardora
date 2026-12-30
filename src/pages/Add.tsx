@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { canSearch, JUMBO, JUMBO_SET, priceFor, searchCards } from '../lib/games'
+import { askCards } from '../lib/nameSearch'
 import { addCard, fmt, unitValue, useCollection } from '../lib/store'
 import type { Card, GameId } from '../lib/types'
 import { gameColor } from '../lib/games'
@@ -50,7 +51,7 @@ export default function Add() {
     let live = true
     setBusy(true)
     t.current = window.setTimeout(() => {
-      searchCards(game, q).catch(() => [] as Card[]).then(l => {
+      askCards(game, q).catch(() => [] as Card[]).then(l => {
         if (!live) return
         setRes(l); setBusy(false)
         // La même carte existe parfois en géante : on l'ajoute à la fin
@@ -68,13 +69,22 @@ export default function Add() {
   useEffect(() => { if (hash === '#scans' && !scanning) window.setTimeout(() => document.getElementById('scans')?.scrollIntoView({ block: 'center' }), 60) }, [hash, scanning])
 
   // La recherche par nom reste fermée tant qu'on ne la demande pas
-  const [byHand, setByHand] = useState(!!q), hand = useRef<HTMLElement>(null)
+  // Venu de la loupe (?nom=1) : elle est ouverte, prête à taper
+  const asked = params.has('nom')
+  const [byHand, setByHand] = useState(!!q || asked), hand = useRef<HTMLElement>(null)
   const byName = () => {
     // Dessinée tout de suite : l'iPhone n'ouvre le clavier que pendant l'appui
     flushSync(() => setByHand(true))
     hand.current?.querySelector('input')?.focus({ preventScroll: true })
     hand.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
+
+  useEffect(() => {
+    if (!asked) return
+    setByHand(true)
+    setParams(p => { p.delete('nom'); return p }, { replace: true })
+    window.setTimeout(() => { hand.current?.querySelector('input')?.focus({ preventScroll: true }); hand.current?.scrollIntoView({ block: 'center' }) }, 60)
+  }, [asked, setParams])
 
   const add = async (c: Card) => {
     toast(tr('{c} ajoutée', { c: c.name }), { img: c.image })

@@ -921,9 +921,10 @@ export async function jumboOf(c: Card): Promise<Card | null> {
   return d?.cards.find(x => sameNumber(x.number, c.number) && [x.name, x.en].map(n => bare(n?.replace(/\s*[([].*$/, '').replace(/\s-\s.*$/, ''))).some(n => n && mine.some(m => m.startsWith(n) || n.startsWith(m)))) ?? null
 }
 
-export async function searchCards(game: GameId, q: string, number?: string, fr = false): Promise<Card[]> {
+/** `size` : combien de cartes Pokémon demander à la source, qui donne les plus anciennes d'abord (voir nameSearch.ts pour ce que tape la personne). */
+export async function searchCards(game: GameId, q: string, number?: string, fr = false, size = 40): Promise<Card[]> {
   q = q.trim()
-  if (q.length < 2) return []
+  if (q.length < 2 && !(game === 'pokemon' && number)) return []
   // En français (Magic, Lorcana) : les cartes françaises d'abord ; rien trouvé, on cherche en anglais comme avant
   if (fr && game === 'magic') {
     const l = await magicFrSearch(q).catch(() => [] as Card[])
@@ -950,7 +951,7 @@ export async function searchCards(game: GameId, q: string, number?: string, fr =
     // On cherche dans la langue choisie, puis en français et en anglais (« Charizard » trouve Dracaufeu)
     let d: C[] = [], found = ''
     for (const l of [...new Set([getPokeLang() === 'ja' ? 'fr' : getPokeLang(), 'fr', 'en'])]) {
-      d = await cachedJson<C[]>(`${tcgdexAt(l)}/cards?name=${encodeURIComponent(q)}${number ? `&localId=${encodeURIComponent(number)}` : ''}&pagination:itemsPerPage=40`, 6).catch(() => [])
+      d = await cachedJson<C[]>(`${tcgdexAt(l)}/cards?${[q && `name=${encodeURIComponent(q)}`, number && `localId=${encodeURIComponent(number)}`, `pagination:itemsPerPage=${size}`].filter(Boolean).join('&')}`, 6).catch(() => [])
       found = l
       if (d.length) break
     }

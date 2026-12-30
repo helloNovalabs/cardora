@@ -1,5 +1,5 @@
 import { cardsToFr } from './frNames'
-import { canSearch, gameMeta, isTcgOnly, listSets, searchCards } from './games'
+import { canSearch, gameMeta, isTcgOnly, listSets } from './games'
 import { toEur } from './store'
 import { tcgSet, tcgSets } from './tcg'
 import type { Card, GameId, Price, SetInfo } from './types'
@@ -23,12 +23,13 @@ export async function findCards(game: GameId, q: string, onBatch: (cards: Card[]
   const want = plain(q)
   if (want.length < 2) return
   if (canSearch(game)) {
-    const cards = await searchCards(game, q, undefined, fr).catch(() => [] as Card[])
+    const cards = await import('./nameSearch').then(m => m.askCards(game, q, fr)).catch(() => [] as Card[])
     if (!signal.aborted) onBatch(cards, {})
     return
   }
   const cat = gameMeta(game)?.tcg
   if (!isTcgOnly(game) || !cat) return
+  const { sameNumber } = await import('./identify')
   const words = want.split(/\s+/)
   const sets = await tcgSets(cat).catch(() => [])
   let count = 0
@@ -45,7 +46,7 @@ export async function findCards(game: GameId, q: string, onBatch: (cards: Card[]
       for (const c of list) {
         if (count + cards.length >= MAX) break
         const n = plain(`${c.name} ${c.en ?? ''}`)
-        if (!words.every(w => n.includes(w))) continue
+        if (!words.every(w => n.includes(w) || (/\d/.test(w) && sameNumber(w, c.number)))) continue
         cards.push(c)
         if (r.prices[c.key]) prices[c.key] = r.prices[c.key]
       }

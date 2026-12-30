@@ -80,13 +80,13 @@ export default function Wishes() {
 
   return (
     <div className="stack fade-in wl" style={{ gap: 20 }}>
-      <div className="sec-h"><h1>{tr('Mes envies')}</h1><Link to="/ajouter" className="link">{tr('Chercher une carte')}</Link></div>
+      <div className="sec-h"><h1>{tr('Mes envies')}</h1><Link to="/ajouter?nom=1" className="link">{tr('Chercher une carte')}</Link></div>
       {all.length === 0 ? (
         <>
         <div className="box stack" style={{ gap: 10, justifyItems: 'start' }}>
           <b>{tr('Aucune envie pour l’instant')}</b>
           <p className="muted small">{tr('Sur la fiche d’une carte, touche « Je la veux » et fixe ton prix cible. Cardora vérifie son prix chaque matin et te montre ici quand elle passe en dessous.')}</p>
-          <Link to="/ajouter" className="btn primary">{tr('Chercher une carte')}</Link>
+          <Link to="/ajouter?nom=1" className="btn primary">{tr('Chercher une carte')}</Link>
         </div>
         <MarketTop />
         </>

@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
 // Supabase est chargé à part, après l'affichage de la page (il pèse lourd).
 const sb = () => import('./supabase').then(m => m.supabase)
-import { getState, replaceState, setOnLocalChange, type State } from './store'
-import { mergeStates } from './merge'
+import { putSafe } from './cache'
+import { getState, isStored, replaceState, setOnLocalChange, type State } from './store'
+import { baseOf, mergeSince, sameState, type Base } from './syncMerge'
 
 export type SyncStatus = 'off' | 'sync' | 'ok' | 'error'
 /** Ce que la personne dit d'elle à l'inscription (gardé dans son compte Supabase, « user_metadata »). */
@@ -23,28 +24,93 @@ export const getAccount = () => account
 export const onAccount = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 export const useAccount = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => account)
 
-async function push() {
-  if (!userId) return
+/** Ce que l'appareil et le compte avaient en commun (voir syncMerge.ts), gardé avec le compte auquel il correspond. */
+const BASE = 'cardora-sync-base'
+let base: Base | null = null
+function readBase(id: string): Base | null {
+  try { const b = JSON.parse(localStorage.getItem(BASE) ?? 'null'); return b?.id === id ? b.base : null } catch { return null }
+}
+function keepBase(b: Base | null) {
+  base = b
+  try {
+    // La collection n'a pas pu être écrite sur l'appareil : sans elle, `base` ferait passer des cartes pour supprimées à la prochaine ouverture
+    if (!b || !userId || !isStored() || !putSafe(BASE, JSON.stringify({ id: userId, base: b }))) localStorage.removeItem(BASE)
+  } catch { /* pas de stockage */ }
+}
+
+/** La date d'enregistrement du compte vue en dernier : on n'écrit que si elle n'a pas bougé. undefined : pas encore lu, donc interdit d'écrire. */
+let seen: string | null | undefined
+let running: Promise<void> | null = null, again = false, retry: number | undefined, fails = 0
+
+/** Lit le compte si besoin, réunit, puis écrit. Jamais d'écriture avant une lecture réussie, ni par-dessus ce qu'un autre appareil vient d'enregistrer. */
+async function round(me: string) {
+  for (let i = 0; i < 6; i++) {
+    if (userId !== me) return
+    if (seen === undefined) {
+      const { data, error } = await (await sb()).from('collections').select('data,updated_at').eq('user_id', me).maybeSingle()
+      if (error) throw error
+      if (userId !== me) return
+      const cloud = data?.data as State | undefined
+      seen = data ? (data.updated_at as string) : null
+      if (cloud) {
+        const all = { ...cloud, owned: cloud.owned ?? {}, followed: cloud.followed ?? [] }
+        const next = mergeSince(getState(), all, base)
+        if (!sameState(next, getState())) replaceState(next)
+        if (sameState(next, all)) { keepBase(baseOf(next)); return }
+      }
+    }
+    const data = getState(), updated_at = new Date().toISOString()
+    const { data: rows, error } = seen === null
+      ? await (await sb()).from('collections').insert({ user_id: me, data, updated_at }).select('updated_at')
+      : await (await sb()).from('collections').update({ data, updated_at }).eq('user_id', me).eq('updated_at', seen).select('updated_at')
+    if (error && error.code !== '23505') throw error
+    if (userId !== me) return
+    // Un autre appareil a enregistré entre-temps : on relit, on réunit, on recommence
+    if (error || !rows?.length) { seen = undefined; continue }
+    seen = rows[0].updated_at as string
+    keepBase(baseOf(data))
+    return
+  }
+  throw new Error('trop de changements en même temps')
+}
+function sync(): Promise<void> {
+  if (!userId) return Promise.resolve()
+  if (running) { again = true; return running }
+  window.clearTimeout(timer); timer = undefined
+  window.clearTimeout(retry)
+  const me = userId
   set({ status: 'sync' })
-  const { error } = await (await sb()).from('collections').upsert({ user_id: userId, data: getState(), updated_at: new Date().toISOString() })
-  set(error ? { status: 'error' } : { status: 'ok', savedAt: Date.now() })
+  running = round(me).then(() => { if (userId === me) { fails = 0; set({ status: 'ok', savedAt: Date.now() }) } }, () => {
+    if (userId !== me) return
+    seen = undefined
+    set({ status: 'error' })
+    // On réessaie tout seul, de moins en moins souvent
+    retry = window.setTimeout(sync, Math.min(5000 * 2 ** fails++, 120_000))
+  }).finally(() => {
+    running = null
+    if (again) { again = false; if (account.status !== 'error') void sync() }
+  })
+  return running
 }
 
 /** Enregistre dans le compte un peu plus tard (regroupe plusieurs clics d'affilée). */
 function pushSoon() {
   window.clearTimeout(timer)
-  timer = window.setTimeout(push, 800)
+  timer = window.setTimeout(sync, 800)
 }
 
-/** À la connexion : on réunit la collection de l'appareil et celle du compte, puis on enregistre. */
-async function pull() {
-  if (!userId) return
-  set({ status: 'sync' })
-  const { data, error } = await (await sb()).from('collections').select('data').eq('user_id', userId).maybeSingle()
-  if (error) { set({ status: 'error' }); return }
-  const cloud = (data?.data as State | undefined) ?? { owned: {}, followed: [] }
-  replaceState(mergeStates(getState(), cloud))
-  await push()
+let looked = 0
+/** De retour sur l'appli : le compte a-t-il changé ailleurs ? */
+async function look() {
+  if (!userId || document.hidden || running) return
+  if (account.status === 'error') { void sync(); return }
+  if (Date.now() - looked < 5000) return
+  looked = Date.now()
+  const me = userId
+  const { data, error } = await (await sb()).from('collections').select('updated_at').eq('user_id', me).maybeSingle()
+  if (error || userId !== me || running || (data?.updated_at ?? null) === seen) return
+  seen = undefined
+  void sync()
 }
 
 let started = false
@@ -55,15 +121,20 @@ export function startSync() {
   sb().then(supabase => supabase.auth.onAuthStateChange((_e, session) => {
     const id = session?.user.id ?? null
     if (id === userId) return
-    userId = id
+    if (userId) keepBase(null) // déconnecté : la prochaine fois on réunira tout, sans rien enlever
+    userId = id; seen = undefined; fails = 0
+    window.clearTimeout(timer); window.clearTimeout(retry)
+    base = id ? readBase(id) : null
     const meta = (session?.user.user_metadata ?? {}) as Profile
     set({ email: session?.user.email ?? null, status: id ? 'sync' : 'off', since: session?.user.created_at ?? null,
       profile: { first: meta.first, last: meta.last, pseudo: meta.pseudo, country: meta.country, games: Array.isArray(meta.games) ? meta.games : undefined, face: typeof meta.face === 'string' ? meta.face : undefined } })
     // on sort du rappel avant d'appeler la base (recommandé par Supabase)
-    if (id) window.setTimeout(pull, 0)
+    if (id) window.setTimeout(() => { if (running) again = true; else void sync() }, 0)
   })).catch(() => {})
-  // Rattrape un enregistrement raté quand on revient sur l'appli
-  window.addEventListener('focus', () => { if (userId && account.status === 'error') push() })
+  // De retour sur l'appli ou sur le réseau : on rattrape un enregistrement raté et on prend ce qui a changé ailleurs
+  window.addEventListener('focus', () => { look().catch(() => {}) })
+  window.addEventListener('online', () => { look().catch(() => {}) })
+  document.addEventListener('visibilitychange', () => { look().catch(() => {}) })
 }
 
 /** Nettoie ce qui est tapé (espaces en trop, longueur raisonnable). */
@@ -127,7 +198,8 @@ export async function deleteAccount() {
   return null
 }
 export async function signOut() {
-  window.clearTimeout(timer)
+  // Un changement attendait d'être enregistré : on l'envoie d'abord (3 secondes au plus)
+  if (timer !== undefined) await Promise.race([sync(), new Promise(ok => window.setTimeout(ok, 3000))])
   await (await sb()).auth.signOut()
 }
 

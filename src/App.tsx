@@ -136,7 +136,7 @@ function TopBar({ active, pathname }: { active: number; pathname: string }) {
           ))}
         </nav>
         <div className="tb-end">
-          <Link to="/ajouter" className="tb-search" aria-label={tr('Chercher une carte')} title={tr('Chercher une carte')}><ISearch /></Link>
+          <Link to="/ajouter?nom=1" className="tb-search" aria-label={tr('Chercher une carte')} title={tr('Chercher une carte')}><ISearch /></Link>
           <NavLink to="/ajouter" className={({ isActive }) => 'tb-add' + (isActive ? ' on' : '')}><IPlus /><span>{tr('Ajouter')}</span></NavLink>
           <ThemeToggle />
           <FriendsLink path={pathname} />
@@ -196,7 +196,7 @@ export default function App() {
         <header className="mob-head">
           <Link to="/" aria-label="Cardora"><Brand /></Link>
           <span className="grow" />
-          <Link to="/ajouter" className="tb-search" aria-label={tr('Chercher une carte')}><ISearch /></Link>
+          <Link to="/ajouter?nom=1" className="tb-search" aria-label={tr('Chercher une carte')}><ISearch /></Link>
           <FriendsLink path={pathname} />
           <Link to="/compte" aria-label={tr('Mon compte')}><Avatar /></Link>
         </header>
