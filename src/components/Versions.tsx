@@ -49,6 +49,7 @@ export function VersionStrip({ card, info, price, now, onPick }: { card: Card; i
   const pics = special.map(v => pat.pics[patternKey(card, v)])
   useEffect(() => { if (!motif) return; let live = true; loadPatterns(card.setId).then(p => { if (live) setPat(p) }); return () => { live = false } }, [motif, card.setId])
   if (info.versions.length < 2) return null
+  const us = special.filter(v => (info.prices[v] ?? pat.prices[patternKey(card, v)])?.currency === 'USD')
   const held = o ? heldBySlot(copiesOf(o, defaultLang(card.game)), info.versions) : {}
   return (
     <section className="cv">
@@ -71,6 +72,7 @@ export function VersionStrip({ card, info, price, now, onPick }: { card: Card; i
           )
         })}
       </ul>
+      {us.length > 0 && <p className="muted tiny">{tr('{v} : prix des États-Unis (TCGplayer), faute de prix européen fiable.', { v: us.map(v => tr(versionLabel(v))).join(', ') })}</p>}
       {pics.some(Boolean) && <p className="muted tiny">{tr('Les photos des Reverse à motif montrent la carte anglaise : Cardora n’a pas de photo de la française.')}</p>}
       {pics.some((x, i) => !x && motifOf(card, special[i])) && <p className="muted tiny">{tr('Sans photo de cette carte, Cardora pose le vrai motif sur l’image de la carte.')}</p>}
     </section>

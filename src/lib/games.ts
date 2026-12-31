@@ -1,7 +1,8 @@
 import { getPokeLang } from './pokeLang'
 import { hasLeft, LEFT, seriesSealed } from './coffrets'
 import { passcodeOf, tpFor, ygoId, ygoKey, ygoMissing, ygoPrintPrice, ygoStamp } from './ygo'
-import { versionsOf, type TcgdexVariants, canonVersion } from './versions'
+import { versionsOf, type TcgdexVariants } from './versions'
+import { apartPrices } from './apart'
 import { allStamped, byVersion, masterVersions, tpVersion, type MasterInfo } from './master'
 import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
@@ -20,7 +21,7 @@ import { withExtLogo } from './extLogos'
 import { USD_TO_EUR } from './store'
 import { dayOf, euPrice, euRows, magicFix, pokeFigs, pokeFix } from './euPrices'
 import { jumboCards, jumboEnPic, JUMBO_SET } from './jumbos'
-import { SOLD, SOLD_AT, SOLD_LATE, US_EN_ONLY, midPrice, noSale, pokePrice, saneMarket, usMain } from './priceAvg'
+import { SOLD, SOLD_AT, SOLD_LATE, US_EN_ONLY, noSale, pokePrice, saneMarket, usMain } from './priceAvg'
 import { SUBS, TCG_PHOTOS, gapPic, isSubSeries, mainPic, matchTcg, officialPic, parentSet, rarityOf, subOf } from './subSeries'
 import { sortJp, sortZh } from './pokeRegions'
 
@@ -865,14 +866,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
   const revOf = tps.find(([k]) => tpVersion(k) === 'reverse')?.[1], revTp = tpOf(revOf) ?? us?.rev?.[0] ?? null, revLow = num((us?.rev ? us.rev[1] : revOf?.lowPrice) ?? undefined)
   const rev = good ? pokePrice(`rev-${id}`, figsH, revTp == null ? null : revTp * USD_TO_EUR, false, revLow == null ? null : revLow * USD_TO_EUR) : null
   // Versions vendues à part (Reverse Pokéball, Masterball…) : chacune a son propre produit et son propre prix
-  const mainId = cm?.idProduct
-  const apart: Record<string, Price> = {}
-  for (const x of raw.variants_detailed ?? []) {
-    const c = x.pricing?.cardmarket
-    if (!x.foil || !c?.idProduct || c.idProduct === mainId) continue
-    const m = midPrice([c.avg, c.avg30, c.trend, c.avg7])
-    if (m != null) apart[canonVersion(`${x.type ?? ''}-${x.foil}`)] ??= { value: m, currency: 'EUR', source: 'Cardmarket (via TCGdex)' }
-  }
+  const apart = apartPrices(raw, cm?.idProduct, USD_TO_EUR)
   for (const v of master.versions) {
     // Rubis et Saphir à Team Rocket : la seule Reverse est la Reverse Énergie, c'est elle que les marchés appellent « reverse »
     const w = v === 'reverse-energie' && !master.versions.includes('reverse') ? 'reverse' : v

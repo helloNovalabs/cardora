@@ -2711,6 +2711,7 @@ const d: Record<string, string> = {
   "Voir la version {v}": "See the {v} version",
   "Toutes les versions": "All versions",
   "Sans photo de cette carte, Cardora pose le vrai motif sur l’image de la carte.": "With no photo of this card, Cardora puts the real pattern on the card image.",
+  "{v} : prix des États-Unis (TCGplayer), faute de prix européen fiable.": "{v}: US price (TCGplayer), as there is no reliable European price.",
   "Les photos des Reverse à motif montrent la carte anglaise : Cardora n’a pas de photo de la française.": "Photos of patterned Reverse cards show the English card.",
   "Sleeves et accessoires": "Sleeves and accessories",
   "Sleeves": "Sleeves",
