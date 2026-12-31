@@ -1,4 +1,4 @@
-import { POKE_TYPES, pokeAfter, pokeBefore } from './pokeBoxFr'
+import { POKE_TYPES, pokeAfter, pokeBefore, pokeTidy } from './pokeBoxFr'
 import { cachedJson } from './cache'
 import { politeFetch } from './polite'
 import { getAppLang } from './i18n'
@@ -256,7 +256,7 @@ export function sealedToFr(name: string, setName: string, sets: Map<string, stri
   if (bare.length > 2) rest = rest.replace(new RegExp(esc(bare), 'i'), () => { hit = true; return '\u0001' })
   // Le type est cherché hors du nom de l'extension (« Deck », « Box » peuvent en faire partie)
   const t = (game === 'pokemon' ? [...POKE_TYPES, ...TYPES] : TYPES).find(([re]) => re.test(rest))
-  if (!t) return { name: (game === 'pokemon' ? pokeAfter(monsToFr(rest)) : rest).replace('\u0001', fr ?? bare), q: rest.replace('\u0001', fr ?? bare) }
+  if (!t) return { name: game === 'pokemon' ? pokeTidy(pokeAfter(monsToFr(rest)).replace('\u0001', fr ?? bare)) : rest.replace('\u0001', fr ?? bare), q: rest.replace('\u0001', fr ?? bare) }
   const lead = t[1].replace('$1', rest.match(t[0])?.[1] ?? '')
   const tin = lead === 'Pokébox' && game !== 'pokemon' ? 'Boîte métal' : lead
   rest = rest.replace(t[0], ' ')
@@ -292,7 +292,8 @@ export function sealedToFr(name: string, setName: string, sets: Map<string, stri
   const full = [type, rest].filter(Boolean).join(' ').replace('\u0001', set)
   // En boutique : le type, l'extension et ce qui distingue le produit, sans les parenthèses
   const words = `${t[2]} ${rest.replace(/[(),]/g, ' ').replace('\u0001', set)}`.replace(/\s+/g, ' ').trim()
-  return { name: full + (notes.length ? ` (${notes.join(', ')})` : ''), q: hit || rest ? words : `${t[2]} ${set}` }
+  const named = full + (notes.length ? ` (${notes.join(', ')})` : '')
+  return { name: game === 'pokemon' ? pokeTidy(named) : named, q: hit || rest ? words : `${t[2]} ${set}` }
 }
 
 /** Un objet scellé rangé avec son nom américain : « Surging Sparks Elite Trainer Box » → « Coffret Dresseur d’élite Étincelles Déferlantes ». Rien si le nom est déjà bon. */

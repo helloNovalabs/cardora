@@ -15,7 +15,7 @@ import { gameColor, loadSet, type SetData } from '../lib/games'
 import { loc, t as tr } from '../lib/i18n'
 import { inBox } from '../lib/packs'
 import { priceRange } from '../lib/priceAvg'
-import { setUnits, unitUrl, type Unit } from '../lib/sealedUnits'
+import { modelOf, setUnits, unitUrl, type Unit } from '../lib/sealedUnits'
 import { deleteSealed, fmt, guessKind, saveSealed, toEur, useCollection, type Sealed } from '../lib/store'
 import { toast } from '../lib/toast'
 import type { GameId } from '../lib/types'
@@ -25,6 +25,9 @@ import '../product.css'
 type Opt = Unit['opts'][number]
 const KIND = { coffret: 'Coffret', display: 'Display', booster: 'Booster', deck: 'Deck' } as const
 const big = (u: string) => u.replace('_400w', '_in_1000x1000')
+
+/** Le nom du modèle seul : ce que les autres n'ont pas après le tiret. */
+const modelName = (u: Unit, kin: Unit[]) => (kin.every(k => k.title.includes(' – ')) ? u.title.split(' – ').slice(1).join(' – ') : modelOf({ ...u, title: '' }) || u.title)
 
 /** La fiche d'un coffret, d'un display, d'un booster ou d'un deck : la même page que pour une carte. */
 export default function ProductPage() {
@@ -45,10 +48,12 @@ export default function ProductPage() {
   if (!ready || !unit || !opt) return (
     <div className="cp"><div className="cp-grid"><div className="cp-stage"><div className="skel pp-pic" /></div><div className="cp-info"><div className="skel" style={{ height: 70 }} /><div className="skel" style={{ height: 110 }} /><div className="skel" style={{ height: 56 }} /></div></div></div>
   )
-  return <Product key={opt.x.id} game={game} data={ready.data} unit={unit} opt={opt} />
+  return <Product key={opt.x.id} game={game} data={ready.data} unit={unit} opt={opt} kin={ready.units.filter(u => u.family === unit.family)} />
 }
 
-function Product({ game, data, unit, opt }: { game: GameId; data: SetData; unit: Unit; opt: Opt }) {
+function Product({ game, data, unit, opt, kin }: { game: GameId; data: SetData; unit: Unit; opt: Opt; kin: Unit[] }) {
+  // Les autres modèles (Mini-boîte Mew, Mentali…) et les autres versions du même (Europe, magasin)
+  const others: Opt[] = kin.flatMap(u => (u === unit ? u.opts : [u.opts.find(o => o.x.id === u.x.id)!]).map(o => ({ ...o, label: (kin.length > 1 ? modelName(u, kin) : '') + (u === unit && u.opts.length > 1 && o.badge ? `${kin.length > 1 ? ', ' : ''}${tr(o.badge)}` : '') || o.label })))
   const nav = useNavigate(), phone = usePhone(), col = useCollection()
   const { x, solo } = opt, [setLabel, setSetLabel] = useState(data.set.name)
   useEffect(() => { let live = true; setToFrName(game, data.set.name).then(n => { if (live) setSetLabel(n) }).catch(() => {}); return () => { live = false } }, [game, data.set.name])
@@ -60,7 +65,7 @@ function Product({ game, data, unit, opt }: { game: GameId; data: SetData; unit:
   const info = useSealed(asSealed, data.set), price = info.price ?? x.price
   const mine = (col.sealed ?? []).find(s => s.id === asSealed.id) ?? (asSealed.src ? (col.sealed ?? []).find(s => s.src === asSealed.src) : undefined)
   const [tab, setTab] = useState<'price' | 'buy' | 'in'>(price?.value != null ? 'price' : 'buy')
-  const [row, setRow] = useState<string | null>(unit.opts.length > 1 ? 'models' : null)
+  const [row, setRow] = useState<string | null>(null)
   const [edit, setEdit] = useState(false), [full, setFull] = useState(true)
 
   const add = () => { if (mine) saveSealed({ ...mine, qty: mine.qty + 1 }); else saveSealed(asSealed); toast(mine ? tr('Un exemplaire de plus') : tr('Ajouté à ton scellé'), { img: x.image || undefined }) }
@@ -95,9 +100,9 @@ function Product({ game, data, unit, opt }: { game: GameId; data: SetData; unit:
     </>
   )
   const inPane = <ul className="pp-in">{inside.map(([k, n]) => <li key={k}><ICheck />{tr(BIT_TEXT[k][n > 1 ? 1 : 0], { n })}</li>)}</ul>
-  const models = unit.opts.length > 1 && (
+  const models = others.length > 1 && (
     <ul className="pp-models">
-      {unit.opts.map(o => (
+      {others.map(o => (
         <li key={o.x.id}><Link to={unitUrl(game, data.set.id, o.x.id)} replace aria-current={o.x.id === x.id ? 'true' : undefined}>
           <span className="sb-pic">{o.x.image ? <img src={o.x.image} alt="" loading="lazy" /> : <small className="muted">{tr('Pas de photo')}</small>}</span>
           <b>{o.label || tr('Classique')}</b><small className="num">{o.x.price?.value != null && !o.x.price.thin ? priceText(o.x.price) : tr('Pas de prix')}</small>
@@ -108,7 +113,7 @@ function Product({ game, data, unit, opt }: { game: GameId; data: SetData; unit:
   const top = <TopCards game={game} set={info.set} top={info.top} />
   const tabs = ([['price', tr('Prix')], ['buy', tr('Acheter')], ...(inside.length ? [['in', tr('Contenu')]] : [])] as ['price' | 'buy' | 'in', string][])
   const rows = ([
-    ...(models ? [['models', tr('Modèles'), models, String(unit.opts.length)]] : []), ['price', tr('Historique du prix'), pricePane], ['buy', tr('Acheter'), buyPane],
+    ...(models ? [['models', tr('Modèles'), models, String(others.length)]] : []), ['price', tr('Historique du prix'), pricePane], ['buy', tr('Acheter'), buyPane],
     ...(inside.length ? [['in', tr('Contenu'), inPane]] : []), ['facts', tr('Fiche du produit'), sheet],
   ] as [string, string, ReactNode, string?][])
 
@@ -163,7 +168,7 @@ function Product({ game, data, unit, opt }: { game: GameId; data: SetData; unit:
             </div>
           ) : (
             <>
-              {models && <section className="stack" style={{ gap: 12 }}><h2 className="pp-h">{tr('{n} modèles', { n: unit.opts.length })}</h2>{models}</section>}
+              {models && <section className="stack" style={{ gap: 12 }}><h2 className="pp-h">{tr('{n} modèles', { n: others.length })}</h2>{models}</section>}
               <div className="cp-tabs" role="tablist" aria-label={tr('Détails du produit')}>{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
               <div className="cp-pane" role="tabpanel" key={tab}>{tab === 'price' ? pricePane : tab === 'buy' ? buyPane : inPane}</div>
             </>

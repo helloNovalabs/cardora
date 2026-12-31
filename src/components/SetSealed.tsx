@@ -4,17 +4,16 @@ import { t as tr } from '../lib/i18n'
 import type { SetData } from '../lib/games'
 import type { KindId } from '../lib/sealedSearch'
 import { setUnits, unitUrl, type Unit } from '../lib/sealedUnits'
-import { fmt, useCollection } from '../lib/store'
+import { useCollection } from '../lib/store'
 import type { GameId } from '../lib/types'
 import { usePhone } from '../lib/usePhone'
 import { ICheck, IRight } from './Icons'
-import { priceText } from './PriceSource'
 import '../product.css'
 
 const KINDS: [KindId, string][] = [['coffret', 'Coffrets'], ['display', 'Displays'], ['booster', 'Boosters'], ['deck', 'Decks']]
 const STEP = 60
 
-/** Dans une collection : ses coffrets, displays, boosters et decks, une photo par produit (ni lots, ni cartons). Une rangée à faire glisser, ou tout d'un coup. Toucher ouvre sa fiche. */
+/** Dans une collection : ses coffrets, displays, boosters et decks, un exemplaire de chaque (ni lots, ni cartons). Le prix est sur la fiche, pas ici. Une rangée à faire glisser, ou tout d'un coup. Toucher ouvre sa fiche. */
 export function SetSealed({ game, data }: { game: GameId; data: SetData }) {
   const mine = new Set((useCollection().sealed ?? []).map(x => x.id))
   const [items, setItems] = useState<Unit[]>([])
@@ -61,8 +60,6 @@ export function SetSealed({ game, data }: { game: GameId; data: SetData }) {
             <span className="sb-pic">{i.x.image ? <img src={i.x.image} className={i.x.image.includes('pokemon.com') && !i.solo ? 'wide' : undefined} alt="" loading="lazy" draggable={false} /> : <span className="muted tiny">{tr('Pas de photo')}</span>}{got(i) && <em title={tr('Dans mon scellé')}><ICheck /></em>}</span>
             {i.badge && <span className="sb-l">{tr(i.badge)}</span>}
             <span className="sb-n" title={i.title}>{i.title}</span>
-            {i.opts.length > 1 && <span className="sb-m">{tr('{n} modèles', { n: i.opts.length })}</span>}
-            <span className="sb-p num">{i.from != null ? i.opts.length > 1 ? tr('dès {p}', { p: fmt(i.from) }) : fmt(i.from) : i.x.price?.value != null && !i.x.price.thin ? priceText(i.x.price) : <small>{tr(data.set.soon ? 'Pas encore de prix' : 'Pas de prix')}</small>}</span>
           </Link>
         ))}
       </div>

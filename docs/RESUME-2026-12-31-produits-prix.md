@@ -31,3 +31,11 @@ Contenu d'un coffret : visible seulement quand la description du vendeur le donn
 - Offre : premier mois à 1,99 € (Pro) ou 3,99 € (Ultra). On la « garde » dans son compte ; `api/abonnement.ts` la donne à l'ouverture des paiements, une seule fois. Montant à changer dans `OFFER_CUT`.
 - Formules visibles sans paiement ouvert : accueil, compte, page de présentation.
 - Pas essayé avec un vrai compte : le bouton « Garder mon offre ».
+
+## Suite du 31/12 : un exemplaire par produit (publié le 31/12 avec accord)
+
+- Page d'une extension : chaque produit une seule fois, chaque modèle à part (Mini-boîte Mentali et Miaouss, Mini-boîte Mew…), sans prix dans la liste. Le prix reste sur la fiche du produit, avec les autres modèles.
+- Ordre : boosters, display, lots de boosters, coffrets Dresseur d'élite, coffrets, blisters, boîtes, mini-boîtes, decks. Lots de magasin et cartons écartés.
+- Noms du 30e Anniversaire repris de la liste collée par l'utilisateur (`src/lib/names30.ts`). 32 produits sur 33 : le présentoir de mini-boîtes est écarté, c'est un lot.
+- Noms anglais traduits dans `pokeTidy` (`src/lib/pokeBoxFr.ts`). Quelques noms rares restent en anglais.
+- Pokécardex interdit la copie automatique (robots.txt) : leur site n'a pas été parcouru, les produits viennent de nos sources.

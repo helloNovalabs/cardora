@@ -1,6 +1,6 @@
 /** Les coffrets Pokémon en français : les noms du site officiel quand ils existent (« Boîte Légendes Azur »), sinon les mots traduits.
  *  `before` passe avant la recherche du type de produit, `after` une fois les Pokémon traduits. */
-type R = [RegExp, string]
+type R = [RegExp, string | ((...a: string[]) => string)]
 export const POKE_TYPES: [RegExp, string, string][] = [
   [/classic collection pack/i, 'Booster Collection Classique', 'booster collection classique'],
   [/ultra[- ]premium collection/i, 'Collection Ultra-Premium', 'collection ultra premium'],
@@ -77,6 +77,23 @@ const AFTER: R[] = [
   [/\bMarnie\b/g, 'Rosemary'], [/\bSteven\b/g, 'Pierre'], [/\bKlara\b/g, 'Sophora'], [/\bCyrus\b/g, 'Hélio'], [/\bLillie\b/g, 'Lilie'], [/\bIono\b(?!['’])/g, 'Mashynn'], [/Professor Juniper/g, 'Professeure Keteleeria'],
   [/\bLegend\b/g, 'LÉGENDE'], [/\bPins?\]/g, ']'], [/\bPin\)/g, ')'], [/,? (&|and) /g, ' et '], [/&\./g, 'et'], [/\(3-tab\)/i, '(grand carton)'], [/\(1-tab\)/i, '(petit carton)'], [/ +\)/g, ')'],
 ]
-const run = (s: string, l: R[]) => l.reduce((a, [re, to]) => a.replace(re, to), s)
+const run = (s: string, l: R[]) => l.reduce((a, [re, to]) => (typeof to === 'string' ? a.replace(re, to) : a.replace(re, to)), s)
 export const pokeBefore = (s: string) => run(s, BEFORE)
 export const pokeAfter = (s: string) => run(s.replace(/\b(Hop|Iono|Cynthia|Team Rocket)['’]s ([^(),&/]+?)(?=\s*($|[(),&/]| and ))/g, (_, w: string, m: string) => `${m} ${WHO[w]}`), AFTER)
+
+/** Le nom fini : ce qui restait en anglais. Les noms de decks entre guillemets restent tels qu'imprimés. */
+const TIDY: R[] = [
+  [/^Pack Knock Out/, 'Collection K.O.'], [/^Blister (.+?) Single(?= \(|$)/, 'Blister 1 booster $1'], [/^Blister (.+?) Three Pack Pin/, 'Blister 3 boosters avec pin’s $1'], [/^Blister (.+?) (\d) Pack Booster/, 'Blister $2 boosters $1'], [/^Blister (.+?) 3 Pin$/, 'Blister 3 pin’s $1'], [/^Blister (.+?) Collector's Pin/, 'Blister avec pin’s $1'],
+  [/^Coffret (.+?) 3 Pack Hanger/, 'Coffret 3 boosters $1'], [/^Coffret Starter Figure Boxes: (?:Outstanding|Super|Terrific) (.+)$/, 'Coffret Figurine Starter d’Unys ($1)'], [/^Coffret (.+?) (Ho-oh|Lugia) Poster Pack$/, 'Coffret Poster $1 ($2)'], [/^(Coffret|Booster) (.+?) Poster$/, '$1 Poster $2'],
+  [/\bFates de Paldea/, 'Destinées de Paldea'], [/Legends of Galar/, 'Légendes de Galar'], [/Legends of Alola/, 'Légendes d’Alola'], [/Legends of Unova/, 'Légendes d’Unys'], [/LÉGENDE of Hoenn/, 'Légendes de Hoenn'], [/Forces of Nature( Trio)?/, 'Forces de la Nature'], [/New Legends/, 'Nouvelles Légendes'], [/\bLegendary\b/, 'Légendaire'],
+  [/(Kalos|Hoenn) Power/, 'Puissance de $1'], [/Power Partnership/, 'Partenaires puissants'], [/Triple Power/, 'Triple Puissance'], [/Triple Effect/, 'Triple Effet'], [/Battle Heart/, 'Cœur de combat'], [/\bUnova\b/, 'Unys'], [/Whimsicot/g, 'Farfaduvet'],
+  [/(Sword|Épée) (et|and|&) Shield( Base Set)?/, 'Épée et Bouclier'], [/Scarlet (et|and|&) Violet( Base Set)?/, 'Écarlate et Violet'], [/Sun (et|and|&) Moon( Base Set)?/, 'Soleil et Lune'], [/Black (et|and|&) White( Base Set)?/, 'Noir et Blanc'], [/Diamond (et|and|&) Pearl( Base Set)?/, 'Diamant et Perle'], [/Red et Blue/, 'Rouge et Bleu'],
+  [/Dragon Frontiers/, 'Île des Dragons'], [/Hidden Legends/, 'Légendes Oubliées'], [/Crystal Guardians/, 'Gardiens de Cristal'], [/(Pok[eé]mon )?Base Set\b/, 'Set de Base'], [/Revised Unlimited/, 'révisée, illimitée'], [/ Preview$/, ' (aperçu)'], [/Dragon Trio/, 'Trio de dragons'],
+  [/World Championship\b/, 'Championnats du Monde'], [/Collectible Coin et Damage Counter/, '(pièce et marqueurs de dégâts)'], [/First Partners Deluxe/, 'Premiers Partenaires Deluxe'], [/^My First Battle/, 'Mon premier combat'], [/^First Partner Pack/, 'Pack Premier Partenaire'], [/Special Illustration/, 'Illustration spéciale'], [/^(.+) Trainer Kit\b/, 'Kit du Dresseur $1'],
+  [/(D[ée]tective Pikachu): (.+?) (?:Special )?Case File$/, 'Coffret $1 ($2)'], [/^Détective Pikachu Case File$/, 'Coffret Détective Pikachu'], [/^Coffret Collector's Album/, 'Coffret Album de collection'], [/ Collector's Album$/, ' (album de collection)'], [/Méga-Evolution: /, ''], [/Collector's \((.+)\)/, 'Collector ($1)'],
+  [/\((.*)\b(Red|Blue|Green)\)/, (_: string, a: string, c: string) => `(${a}${({ Red: 'rouge', Blue: 'bleu', Green: 'vert' } as Record<string, string>)[c]})`],
+  [/"Hot Eau"/, '"Hot Water"'], [/"Plante Chopper"/, '"Grass Chopper"'], [/Revised Set de Base Reprint Run/, 'réimpression'], [/révisée, illimitée édition/, 'édition illimitée révisée'], [/Power Keepers/, 'Gardiens du Pouvoir'],
+  [/Evolution Celebration/, 'Célébration des évolutions'], [/BREAK Evolution/i, 'Évolution TURBO'], [/Evolved Battle Action/, 'Action de combat'], [/EX Power Trio/, 'Trio puissant EX'], [/Ancient Power/, 'Pouvoir antique'], [/Match et Battle/, 'Match et Combat'], [/ Collector's\b/, ' Collector'], [/Premium Trainer's XY/, 'Dresseur Premium XY'], [/Special Promo$/, 'promo'], [/Special File - /, ''], [/Special édition/, 'édition spéciale'], [/Méga-Evolution/g, 'Méga-Évolution'], [/2-Player CD-ROM/, '2 joueurs avec CD-ROM'],
+  [/,? (?:&|and) (?=[^"]*$)/g, ' et '], [/ (?:Box|Tin)\)$/, ')'], [/^(Coffret .+) Box$/, '$1'], [/\bPokemon\b/g, 'Pokémon'], [/édition \(/, 'édition ('],
+]
+export const pokeTidy = (s: string) => run(s, TIDY)

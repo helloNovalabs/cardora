@@ -2,8 +2,10 @@ import { expect, test } from 'vitest'
 import en from '../i18n/en'
 import es from '../i18n/es'
 import { BIT_TEXT, boxContent } from './boxContent'
+import { sealedToFr } from './frNames'
+import { name30 } from './names30'
 import { isSealed } from './tcg'
-import { baseOf, groupUnits, isLot, labelOf, noLots, type Tile } from './sealedUnits'
+import { baseOf, groupUnits, isLot, labelOf, noLots, shelf, type Tile } from './sealedUnits'
 
 const x = (id: number, name: string, value: number | null = null, est?: 'ask') => ({ id, name, image: 'x', price: value == null ? null : { value, currency: 'EUR' as const, source: '', ...(est ? { est } : {}) }, src: '' })
 test('les cartons, présentoirs et lots ne sont pas des produits', () => {
@@ -22,12 +24,25 @@ test('les modèles d’un même produit partagent leur nom, pas les éditions', 
   expect(baseOf('Flowing Fists Sleeved Booster Pack')).toBe('Flowing Fists Booster Pack')
   expect(labelOf('Mini-boîte 30ᵉ Anniversaire (Mentali)')).toBe('Mentali')
 })
-test('une seule tuile par produit, prix du modèle le moins cher, sans compter une simple annonce', () => {
-  const t = (id: number, name: string, title: string, v: number | null, est?: 'ask', badge?: string) => ({ x: x(id, name, v, est), set: { id: 's', name: 's', total: 0 }, setName: 's', name, q: name, kind: 'coffret', title, badge }) as Tile & { title: string }
-  const [a, b, ...rest] = groupUnits([t(1, 'Tin (Mew)', 'Tin', 30), t(2, 'Tin (Évoli)', 'Tin', 20), t(3, 'Tin (Pikachu)', 'Tin', 5, 'ask'), t(4, 'Tin (Mew)', 'Tin', 40, undefined, 'Version Europe'), t(5, 'Box', 'Box', 9)])
-  expect(rest).toEqual([])
-  expect([a.x.id, a.title, a.from, a.badge, a.opts.map(o => o.label)]).toEqual([4, 'Tin', 20, undefined, ['Mew', 'Évoli', 'Pikachu', 'Mew, Version Europe']])
-  expect([b.title, b.from, b.opts.length]).toEqual(['Box', 9, 1])
+const tile = (id: number, name: string, title: string, v: number | null, est?: 'ask', badge?: string, kind = 'coffret') => ({ x: x(id, name, v, est), set: { id: 's', name: 's', total: 0 }, setName: 's', name, q: name, kind, title, badge }) as Tile & { title: string }
+test('un exemplaire par modèle, les versions d’un même modèle ensemble', () => {
+  const u = groupUnits([tile(1, 'Tin (Mew)', 'Tin', 30), tile(2, 'Tin (Évoli)', 'Tin', 20), tile(4, 'Tin (Mew) (version internationale)', 'Tin', 40, undefined, 'Version Europe'), tile(5, 'Box', 'Box', 9)])
+  expect(u.map(a => [a.x.id, a.title, a.from, a.badge, a.opts.length])).toEqual([[4, 'Tin – Mew', 30, undefined, 2], [2, 'Tin – Évoli', 20, undefined, 1], [5, 'Box', 9, undefined, 1]])
+  expect(u[0].family).toBe(u[1].family)
+})
+test('les illustrations d’un booster ne font qu’un produit, sans compter une simple annonce', () => {
+  const u = groupUnits([tile(1, 'Booster (Lugia)', 'Booster', 5, 'ask', undefined, 'booster'), tile(2, 'Booster (Zygarde)', 'Booster', 7, undefined, undefined, 'booster')])
+  expect(u.map(a => [a.title, a.from])).toEqual([['Booster', 7]])
+})
+test('l’ordre de l’étagère', () => {
+  const l = ['X Battle Deck', 'X Mini Tin [Mew]', 'X 2-Pack Blister', 'X Elite Trainer Box', 'X Booster Bundle', 'X Booster Box', 'X Poster Collection', 'X Booster Pack']
+  const k = (n: string) => (/deck/i.test(n) ? 'deck' : 'coffret') as Tile['kind']
+  expect([...l].sort((a, b) => shelf({ kind: k(a), x: x(1, a) }) - shelf({ kind: k(b), x: x(1, b) }))).toEqual(['X Booster Pack', 'X Booster Box', 'X Booster Bundle', 'X Elite Trainer Box', 'X Poster Collection', 'X 2-Pack Blister', 'X Mini Tin [Mew]', 'X Battle Deck'])
+})
+test('les noms français officiels du 30ᵉ Anniversaire', () => {
+  expect(name30('30th Celebration Mini Tin [Espeon]')).toBe('Mini-boîte 30ᵉ Anniversaire – Mentali et Miaouss')
+  expect(name30('30th Celebration Ultra-Premium Collection [Day]')).toBe('Collection Ultra-Premium 30ᵉ Anniversaire – Journée')
+  expect(name30('Mega Evolution Booster Box')).toBeUndefined()
 })
 test('le contenu d’un coffret : seulement les lignes comptées', () => {
   expect(boxContent('<strong>Fun!</strong><br>Celebrate 30 years of Pokémon cards<br>Each box contains:\r\n<br>• 9 Pokemon TCG: 30th Celebration booster packs <em>(cards vary by pack)</em>\r\n<br>• 1 full-art foil promo featuring Nidorina\r\n<br>• 16 foil Basic Energy cards\r\n<br>• 65-ct standard-sized card sleeves\r\n<br>• A player\'s guide to the expansion\r\n<br>• 6 damage-counter dice\r\n<br>• A code card for Pokémon Trading Card Game Live'))
@@ -42,4 +57,10 @@ test('chaque ligne de contenu existe en anglais et en espagnol', () => {
 test('un paquet d’événement est un produit fermé, pas une carte', () => {
   for (const name of ['Event Pack 14', 'Judge Pack Vol.17 -Event-', 'Special Anniversary Pack 2020', '-History of Son Goku- Theme Selection Case']) expect(isSealed({ name, r: 'None' }), name).toBe(true)
   for (const name of ['Soul Calibur VI DLC Pack 2', 'Kotenken Token', 'Flame-Flame Fruit Trophy Card (Flame-Flame Fruit Coliseum)']) expect(isSealed({ name, r: 'None' }), name).toBe(false)
+})
+test('les noms de coffrets sont en français jusqu’au bout', () => {
+  const fr = (n: string, set = 'Autre') => sealedToFr(n, set, new Map(), 'pokemon').name
+  expect(fr('Legends of Galar Tin [Zacian V]')).toBe('Pokébox Légendes de Galar (Zacian V)')
+  expect(fr('Knock Out Collection [Kyogre]')).toBe('Collection K.O. (Kyogre)')
+  expect(fr('Sword & Shield Single Blister Pack [Wooloo]')).toMatch(/^Blister 1 booster Épée et Bouclier/)
 })

@@ -83,7 +83,7 @@ export function sortSealed(list: TcgSealed[], far: (x: TcgSealed) => number = ()
 }
 
 /** Un produit d'une collection. `set` : son extension chez TCGplayer (c'est ce nom anglais qui permet de traduire le sien). */
-export interface Boxed { x: TcgSealed; set: SetInfo; /** Son nom, déjà dans la bonne langue */ own?: string; /** « En anglais », « Exclusivité française »… */ badge?: string; /** Sorti seulement dans cette langue : quand, et où */ solo?: { date?: string; shop?: string; card?: string } }
+export interface Boxed { x: TcgSealed; set: SetInfo; /** Son nom, déjà dans la bonne langue */ own?: string; /** 0 : de cette extension ; 1 : en mélange plusieurs ; 2 : d'une autre langue */ far?: number; /** « En anglais », « Exclusivité française »… */ badge?: string; /** Sorti seulement dans cette langue : quand, et où */ solo?: { date?: string; shop?: string; card?: string } }
 
 /** La langue du catalogue : celle choisie pour les cartes Pokémon, sinon celle de l'appli. */
 const catalogLang = (game: GameId) => (game === 'pokemon' ? getPokeLang() : game === 'pokemonzh' ? 'zh' : getAppLang())
@@ -123,7 +123,7 @@ export async function setSealed(game: GameId, d: SetData): Promise<Boxed[]> {
   const away = (x: TcgSealed) => { const t = soldIn(x.name); return t && t !== lang && t !== 'eu' && !(t === 'us' && lang === 'en') ? 2 : far.has(x.id) ? 1 : 0 }
   const all = sortSealed(list, away).map((x): Boxed => {
     const t = soldIn(x.name)
-    return { x, set: sets.get(x.src.split('/')[1]) ?? d.set, own: names.get(x.src), badge: t && t !== lang ? soldBadge(t) : undefined }
+    return { x, set: sets.get(x.src.split('/')[1]) ?? d.set, own: names.get(x.src), badge: t && t !== lang ? soldBadge(t) : undefined, far: away(x) }
   })
   // Les exclusivités de la langue juste après les produits de l'extension
   const at = all.findIndex(b => away(b.x) > 0 || isCase(b.x.name))
