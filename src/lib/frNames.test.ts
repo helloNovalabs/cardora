@@ -12,7 +12,7 @@ describe('noms français', () => {
   it('produits scellés', () => {
     expect(n('Pitch Black Booster Box', 'ME05: Pitch Black')).toBe('Display de boosters Nuit Noire')
     expect(n('Pitch Black Elite Trainer Box', 'ME05: Pitch Black')).toBe('Coffret Dresseur d’élite Nuit Noire')
-    expect(n('Pitch Black Premium Checklane Blister [Gengar Line]', 'ME05: Pitch Black')).toBe('Blister premium Nuit Noire (Ectoplasma)')
+    expect(n('Pitch Black Premium Checklane Blister [Gengar Line]', 'ME05: Pitch Black')).toBe('Blister Premium Nuit Noire (Ectoplasma)')
     expect(n('Disney Lorcana: Winterspell Illumineer\'s Trove', 'Winterspell', 'lorcana')).toBe('Trésor des Illumineurs Givresort')
     expect(n('Structure Deck: HERO Force (All Foil Edition) Deck', 'Structure Deck: HERO Force (All Foil Edition)', 'yugioh')).toMatch(/^Deck de structure HERO Force/)
     expect(n('Starter Deck 38: Baroque Works Display', 'ST-38: Starter Deck 38 Baroque Works', 'onepiece')).toBe('Deck de démarrage 38 : Baroque Works (présentoir entier)')

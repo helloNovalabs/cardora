@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { copiesOf } from '../lib/copies'
+import { reverseOf } from '../lib/reverse'
 import { listSets } from '../lib/games'
 import { t as tr } from '../lib/i18n'
 import { copyToRemove, heldBySlot, patternKey, patternPics, patternPrices, type MasterInfo } from '../lib/master'
@@ -33,12 +34,15 @@ export function loadPatterns(setId: string): Promise<Patterns> {
 const MOTIF_SETS = /^sv10\.5[bw]$/, MOTIFS: Record<string, string> = { 'reverse-pokeball': 'pokeball', 'reverse-masterball': 'masterball' }
 export const motifOf = (c: Pick<Card, 'game' | 'setId'>, v: string): string | undefined => (c.game === 'pokemon' && MOTIF_SETS.test(c.setId) ? MOTIFS[v] : undefined)
 
-/** La photo d'une version : la vraie quand elle existe (motif Pokéball…), sinon la carte avec son reflet Reverse. */
-export function VersionPic({ card, v, pic }: { card: Card; v: string; pic?: string }) {
+/** La photo d'une version : la vraie quand elle existe (motif Pokéball…), sinon la carte avec le reflet Reverse de son époque et de son type (`foil`). */
+export function VersionPic({ card, v, pic, foil }: { card: Card; v: string; pic?: string; foil?: string }) {
   const [bad, setBad] = useState(false)
   if (pic && !bad) return <img src={pic} alt="" loading="lazy" draggable={false} onError={() => setBad(true)} />
   const m = motifOf(card, v)
-  return <span className={'vp' + (m ? ' mot' : v.startsWith('reverse') ? ' rev' : '')} style={m ? { '--mot': `url(/motifs/${m}.webp)` } as CSSProperties : undefined}><CardFace card={card} /></span>
+  if (m || !v.startsWith('reverse')) return <span className={'vp' + (m ? ' mot' : '')} style={m ? { '--mot': `url(/motifs/${m}.webp)` } as CSSProperties : undefined}><CardFace card={card} /></span>
+  // Un motif à part (Copain Ball…) sans photo : le brillant seul, pas le dessin d'une autre Reverse
+  const own = card.game === 'pokemon' && /^reverse(-energie)?$/.test(v), r = reverseOf(own ? card.setId : '', foil)
+  return <span className={`vp rev ${r.look}`} style={{ '--clip': r.clip, '--mot': r.img ? `url(${r.img})` : 'none' } as CSSProperties}><CardFace card={card} />{r.logo && <img className="vp-logo" src={r.logo} alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true }} />}</span>
 }
 
 /** Fiche d'une carte : toutes ses versions côte à côte. On touche une image pour la voir en grand, + pour l'ajouter. */
@@ -60,7 +64,7 @@ export function VersionStrip({ card, info, price, now, onPick }: { card: Card; i
           const n = (held[v] ?? []).reduce((k, x) => k + x.qty, 0), name = tr(versionLabel(v))
           return (
             <li key={v} className={n ? 'have' : ''}>
-              <button type="button" className="cv-pic" aria-pressed={now === v} aria-label={tr('Voir la version {v}', { v: name })} onClick={() => onPick(v, pic)}><VersionPic card={card} v={v} pic={pic} /></button>
+              <button type="button" className="cv-pic" aria-pressed={now === v} aria-label={tr('Voir la version {v}', { v: name })} onClick={() => onPick(v, pic)}><VersionPic card={card} v={v} pic={pic} foil={info.foil} /></button>
               <b>{name}</b>
               <span className="cv-p">{p != null ? fmt(p) : tr('Pas de prix')}</span>
               <span className="cv-q">

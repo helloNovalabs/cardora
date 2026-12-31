@@ -1,0 +1,162 @@
+<!doctype html><meta charset="utf-8"><title>Reflets Reverse</title><body><script>
+/* Le vrai dessin de la feuille brillante des Reverse, époque par époque, redessiné d'après de vraies photos de cartes.
+   Lancé par scripts/reverses/faire.py, qui remplace SYMBOLES et range les images dans public/reverses/. */
+const SYM = SYMBOLES
+const W = 600, H = 838
+let seed = 1
+const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
+const canvas = (w = W, h = H) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
+
+/** Le symbole d'un type, plein et noir, dans un carré de n points. */
+function glyph(type, n = 400) {
+  const c = canvas(n, n), x = c.getContext('2d'); x.scale(n / 100, n / 100)
+  if (type === 'ball') {
+    // Poké Ball des cartes Dresseur
+    x.lineWidth = 9; x.beginPath(); x.arc(50, 50, 38, 0, 7); x.stroke()
+    x.beginPath(); x.moveTo(12, 50); x.lineTo(35, 50); x.moveTo(65, 50); x.lineTo(88, 50); x.stroke()
+    x.beginPath(); x.arc(50, 50, 14, 0, 7); x.stroke(); x.beginPath(); x.arc(50, 50, 5, 0, 7); x.fill(); return c
+  }
+  for (const [m, d] of SYM[type]) { x.save(); x.transform(...m); x.fill(new Path2D(d)); x.restore() }
+  // Recadré : le symbole remplit son carré
+  const p = x.getImageData(0, 0, n, n).data; let l = n, r = 0, t = n, b = 0
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (p[(j * n + i) * 4 + 3] > 127) { if (i < l) l = i; if (i > r) r = i; if (j < t) t = j; if (j > b) b = j }
+  const k = Math.max(r - l, b - t) / .94, o = canvas(n, n)
+  o.getContext('2d').drawImage(c, (l + r) / 2 - k / 2, (t + b) / 2 - k / 2, k, k, 0, 0, n, n); return o
+}
+/** Seuil sur le flou : r > 0 bouche les fentes, `cut` règle l'épaisseur. */
+function soft(src, r, cut, color = [0, 0, 0]) {
+  const n = src.width, c = canvas(n, n), x = c.getContext('2d'); x.filter = `blur(${r}px)`; x.drawImage(src, 0, 0); x.filter = 'none'
+  const im = x.getImageData(0, 0, n, n), p = im.data
+  for (let i = 0; i < p.length; i += 4) { const a = Math.max(0, Math.min(1, (p[i + 3] / 255 - cut) * 12 + .5)); p[i] = color[0]; p[i + 1] = color[1]; p[i + 2] = color[2]; p[i + 3] = a * 255 }
+  x.putImageData(im, 0, 0); return c
+}
+const op = (a, b, mode) => { const c = canvas(a.width, a.height), x = c.getContext('2d'); x.drawImage(a, 0, 0); x.globalCompositeOperation = mode; x.drawImage(b, 0, 0); return c }
+/** Forme pleine, contour et dessin intérieur d'un symbole. */
+function parts(type) {
+  const g = glyph(type), pad = canvas(480, 480); pad.getContext('2d').drawImage(g, 40, 40)
+  const full = type === 'plante' ? soft(soft(pad, 16, .42), 5, .5) : type === 'ball' ? (() => { const c = canvas(480, 480), x = c.getContext('2d'); x.beginPath(); x.arc(240, 240, 170, 0, 7); x.fill(); return c })() : soft(pad, 2, .5)
+  const line = op(soft(full, 7, .06), full, 'destination-out')
+  const inside = op(full, pad, 'destination-out')
+  return { g: pad, full, line, inside: type === 'plante' ? inside : type === 'ball' ? pad : null }
+}
+const put = (x, img, cx, cy, w, a = 1, mode = 'source-over', rot = 0) => { x.save(); x.globalAlpha = a; x.globalCompositeOperation = mode; x.translate(cx, cy); x.rotate(rot); x.drawImage(img, -w * .6, -w * .6, w * 1.2, w * 1.2); x.restore() }
+const white = src => { const c = canvas(src.width, src.height), x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); return c }
+
+const D = {
+  /** Pouvoirs Émergents à Offensive Vapeur : grands contours du symbole, de trois tailles, serrés les uns contre les autres. */
+  contours(type) {
+    const c = canvas(), x = c.getContext('2d'), p = parts(type), k = 600 / 1356, q = type === 'ball' ? .55 : 1
+    const S = [[40, 300, 120], [918, 390, 150], [408, 560, 150], [1240, 440, 130], [810, 790, 150], [895, 160, 220], [385, 290, 220], [785, 550, 210], [285, 725, 230], [1200, 770, 220], [545, 120, 200], [640, 60, 190],
+      [240, 130, 370], [640, 325, 370], [1160, 180, 370], [140, 490, 370], [1040, 580, 370], [535, 690, 380], [40, 800, 260], [980, 0, 230]]
+    for (const up of [-1300, -650, 0]) for (const [a, b, w] of S) {
+      const cx = (a + 40) * k, cy = (b + 960 + up) * k, s = w * k * .92
+      put(x, p.full, cx, cy, s, 1, 'destination-out')
+      put(x, white(p.full), cx, cy, s, .16)
+      put(x, p.line, cx, cy, s, .4 * q); if (p.inside) put(x, p.inside, cx, cy, s, .36 * q)
+    }
+    return c
+  },
+  /** Soleil et Lune : petits symboles rangés, et un immense à gauche. */
+  geant(type) {
+    const c = canvas(), x = c.getContext('2d'), p = parts(type), s = 58, dx = 69, dy = 68
+    for (let j = -1; j < 14; j++) for (let i = -1; i < 10; i++) put(x, type === 'plante' ? op(p.line, p.inside, 'source-over') : p.g, i * dx + (j % 2 ? dx / 2 : 0) + 10, j * dy + 18, s, .24)
+    const cx = 205, cy = 615, w = 470
+    put(x, soft(p.full, 7, .06), cx, cy, w, 1, 'destination-out')
+    put(x, white(p.full), cx, cy, w, .2); put(x, p.line, cx, cy, w, type === 'ball' ? .16 : .32); if (p.inside) put(x, p.inside, cx, cy, w, type === 'ball' ? .16 : .22)
+    return c
+  },
+  /** Épée et Bouclier : colonnes de tuiles en chevron, chacune avec le symbole, plus ou moins claires. */
+  tuiles(type) {
+    const c = canvas(), x = c.getContext('2d'), p = parts(type), cw = 77, ph = 102, pk = 23, y0 = 442
+    const g = type === 'plante' ? op(p.line, p.inside, 'source-over') : p.g
+    seed = 77
+    for (let i = -1; i < 9; i++) for (let j = -6; j < 6; j++) {
+      const l = 28 + i * cw, t = y0 + j * ph + (i % 2 ? ph * .39 : 0), m = l + cw / 2
+      x.beginPath(); x.moveTo(l, t + pk); x.lineTo(m, t); x.lineTo(l + cw, t + pk); x.lineTo(l + cw, t + ph + pk); x.lineTo(m, t + ph); x.lineTo(l, t + ph + pk); x.closePath()
+      const v = rnd(); x.fillStyle = v > .5 ? `rgba(255,255,255,${(v - .5) * .5})` : `rgba(0,0,0,${(.5 - v) * .3})`; x.fill()
+      x.lineWidth = 2.4; x.strokeStyle = 'rgba(0,0,0,.3)'; x.stroke()
+      put(x, g, m, t + ph * .63, 45, .3)
+    }
+    return c
+  },
+  /** Écarlate et Violet : pierres et symboles éclatés, avec une roue dentée à droite du texte. */
+  eclats(type) {
+    const c = canvas(), x = c.getContext('2d'), p = parts(type), cx = 426, cy = 573, R = 122
+    const lite = white(type === 'plante' ? op(p.full, p.inside, 'destination-out') : type === 'ball' ? op(p.full, p.g, 'destination-out') : p.g)
+    x.fillStyle = 'rgba(0,0,0,.17)'; x.fillRect(0, 0, W, H)
+    seed = 4242
+    const pts = []
+    for (let k = 0; k < 9000 && pts.length < 190; k++) { const a = [rnd() * 700 - 50, rnd() * 940 - 50, 15 + rnd() * 24]; if (pts.every(b => Math.hypot(a[0] - b[0], a[1] - b[1]) > a[2] + b[2])) pts.push(a) }
+    pts.forEach((a, n) => {
+      if (Math.hypot(a[0] - cx, a[1] - cy) < R - 6) return
+      let poly = Array.from({ length: 14 }, (_, i) => [a[0] + Math.cos(i * Math.PI / 7) * 62, a[1] + Math.sin(i * Math.PI / 7) * 62])
+      for (const b of pts) if (b !== a && Math.hypot(a[0] - b[0], a[1] - b[1]) < 125) {
+        const nx = b[0] - a[0], ny = b[1] - a[1], q = Math.hypot(nx, ny), lim = q * a[2] / (a[2] + b[2]) - 3.4, f = v => ((v[0] - a[0]) * nx + (v[1] - a[1]) * ny) / q - lim, out = []
+        poly.forEach((v, i) => { const w = poly[(i + 1) % poly.length], u = f(v), z = f(w); if (u <= 0) out.push(v); if (u * z < 0) out.push([v[0] + (w[0] - v[0]) * u / (u - z), v[1] + (w[1] - v[1]) * u / (u - z)]) })
+        poly = out
+      }
+      if (poly.length < 3) return
+      if (n % 3 === 1) { put(x, lite, a[0], a[1], a[2] * 2.5, .4, 'source-over', (rnd() - .5) * .7); return }
+      x.beginPath(); poly.forEach((v, i) => { const w = poly[(i + 1) % poly.length], h = [(v[0] + w[0]) / 2, (v[1] + w[1]) / 2]; if (i) x.quadraticCurveTo(v[0], v[1], ...h); else x.moveTo(...h) }); const v = poly[0], w = poly[1]; x.quadraticCurveTo(v[0], v[1], (v[0] + w[0]) / 2, (v[1] + w[1]) / 2)
+      x.fillStyle = `rgba(255,255,255,${.2 + rnd() * .2})`; x.fill()
+    })
+    // La roue : couronne à 16 pointes, anneau, 12 cases avec un petit symbole, disque central
+    const spikes = r => { x.beginPath(); for (let i = 0; i < 32; i++) { const q = i % 2 ? r - 17 : r + 6, a = i * Math.PI / 16; x.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q) } x.closePath() }
+    const disc = r => { x.beginPath(); x.arc(cx, cy, r, 0, 7) }
+    x.globalCompositeOperation = 'destination-out'; spikes(R + 7); x.fill(); x.globalCompositeOperation = 'source-over'
+    x.fillStyle = 'rgba(0,0,0,.2)'; spikes(R + 7); x.fill(); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; spikes(R); x.fill(); x.globalCompositeOperation = 'source-over'
+    x.fillStyle = 'rgba(255,255,255,.36)'; spikes(R); x.fill()
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; disc(97); x.fill(); x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(0,0,0,.2)'; disc(97); x.fill()
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6 + .05, b = a + Math.PI / 6 - .1; x.beginPath(); x.arc(cx, cy, 95, a, b); x.arc(cx, cy, 57, b - .02, a + .02, true); x.closePath()
+      x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.fill(); x.globalCompositeOperation = 'source-over'; x.fillStyle = `rgba(255,255,255,${i % 2 ? .3 : .22})`; x.fill()
+      const m = (a + b) / 2; put(x, p.g, cx + Math.cos(m) * 77, cy + Math.sin(m) * 77, 17, .26, 'source-over', m + Math.PI / 2)
+    }
+    put(x, lite, cx, cy, 66, .5)
+    return c
+  },
+  /** Legendary Collection : feux d'artifice argentés sur toute la carte. */
+  feux() {
+    const c = canvas(), x = c.getContext('2d'); seed = 99
+    x.fillStyle = 'rgba(226,240,246,.16)'; x.fillRect(0, 0, W, H)
+    const pts = []; for (let k = 0; k < 4000 && pts.length < 46; k++) { const a = [rnd() * W, rnd() * H]; if (pts.every(b => Math.hypot(a[0] - b[0], a[1] - b[1]) > 88)) pts.push(a) }
+    for (const [cx, cy] of pts) for (let r = 0; r < 6; r++) for (let i = 0; i < 30; i++) {
+      const a = (i + rnd() * .8) * Math.PI / 15, u = 5 + r * 13 + rnd() * 6, v = u + 8 + rnd() * 9, h = rnd()
+      x.strokeStyle = h < .4 ? `rgba(255,255,255,${.35 + rnd() * .35})` : h < .72 ? `hsla(${185 + rnd() * 45},75%,58%,.42)` : h < .86 ? `hsla(${rnd() * 360},80%,66%,.42)` : 'rgba(60,90,110,.4)'
+      x.lineWidth = 1 + rnd() * 1.6; x.beginPath(); x.moveTo(cx + Math.cos(a) * u, cy + Math.sin(a) * u); x.lineTo(cx + Math.cos(a) * v, cy + Math.sin(a) * v); x.stroke()
+    }
+    return c
+  },
+  /** EX Légendes Oubliées à Team Rocket : symboles d'énergie semés dans l'illustration. */
+  semis() {
+    const c = canvas(), x = c.getContext('2d'), T = ['plante', 'feu', 'eau', 'electrique', 'psy', 'combat', 'obscurite', 'metal', 'incolore'].map(t => white(glyph(t))); seed = 31
+    const pts = []; for (let k = 0; k < 9000 && pts.length < 210; k++) { const a = [rnd() * W, rnd() * H]; if (pts.every(b => Math.hypot(a[0] - b[0], a[1] - b[1]) > 38)) pts.push(a) }
+    pts.forEach((a, i) => put(x, T[i % 9], a[0], a[1], 17 + rnd() * 9, .5, 'source-over', (rnd() - .5) * .8)); return c
+  },
+  /** EX Deoxys : petits moulinets serrés dans l'illustration. */
+  moulinets() {
+    const c = canvas(), x = c.getContext('2d'), s = 24
+    for (let j = 0; j < H / s; j++) for (let i = 0; i < W / s; i++) for (let q = 0; q < 4; q++) {
+      x.save(); x.translate(i * s + s / 2, j * s + s / 2); x.rotate(q * Math.PI / 2 + ((i + j) % 2) * Math.PI / 4); x.beginPath(); x.moveTo(0, 0); x.lineTo(s * .5, 0); x.lineTo(s * .5, s * .5); x.closePath()
+      x.fillStyle = ['rgba(255,255,255,.46)', 'rgba(170,210,255,.34)', 'rgba(255,255,255,.2)', 'rgba(210,190,255,.32)'][(q + i) % 4]; x.fill(); x.restore()
+    }
+    return c
+  },
+  /** EX Émeraude (Poké Balls et étoiles) et EX Forces Cachées (Poké Balls en relief) dans l'illustration. */
+  balls(kind) {
+    const c = canvas(), x = c.getContext('2d'), b = white(glyph('ball')), s = white(glyph('incolore')), big = kind === 'relief'; seed = big ? 17 : 53
+    const pts = []; for (let k = 0; k < 9000 && pts.length < 150; k++) { const a = [rnd() * W, rnd() * H, big ? 18 + rnd() * 22 : 10 + rnd() * 24]; if (pts.every(q => Math.hypot(a[0] - q[0], a[1] - q[1]) > a[2] + q[2])) pts.push(a) }
+    pts.forEach((a, i) => {
+      if (!big && i % 3 === 2) { put(x, s, a[0], a[1], a[2] * 1.3, .5, 'source-over', rnd()); return }
+      if (big) { const g = x.createRadialGradient(a[0] - a[2] * .35, a[1] - a[2] * .4, a[2] * .1, a[0], a[1], a[2]); g.addColorStop(0, 'rgba(255,255,255,.65)'); g.addColorStop(.6, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(20,40,70,.26)'); x.fillStyle = g; x.beginPath(); x.arc(a[0], a[1], a[2], 0, 7); x.fill() }
+      put(x, b, a[0], a[1], a[2] * 2, big ? .4 : .48, 'source-over', (rnd() - .5) * .9)
+    })
+    return c
+  },
+}
+const out = {}
+for (const d of ['contours', 'geant', 'tuiles', 'eclats']) for (const t of [...Object.keys(SYM), 'ball']) out[`${d}-${t}`] = D[d](t)
+out.feux = D.feux(); out.semis = D.semis(); out.moulinets = D.moulinets(); out.balls = D.balls('plat'); out.relief = D.balls('relief')
+const pre = document.createElement('pre'); pre.id = 'out'
+pre.textContent = JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, c]) => [k, c.toDataURL('image/png')]))); document.body.append(pre)
+</script>

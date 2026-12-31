@@ -124,7 +124,7 @@ export function MasterSet({ pics, cards, infos, stats, loading, set, url }: {
             const info = infoOf(infos, c.key), held = heldOf(c)
             return shown(c).filter(v => show === 'all' || (show === 'done') === !!held[v]).map(v => {
               const n = (held[v] ?? []).reduce((k, x) => k + x.qty, 0), p = toEur(info.prices[v]), solo = info.versions.length === 1
-              return <Tile key={c.key + v} card={c} v={v} n={n} p={p} solo={solo} waiting={!infos[c.key] && loading} pic={pics[patternKey(c, v)]} href={url(c) + (solo ? '' : `?v=${v}`)} tap={tapNow} />
+              return <Tile key={c.key + v} card={c} v={v} n={n} p={p} solo={solo} waiting={!infos[c.key] && loading} pic={pics[patternKey(c, v)]} foil={v.startsWith('reverse') ? info.foil : undefined} href={url(c) + (solo ? '' : `?v=${v}`)} tap={tapNow} />
             })
           })}
           {list && rows.map(c => {
@@ -163,15 +163,15 @@ export function MasterSet({ pics, cards, infos, stats, loading, set, url }: {
   )
 }
 
-type TileProps = { card: Card; v: string; n: number; p: number | null; solo: boolean; waiting: boolean; pic?: string; href: string; tap: (c: Card, v: string) => void }
+type TileProps = { card: Card; v: string; n: number; p: number | null; solo: boolean; waiting: boolean; pic?: string; foil?: string; href: string; tap: (c: Card, v: string) => void }
 const sameCard = (a: Card, b: Card) => a === b || (a.key === b.key && a.name === b.name && a.image === b.image && a.rarity === b.rarity && a.number === b.number)
 
 /** Une version d'une carte. Gardée telle quelle tant que rien ne change pour elle : pendant que les prix arrivent,
  *  toute la grille (près de 400 tuiles) se redessinait à chaque fois et bloquait la page. */
-const Tile = memo(function Tile({ card: c, v, n, p, solo, waiting, pic, href, tap }: TileProps) {
+const Tile = memo(function Tile({ card: c, v, n, p, solo, waiting, pic, foil, href, tap }: TileProps) {
   return (
     <li className={n ? 'have' : ''}>
-      <Link to={href} className="ms-pic" tabIndex={-1} aria-hidden><VersionPic card={c} v={v} pic={pic} /></Link>
+      <Link to={href} className="ms-pic" tabIndex={-1} aria-hidden><VersionPic card={c} v={v} pic={pic} foil={foil} /></Link>
       <Link to={href} className="ms-name"><b>{c.name}</b></Link>
       <span className="ms-meta"><span className="num">{c.number}</span>{!solo ? <span className="ms-rn">{tr(versionLabel(v))}</span> : c.rarity && <><RarityMark r={c.rarity} /><span className="ms-rn">{rarityName(c.rarity)}</span></>}</span>
       <span className="ms-buy">
@@ -180,4 +180,4 @@ const Tile = memo(function Tile({ card: c, v, n, p, solo, waiting, pic, href, ta
       </span>
     </li>
   )
-}, (a, b) => sameCard(a.card, b.card) && a.v === b.v && a.n === b.n && a.p === b.p && a.solo === b.solo && a.waiting === b.waiting && a.pic === b.pic && a.href === b.href && a.tap === b.tap)
+}, (a, b) => sameCard(a.card, b.card) && a.v === b.v && a.n === b.n && a.p === b.p && a.solo === b.solo && a.waiting === b.waiting && a.pic === b.pic && a.foil === b.foil && a.href === b.href && a.tap === b.tap)

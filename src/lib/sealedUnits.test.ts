@@ -60,7 +60,7 @@ test('un paquet d’événement est un produit fermé, pas une carte', () => {
 })
 test('les noms de coffrets sont en français jusqu’au bout', () => {
   const fr = (n: string, set = 'Autre') => sealedToFr(n, set, new Map(), 'pokemon').name
-  expect(fr('Legends of Galar Tin [Zacian V]')).toBe('Pokébox Légendes de Galar (Zacian V)')
+  expect(fr('Legends of Galar Tin [Zacian V]')).toBe('Boîte Légendes de Galar (Zacian-V)')
   expect(fr('Knock Out Collection [Kyogre]')).toBe('Collection K.O. (Kyogre)')
   expect(fr('Sword & Shield Single Blister Pack [Wooloo]')).toMatch(/^Blister 1 booster Épée et Bouclier/)
 })

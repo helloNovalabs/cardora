@@ -23,7 +23,11 @@ export const POKE_TYPES: [RegExp, string, string][] = [
   [/back to school eraser blister/i, 'Blister de rentrée avec gomme', 'blister rentree gomme'],
   [/back to school pencil case/i, 'Trousse de rentrée', 'trousse rentree'],
   [/back to school bundle/i, 'Lot de rentrée', 'lot rentree'],
-  [/premium tournament collection( box)?/i, 'Coffret Tournoi premium', 'tournoi premium'],
+  [/premium tournament collection( box)?/i, 'Collection Tournoi Premium', 'collection tournoi premium'],
+  [/premium checklane blisters?/i, 'Blister Premium', 'blister premium'],
+  [/booster bundle/i, 'Lot de boosters', 'lot de boosters'],
+  [/enhanced booster (box|display)/i, 'Display de boosters enrichi', 'display enrichi'],
+  [/(fun|sampling) pack/i, 'Pack Loisir', 'fun pack'],
   [/collector'?s? pin two pack blisters?|checklane 2-pack pin blister/i, 'Blister 2 boosters avec pin’s', 'blister pins'],
   [/(collector('?s)? )?pin 3[- ]pack blisters?/i, 'Blister 3 boosters avec pin’s', 'blister pins'],
   [/(enhanced )?2[- ]pack blister( pack)?|checklane 2-pack blister/i, 'Blister 2 boosters', 'duopack'],
@@ -39,7 +43,10 @@ export const POKE_TYPES: [RegExp, string, string][] = [
   [/adventure chest/i, 'Coffre d’aventure', 'coffre aventure'],
   [/mini tins?/i, 'Mini-boîte', 'mini boite'],
   [/stacking tins?:?/i, 'Boîte empilable', 'boite empilable'],
-  [/\btins\b/i, 'Pokébox', 'pokebox'],
+  [/premium collection/i, 'Collection Premium', 'collection premium'],
+  [/special collection/i, 'Collection spéciale', 'collection speciale'],
+  [/pin collection/i, 'Collection avec pin’s', 'collection pins'],
+  [/\btins?\b/i, 'Boîte', 'pokebox'],
 ]
 const BEFORE: R[] = [
   [/\bThree Pack(?= Blister)/i, '3 Pack'], [/(?<!Pin )\bTwo Pack(?= Blister)/i, '2-Pack'],
@@ -70,7 +77,7 @@ const BEFORE: R[] = [
   // Les Balls
   [/\bGreat Ball\b/i, 'Super Ball'], [/\bUltra Ball\b/i, 'Hyper Ball'], [/\bPremier Ball\b/i, 'Honor Ball'], [/\bQuick Ball\b/i, 'Rapide Ball'], [/\bLuxury Ball\b/i, 'Luxe Ball'], [/\bDive Ball\b/i, 'Scuba Ball'], [/\bDusk Ball\b/i, 'Sombre Ball'], [/\bLevel Ball\b/i, 'Niveau Ball'], [/\bLure Ball\b/i, 'Appât Ball'], [/\bMoon Ball\b/i, 'Lune Ball'], [/\bRepeat Ball\b/i, 'Bis Ball'], [/\bPoke Ball\b(?! Tin)/i, 'Poké Ball'],
 ]
-const WHO: Record<string, string> = { Hop: 'de Nabil', Iono: 'de Mashynn', Cynthia: 'de Cynthia', 'Team Rocket': 'de la Team Rocket' }
+const WHO: Record<string, string> = { Hop: 'de Nabil', Iono: 'de Mashynn', Cynthia: 'de Cynthia', 'Team Rocket': 'de la Team Rocket', Arven: 'de Pepper', Erika: 'd’Erika', Larry: 'd’Okuba', Marnie: 'de Rosemary', Lillie: 'de Lilie', Ethan: 'de Luth', Misty: 'd’Ondine' }
 const AFTER: R[] = [
   [/Sword (&|et) Shield - /i, ''], [/Ice Rider Sylveroy( VMAX)?/gi, 'Sylveroy$1 le Cavalier du Froid'], [/Shadow Rider\/Sylveroy VMAX le Cavalier du Froid/, 'Sylveroy VMAX, Cavaliers d’Effroi et du Froid'], [/Shadow Rider Sylveroy( VMAX)?/gi, 'Sylveroy$1 le Cavalier d’Effroi'], [/Dawn Wings Necrozma/gi, 'Necrozma Ailes de l’Aurore'], [/Dusk Mane Necrozma/gi, 'Necrozma Crinière du Couchant'], [/Sirfetch['’]d de Galar/gi, 'Palarticho de Galar'], [/^(.*)Évoli Pokemon$/, '$1Évoli'],
   [/Black Kyurem/gi, 'Kyurem Noir'], [/White Kyurem/gi, 'Kyurem Blanc'], [/Bloodmoon (Ursaking(-ex)?)/gi, '$1 Lune Vermeille'], [/Origin Forme (Palkia( VSTAR)?)/gi, '$1 Forme Originelle'], [/Single Strike/gi, 'Poing Final'], [/Rapid Strike/gi, 'Mille Poings'], [/Rapid\/Poing Final/gi, 'Mille Poings / Poing Final'],
@@ -79,10 +86,21 @@ const AFTER: R[] = [
 ]
 const run = (s: string, l: R[]) => l.reduce((a, [re, to]) => (typeof to === 'string' ? a.replace(re, to) : a.replace(re, to)), s)
 export const pokeBefore = (s: string) => run(s, BEFORE)
-export const pokeAfter = (s: string) => run(s.replace(/\b(Hop|Iono|Cynthia|Team Rocket)['’]s ([^(),&/]+?)(?=\s*($|[(),&/]| and ))/g, (_, w: string, m: string) => `${m} ${WHO[w]}`), AFTER)
+const WHOSE = new RegExp(`\\b(${Object.keys(WHO).join('|')})['’]s ([^(),&/]+?)(?=\\s*($|[(),&/]| and ))`, 'g')
+export const pokeAfter = (s: string) => run(s.replace(WHOSE, (_, w: string, m: string) => `${m} ${WHO[w]}`), AFTER)
 
 /** Le nom fini : ce qui restait en anglais. Les noms de decks entre guillemets restent tels qu'imprimés. */
 const TIDY: R[] = [
+  // Les extensions EX, que le vendeur nomme sans « EX » (et trois fautes de la source française)
+  [/\bLÉGENDE Maker\b|\bLegend Maker\b/, 'EX Créateurs de légendes'], [/(?<!EX )\bDelta Species\b/, 'EX Espèces Delta'], [/(?<!EX )\bHolon Phantoms\b/, 'EX Fantômes Holon'], [/(?<!EX )\bUnseen Forces\b/, 'EX Forces Cachées'], [/(?<!EX )\bEmerald\b/, 'EX Émeraude'],
+  [/(?<!EX )\bFireRed (et|&) LeafGreen\b/, 'EX Rouge Feu et Vert Feuille'], [/(?<!EX )\bSandstorm\b/, 'EX Tempête de sable'], [/(EX )?\bRuby (et|&) Sapphire\b/, 'EX Rubis et Saphir'],
+  // Le même booster, nommé avec et sans sa série
+  [/\b(XY|SM) - (?=\p{Lu})/u, ''], [/\bXY (?=(Évolutions|Offensive Vapeur|Impact des Destins|Rupture Turbo|Impulsion Turbo|Origines Antiques|Ciel Rugissant|Primo-Choc|Vigueur Spectrale|Poings Furieux|Étincelles)\b)/, ''],
+  [/\bShiny ([\p{L}-]+)/u, '$1 chromatique'], [/^Booster (.+?),? Mini$/, 'Mini-booster $1'], [/ 3-Card$/, ' (3 cartes)'], [/^Booster McDonald['’]s (\d{4}) Match et Combat/, 'Booster McDonald’s $1'],
+  [/\bTriomphant\b/, 'Triomphe'], [/(Légendaire|Legendary) Treasures/, 'Trésors Légendaires'], [/25th Anniversary/, '25e anniversaire'],
+  [/Duels au Sommets\b/, 'Duels au Sommet'], [/Dragons Éxaltés/, 'Dragons Exaltés'], [/Tempète/, 'Tempête'], [/Émergeants/, 'Émergents'],
+  // « Mentali V » : comme sur la carte, « Mentali-V »
+  [/(?<=\p{Ll})(?<!Collector|Pouvoirs|Puissances|Héros|Forces|Dragons|Attaquants|Boîte|Puissance|puissant|Blister|boosters|Coffret|Booster|Kit|Dresseur|Deck|Display) (V-UNION|VSTAR|VMAX|GX|V)(?=$|[ ,/)])/gu, '-$1'],
   [/^Pack Knock Out/, 'Collection K.O.'], [/^Blister (.+?) Single(?= \(|$)/, 'Blister 1 booster $1'], [/^Blister (.+?) Three Pack Pin/, 'Blister 3 boosters avec pin’s $1'], [/^Blister (.+?) (\d) Pack Booster/, 'Blister $2 boosters $1'], [/^Blister (.+?) 3 Pin$/, 'Blister 3 pin’s $1'], [/^Blister (.+?) Collector's Pin/, 'Blister avec pin’s $1'],
   [/^Coffret (.+?) 3 Pack Hanger/, 'Coffret 3 boosters $1'], [/^Coffret Starter Figure Boxes: (?:Outstanding|Super|Terrific) (.+)$/, 'Coffret Figurine Starter d’Unys ($1)'], [/^Coffret (.+?) (Ho-oh|Lugia) Poster Pack$/, 'Coffret Poster $1 ($2)'], [/^(Coffret|Booster) (.+?) Poster$/, '$1 Poster $2'],
   [/\bFates de Paldea/, 'Destinées de Paldea'], [/Legends of Galar/, 'Légendes de Galar'], [/Legends of Alola/, 'Légendes d’Alola'], [/Legends of Unova/, 'Légendes d’Unys'], [/LÉGENDE of Hoenn/, 'Légendes de Hoenn'], [/Forces of Nature( Trio)?/, 'Forces de la Nature'], [/New Legends/, 'Nouvelles Légendes'], [/\bLegendary\b/, 'Légendaire'],
@@ -93,7 +111,7 @@ const TIDY: R[] = [
   [/(D[ée]tective Pikachu): (.+?) (?:Special )?Case File$/, 'Coffret $1 ($2)'], [/^Détective Pikachu Case File$/, 'Coffret Détective Pikachu'], [/^Coffret Collector's Album/, 'Coffret Album de collection'], [/ Collector's Album$/, ' (album de collection)'], [/Méga-Evolution: /, ''], [/Collector's \((.+)\)/, 'Collector ($1)'],
   [/\((.*)\b(Red|Blue|Green)\)/, (_: string, a: string, c: string) => `(${a}${({ Red: 'rouge', Blue: 'bleu', Green: 'vert' } as Record<string, string>)[c]})`],
   [/"Hot Eau"/, '"Hot Water"'], [/"Plante Chopper"/, '"Grass Chopper"'], [/Revised Set de Base Reprint Run/, 'réimpression'], [/révisée, illimitée édition/, 'édition illimitée révisée'], [/Power Keepers/, 'Gardiens du Pouvoir'],
-  [/Evolution Celebration/, 'Célébration des évolutions'], [/BREAK Evolution/i, 'Évolution TURBO'], [/Evolved Battle Action/, 'Action de combat'], [/EX Power Trio/, 'Trio puissant EX'], [/Ancient Power/, 'Pouvoir antique'], [/Match et Battle/, 'Match et Combat'], [/ Collector's\b/, ' Collector'], [/Premium Trainer's XY/, 'Dresseur Premium XY'], [/Special Promo$/, 'promo'], [/Special File - /, ''], [/Special édition/, 'édition spéciale'], [/Méga-Evolution/g, 'Méga-Évolution'], [/2-Player CD-ROM/, '2 joueurs avec CD-ROM'],
+  [/Evolution Celebration/, 'Célébration des évolutions'], [/BREAK Evolution/i, 'Évolution TURBO'], [/Evolved Battle Action/, 'Action de combat'], [/EX Power Trio/, 'Trio puissant EX'], [/(Kanto|Unys) Trio/, 'Trio de $1'], [/\(Starters\)/, '(premiers partenaires)'], [/Ancient Power/, 'Pouvoir antique'], [/Match et Battle/, 'Match et Combat'], [/ Collector's\b/, ' Collector'], [/Premium Trainer's XY/, 'Dresseur Premium XY'], [/Special Promo$/, 'promo'], [/Special File - /, ''], [/Special édition/, 'édition spéciale'], [/Méga-Evolution/g, 'Méga-Évolution'], [/2-Player CD-ROM/, '2 joueurs avec CD-ROM'],
   [/,? (?:&|and) (?=[^"]*$)/g, ' et '], [/ (?:Box|Tin)\)$/, ')'], [/^(Coffret .+) Box$/, '$1'], [/\bPokemon\b/g, 'Pokémon'], [/édition \(/, 'édition ('],
 ]
 export const pokeTidy = (s: string) => run(s, TIDY)

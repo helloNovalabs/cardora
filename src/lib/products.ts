@@ -18,8 +18,10 @@ const RULES: [RegExp, CatId][] = [
   [/build (&|and) battle|pre-?release|avant-première/i, 'kit'],
   [/\b(3|three|triple)[- ]?(booster )?(pack )?(pin )?blister|\b3[- ]pack\b|\btripack/i, 'tripack'],
   [/\b(2|two|double)[- ]?(booster )?(pack )?(pin )?blister|\b2[- ]pack\b(?=.*blister)|\bduopack/i, 'duopack'],
+  [/^2 booster packs & .*pin/i, 'duopack'],
   [/blister|checklane/i, 'blister'],
-  [/battle decks?\b|trainer kit/i, 'deck'],
+  [/sleeved booster( pack)?$/i, 'booster'],
+  [/battle decks?\b|trainer kit|let's play/i, 'deck'],
   [/collector'?s? (chest|bundle)|showcase/i, 'coffret'],
   [/mini[- ]?tins?\b|mini-boîte/i, 'minitin'],
   [/\btins?\b|pokébox|^boîte (poké|empilable)/i, 'pokebox'],
@@ -27,7 +29,7 @@ const RULES: [RegExp, CatId][] = [
   [/booster (box|display)|\bdisplay\b/i, 'display'],
   [/collection pack$/i, 'booster'],
   [/\bdecks?\b|toolkit|(commander|starter|guild|challenger|trainer) kits?\b|\bintro pack|^commander \d{4}/i, 'deck'],
-  [/\bfat pack|special edition|collector'?s edition|draft night|battle kit/i, 'coffret'],
+  [/launch kit|\bfat pack|special edition|collector'?s edition|draft night|battle kit/i, 'coffret'],
   [/box|collection|bundle|coffret|chest|calendar|trove|portfolio|\bset\b|\bcase\b|\bcube\b/i, 'coffret'],
   [/booster|\bpack\b/i, 'booster'],
 ]
@@ -47,7 +49,7 @@ export const loadProducts = (game: GameId): Promise<Product[]> =>
 const split = (s: string) => plain(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 /** Tous les mots tapés sont dans le nom (français ou anglais), au singulier comme au pluriel. */
 export function findProducts(list: Product[], q: string): Product[] {
-  const words = split(q).filter(w => !['de', 'du', 'la', 'le', 'les', 'd', 'l'].includes(w)).map(w => (w.length > 4 ? w.replace(/s$/, '') : w)).map(w => (w === 'etb' ? 'elite' : w))
+  const words = split(q).filter(w => !['de', 'du', 'la', 'le', 'les', 'd', 'l'].includes(w)).map(w => (w.length > 4 ? w.replace(/s$/, '') : w)).map(w => (w === 'etb' ? 'elite' : /^pokebox/.test(w) ? 'tin' : w))
   if (!words.length) return list
   return list.filter(p => { const hay = split(`${p.name} ${p.en}`); return words.every(w => hay.some(h => h.startsWith(w))) })
 }

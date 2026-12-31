@@ -34,7 +34,7 @@ globalThis.fetch = async (u, init) => {
 
 const s = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' })
 const load = f => s.ssrLoadModule('/src/lib/' + f + '.ts')
-const [G, U, P, L, I, F, O, T] = await Promise.all(['games', 'sealedUnits', 'products', 'pokeLang', 'i18n', 'frNames', 'frOnly', 'tcg'].map(load))
+const [G, U, P, L, I, F, O, T, N] = await Promise.all(['games', 'sealedUnits', 'products', 'pokeLang', 'i18n', 'frNames', 'frOnly', 'tcg', 'nomsProduits'].map(load))
 
 for (const lang of ['fr', 'en']) {
   await I.setAppLang(lang)
@@ -59,14 +59,14 @@ for (const lang of ['fr', 'en']) {
       }))).flat())
     }
     // Un coffret rangé dans plusieurs extensions, ou décrit deux fois : une seule case
-    const seen = new Map(), names = new Map()
+    const seen = new Map(), names = new Map(), known = lang === 'fr' && game === 'pokemon' ? await N.frProducts() : () => undefined
     for (const { u, set } of all) {
       if (lang === 'fr' && (F.usOnly(u.x.name) || (u.badge && game !== 'pokemonjp' && /anglais|États-Unis/i.test(u.badge)))) continue
       if (u.opts.some(o => seen.has(o.x.id))) continue
       const row = { u, set, date: u.solo?.date ?? u.set.date ?? set.date ?? '' }
       u.title = u.title.replace(/ – Retail$/, '') // le même produit, vendu en magasin
-      // Même nom français mais pas le même produit (« Special » et « Premium Collection ») : deux cases
-      const k = u.title.toLowerCase() + '|' + u.x.name.toLowerCase().replace(/\s*\(retail\)|^pokemon tcg: (swsh )?/g, '')
+      // Même nom français : une seule case (les autres jeux gardent leurs deux produits si le nom anglais change)
+      const k = u.title.toLowerCase() + '|' + (known(u.x)?.name || (lang === 'fr' && game === 'pokemon') ? '' : u.x.name.toLowerCase().replace(/\s*\(retail\)|^pokemon tcg: (swsh )?/g, ''))
       if (names.has(k)) { const w = names.get(k); if (process.env.VOIR) console.log('  =', u.title, '|', w.u.x.name, w.set.id, '|', u.x.name, set.id); w.more = [...(w.more ?? []), ...u.opts.map(o => o.x.id)]; if (!w.u.x.image && u.x.image) Object.assign(w, { u, set }); u.opts.forEach(o => seen.set(o.x.id, w)); continue }
       names.set(k, row); u.opts.forEach(o => seen.set(o.x.id, row))
     }

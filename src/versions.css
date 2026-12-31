@@ -3,10 +3,12 @@
    ========================================================= */
 .vp { position: relative; display: block; width: 100%; height: 100%; }
 .vp > :is(img, .sc) { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* Le reflet d'une Reverse : partout sauf sur l'illustration, comme sur la carte imprimée */
-.vp.rev::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; mix-blend-mode: hard-light; opacity: .72;
-  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .5) 0 2%, rgba(190, 215, 255, .4) 5%, rgba(255, 225, 190, .4) 9%, rgba(200, 255, 225, .4) 13%, rgba(255, 255, 255, .5) 17%);
-  clip-path: polygon(evenodd, 4% 3%, 96% 3%, 96% 97%, 4% 97%, 4% 3%, 9% 11%, 91% 11%, 91% 47.5%, 9% 47.5%, 9% 11%); }
+/* Le reflet d'une Reverse, à sa vraie place : autour de l'illustration, ou dedans (extensions EX de 2004 à 2007). Le dessin vient de lib/reverse */
+.vp.rev::before, .vp.rev::after { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; clip-path: var(--clip); }
+.vp.rev::before { mix-blend-mode: multiply; opacity: .75; background: linear-gradient(100deg, #fff 6%, #C9EBFF 22%, #CDFBDD 35%, #FFFBD2 46%, #FFDADD 57%, #E4D6FF 69%, #fff 86%); }
+.vp.rev.uni::before { opacity: 1; background: linear-gradient(100deg, #fff 4%, #B4E2FF 20%, #B6F7CD 33%, #FFF8B8 45%, #FFC6CC 57%, #D6C2FF 70%, #fff 88%); }
+.vp.rev::after { background: var(--mot) center / 100% 100% no-repeat; }
+.vp > .vp-logo { position: absolute; z-index: 2; right: 9%; top: 38%; width: 34%; height: 7.5%; object-fit: contain; object-position: right bottom; }
 
 /* Le vrai motif (Pokéball, Masterball) : net hors de l'illustration, à peine visible dessus, comme sur la carte imprimée */
 .vp.mot::before, .vp.mot::after { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; border-radius: inherit; background: linear-gradient(115deg, #FFF3E2, #F4FFE9 22%, #E6F6FF 45%, #FBE9FF 68%, #FFF3E2); -webkit-mask: var(--mot) 6% 40% / 79.4% 30.3%; mask: var(--mot) 6% 40% / 79.4% 30.3%; }

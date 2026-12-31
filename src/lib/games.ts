@@ -4,6 +4,7 @@ import { passcodeOf, tpFor, ygoId, ygoKey, ygoMissing, ygoPrintPrice, ygoStamp }
 import { versionsOf, type TcgdexVariants } from './versions'
 import { apartPrices } from './apart'
 import { allStamped, byVersion, masterVersions, tpVersion, type MasterInfo } from './master'
+import { foilOf } from './reverse'
 import { cachedJson, pool } from './cache'
 import type { Card, GameId, Price, SetInfo } from './types'
 import { cheapestTwin, lastSales, plain, tcgImage, tcgPrices, tcgSet, tcgSetByName, tcgSets, type TcgSealed } from './tcg'
@@ -860,7 +861,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
     tpLabel: tpMain ? (TP_NAMES.find(n => n[0] === tpMain[0])?.[1] ?? tpMain[0]) : undefined,
   }
   // Master set : les versions des boosters et leur prix (la première au prix de la carte, les Reverse chez Cardmarket sinon TCGplayer)
-  const master: MasterInfo = { versions: masterVersions(raw, tps.map(([k]) => k), /^ex\d/.test(id)), prices: {}, rarity: rarityOf(id, raw.rarity ?? d.rarity ?? undefined) }
+  const master: MasterInfo = { versions: masterVersions(raw, tps.map(([k]) => k), /^ex\d/.test(id)), prices: {}, rarity: rarityOf(id, raw.rarity ?? d.rarity ?? undefined), foil: foilOf(raw) }
   const usd = (v?: number | null): Price | null => (v == null ? null : { value: v, currency: 'USD', source: 'TCGplayer (via TCGdex)' })
   // Reverse : le milieu des chiffres Cardmarket, sauf produit mal relié ou chiffre très loin de TCGplayer
   const revOf = tps.find(([k]) => tpVersion(k) === 'reverse')?.[1], revTp = tpOf(revOf) ?? us?.rev?.[0] ?? null, revLow = num((us?.rev ? us.rev[1] : revOf?.lowPrice) ?? undefined)
