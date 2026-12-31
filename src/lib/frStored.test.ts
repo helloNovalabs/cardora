@@ -20,6 +20,9 @@ describe('noms français de ce qui est déjà rangé', () => {
   it('versions à motif : chacune garde sa propre photo', () => {
     const pics = patternPics([c('Exeggcute', '001/131', 'n.jpg'), c('Exeggcute (Poke Ball Pattern)', '001/131', 'p.jpg'), c('Exeggcute (Master Ball Pattern)', '001/131', 'm.jpg')])
     expect(Object.values(pics)).toEqual(['p.jpg', 'm.jpg'])
+    // Sans photo à elle, une version à motif ne prend pas celle de la Normale
+    const url = 'https://tcgplayer-cdn.tcgplayer.com/product/', own = { ...c('Snivy (Poke Ball Pattern)', '002/086', url + '22_400w.jpg'), id: '22' }, lent = { ...c('Snivy (Master Ball Pattern)', '002/086', url + '22_400w.jpg'), id: '23' }
+    expect(patternPics([own, lent])).toEqual({ '2|reverse-pokeball': url + '22_400w.jpg' })
     expect(pics[patternKey(c('Noeunoeuf', '1', ''), 'reverse-pokeball')]).toBe('p.jpg')
   })
   it('cartes Pokémon venues de TCGplayer : nom français, sans le numéro', () => {

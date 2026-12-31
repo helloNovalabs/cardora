@@ -128,13 +128,15 @@ export function patternPrices(cards: Card[], prices: Record<string, Price>): Rec
   }
   return out
 }
-/** Et leur photo : « Exeggcute (Poke Ball Pattern) » a la sienne, avec le motif. */
+/** Une photo prise à une autre carte (tcg.ts, borrowImages) : celle de la Normale, sans le motif. */
+const borrowed = (c: Card) => { const id = c.image.match(/tcgplayer\.com\/product\/(\d+)_/)?.[1]; return !!id && id !== c.id }
+/** Et leur photo : « Exeggcute (Poke Ball Pattern) » a la sienne, avec le motif. Jamais la photo de la Normale. */
 export function patternPics(cards: Card[]): Record<string, string> {
   const out: Record<string, string> = {}
   for (const c of cards) {
     const tag = c.name.match(/\(([^()]*)\)\s*$/)?.[1]
     const v = tag && PATTERNS.find(([re]) => re.test(tag))?.[1], n = parseInt(c.number, 10)
-    if (v && n && c.image) out[`${n}|${v}`] ??= c.image
+    if (v && n && c.image && !borrowed(c)) out[`${n}|${v}`] ??= c.image
   }
   return out
 }

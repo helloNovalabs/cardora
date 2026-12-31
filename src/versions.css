@@ -8,6 +8,11 @@
   background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .5) 0 2%, rgba(190, 215, 255, .4) 5%, rgba(255, 225, 190, .4) 9%, rgba(200, 255, 225, .4) 13%, rgba(255, 255, 255, .5) 17%);
   clip-path: polygon(evenodd, 4% 3%, 96% 3%, 96% 97%, 4% 97%, 4% 3%, 9% 11%, 91% 11%, 91% 47.5%, 9% 47.5%, 9% 11%); }
 
+/* Le vrai motif (Pokéball, Masterball) : net hors de l'illustration, à peine visible dessus, comme sur la carte imprimée */
+.vp.mot::before, .vp.mot::after { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; border-radius: inherit; background: linear-gradient(115deg, #FFF3E2, #F4FFE9 22%, #E6F6FF 45%, #FBE9FF 68%, #FFF3E2); -webkit-mask: var(--mot) 6% 40% / 79.4% 30.3%; mask: var(--mot) 6% 40% / 79.4% 30.3%; }
+.vp.mot::before { opacity: .2; clip-path: inset(9.5% 8% 52.5% 8%); }
+.vp.mot::after { opacity: .62; clip-path: polygon(evenodd, 4% 3%, 96% 3%, 96% 97%, 4% 97%, 4% 3%, 8% 9.5%, 92% 9.5%, 92% 47.5%, 8% 47.5%, 8% 9.5%); }
+
 /* Une tuile par version */
 .ms-cards.one { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 24px 16px; }
 .ms-cards.one li { gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; contain-intrinsic-size: auto 320px; }

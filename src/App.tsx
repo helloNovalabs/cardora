@@ -26,6 +26,7 @@ const Sets = lazy(() => import('./pages/Sets'))
 const SetPage = lazy(() => import('./pages/SetPage'))
 const CardPage = lazy(() => import('./pages/CardPage'))
 const ProductPage = lazy(() => import('./pages/ProductPage'))
+const Products = lazy(() => import('./pages/Products'))
 const Add = lazy(() => import('./pages/Add'))
 const Account = lazy(() => import('./pages/Account'))
 const Invest = lazy(() => import('./pages/Invest'))
@@ -76,6 +77,11 @@ const FRIEND_TABS: Tab[] = [
   { to: '/amis', label: 'Mes amis', short: 'Amis', icon: <IUsers />, match: p => p.startsWith('/amis') },
   { to: '/echange', label: 'Échange', short: 'Échange', icon: <ICards />, match: p => p.startsWith('/echange') },
   { to: '/vitrine', label: 'Ma vitrine', short: 'Vitrine', icon: <IHeart />, match: p => p.startsWith('/vitrine') },
+]
+/** Les onglets du Catalogue : les cartes par extension, ou les produits fermés par catégorie. */
+const CAT_TABS: Tab[] = [
+  { to: '/jeux', label: 'Cartes', short: 'Cartes', icon: <ICards />, match: p => p === '/jeux' },
+  { to: '/produits', label: 'Produits', short: 'Produits', icon: <IBox />, match: p => p.startsWith('/produits') },
 ]
 const COL_PATHS = ['/classeurs', '/collection', '/envies', '/stats']
 const INV_TABS: Tab[] = [
@@ -204,6 +210,7 @@ export default function App() {
           <Link to="/compte" aria-label={tr('Mon compte')}><Avatar /></Link>
         </header>
         {pathname.startsWith('/investir') && <SubTabs path={pathname} tabs={INV_TABS} label="Investissement" />}
+        {(pathname === '/jeux' || /^\/produits(\/[^/]+)?$/.test(pathname)) && <SubTabs path={pathname} tabs={CAT_TABS} label="Catalogue" />}
         {COL_PATHS.some(x => pathname.startsWith(x)) && <SubTabs path={pathname} tabs={COL_TABS} label="Ma collection" />}
         {(pathname === '/classeurs' || pathname.startsWith('/collection')) && <KeepCards />}
         {isFriends(pathname) && <SubTabs path={pathname} tabs={FRIEND_TABS} label="Amis" />}
@@ -219,6 +226,9 @@ export default function App() {
           <Route path="/jeux/:game/:setId" element={<SetPage />} />
           <Route path="/carte/:game/:setId/:id" element={<CardPage />} />
           <Route path="/produit/:game/:setId/:id" element={<ProductPage />} />
+          <Route path="/produits" element={<Products />} />
+          <Route path="/produits/:game" element={<Products />} />
+          <Route path="/produits/:game/:cat" element={<Products />} />
           <Route path="/ajouter" element={<Add />} />
           <Route path="/classeurs" element={<Binders />} />
           <Route path="/collection" element={<Collection />} />

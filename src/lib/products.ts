@@ -1,0 +1,53 @@
+import { cachedMap } from './cache'
+import { plain } from './cardSearch'
+import { getAppLang } from './i18n'
+import { tcgImage } from './tcg'
+import type { GameId } from './types'
+
+/** Les grandes catégories de la page « Produits », dans l'ordre où on les montre. */
+export type CatId = 'booster' | 'display' | 'lot' | 'etb' | 'tripack' | 'duopack' | 'blister' | 'coffret' | 'pokebox' | 'minitin' | 'deck' | 'kit' | 'divers'
+export const CATS: [CatId, string][] = [
+  ['booster', 'Boosters'], ['display', 'Displays'], ['etb', 'Coffrets Dresseur d’élite'], ['coffret', 'Coffrets'], ['tripack', 'Tripacks'], ['duopack', 'Duopacks'], ['blister', 'Blisters'],
+  ['pokebox', 'Pokébox'], ['minitin', 'Mini-boîtes'], ['lot', 'Lots de boosters'], ['deck', 'Decks'], ['kit', 'Kits d’avant-première'], ['divers', 'Divers'],
+]
+/** Hors Pokémon, une boîte en métal n'est pas une Pokébox. */
+export const catLabel = (c: CatId, game: GameId) => (c === 'pokebox' && !game.startsWith('pokemon') ? 'Boîtes en métal' : CATS.find(x => x[0] === c)![1])
+
+const RULES: [RegExp, CatId][] = [
+  [/elite trainer box|dresseur d.élite/i, 'etb'],
+  [/build (&|and) battle|pre-?release|avant-première/i, 'kit'],
+  [/\b(3|three|triple)[- ]?(booster )?(pack )?(pin )?blister|\b3[- ]pack\b|\btripack/i, 'tripack'],
+  [/\b(2|two|double)[- ]?(booster )?(pack )?(pin )?blister|\b2[- ]pack\b(?=.*blister)|\bduopack/i, 'duopack'],
+  [/blister|checklane/i, 'blister'],
+  [/battle decks?\b|trainer kit/i, 'deck'],
+  [/collector'?s? (chest|bundle)|showcase/i, 'coffret'],
+  [/mini[- ]?tins?\b|mini-boîte/i, 'minitin'],
+  [/\btins?\b|pokébox|^boîte (poké|empilable)/i, 'pokebox'],
+  [/booster bundle|lot de (\d+ )?boosters/i, 'lot'],
+  [/booster (box|display)|\bdisplay\b/i, 'display'],
+  [/collection pack$/i, 'booster'],
+  [/\bdecks?\b|toolkit|(commander|starter|guild|challenger|trainer) kits?\b|\bintro pack|^commander \d{4}/i, 'deck'],
+  [/\bfat pack|special edition|collector'?s edition|draft night|battle kit/i, 'coffret'],
+  [/box|collection|bundle|coffret|chest|calendar|trove|portfolio|\bset\b|\bcase\b|\bcube\b/i, 'coffret'],
+  [/booster|\bpack\b/i, 'booster'],
+]
+/** La catégorie d'un produit, lue dans son nom TCGplayer (ou français, pour ceux sortis seulement en France). */
+export const catOf = (name: string): CatId => RULES.find(([re]) => re.test(name))?.[1] ?? 'divers'
+
+/** Un produit du catalogue : une seule case par produit différent. `en` : son nom TCGplayer, pour le chercher en anglais aussi. */
+export interface Product { id: number; set: string; name: string; cat: CatId; image: string; date: string; ids: number[]; en: string }
+/** Le fichier fait par scripts/produits.mjs. Photo : 1 = celle de TCGplayer, 0 = aucune, sinon son adresse. */
+export type Row = [id: number, set: string, name: string, cat: CatId, image: string | 0 | 1, date: string, en?: string, others?: number[]]
+export const fromRow = ([id, set, name, cat, img, date, en, others]: Row): Product =>
+  ({ id, set, name, cat, image: img === 1 ? tcgImage(id) : img || '', date, en: en || name, ids: [id, ...(others ?? [])] })
+
+export const loadProducts = (game: GameId): Promise<Product[]> =>
+  cachedMap<Row[], Product[]>(`/data/produits/${getAppLang() === 'fr' ? 'fr' : 'en'}/${game}.json`, 24, l => l.map(fromRow), false)
+
+const split = (s: string) => plain(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+/** Tous les mots tapés sont dans le nom (français ou anglais), au singulier comme au pluriel. */
+export function findProducts(list: Product[], q: string): Product[] {
+  const words = split(q).filter(w => !['de', 'du', 'la', 'le', 'les', 'd', 'l'].includes(w)).map(w => (w.length > 4 ? w.replace(/s$/, '') : w)).map(w => (w === 'etb' ? 'elite' : w))
+  if (!words.length) return list
+  return list.filter(p => { const hay = split(`${p.name} ${p.en}`); return words.every(w => hay.some(h => h.startsWith(w))) })
+}

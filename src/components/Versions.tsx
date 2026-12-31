@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { copiesOf } from '../lib/copies'
 import { listSets } from '../lib/games'
 import { t as tr } from '../lib/i18n'
@@ -29,18 +29,24 @@ export function loadPatterns(setId: string): Promise<Patterns> {
   return wait.get(setId)!
 }
 
+/** Foudre Noire et Flamme Blanche : le vrai motif de la feuille brillante, tiré des photos (scripts/motifs.py), pour les cartes dont personne n'a la photo. */
+const MOTIF_SETS = /^sv10\.5[bw]$/, MOTIFS: Record<string, string> = { 'reverse-pokeball': 'pokeball', 'reverse-masterball': 'masterball' }
+export const motifOf = (c: Pick<Card, 'game' | 'setId'>, v: string): string | undefined => (c.game === 'pokemon' && MOTIF_SETS.test(c.setId) ? MOTIFS[v] : undefined)
+
 /** La photo d'une version : la vraie quand elle existe (motif Pokéball…), sinon la carte avec son reflet Reverse. */
 export function VersionPic({ card, v, pic }: { card: Card; v: string; pic?: string }) {
   const [bad, setBad] = useState(false)
   if (pic && !bad) return <img src={pic} alt="" loading="lazy" draggable={false} onError={() => setBad(true)} />
-  return <span className={'vp' + (v.startsWith('reverse') ? ' rev' : '')}><CardFace card={card} /></span>
+  const m = motifOf(card, v)
+  return <span className={'vp' + (m ? ' mot' : v.startsWith('reverse') ? ' rev' : '')} style={m ? { '--mot': `url(/motifs/${m}.webp)` } as CSSProperties : undefined}><CardFace card={card} /></span>
 }
 
 /** Fiche d'une carte : toutes ses versions côte à côte. On touche une image pour la voir en grand, + pour l'ajouter. */
 export function VersionStrip({ card, info, price, now, onPick }: { card: Card; info: MasterInfo; price: Price | null; now: string; onPick: (v: string, pic?: string) => void }) {
   const col = useCollection(), o = col.owned[card.key]
   const [pat, setPat] = useState<Patterns>(NO_PATTERNS)
-  const motif = info.versions.some(v => v.startsWith('reverse-'))
+  const special = info.versions.filter(v => v.startsWith('reverse-')), motif = special.length > 0
+  const pics = special.map(v => pat.pics[patternKey(card, v)])
   useEffect(() => { if (!motif) return; let live = true; loadPatterns(card.setId).then(p => { if (live) setPat(p) }); return () => { live = false } }, [motif, card.setId])
   if (info.versions.length < 2) return null
   const held = o ? heldBySlot(copiesOf(o, defaultLang(card.game)), info.versions) : {}
@@ -65,7 +71,8 @@ export function VersionStrip({ card, info, price, now, onPick }: { card: Card; i
           )
         })}
       </ul>
-      {Object.keys(pat.pics).length > 0 && motif && <p className="muted tiny">{tr('Les photos des Reverse à motif montrent la carte anglaise : Cardora n’a pas de photo de la française.')}</p>}
+      {pics.some(Boolean) && <p className="muted tiny">{tr('Les photos des Reverse à motif montrent la carte anglaise : Cardora n’a pas de photo de la française.')}</p>}
+      {pics.some((x, i) => !x && motifOf(card, special[i])) && <p className="muted tiny">{tr('Sans photo de cette carte, Cardora pose le vrai motif sur l’image de la carte.')}</p>}
     </section>
   )
 }
