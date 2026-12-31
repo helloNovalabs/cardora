@@ -10,6 +10,8 @@ test('la langue d’un produit, d’après son nom', () => {
   // Le lieu d'impression d'un booster Yu-Gi-Oh! de 2002 n'en fait pas un produit étranger
   expect(soldIn('Metal Raiders Booster Pack - Worldwide English [Unlimited Edition]')).toBeUndefined()
   expect(soldIn('151 Pokemon Center Elite Trainer Box (Exclusive)')).toBe('en')
+  expect(soldIn('30th Celebration Pokemon Center Elite Trainer Box')).toBe('en')
+  expect(soldIn('Crown Zenith Pokemon Center Elite Trainer Box Plus')).toBe('en')
   expect(soldIn('Trainer Battle Deck - Brock of Pewter City Gym (JP Pokemon Center Exclusive)')).toBe('ja')
   expect(soldIn('Costco Galar Pals Mini Tins 5-Pack')).toBe('us')
   expect(soldIn('Lycanroc ex Box (EU Exclusive)')).toBe('eu')

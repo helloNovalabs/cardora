@@ -279,7 +279,7 @@ export function sealedToFr(name: string, setName: string, sets: Map<string, stri
   const take = (re: RegExp, note: string) => { const m = rest.match(re); if (m) { rest = rest.replace(re, ' '); if (note) notes.push(note.replace('$1', m[1] ?? '')) } }
   take(/\bart bundle\b/i, 'une de chaque illustration')
   take(/\[set of (\d+)\]|\(set of (\d+)\)/i, 'lot de $1')
-  take(/\b(master )?case\b/i, 'carton entier')
+  take(/\b(master )?case\b(?! file)/i, 'carton entier')
   take(/\bdisplay\b/i, 'présentoir entier')
   take(/[[(]\s*1st edition\s*[\])]/i, '1re édition')
   take(/[[(]\s*unlimited( edition)?\s*[\])]/i, 'édition illimitée')

@@ -126,7 +126,8 @@ for x in sorted(memo('fichiers.json',allfiles)):
     k=next((p for _,p,_ in KIND if x.startswith(p)),None)
     if k and setof(x[len(k):]): bank.setdefault((k,setof(x[len(k):])),x)
 for i,r in fr.items():
-    if i in file: continue
+    # Un mini-booster ou un booster promo a son propre emballage : jamais la photo du grand booster
+    if i in file or re.search(r'Mini Pack|3-Card|Preview Pack|Special Promo',r[6]): continue
     n=eq(r[2]).replace('Bundle de boosters','Lot de boosters'); n=re.sub(r'^Booster (.+) (Fun|Sampling)$',r'Pack Loisir \1',n)
     for c,p,rx in KIND:
         if re.search(rx,n) and (c==r[3] or r[0] in name):

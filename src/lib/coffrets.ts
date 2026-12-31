@@ -30,7 +30,7 @@ export function soldIn(name: string): string | undefined {
   if (/\b(costco|walmart|target exclusive|gamestop|sam's club|best buy|barnes (and|&) noble|five below|dollar general|walgreens)\b/i.test(name)) return 'us'
   if (/\bJP Pok[eé]mon Center\b/i.test(name)) return 'ja'
   // La boutique en ligne Pokémon Center ne vend ses coffrets que dans des pays anglophones
-  if (/pok[eé]mon center.*\(exclusive\)/i.test(name)) return 'en'
+  if (/pok[eé]mon center.*(\(exclusive\)|elite trainer box)/i.test(name)) return 'en'
   if (/\(EU Exclusive\)|[([]International\b/i.test(name)) return 'eu'
   // Yu-Gi-Oh! 2002-2004 : le lieu d'impression, pas un produit à part (les boosters français sont les mêmes)
   const m = name.replace(/\b(north american|worldwide) english\b/i, '').match(/\b(japanese|korean|chinese|french|german|italian|spanish|portuguese|english)\b/i)
