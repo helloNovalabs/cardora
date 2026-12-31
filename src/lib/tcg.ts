@@ -5,6 +5,7 @@ import type { Card, GameId, Price, SetInfo } from './types'
 import { USD_TO_EUR } from './rate'
 import { groupDate } from './tcgDate'
 import { boxContent, type Content } from './boxContent'
+import { jpFlat, jpFoil } from './mirror'
 import SEALED_PICS from '../data/sealedPics.json'
 
 /** Données TCGplayer (via TCGCSV, mis à jour chaque jour) pour tous les jeux qui n'ont pas d'API à eux.
@@ -17,7 +18,7 @@ type P = { productId: number; name: string; imageCount: number; extendedData: { 
 type Pr = { productId: number; marketPrice: number | null; lowPrice: number | null; midPrice: number | null; subTypeName: string }
 
 /** Ce qu'on garde d'un produit (le fichier complet est lourd). */
-interface Lite { id: number; name: string; num?: string; r?: string; img: boolean; wide?: boolean; /** Ce qu'il y a dedans (produit fermé) */ in?: Content[] }
+interface Lite { id: number; name: string; num?: string; r?: string; /** Type de carte (« Grass », « Trainer - Item »), seulement pour les Mirror japonaises */ t?: string; img: boolean; wide?: boolean; /** Ce qu'il y a dedans (produit fermé) */ in?: Content[] }
 /** Carte qui se joue à l'horizontale, mais photographiée debout : les Sites de Sorcery, les champs de bataille de Riftbound. */
 export const isWide = (cat: number, ext: { name: string; value: string }[] = []) =>
   ext.some(e => (cat === 77 && e.name === 'CardCategory' && e.value === 'Site') || (cat === 89 && e.name === 'Card Type' && /battlefield/i.test(e.value)))
@@ -48,7 +49,7 @@ async function products(cat: number, group: string) {
   const all = await cachedMap<{ results: P[] }, Lite[]>(`${BASE}/${cat}/${group}/products`, 24, d =>
     d.results.map(p => {
       const ext = (n: string) => p.extendedData?.find(e => e.name === n)?.value
-      return { id: p.productId, name: plain(p.name), num: ext('Number'), r: ext('Rarity'), img: p.imageCount > 0, ...(isWide(cat, p.extendedData) ? { wide: true } : {}), ...(ext('Number') ? {} : inside(ext('CardText'))) }
+      return { id: p.productId, name: plain(p.name), num: ext('Number'), r: ext('Rarity'), img: p.imageCount > 0, ...(cat === 85 && /mirror|pattern/i.test(p.name) ? { t: ext('CardType') } : {}), ...(isWide(cat, p.extendedData) ? { wide: true } : {}), ...(ext('Number') ? {} : inside(ext('CardText'))) }
     }))
   // Après le cache : une liste gardée avant ce tri est triée aussi
   return all.filter(p => !isCodeCard(p))
@@ -127,6 +128,8 @@ export async function tcgSet(game: GameId, cat: number, group: string) {
     const best = euPrice(eu?.[p.id], price, shinyOnly(cat, pr[p.id]?.normal), dayOf(eu), cat === 85)
     if (best) prices[key] = best
     cards.push({ key, game, id: String(p.id), setId: group, setName: info.name, number: p.num ?? '', name: p.name, rarity: p.r, image: p.img ? tcgImage(p.id) : '', ...(p.wide ? { extra: { wide: true } } : {}) })
+    const v = cat === 85 ? jpFoil(group, p.name, p.t) : undefined
+    if (v) cards[cards.length - 1].extra = { v }
   }
   // Sans photo : celle de la même carte dans l'extension (variante « Master Ball », « Foil »…),
   // sinon dans l'autre édition de l'extension (« 2nd Edition », « Unlimited »…)
@@ -135,6 +138,8 @@ export async function tcgSet(game: GameId, cat: number, group: string) {
     const twin = sets.find(s => s.id !== group && sameSetName(s.name, info.name))
     if (twin) borrowImages(cards, await products(cat, twin.id).catch(() => [] as Lite[]))
   }
+  // La photo est celle de la Normale, ou une image à plat : Cardora dessine le brillant dessus
+  for (const c of cards) if (c.extra?.v && c.image && (jpFlat(group) || !c.image.includes(`/${c.id}_`))) c.extra.foil = c.extra.v
   cards.sort((a, b) => (a.number ? 0 : 1) - (b.number ? 0 : 1) || a.number.localeCompare(b.number, 'en', { numeric: true }) || a.name.localeCompare(b.name))
   sealedPictures(sealed)
   const eurs = (x: TcgSealed) => (x.price?.value ?? 0) * (x.price?.currency === 'USD' ? USD_TO_EUR : 1)

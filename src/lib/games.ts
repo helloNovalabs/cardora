@@ -3,6 +3,7 @@ import { hasLeft, LEFT, seriesSealed } from './coffrets'
 import { passcodeOf, tpFor, ygoId, ygoKey, ygoMissing, ygoPrintPrice, ygoStamp } from './ygo'
 import { versionsOf, type TcgdexVariants } from './versions'
 import { apartPrices } from './apart'
+import { zhInfos } from './mirror'
 import { allStamped, byVersion, masterVersions, tpVersion, type MasterInfo } from './master'
 import { foilOf } from './reverse'
 import { cachedJson, pool } from './cache'
@@ -527,6 +528,8 @@ export interface SetData {
   enPics?: number
   /** Cartes montrées avec l'image d'une autre édition (ou du même joueur, pour le sport), faute de la leur */
   twinPics?: number
+  /** Cartes chinoises : leurs versions (Poké Ball, Masterball…) */
+  infos?: Record<string, MasterInfo>
 }
 
 export async function loadSet(game: GameId, setId: string): Promise<SetData> {
@@ -578,6 +581,7 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
       image: c.image ? `${c.image}/low.webp` : '', langs: ['zh'] }))
     // Photos manquantes (7 cartes chinoises sur 10) et prix : la même carte japonaise (même code d'extension, même numéro, même dessin)
     const prices: Record<string, Price> = {}
+    let infos: Record<string, MasterInfo> = {}
     {
       const g = (await tcgSets(85).catch(() => [] as SetInfo[])).find(x => x.code?.toLowerCase() === s.id.toLowerCase())
       const jp = g ? await tcgSet('pokemonjp', 85, g.id).catch(() => null) : null
@@ -594,8 +598,11 @@ async function loadSetRaw(game: GameId, setId: string): Promise<SetData> {
         if (!c.image) c.image = pic.get(n) ?? ''
         if (p) prices[c.key] = { value: p.value, currency: p.currency, updated: p.updated, source: 'Même carte en japonais', est: 'jp' }
       }
+      if (jp) infos = zhInfos(s.id, cards, jp.cards, { ...jp.prices, ...prices })
+      // Le prix de chaque version suit la carte dans la collection
+      for (const k in infos) { const { normal, ...v } = infos[k].prices; if (normal && Object.keys(v).length) prices[k] = { ...prices[k], by: Object.fromEntries(Object.entries(v).filter(([, p]) => p.currency === normal.currency).map(([x, p]) => [x, p.value!])) } }
     }
-    return { set: { id: s.id, name: s.name, code: s.id, total: s.cardCount.official || cards.length, last: s.cardCount.total, logo: s.logo ? s.logo + '.webp' : undefined, date: s.releaseDate, lang: 'zh' }, cards, prices }
+    return { set: { id: s.id, name: s.name, code: s.id, total: s.cardCount.official || cards.length, last: s.cardCount.total, logo: s.logo ? s.logo + '.webp' : undefined, date: s.releaseDate, lang: 'zh' }, cards, prices, infos }
   }
   if (game === 'pokemon') {
     type C = { id: string; localId: string; name: string; image?: string }

@@ -2,7 +2,7 @@ import { isSold, priceRange } from '../lib/priceAvg'
 import { WishBox } from '../components/InvestTools'
 import { useAlertRoom, useRights } from '../lib/plus'
 import { Locked } from '../components/Locked'
-import { loadPatterns, VersionPic, VersionStrip } from '../components/Versions'
+import { loadPatterns, TwinStrip, VersionPic, VersionStrip } from '../components/Versions'
 import { CopiesBox } from '../components/CopiesBox'
 import { copiesOf, nextToRemove } from '../lib/copies'
 import { versionLabel, versionsForGame } from '../lib/versions'
@@ -35,6 +35,8 @@ import { GradeCalc } from '../components/GradeCalc'
 import { cardsToFr, hasFr, isFr, loadMons, numberIn, rarityLabel } from '../lib/frNames'
 import { fromTwin } from '../lib/twins'
 import { CardFace, PortraitCredit } from '../components/CardFace'
+import type { MasterInfo } from '../lib/master'
+import { cardTitle, foilInfo, jpTwins, jpVersion } from '../lib/mirror'
 import type { Card, GameId, Price, SetInfo } from '../lib/types'
 import { ShareTo } from '../components/ShareTo'
 import { IBack, IGrade, ILeft, IPlus, IRight, ISend, IShare, ISwap } from '../components/Icons'
@@ -63,6 +65,7 @@ export default function CardPage() {
   const [more, setMore] = useState(false)
   const [selling, setSelling] = useState(false)
   const [detail, setDetail] = useState<PokeDetail | null>(null)
+  const [kin, setKin] = useState<{ twins: Card[]; prices: Record<string, Price>; info?: MasterInfo } | null>(null)
   const [around, setAround] = useState<{ prev?: Card; next?: Card; idx: number; count: number; set: SetInfo } | null>(null)
 
   // La version montrée en grand (« ?v=reverse-pokeball » depuis une extension) ; un motif a sa propre photo
@@ -93,10 +96,12 @@ export default function CardPage() {
     if (game === 'pokemon' && !/^\d+$/.test(id)) pokemonDetail(id).then(setDetail).catch(() => {})
     // La carte d'avant et celle d'après dans l'extension (l'extension est déjà en cache la plupart du temps)
     let live = true
-    setAround(null)
+    setAround(null); setKin(null)
     loadSet(game, setId).then(d => {
       const i = d.cards.findIndex(c => c.id === id)
       if (live && i >= 0) setAround({ prev: d.cards[i - 1], next: d.cards[i + 1], idx: i + 1, count: d.cards.length, set: d.set })
+      // Les autres versions : Mirror japonaises (une carte chacune), motifs des cartes chinoises
+      if (live && i >= 0 && (game === 'pokemonjp' || d.infos)) setKin({ twins: game === 'pokemonjp' ? jpTwins(d.cards[i], d.cards) : [], prices: d.prices, info: d.infos?.[d.cards[i].key] })
     }).catch(() => {})
     return () => { live = false; same = false }
   }, [game, setId, id])
@@ -138,8 +143,9 @@ export default function CardPage() {
   const add = () => { addCard(card, price); setBump(b => b + 1); if (navigator.vibrate) navigator.vibrate(12); toast(q > 0 ? tr('Un exemplaire de plus') : tr('Ajoutée à ta collection'), { img: card.image }) }
 
   // Une version à motif (Reverse Pokéball…) a sa propre photo
-  const vpic = ver.pic?.replace('_400w', '_in_1000x1000')
-  const face = vpic ? <HoloCard key={vpic} src={vpic} backup={async () => ver.pic ?? ''} alt={`${card.name}, ${tr(versionLabel(ver.v))}`} rare className="card-big" /> : ver.v.startsWith('reverse') && card.image ? <HoloCard src="" alt={`${card.name}, ${tr(versionLabel(ver.v))}`} className="card-big" face={<VersionPic card={{ ...card, image: imgLarge(card) }} v={ver.v} foil={detail?.master?.foil} />} /> : <HoloCard src={card.image ? imgLarge(card) : ''} backup={() => picFallback({ ...card, image: imgLarge(card) })} face={card.image ? undefined : <CardFace card={card} big />} alt={card.name} rare={!/^(common|commune|c)$/i.test(card.rarity ?? '')} className={[!grade && 'card-big', card.extra?.wide && 'wide'].filter(Boolean).join(' ')} />
+  const info = detail?.master ?? kin?.info ?? foilInfo(card, price), mirror = info?.foils?.[ver.v]
+  const vsrc = ver.pic ?? info?.pics?.[ver.v], vpic = vsrc?.replace('_400w', '_in_1000x1000').replace('/low.webp', '/high.webp')
+  const face = vpic ? <HoloCard key={vpic} src={vpic} backup={async () => vsrc ?? ''} alt={`${card.name}, ${tr(versionLabel(ver.v))}`} rare className="card-big" /> : (mirror || ver.v.startsWith('reverse') || card.extra?.foil) && card.image ? <HoloCard src="" alt={`${card.name}, ${tr(versionLabel(ver.v))}`} className="card-big" face={<VersionPic card={{ ...card, image: imgLarge(card) }} v={ver.v} foil={detail?.master?.foil} own={mirror} />} /> : <HoloCard src={card.image ? imgLarge(card) : ''} backup={() => picFallback({ ...card, image: imgLarge(card) })} face={card.image ? undefined : <CardFace card={card} big />} alt={card.name} rare={!/^(common|commune|c)$/i.test(card.rarity ?? '')} className={[!grade && 'card-big', card.extra?.wide && 'wide'].filter(Boolean).join(' ')} />
   const invFirst = currentMode() === 'inv' && q > 0
   const pane = (tab === 'mine' || tab === 'inv') && q === 0 ? 'price' : tab
   const invTab: [Tab, string][] = q > 0 ? [['inv', tr('Investissement')]] : []
@@ -219,7 +225,7 @@ export default function CardPage() {
             )}
             {pane === 'mine' && (
               <>
-                {mine && <CopiesBox card={card} o={mine} price={price} versions={versionsForGame(card.game, detail?.versions)} />}
+                {mine && <CopiesBox card={card} o={mine} price={price} versions={versionsForGame(card.game, detail?.versions ?? kin?.info?.versions)} />}
                 <BuyPrice cardKey={card.key} qty={q} buy={col.owned[card.key]?.buy ?? null} now={mineValue} boughtAt={col.owned[card.key]?.boughtAt ?? null} addedAt={col.owned[card.key]?.addedAt ?? Date.now()} />
                 <SellTarget cardKey={card.key} sell={col.owned[card.key]?.sell ?? null} now={mineValue} />
                 <GradePicker card={card} grade={grade} graded={graded?.grades ?? null} raw={toEur(price)} />
@@ -229,14 +235,15 @@ export default function CardPage() {
             {pane === 'grade' && <GradeCalc card={card} price={price} graded={graded?.grades ?? null} />}
     </>
   )
-  const strip = detail?.master && <VersionStrip card={card} info={detail.master} price={price} now={ver.v || detail.master.versions[0]} onPick={(v, pic) => setVer({ v: v === detail.master!.versions[0] ? '' : v, pic })} />
+  const strip = info ? <VersionStrip card={card} info={info} price={price} now={ver.v || info.versions[0]} onPick={(v, pic) => setVer({ v: v === info.versions[0] ? '' : v, pic })} />
+    : kin && kin.twins.length > 1 && <TwinStrip card={card} list={kin.twins} prices={kin.prices} url={cardUrl} />
   const sheet = facts.length > 0 && (
           <dl className="cp-facts">
             {facts.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}
           </dl>
         )
   // Au téléphone : une ligne par sujet, fermée. On n'ouvre que ce qu'on cherche.
-  const nVer = detail?.master?.versions.length ?? 0
+  const nVer = info?.versions.length ?? kin?.twins.length ?? 0
   const rows = ([
     ['price', tr('Historique du prix')],
     ...(q > 0 ? [['mine', tr('Ma carte')], ['inv', tr('Investissement')]] : []),
@@ -263,16 +270,17 @@ export default function CardPage() {
             <Slab grade={grade} card={card} className="card-big">{face}</Slab>
           ) : face}
         </div>
-        {ver.v && <p className="cv-now">{tr(versionLabel(ver.v))}{detail?.master?.prices[ver.v] ? <span className="num">{fmt(toEur(detail.master.prices[ver.v]))}</span> : null}</p>}
+        {ver.v && <p className="cv-now">{tr(versionLabel(ver.v))}{info?.prices[ver.v] ? <span className="num">{fmt(toEur(info.prices[ver.v]))}</span> : null}</p>}
         {!card.image && <PortraitCredit card={card} />}
         {!phone && sheet}
         </div>
 
         <div className="cp-info">
-          <h1>{card.name}</h1>
+          <h1>{cardTitle(card)}</h1>
           <p className="cp-meta">
             <Link to={`/jeux/${game}/${encodeURIComponent(card.setId)}`} className="cp-set"><SetMark game={game} setId={card.setId} name={card.setName} big /><span>{card.setName ?? card.setId}</span></Link>
             {card.number && <span>n° {card.number}</span>}
+            {game === 'pokemonjp' && jpVersion(card.name) !== 'normal' && <span>{tr(versionLabel(jpVersion(card.name)))}</span>}
             {!phone && card.rarity && <span>{rarityLabel(card.rarity)}</span>}
             {fromTwin(card) && <span>{!card.extra?.tw ? tr('Photo d’une autre édition') : card.extra.tw.startsWith('*') ? tr('Photo du joueur sur une autre carte') : tr('Photo d’une autre version')}</span>}
           </p>

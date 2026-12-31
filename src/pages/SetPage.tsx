@@ -94,6 +94,7 @@ export default function SetPage() {
       refreshFollowed({ game, setId: d.set.id, name: getState().followed.find(f => f.game === game && f.setId === d.set.id)?.name ?? d.set.name, total: d.cards.length, logo: d.set.logo })
       // Magic et Lorcana : les noms et les photos en français arrivent juste après (mêmes cartes, mêmes prix)
       if (isFr() && hasFr(game)) frCards(d.cards).then(cards => { if (alive) setData(x => (x ? { ...x, cards } : x)) }).catch(() => { /* on garde l'anglais */ })
+      if (d.infos) setInfos(d.infos)
       if (game === 'pokemon') {
         setLoadingPrices(true)
         const acc: Record<string, Price> = { ...d.prices }
@@ -107,10 +108,10 @@ export default function SetPage() {
   }, [game, setId, tries])
 
   // Master set : seulement les extensions Pokémon dont on connaît les versions (pas les kits et promos TCGplayer)
-  const canMaster = game === 'pokemon' && !!data && !data.set.id.startsWith('tcg-') && data.cards.length > 0
+  const canMaster = !!data && data.cards.length > 0 && (game === 'pokemon' ? !data.set.id.startsWith('tcg-') : !!data.infos && Object.keys(data.infos).length > 0)
   const inMaster = canMaster && master
   // Les Reverse Pokéball, Masterball… ont leur prix à part chez TCGplayer : cherché une fois, si l'extension en a
-  const hasPatterns = inMaster && Object.values(infos).some(i => i.versions.some(v => v.startsWith('reverse-')))
+  const hasPatterns = inMaster && game === 'pokemon' && Object.values(infos).some(i => i.versions.some(v => v.startsWith('reverse-')))
   useEffect(() => {
     if (!hasPatterns || !data) return
     let alive = true

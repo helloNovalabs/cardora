@@ -6,7 +6,11 @@ import { canonVersion, type TcgdexVariants } from './versions'
 /** Ce qu'il faut savoir d'une carte pour le master set : ses versions à avoir, et le prix de chacune quand on le connaît. */
 export interface MasterInfo { versions: string[]; prices: Record<string, Price>; rarity?: string
   /** Ce que dessine le reflet de sa Reverse : le symbole de son type, « ball » pour un Dresseur, « energie » */
-  foil?: string }
+  foil?: string
+  /** Le brillant exact de chaque version (lib/mirror), quand il ne suit pas les Reverse occidentales */
+  foils?: Record<string, string>
+  /** La vraie photo d'une version, quand on l'a */
+  pics?: Record<string, string> }
 
 const ORDER = ['normal', 'holo', 'first', 'reverse', 'reverse-pokeball', 'reverse-masterball', 'reverse-energie']
 const rank = (v: string) => { const i = ORDER.indexOf(v); return i < 0 ? ORDER.length : i }

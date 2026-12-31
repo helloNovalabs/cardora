@@ -4,6 +4,7 @@ import { gameColor, picFallback as anyFallback, picInLang } from '../lib/games'
 import { dayMonth, t as tr } from '../lib/i18n'
 import type { Card } from '../lib/types'
 import { sportColors, sportCover, sportPhoto, sportPlayer, isSport, loadPortraits, portraitFile, portraitPage, portraitPic } from '../lib/sport'
+import { foilStyle } from '../lib/mirror'
 import { hasTwins, loadTwins, twinPic } from '../lib/twins'
 import { GameLogo } from './Logos'
 
@@ -11,8 +12,17 @@ import { GameLogo } from './Logos'
 const inFrench = (c: Card) => c.game === 'pokemon' && !c.langs?.length && getPokeLang() === 'fr'
 const picFallback = (c: Card) => anyFallback(c).then(src => (inFrench(c) && /\/en\/|\/cms2\/|tcgplayer/.test(src) ? '' : src))
 
+/** Le vrai motif d'une carte brillante, posé sur la photo de sa version Normale. */
+export function FoilFace({ card, foil }: { card: Card; foil: string }) {
+  const f = foilStyle(foil)
+  return <span className={'vp mir ' + f.cls} style={{ '--clip': f.clip, '--art': f.art, '--mot': f.img ? `url(${f.img})` : 'none' } as CSSProperties}><PlainFace card={card} /></span>
+}
+
 /** L'image d'une carte, ou sa fiche dessinée quand il n'y a pas de photo (sport). */
-export function CardFace({ card: given }: { card: Card; big?: boolean }) {
+export function CardFace({ card }: { card: Card; big?: boolean }) {
+  return card.extra?.foil && card.image ? <FoilFace card={card} foil={card.extra.foil} /> : <PlainFace card={card} />
+}
+function PlainFace({ card: given }: { card: Card }) {
   const image = given.extra?.noFr ? '' : picInLang(given)
   const card = image === given.image ? given : { ...given, image }
   const [bad, setBad] = useState('')

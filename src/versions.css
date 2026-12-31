@@ -15,6 +15,31 @@
 .vp.mot::before { opacity: .2; clip-path: inset(9.5% 8% 52.5% 8%); }
 .vp.mot::after { opacity: .62; clip-path: polygon(evenodd, 4% 3%, 96% 3%, 96% 97%, 4% 97%, 4% 3%, 8% 9.5%, 92% 9.5%, 92% 47.5%, 8% 47.5%, 8% 9.5%); }
 
+/* Les Mirror japonaises et chinoises, et les brillantes des autres jeux (lib/mirror). Le dessin vient de scripts/reverses */
+.vp.mir { isolation: isolate; aspect-ratio: 63 / 88; border-radius: inherit; overflow: hidden; }
+.vp.mir::before, .vp.mir::after { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; border-radius: inherit; }
+.iv-tile-pic > .vp { width: 64%; height: auto; }
+/* Sombre : tout le fond devient métallique, sauf le dessin */
+.vp.sombre::before { clip-path: var(--clip); mix-blend-mode: multiply; background: repeating-linear-gradient(rgba(255, 255, 255, .06) 0 1px, transparent 1px 3px), linear-gradient(112deg, #4C565C, #70797C 30%, #505A60 48%, #788082 66%, #4E585E); -webkit-mask: var(--mot) center / 100% 100%; mask: var(--mot) center / 100% 100%; }
+.vp.sombre::after { clip-path: var(--clip); background: linear-gradient(112deg, rgba(190, 200, 210, .05) 20%, rgba(214, 222, 230, .2) 42%, rgba(190, 200, 210, .04) 62%); }
+.vp.f-symbole::after { mix-blend-mode: multiply; background: #BFCAC6; }
+.vp.f-lisse.sombre::before, .vp.f-etoiles::before { -webkit-mask: none; mask: none; }
+.vp.f-etoiles::before { background: linear-gradient(112deg, #595A60, #74727A 30%, #5B5B62 48%, #77747C 66%, #595A60); }
+.vp.f-etoiles::after { background: var(--mot) center / 100% 100%; }
+/* Clair : le dessin par-dessus, à peine visible sur l'illustration */
+.vp.voile::before, .vp.voile::after { background: var(--mot) center / 100% 100%; } .vp.voile::before { clip-path: var(--art); opacity: .34; } .vp.voile::after { clip-path: var(--clip); }
+/* HeartGold SoulSilver : un miroir clair, sans dessin */
+.vp.f-lisse.voile::before { clip-path: var(--clip); opacity: 1; mix-blend-mode: multiply; background: linear-gradient(112deg, #D3D9DE, #AEB6BD 24%, #EEF2F5 42%, #B7BFC6 60%, #DDE3E8 78%, #B4BCC3); }
+.vp.f-lisse.voile::after { background: linear-gradient(112deg, transparent 30%, rgba(255, 255, 255, .34) 43%, transparent 56%); }
+.vp.plein::before { display: none; } .vp.plein::after { background: var(--mot) center / 100% 100%; }
+.vp.in::after { clip-path: var(--art); }
+.vp:is(.f-arcs, .f-carres)::after { mix-blend-mode: hard-light; opacity: .8; }
+.vp.f-arcs::after { opacity: .6; }
+/* Les brillantes des autres jeux : un arc-en-ciel lisse, de fines paillettes, un éclat argenté */
+.vp.f-arc::after { background: linear-gradient(115deg, transparent 12%, rgba(255, 92, 140, .5) 26%, rgba(255, 220, 90, .5) 36%, rgba(110, 255, 170, .5) 46%, rgba(90, 190, 255, .5) 56%, rgba(190, 120, 255, .5) 66%, transparent 82%); mix-blend-mode: hard-light; opacity: .62; }
+.vp.f-argent::after { background: linear-gradient(115deg, rgba(255, 255, 255, .1) 10%, rgba(255, 214, 232, .55) 28%, rgba(255, 255, 255, .15) 38%, rgba(205, 240, 255, .6) 50%, rgba(255, 255, 255, .12) 62%, rgba(226, 214, 255, .55) 76%, rgba(255, 255, 255, .1) 90%); mix-blend-mode: soft-light; }
+.vp.f-paillettes::after { mix-blend-mode: hard-light; opacity: .75; }
+
 /* Une tuile par version */
 .ms-cards.one { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 24px 16px; }
 .ms-cards.one li { gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; contain-intrinsic-size: auto 320px; }
@@ -31,7 +56,7 @@
 .cv-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 18px 14px; margin: 0; padding: 0; list-style: none; }
 .cv-list li { display: grid; align-content: start; gap: 2px; min-width: 0; max-width: 150px; } .cv-list b { font-size: 14.5px; line-height: 1.25; }
 .cv-pic { display: block; width: 100%; aspect-ratio: 63 / 88; margin-bottom: 7px; padding: 0; border: 0; border-radius: 4.6% / 3.3%; background: none; cursor: pointer; overflow: hidden; outline: 2px solid transparent; outline-offset: 3px; }
-.cv-pic img { display: block; width: 100%; height: 100%; object-fit: cover; } .cv-pic[aria-pressed='true'] { outline-color: var(--act); }
+.cv-pic img { display: block; width: 100%; height: 100%; object-fit: cover; } .cv-pic:is([aria-pressed='true'], [aria-current]) { outline-color: var(--act); }
 .cv-p { color: var(--muted); font-size: 14px; font-weight: 600; }
 .cv-q { display: flex; align-items: center; gap: 6px; margin-top: 6px; } .cv-q button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--act-soft); color: var(--act); font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; } :root[data-theme='dark'] .cv-q button { color: #B9C8FF; } .cv-q svg { width: 17px; height: 17px; }
 .cv-q i { min-width: 18px; text-align: center; font-style: normal; font-weight: 800; color: var(--act); }

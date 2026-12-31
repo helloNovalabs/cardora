@@ -154,9 +154,163 @@ const D = {
     return c
   },
 }
+
+/* ===== Les « Mirror » japonaises (et chinoises, mêmes feuilles) : toute la carte est imprimée sur la feuille. =====
+   Deux familles. Sombres : le fond devient métallique et foncé, sauf le dessin ; l'image dit alors OÙ foncer.
+   Claires : la carte garde ses couleurs, l'image est le dessin posé par-dessus. */
+const REF = { x: 299, y: 572, r: 133 } // place du grand dessin dans le cadre des attaques
+/** Une Ball en à-plat, comme sur la feuille : rayon 1, centre 0,0. */
+function ballFlat(kind, n = 480, ears = true) {
+  const c = canvas(n, n), x = c.getContext('2d'); x.translate(n / 2, n / 2); x.scale(n / 2.2, n / 2.2); x.fillStyle = '#fff'
+  const disc = (r, X = 0, Y = 0) => { x.beginPath(); x.arc(X, Y, r, 0, 7) }
+  const band = (y0, y1, f) => { x.save(); x.beginPath(); x.rect(-1.1, y0, 2.2, y1 - y0); x.clip(); f(); x.restore() }
+  const cut = f => { x.globalCompositeOperation = 'destination-out'; f(); x.globalCompositeOperation = 'source-over' }
+  const oval = (X, Y, a, b, rot) => { x.beginPath(); x.ellipse(X, Y, a, b, rot, 0, 7); x.fill() }
+  const both = f => { f(); x.save(); x.scale(-1, 1); f(); x.restore() }
+  const twoSides = kind === 'rapide-ball' || kind === 'sombre-ball'
+  band(-1.1, -.165, () => {
+    if (kind === 'masterball') { x.beginPath(); x.moveTo(-1.02, 0); x.lineTo(-1.02, -.5); x.bezierCurveTo(-1.02, -.86, -.84, -1, -.56, -.94); x.bezierCurveTo(-.3, -1.06, .3, -1.06, .56, -.94); x.bezierCurveTo(.84, -1, 1.02, -.86, 1.02, -.5); x.lineTo(1.02, 0); x.closePath(); x.fill() } else { disc(1); x.fill() }
+    cut(() => { disc(.43); x.fill() })
+  })
+  band(.165, 1.1, () => { disc(1); x.fill(); cut(() => { disc(.43); x.fill() }); if (!twoSides) band(.27, 1.1, () => { cut(() => { x.save(); disc(.9); x.clip(); x.beginPath(); x.rect(-1, .27, 2, 1); x.arc(0, 0, .55, 0, 7); x.fill('evenodd'); x.restore() }); x.save(); x.beginPath(); x.arc(0, 0, .55, 0, 7); x.arc(0, 0, .43, 0, 7); x.fill('evenodd'); x.restore() }) })
+  band(-.07, .07, () => { disc(1); x.fill() })
+  x.beginPath(); x.arc(0, 0, .33, 0, 7); x.fill(); cut(() => { disc(.21); x.fill() })
+  if (kind === 'love-ball') {
+    cut(() => { x.lineWidth = .085; x.lineJoin = 'round'; x.beginPath(); x.moveTo(0, -.4); x.bezierCurveTo(-.4, -.42, -.62, -.58, -.5, -.76); x.bezierCurveTo(-.36, -.9, -.12, -.84, 0, -.74); x.bezierCurveTo(.12, -.84, .36, -.9, .5, -.76); x.bezierCurveTo(.62, -.58, .4, -.42, 0, -.4); x.stroke(); oval(0, -.57, .035, .085, 0) })
+  }
+  if (kind === 'copain-ball') cut(() => { oval(0, -.84, .075, .12, 0); both(() => { oval(-.36, -.68, .085, .14, .55); oval(-.66, -.42, .11, .17, .75) }) })
+  if (kind === 'rapide-ball') for (const s of [1, -1]) { x.save(); x.scale(1, s); cut(() => { x.beginPath(); [[-.76, -.48], [-.41, -.82], [-.21, -.62], [0, -.77], [.21, -.62], [.41, -.82], [.76, -.48], [.53, -.2], [-.53, -.2]].forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.closePath(); x.arc(0, 0, .52, 0, 7); x.fill('evenodd') }); band(-1.1, -.165, () => { x.beginPath(); x.arc(0, 0, .52, 0, 7); x.arc(0, 0, .43, 0, 7); x.fill('evenodd') }); x.restore() }
+  if (kind === 'sombre-ball') {
+    for (const s of [1, -1]) { x.save(); x.scale(1, s); band(-1.1, -.165, () => cut(() => { x.beginPath(); x.arc(0, 0, .7, 0, 7); x.ellipse(0, .06, .62, .62, 0, 0, 7); x.fill('evenodd') })); both(() => cut(() => { x.beginPath(); x.moveTo(-.79, -.5); x.quadraticCurveTo(-.9, -.38, -.92, -.26); x.lineTo(-.68, -.26); x.closePath(); x.fill() })); x.restore() }
+    cut(() => { x.beginPath(); x.moveTo(-.28, .84); x.quadraticCurveTo(0, .7, .28, .84); x.quadraticCurveTo(0, .92, -.28, .84); x.fill() }); disc(.16); x.fill()
+  }
+  if (kind === 'masterball' && ears) cut(() => { both(() => oval(-.66, -.7, .19, .27, .45)); x.lineWidth = .05; x.beginPath(); x.moveTo(-.16, -.62); x.lineTo(-.12, -.84); x.lineTo(0, -.7); x.lineTo(.12, -.84); x.lineTo(.16, -.62); x.stroke() })
+  return c
+}
+/** Le R de la Team Rocket. */
+function rocket() {
+  const c = canvas(480, 480), x = c.getContext('2d'); x.translate(12, 18); x.scale(.72, .72); x.fillStyle = '#fff'; x.lineJoin = 'round'; x.lineWidth = 8; x.strokeStyle = '#fff'
+  x.fill(new Path2D('M113 80H320C450 80 526 130 526 222C526 292 496 336 446 360L524 480H398L336 376H236V480H113ZM236 190V292H318C396 292 396 190 318 190Z'), 'evenodd'); return c
+}
+const at = (x, img, cx, cy, r, a = 1, mode = 'source-over') => { x.save(); x.globalAlpha = a; x.globalCompositeOperation = mode; x.drawImage(img, cx - r * 1.1, cy - r * 1.1, r * 2.2, r * 2.2); x.restore() }
+/** Des grains : la moitié haute des Balls scintille. */
+const grain = (x, w, h, n, lum) => { for (let i = 0; i < n; i++) { x.fillStyle = `hsla(${rnd() * 360},85%,${lum}%,${.35 + rnd() * .5})`; const s = 1 + rnd() * 2.4; x.fillRect(rnd() * w, rnd() * h, s, s) } }
+const J = {
+  /** MEGA Dream ex : un grand symbole d'énergie, une grande Ball ou le R. Image = où foncer. */
+  symbole(type) {
+    const c = canvas(), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, W, H)
+    if (type === 'team-rocket') { x.save(); x.globalCompositeOperation = 'destination-out'; x.drawImage(rocket(), REF.x - 165, REF.y - 150, 300, 300); x.restore(); return c }
+    if (/ball/.test(type)) { at(x, ballFlat(type), REF.x, REF.y, REF.r, 1, 'destination-out'); return c }
+    x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(REF.x, REF.y, 119, 0, 7); x.fill(); x.globalCompositeOperation = 'source-over'
+    const g = glyph(type); x.drawImage(g, REF.x - 84, REF.y - 84, 168, 168); return c
+  },
+  /** Pokémon Card 151 : rangs de Masterballs, grandes et petites. Image = où foncer. */
+  masterballs() {
+    const c = canvas(), x = c.getContext('2d'), b = ballFlat('masterball', 480, false); seed = 151; x.fillStyle = '#000'; x.fillRect(0, 0, W, H)
+    for (let j = -4; j < 5; j++) for (let i = -1; i < 6; i++) at(x, b, 85 + i * 127.5, 443 + j * 116, (i + j) % 2 ? 32 : 53, .92, 'destination-out')
+    return c
+  },
+  /** Poké Balls d'Épée et Bouclier (Battle Region, Dark Phantasma, Incandescent Arcana) et de 151 : la moitié haute scintille. */
+  pokeballs() {
+    const c = canvas(), x = c.getContext('2d'), b = ballFlat('pokeball'); seed = 9
+    const g = canvas(480, 480), y = g.getContext('2d'); y.drawImage(b, 0, 0); y.globalCompositeOperation = 'source-in'
+    const k = y.createLinearGradient(0, 60, 480, 420); [['0', '#FFF6C8'], ['.35', '#FFFFFF'], ['.6', '#D9F2FF'], ['1', '#F6DDFF']].forEach(([p, q]) => k.addColorStop(+p, q)); y.fillStyle = k; y.fillRect(0, 0, 480, 480); y.globalCompositeOperation = 'source-atop'
+    for (let i = 0; i < 1500; i++) { y.fillStyle = `hsla(${rnd() * 360},80%,${45 + rnd() * 30}%,.7)`; y.fillRect(rnd() * 480, rnd() * 200, 9, 9) }
+    for (let j = -5; j < 5; j++) for (let i = -1; i < 7; i++) at(x, g, 80 + i * 110.5, 477 + j * 115.5, (i + j) % 2 ? 30 : 50, .5)
+    return c
+  },
+  /** Terastal Fest ex : une grande Poké Ball (ou Masterball) irisée, sur des cristaux. */
+  terastal(kind) {
+    const c = canvas(), x = c.getContext('2d'), master = kind === 'masterball'; seed = master ? 88 : 187
+    const pts = []; for (let k = 0; k < 9000 && pts.length < 150; k++) { const a = [rnd() * 700 - 50, rnd() * 940 - 50, 24 + rnd() * 16]; if (pts.every(b => Math.hypot(a[0] - b[0], a[1] - b[1]) > (a[2] + b[2]) * .8)) pts.push(a) }
+    for (const a of pts) {
+      let poly = Array.from({ length: 12 }, (_, i) => [a[0] + Math.cos(i * Math.PI / 6) * 80, a[1] + Math.sin(i * Math.PI / 6) * 80])
+      for (const b of pts) if (b !== a && Math.hypot(a[0] - b[0], a[1] - b[1]) < 150) {
+        const nx = b[0] - a[0], ny = b[1] - a[1], q = Math.hypot(nx, ny), f = v => ((v[0] - a[0]) * nx + (v[1] - a[1]) * ny) / q - q / 2, o = []
+        poly.forEach((v, i) => { const w = poly[(i + 1) % poly.length], u = f(v), z = f(w); if (u <= 0) o.push(v); if (u * z < 0) o.push([v[0] + (w[0] - v[0]) * u / (u - z), v[1] + (w[1] - v[1]) * u / (u - z)]) }); poly = o
+      }
+      if (poly.length < 3) continue
+      x.beginPath(); poly.forEach((v, i) => (i ? x.lineTo(...v) : x.moveTo(...v))); x.closePath()
+      const v = rnd(); x.fillStyle = master ? (v > .5 ? `rgba(255,226,140,${(v - .5) * .9})` : `rgba(90,60,10,${(.5 - v) * .55})`) : v > .5 ? `rgba(255,255,255,${(v - .5) * 1.1})` : v > .25 ? `rgba(40,60,70,${(.5 - v) * .5})` : `hsla(${140 + rnd() * 160},45%,55%,.12)`; x.fill()
+    }
+    const b = canvas(480, 480), y = b.getContext('2d'); y.drawImage(ballFlat(master ? 'masterball' : 'pokeball'), 0, 0); y.globalCompositeOperation = 'source-in'
+    const k = y.createLinearGradient(40, 40, 440, 440); (master ? [[0, '#FFE35A'], [.3, '#7DFF3C'], [.55, '#35F08C'], [1, '#2FC6D0']] : [[0, '#F59A4A'], [.28, '#FFE24F'], [.52, '#67C8F0'], [.75, '#5FB7B0'], [1, '#B09BE0']]).forEach(([p, q]) => k.addColorStop(p, q)); y.fillStyle = k; y.fillRect(0, 0, 480, 480)
+    at(x, b, REF.x, REF.y + (master ? 12 : 0), REF.r * (master ? .97 : 1), master ? .5 : .55); return c
+  },
+  /** The Best of XY : fond sombre semé d'étoiles à huit branches. */
+  etoiles() {
+    const c = canvas(), x = c.getContext('2d'); seed = 171
+    const star = (X, Y, r, h, a) => { x.fillStyle = `hsla(${h},75%,82%,${a})`; for (const [n, k, w] of [[4, 1, .16], [4, .55, .16]]) for (let i = 0; i < n; i++) { const t = i * Math.PI / 2 + (k < 1 ? Math.PI / 4 : 0); x.beginPath(); x.moveTo(X + Math.cos(t) * r * k, Y + Math.sin(t) * r * k); x.lineTo(X + Math.cos(t + Math.PI / 2) * r * w, Y + Math.sin(t + Math.PI / 2) * r * w); x.lineTo(X + Math.cos(t - Math.PI / 2) * r * w, Y + Math.sin(t - Math.PI / 2) * r * w); x.closePath(); x.fill() } }
+    for (let i = 0; i < 420; i++) star(rnd() * W, rnd() * H, 5 + rnd() ** 3 * 9, [280, 300, 340, 20, 210, 250][i % 6], .3 + rnd() * .55)
+    for (let i = 0; i < 26; i++) star(rnd() * W, rnd() * H, 20 + rnd() * 12, [280, 340, 20, 220][i % 4], .75); return c
+  },
+  /** Shiny Star V : grands arcs-en-ciel en cercles qui se croisent. */
+  arcs() {
+    const c = canvas(), x = c.getContext('2d'); x.globalCompositeOperation = 'lighter'; seed = 190
+    const ring = (X, Y, r, a, from, to) => { for (let k = 0; k < 26; k++) { x.strokeStyle = `hsla(${k * 11},100%,58%,${a * Math.sin((k + 1) / 27 * Math.PI)})`; x.lineWidth = 1.6; x.beginPath(); x.arc(X, Y, r + k * 1.25, from, to); x.stroke() } }
+    x.filter = 'blur(1px)'
+    for (const [X, Y] of [[60, 150], [300, 150], [540, 150], [180, 360], [420, 360], [60, 570], [300, 570], [540, 570], [180, 780], [420, 780], [-60, 360], [660, 360], [-60, 780], [660, 780]]) ring(X, Y, 118, .34 + rnd() * .22, rnd() * 6, rnd() * 6 + 3.6)
+    return c
+  },
+  /** 25e anniversaire : carrés et losanges emboîtés, en lignes de lumière. */
+  carres() {
+    const c = canvas(), x = c.getContext('2d'); seed = 25
+    const sq = (X, Y, s, rot, h, a) => { x.save(); x.translate(X, Y); x.rotate(rot); x.shadowColor = `hsla(${h},100%,60%,${a})`; x.shadowBlur = 9; x.strokeStyle = `hsla(${h},100%,70%,${a})`; x.lineWidth = 3; x.strokeRect(-s / 2, -s / 2, s, s); x.restore() }
+    for (let j = -1; j < 7; j++) for (let i = -1; i < 5; i++) {
+      const X = 60 + i * 160, Y = 60 + j * 160, h = (X * .5 + Y * .45 + 40) % 360
+      sq(X, Y, 120, 0, h, .42); sq(X, Y, 120, Math.PI / 4, (h + 40) % 360, .42); sq(X, Y, 50, 0, (h + 90) % 360, .5); sq(X + 80, Y + 80, 62, Math.PI / 4, (h + 150) % 360, .42)
+    }
+    return c
+  },
+  /** VMAX Climax : confettis de pixels, en traînées colorées. */
+  confettis() {
+    const c = canvas(), x = c.getContext('2d'); seed = 184; const s = 7.5
+    for (let j = 0; j < H / s; j++) for (let i = 0; i < W / s; i++) {
+      const d = Math.sin(i * .16 + j * .07) + Math.sin(i * .05 - j * .13 + 1.7) + Math.sin((i + j) * .1 + 4), p = Math.max(.02, (d - .55) * .42)
+      if (rnd() > p) continue
+      const h = (i * 5 + j * 3 + rnd() * 70) % 360, w = rnd() < .4 ? 2 : 1; x.fillStyle = `hsla(${h},92%,${60 + rnd() * 18}%,${.4 + rnd() * .4})`; x.fillRect(i * s, j * s + (i % 2 ? 2 : 0), s * w - 1.4, s - 1.4)
+    }
+    return c
+  },
+  /** VSTAR Universe : pastilles rondes de toutes tailles, qui se recouvrent. */
+  bulles() {
+    const c = canvas(), x = c.getContext('2d'); seed = 172
+    for (let i = 0; i < 2600; i++) { const r = 3 + rnd() ** 2 * 10, v = rnd(); x.fillStyle = v < .5 ? `rgba(255,255,255,${.1 + rnd() * .22})` : v < .78 ? `hsla(${[330, 200, 160, 55][i % 4]},75%,72%,${.14 + rnd() * .24})` : `rgba(40,60,70,${.05 + rnd() * .1})`; x.beginPath(); x.arc(rnd() * W, rnd() * H, r, 0, 7); x.fill() }
+    return c
+  },
+  /** Shiny Treasure ex : mosaïque de petits pavés. */
+  mosaique() {
+    const c = canvas(), x = c.getContext('2d'); seed = 191; const s = 6
+    for (let i = 0; i < 1700; i++) {
+      const X = Math.floor(rnd() * W / s) * s, Y = Math.floor(rnd() * H / s) * s, v = rnd()
+      x.fillStyle = v < .5 ? `rgba(255,255,255,${.14 + rnd() * .34})` : v < .85 ? `hsla(${[335, 190, 50, 270, 150][i % 5]},70%,76%,${.22 + rnd() * .3})` : `rgba(50,40,60,${.08 + rnd() * .12})`
+      x.fillRect(X, Y, s * (1 + Math.floor(rnd() * 4)), s * (1 + Math.floor(rnd() * 2.6))); if (v < .3) x.fillRect(X + s, Y + s, s * 2, s)
+    }
+    return c
+  },
+  /** GX Ultra Shiny : éclats de verre, foncés et clairs. Image = où foncer, plus ou moins. */
+  verre() {
+    const c = canvas(), x = c.getContext('2d'); seed = 8150
+    const pts = []; for (let k = 0; k < 9000 && pts.length < 230; k++) { const a = [rnd() * 700 - 50, rnd() * 940 - 50]; if (pts.every(b => Math.hypot(a[0] - b[0], a[1] - b[1]) > 36)) pts.push(a) }
+    for (const a of pts) {
+      let poly = [[-90, -90], [90, -90], [90, 90], [-90, 90]].map(v => [a[0] + v[0], a[1] + v[1]]); const near = pts.filter(b => b !== a && Math.hypot(a[0] - b[0], a[1] - b[1]) < 130)
+      for (const b of near) { const nx = b[0] - a[0], ny = b[1] - a[1], q = Math.hypot(nx, ny), f = v => ((v[0] - a[0]) * nx + (v[1] - a[1]) * ny) / q - q / 2, o = []; poly.forEach((v, i) => { const w = poly[(i + 1) % poly.length], u = f(v), z = f(w); if (u <= 0) o.push(v); if (u * z < 0) o.push([v[0] + (w[0] - v[0]) * u / (u - z), v[1] + (w[1] - v[1]) * u / (u - z)]) }); poly = o }
+      if (poly.length < 3) continue
+      // Chaque pierre est fendue en deux, comme sur la photo
+      const cutAt = Math.floor(poly.length / 2), A = poly.slice(0, cutAt + 1), B = [...poly.slice(cutAt), poly[0]]
+      for (const p of [A, B]) { x.beginPath(); p.forEach((v, i) => (i ? x.lineTo(...v) : x.moveTo(...v))); x.closePath(); x.fillStyle = `rgba(0,0,0,${.45 + rnd() * .55})`; x.fill() }
+    }
+    return c
+  },
+  /** Final Fantasy : fines paillettes de toutes les couleurs. */
+  paillettes() { const c = canvas(), x = c.getContext('2d'); seed = 13; grain(x, W, H, 15000, 70); return c },
+}
 const out = {}
 for (const d of ['contours', 'geant', 'tuiles', 'eclats']) for (const t of [...Object.keys(SYM), 'ball']) out[`${d}-${t}`] = D[d](t)
 out.feux = D.feux(); out.semis = D.semis(); out.moulinets = D.moulinets(); out.balls = D.balls('plat'); out.relief = D.balls('relief')
+for (const t of [...Object.keys(SYM), 'pokeball', 'love-ball', 'copain-ball', 'rapide-ball', 'sombre-ball', 'team-rocket']) out[`jp-symbole-${t}`] = J.symbole(t)
+for (const k of ['masterballs', 'pokeballs', 'etoiles', 'arcs', 'carres', 'confettis', 'bulles', 'mosaique', 'verre', 'paillettes']) out[`jp-${k}`] = J[k]()
+out['jp-terastal'] = J.terastal('pokeball'); out['jp-terastal-master'] = J.terastal('masterball')
 const pre = document.createElement('pre'); pre.id = 'out'
 pre.textContent = JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, c]) => [k, c.toDataURL('image/png')]))); document.body.append(pre)
 </script>
