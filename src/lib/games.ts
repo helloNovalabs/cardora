@@ -20,7 +20,7 @@ import { withExtLogo } from './extLogos'
 import { USD_TO_EUR } from './store'
 import { dayOf, euPrice, euRows, magicFix, pokeFigs, pokeFix } from './euPrices'
 import { jumboCards, jumboEnPic, JUMBO_SET } from './jumbos'
-import { SOLD, SOLD_AT, US_EN_ONLY, midPrice, noSale, pokePrice, saneMarket, usMain } from './priceAvg'
+import { SOLD, SOLD_AT, SOLD_LATE, US_EN_ONLY, midPrice, noSale, pokePrice, saneMarket, usMain } from './priceAvg'
 import { SUBS, TCG_PHOTOS, gapPic, isSubSeries, mainPic, matchTcg, officialPic, parentSet, rarityOf, subOf } from './subSeries'
 import { sortJp, sortZh } from './pokeRegions'
 
@@ -183,7 +183,8 @@ const ygoPrints = (c: YCard, setName?: string): { card: Card; price: Price }[] =
 export const magicPrice = (p: Record<string, string | null>): Price => {
   const eur = num(p.eur) ?? num(p.eur_foil), same = num(p.eur) ? num(p.usd) : num(p.usd_foil) ?? num(p.usd_etched)
   // Vingt fois le prix américain de la même version : la source s'est trompée de fiche (Le Douzième Docteur : 216 € pour une carte à 2 $)
-  if (eur != null && !(eur >= 20 && same && eur > same * 20)) return { value: eur, currency: 'EUR', source: 'Cardmarket (via Scryfall)', ...foilBy(num(p.eur_foil)) }
+  // L'inverse aussi : vingt fois moins cher qu'aux États-Unis (Smaug n° 249 : 300 € pour une carte dorée vendue 24 500 $, première annonce à 23 999 $)
+  if (eur != null && !(same && ((eur >= 20 && eur > same * 20) || (same >= 20 && same > eur * 20)))) return { value: eur, currency: 'EUR', source: 'Cardmarket (via Scryfall)', ...foilBy(num(p.eur_foil)), ...(same && Math.max(eur, same) >= 5 && Math.max(eur / same, same / eur) > 4 ? { unsure: true } : {}) }
   return { value: num(p.usd) ?? num(p.usd_foil) ?? num(p.usd_etched), currency: 'USD', source: 'TCGplayer (via Scryfall)', ...(num(p.usd) ? foilBy(num(p.usd_foil)) : {}) }
 }
 /** Le prix de la version brillante, à part */
@@ -834,7 +835,7 @@ export async function pokemonDetail(id: string): Promise<PokeDetail> {
     ?? (wrong ? null : pokePrice(id, figsH, tpEur, false, lowEur))
   const good = mixed && !mixed.us ? mixed : null
   const up = (v: number | null) => (v == null || !good ? v : Math.round(v * good.k * 100) / 100)
-  const price: Price = SOLD[id] ? { value: SOLD[id], currency: 'EUR', source: 'Ventes eBay', updated: SOLD_AT } : good ? {
+  const price: Price = SOLD[id] ? { value: SOLD[id], currency: 'EUR', source: 'Ventes eBay', updated: SOLD_LATE[id] ?? SOLD_AT } : good ? {
     value: good.v,
     avg1: good.k > 1 ? null : pick(cm?.avg1, cm?.['avg1-holo']),
     avg7: up(pick(cm?.avg7, cm?.['avg7-holo'])),

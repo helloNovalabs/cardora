@@ -2,6 +2,15 @@
  *  `before` passe avant la recherche du type de produit, `after` une fois les Pokémon traduits. */
 type R = [RegExp, string]
 export const POKE_TYPES: [RegExp, string, string][] = [
+  [/classic collection pack/i, 'Booster Collection Classique', 'booster collection classique'],
+  [/ultra[- ]premium collection/i, 'Collection Ultra-Premium', 'collection ultra premium'],
+  [/super[- ]premium collection/i, 'Collection Super-Premium', 'collection super premium'],
+  [/accessory pouch (special )?collection/i, 'Collection spéciale avec pochette', 'collection pochette'],
+  [/binder collection/i, 'Collection classeur', 'collection classeur'],
+  [/premium figure collection/i, 'Collection Premium avec figurine', 'collection premium figurine'],
+  [/figure collection/i, 'Collection avec figurine', 'collection figurine'],
+  [/tech sticker collection/i, 'Collection autocollant réajustable', 'collection autocollant'],
+  [/poster collection/i, 'Collection poster', 'collection poster'],
   [/build (&|and) battle stadium/i, 'Kit d’avant-première Stadium', 'kit avant premiere stadium'],
   [/trainer's toolkit/i, 'Nécessaire du Dresseur', 'necessaire du dresseur'],
   [/collector('s)? (chest|bundle)( tin)?/i, 'Coffre de collection', 'coffre de collection'],
@@ -43,6 +52,7 @@ const BEFORE: R[] = [
   [/[([](?:International(?: Edition)?|EU Exclusive)[)\]]/i, '(International Version)'], [/Live Code Card/i, 'avec code Live'], [/General Mills 25th Anniversary/i, 'promo céréales General Mills (25 ans)'], [/Portfolio & Booster/, 'Portfolio and Booster'],
   [/Battle Deck & 2 Booster Bundle/i, 'Battle Deck (avec 2 boosters)'], [/^Retail Exclusive Pokemon (.+) \+ Poke Ball Tin$/i, '$1 (avec une Boîte Poké Ball)'],
   [/\bSpring (?=\d{4})/, 'printemps '], [/\bSummer (?=\d{4})/, 'été '], [/\bFall (?=\d{4})/, 'automne '], [/\(Q1 (\d{4})\)/, '(début $1)'], [/\(Q2 (\d{4})\)/, '(printemps $1)'], [/\(Q3 (\d{4})\)/, '(été $1)'], [/\(Q4 (\d{4})\)/, '(automne $1)'],
+  [/\bDay Pikachu\b/i, 'Pikachu de jour'], [/\bNight Pikachu\b/i, 'Pikachu de nuit'],
   // Noms officiels
   [/Azure Legends/i, 'Légendes Azur'], [/Slashing Legends/i, 'Légendes Tranchantes'], [/Paradox Destinies/i, 'Destinée Paradoxe'], [/Paradox Clash/i, 'Choc Paradoxe'], [/Mega Forces/i, 'Méga Puissances'], [/Mega Moonlit/i, 'Méga Clair de Lune'],
   [/Lumiose City/i, 'Illumis'], [/Vibrant Paldea/i, 'Magnifique Paldea'], [/Wonderful Waters/i, 'Eaux Extraordinaires'],

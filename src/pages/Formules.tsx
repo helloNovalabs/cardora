@@ -4,7 +4,9 @@ import '../formules.css'
 import { getAppLang, t as tr } from '../lib/i18n'
 import { goStripe, goUltra, tierIn, usePlus } from '../lib/plus'
 import { FAIR_PAGES, FAIR_READS, PRICE, RIGHTS, SELLER, TIER_NAME, type Paid, type Tier } from '../lib/plusInfo'
-import { useAccount } from '../lib/sync'
+import { OFFER, offerPrice, party } from '../lib/fete'
+import { saveOffer, useAccount } from '../lib/sync'
+import '../fete.css'
 
 const eur = (cents: number) => (cents / 100).toLocaleString(getAppLang(), { style: 'currency', currency: 'EUR' })
 const day = (d: string) => new Date(d).toLocaleDateString(getAppLang(), { day: 'numeric', month: 'long', year: 'numeric' })
@@ -19,6 +21,9 @@ export default function Formules() {
   const [pick, setPick] = useState<Paid>('plus'), [sure, setSure] = useState(false)
   const [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null)
   const on: Tier = mine ? tier : pick
+  // L'offre du Nouvel An : gardée dans le compte, elle reste après le 10 janvier
+  const kept = !mine && acc.profile.offer === OFFER, offer = !mine && (kept || party() != null)
+  const keep = () => run(() => saveOffer(OFFER).catch(() => 'Pas pu enregistrer. Vérifie ta connexion internet et réessaie.'), true)
   const run = async (f: () => Promise<string | null>, stay = false) => { setBusy(true); setErr(null); const e = await f(); setErr(e); if (e || stay) { setBusy(false); setSure(false) } }
   const month = (n: number) => tr('{n} par mois', { n }), yes = (b: boolean) => (b ? <Yes /> : <No />)
   const rows: [string, (t: Tier) => ReactNode, string?][] = [
@@ -40,9 +45,14 @@ export default function Formules() {
         {thanks && !mine && data && <p role="status">{tr('Ton paiement est en cours de confirmation. Recharge la page dans une minute.')}</p>}
       </header>
 
+      {offer && <section className="fo-offer" role={kept ? 'status' : undefined}>
+        <b>{kept ? tr('Ton offre du Nouvel An est gardée') : tr('Offre du Nouvel An, jusqu’au 10 janvier')}</b>
+        <span>{kept ? tr('Ton premier mois de Pro ou Ultra sera à moitié prix quand les abonnements ouvriront.') : tr('Ton premier mois de Pro ou Ultra à moitié prix.')}</span>
+      </section>}
+
       <table className={'fo-tab on-' + on}>
         <thead><tr><td />{TIERS.map(t => {
-          const inside = <><b>{tr(TIER_NAME[t])}</b><small className="num">{t === 'free' ? '0 €' : eur(PRICE[t])}</small></>
+          const inside = <><b>{tr(TIER_NAME[t])}</b><small className="num">{t === 'free' ? '0 €' : eur(PRICE[t])}</small>{offer && t !== 'free' && <small className="num fo-cut">{tr('1er mois {p}', { p: eur(offerPrice(t)) })}</small>}</>
           return <th key={t} scope="col" className={t}>{t === 'free' || mine ? <span>{inside}</span> : <button type="button" aria-pressed={pick === t} onClick={() => setPick(t)}>{inside}</button>}</th>
         })}</tr></thead>
         <tbody>{rows.map(([l, f, more]) => (
@@ -55,17 +65,24 @@ export default function Formules() {
           : <button className="btn primary" onClick={() => setSure(true)}>{tr('Passer à Ultra')}</button>)}
         <button className="btn" disabled={busy} onClick={() => run(() => goStripe('gerer'))}>{tr('Gérer ou résilier')}</button>
       </div>
-        : data && !data.open ? <p className="muted">{tr('Les abonnements ne sont pas encore ouverts. En attendant, tout est ouvert à tout le monde.')}</p>
+        : data && !data.open ? <div className="fo-pay">
+          {offer && !kept && (acc.email
+            ? <button className="btn primary" disabled={busy} onClick={keep}>{busy ? tr('Un instant…') : tr('Garder mon offre')}</button>
+            : <Link className="btn primary" to="/compte?creer=1">{tr('Créer un compte pour garder l’offre')}</Link>)}
+          <p className="muted">{tr('Les abonnements ne sont pas encore ouverts. En attendant, tout est ouvert à tout le monde.')}{offer && !kept && ' ' + tr('Garder l’offre ne coûte rien et ne t’engage à rien.')}</p>
+        </div>
           : <div className="fo-pay">
             {acc.email
-              ? <button className="btn primary" disabled={busy || !data} onClick={() => run(() => goStripe('payer', pick))}>{busy ? tr('Ouverture du paiement…') : tr('Prendre {f} et payer {p} par mois', { f: TIER_NAME[pick], p: eur(PRICE[pick]) })}</button>
+              ? <button className="btn primary" disabled={busy || !data} onClick={() => run(async () => (offer && !kept ? await saveOffer(OFFER) : null) ?? goStripe('payer', pick))}>{busy ? tr('Ouverture du paiement…') : offer ? tr('Prendre {f} et payer {p} maintenant', { f: TIER_NAME[pick], p: eur(offerPrice(pick)) }) : tr('Prendre {f} et payer {p} par mois', { f: TIER_NAME[pick], p: eur(PRICE[pick]) })}</button>
               : <Link className="btn primary" to="/compte?creer=1">{tr('Créer un compte pour s’abonner')}</Link>}
+            {offer && <p>{tr('Offre du Nouvel An : {a} le premier mois, puis {b} par mois.', { a: eur(offerPrice(pick)), b: eur(PRICE[pick]) })}</p>}
             <p className="small muted">{tr('Sans engagement. Renouvelé chaque mois au même prix, jusqu’à ce que tu résilies ici en deux clics. Le paiement se fait chez Stripe : Cardora ne voit pas ta carte bancaire.')}</p>
           </div>}
       {err && <p role="alert" style={{ color: 'var(--down)' }}>{tr(err)}</p>}
 
       <section className="fo-law small">
         <h2>{tr('Conditions')}</h2>
+        {offer && <p>{tr('Offre du Nouvel An : à garder dans ton compte du 1er au 10 janvier 2027, une fois par personne. Le premier mois coûte {a} pour Pro ou {b} pour Ultra, puis {c} ou {d} par mois.', { a: eur(offerPrice('plus')), b: eur(offerPrice('ultra')), c: eur(PRICE.plus), d: eur(PRICE.ultra) })}</p>}
         <p>{tr('Illimité veut dire un usage normal pour une personne : au-delà de {n} scans ou {p} pages dans le mois, Cardora s’arrête jusqu’au mois suivant.', { n: FAIR_READS.toLocaleString(getAppLang()), p: FAIR_PAGES })}</p>
         <p>{tr('Vendu par {n}.', { n: SELLER.name })} {SELLER.siret && `SIRET ${SELLER.siret}. `}{tr('Une question ou un problème :')} <a className="link" href={`mailto:${SELLER.contact}`}>{SELLER.contact}</a>.</p>
         <p>{tr('Tu as 14 jours après l’achat pour changer d’avis : écris à cette adresse et tu es remboursé.')} {tr('Si tu as moins de 18 ans, demande d’abord à tes parents.')}</p>

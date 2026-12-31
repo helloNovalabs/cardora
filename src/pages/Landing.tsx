@@ -1,6 +1,6 @@
 import { SetLogo, setLabel, useSetNames } from '../components/SetLogo'
 import { Showcase } from '../components/Showcase'
-import { t } from '../lib/i18n'
+import { getAppLang, t } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Brand } from '../components/Brand'
@@ -18,6 +18,9 @@ import { marketCards, type MarketCard } from '../lib/market'
 import { fmt } from '../lib/store'
 import { enterAsGuest } from '../lib/gateState'
 import type { GameId, SetInfo } from '../lib/types'
+import { NewYearBand } from '../components/NewYearBand'
+import { offerPrice, party } from '../lib/fete'
+import { PRICE, RIGHTS, TIER_NAME, type Tier } from '../lib/plusInfo'
 import { CardFlow } from '../components/CardFlow'
 import { Socials } from '../components/Socials'
 import '../landing.css'
@@ -158,6 +161,30 @@ function Faq() {
   )
 }
 
+/** Les trois formules en bref ; le tableau complet est dans l'appli. */
+function Plans({ go }: { go: (to: string) => void }) {
+  const deal = party() != null
+  const eur = (c: number) => (c / 100).toLocaleString(getAppLang(), { style: 'currency', currency: 'EUR' })
+  const text: Record<Tier, string> = {
+    free: t('Ta collection, les prix du jour et {n} scans par IA par mois.', { n: RIGHTS.free.reads }),
+    plus: t('{n} scans par IA, 6 mois de prix, les cartes gradées et {a} alertes.', { n: RIGHTS.plus.reads, a: RIGHTS.plus.alerts }),
+    ultra: t('Tout sans limite, l’export vers Excel et ton bénéfice par carte.'),
+  }
+  return (
+    <section className="wl-plans" id="formules">
+      <Head title={t('Les formules')} />
+      <ul>{(['free', 'plus', 'ultra'] as Tier[]).map(k => (
+        <li key={k}>
+          <h3>{t(TIER_NAME[k])}</h3>
+          <strong className="num">{k === 'free' ? '0 €' : <>{eur(PRICE[k])}<small>{t('par mois')}</small></>}</strong>
+          {deal && k !== 'free' && <em>{t('1er mois {p}', { p: eur(offerPrice(k)) })}</em>}
+          <p>{text[k]}</p>
+        </li>))}</ul>
+      <div className="wl-cta"><button className="wl-btn lg" onClick={() => go('/formules')}>{t('Comparer les formules')}</button><span>{t('Les abonnements ne sont pas encore ouverts. En attendant, tout est ouvert à tout le monde.')}</span></div>
+    </section>
+  )
+}
+
 /** Fait apparaître les blocs quand ils arrivent à l'écran. */
 function useReveal() {
   useEffect(() => {
@@ -255,6 +282,8 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
 
       <div className="wl-band"><LogoMarquee games={games()} /></div>
 
+      <NewYearBand go={go} />
+
       <Tour />
 
       <Showcase />
@@ -286,6 +315,8 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
       </section>
 
       <div id="essai"><TryBinder list={market} /></div>
+
+      <Plans go={go} />
 
       <section className="wl-sec wl-faq-sec" id="questions">
         <Head title={t('Tes questions')} text={t('Tout ce qu’on nous demande avant de créer un compte.')} />

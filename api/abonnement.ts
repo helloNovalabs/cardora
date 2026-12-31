@@ -9,18 +9,19 @@
  * Réglages Vercel : STRIPE_SECRET_KEY (sk_test_… pour essayer, sk_live_… ensuite), SUPABASE_SECRET_KEY. SQL 011 et 013.
  * Sans clé Stripe, open vaut false et rien n'apparaît dans l'appli.
  */
+import { OFFER, OFFER_CUT } from '../src/lib/fete.js'
 import { PRICE, TIER_NAME, type Paid } from '../src/lib/plusInfo.js'
 import { alive, readRow, refresh, stateOf, stripe, stripeKey, subsOf, tierOfSub, writeRow } from './_plus.js'
 
 export const maxDuration = 30
 const SB = 'https://rjnodshmmhdkfskmqwbf.supabase.co'
 
-async function whoIs(req: Request, key: string): Promise<{ id: string; email?: string } | null> {
+async function whoIs(req: Request, key: string): Promise<{ id: string; email?: string; offer?: unknown } | null> {
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
   if (!token) return null
   const r = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` } }).catch(() => null)
-  const u = r?.ok ? ((await r.json()) as { id?: string; email?: string }) : null
-  return u?.id ? { id: u.id, email: u.email } : null
+  const u = r?.ok ? ((await r.json()) as { id?: string; email?: string; user_metadata?: { offer?: unknown } }) : null
+  return u?.id ? { id: u.id, email: u.email, offer: u.user_metadata?.offer } : null
 }
 const out = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
@@ -96,9 +97,13 @@ export async function POST(req: Request): Promise<Response> {
       await writeRow(key, { user_id: user.id, customer })
     }
     const meta = { app: 'cardora', user_id: user.id, tier }
+    // L'offre du Nouvel An gardée dans le compte : premier mois à moitié prix, seulement pour un premier abonnement
+    const gift = user.offer === OFFER && !(await subsOf(customer)).length
+      ? (await stripe<{ id: string }>('coupons', { name: 'Nouvel An 2027', amount_off: OFFER_CUT[tier], currency: 'eur', duration: 'once', max_redemptions: 1, metadata: { app: 'cardora' } })).id : null
     const s = await stripe<{ url: string }>('checkout/sessions', {
       mode: 'subscription', customer, client_reference_id: user.id, locale: 'auto', metadata: meta, subscription_data: { metadata: meta },
       line_items: { 0: { quantity: 1, price_data: { currency: 'eur', unit_amount: PRICE[tier], recurring: { interval: 'month' }, product_data: { name: `Cardora ${TIER_NAME[tier]}` } } } },
+      ...(gift ? { discounts: { 0: { coupon: gift } } } : {}),
       success_url: `${site}/formules?merci=1`, cancel_url: `${site}/formules`,
     })
     return out({ url: s.url })

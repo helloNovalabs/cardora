@@ -76,5 +76,12 @@ describe('Magic : fiche européenne qui n’est pas la bonne', () => {
     expect(p({ eur_foil: '216', usd_foil: '2.1' })).toMatchObject({ value: 2.1, currency: 'USD' })
     expect(p({ eur: '49', usd: '180' })).toMatchObject({ value: 49, currency: 'EUR' })
     expect(p({ eur: '30', usd_foil: '1' })).toMatchObject({ value: 30, currency: 'EUR' })
+    // Smaug n° 249, Will Riker n° 519 : le chiffre européen est une erreur
+    expect(p({ eur_foil: '300', usd_foil: '24500' })).toMatchObject({ value: 24500, currency: 'USD' })
+    expect(p({ eur_foil: '0.02', usd_foil: '27.29' })).toMatchObject({ value: 27.29, currency: 'USD' })
+    // Entre 4 et 20 fois : le prix européen reste, avec « Prix peu sûr »
+    expect(p({ eur: '477', usd: '2800' })).toMatchObject({ value: 477, currency: 'EUR', unsure: true })
+    expect(p({ eur: '49', usd: '180' }).unsure).toBeUndefined()
+    expect(p({ eur: '0.02', usd: '1' })).toMatchObject({ value: 0.02, currency: 'EUR' })
   })
 })

@@ -14,3 +14,6 @@
   .fo-tab, .fo-tab :is(thead, tbody) { display: block; } .fo-tab tr { display: grid; grid-template-columns: repeat(3, 1fr); } .fo-tab thead { position: sticky; top: 0; z-index: 2; background: var(--bg); } .fo-tab thead td { display: none; } .fo-tab :is(td, thead th) { width: auto; }
   .fo-tab tbody th { grid-column: 1 / -1; padding: 16px 0 6px; border: 0; font-size: 15.5px; } .fo-tab tbody td { display: grid; place-items: center; min-height: 46px; padding: 6px 4px 12px; font-size: 15px; } .fo-tab.on-plus tbody .plus, .fo-tab.on-ultra tbody .ultra { margin-bottom: 0; border-radius: 12px 12px 0 0; }
 }
+/* Les trois formules en une ligne : accueil et compte */
+.ps-f-in { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--line); color: var(--text); text-decoration: none; } .ps-f-in > span { display: grid; gap: 4px; padding: 18px 20px; } .ps-f-in > span + span { border-left: 1px solid var(--line); } .ps-f-in b { font-size: 16px; } .ps-f-in strong { font: 800 26px/1.1 var(--display); letter-spacing: -.02em; } .ps-f-in small { color: var(--text-2); font-size: 14px; } .ps-f-in .on b { color: var(--act); }
+@media (max-width: 760px) { .ps-f-in > span { padding: 14px 10px; } .ps-f-in > span:first-child { padding-left: 0; } .ps-f-in strong { font-size: 21px; } .ps-f-in small { font-size: 13px; } }

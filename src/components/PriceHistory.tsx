@@ -35,7 +35,7 @@ export function PriceHistory({ cardKey, price, tracked, sealed }: { cardKey: str
   const cur = price?.currency ?? 'EUR'
   const raw = useHistory(cardKey, cur), k = price?.k ?? 1
   // Prix fixé d'après les ventes eBay : la courbe repart du jour où il a été fixé
-  const hist = raw && isSold(price) ? raw.filter(p => p.d > SOLD_AT) : raw && k !== 1 ? raw.map(p => ({ ...p, v: p.v * k })) : raw
+  const hist = raw && isSold(price) ? raw.filter(p => p.d > (price?.updated ?? SOLD_AT)) : raw && k !== 1 ? raw.map(p => ({ ...p, v: p.v * k })) : raw
   const { history } = useRights(), ranges = RANGES.filter(r => r[1] <= history + 1)
   const [asked, setRange] = useState('6m'), range = ranges.some(r => r[0] === asked) ? asked : ranges[ranges.length - 1][0]
 

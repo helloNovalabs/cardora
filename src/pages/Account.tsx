@@ -1,3 +1,4 @@
+import { PlansStrip } from '../components/PlansStrip'
 import { INSTAGRAM } from '../components/Socials'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -99,6 +100,8 @@ function Me() {
 
       <Games owned={top} />
 
+      <PlansStrip />
+
       <section className="mo-sec">
         <h2>{tr('Réglages')}</h2>
         <div className="mo-sets">
@@ -123,7 +126,7 @@ function Me() {
           </div>
           <div>
             <h3>Cardora</h3>
-            {plus && <Link to="/formules" className="ln"><IReceipt /><span>{plus.plus ? tr('Mon abonnement') : tr('Les formules')}<small>{tr(TIER_NAME[tierIn(plus)])}</small></span><IChevron /></Link>}
+            <Link to="/formules" className="ln"><IReceipt /><span>{plus?.plus ? tr('Mon abonnement') : tr('Les formules')}<small>{tr(TIER_NAME[tierIn(plus)])}</small></span><IChevron /></Link>
             <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="ln"><IInsta /><span>Instagram<small>@cardoratcg</small></span><IChevron /></a>
             <Link to="/nouveautes" className="ln"><IStar /><span>{tr('Nouveautés')}</span><IChevron /></Link>
             <button className="ln" onClick={() => signOut()}><IOut /><span>{tr('Se déconnecter')}<small>{tr('Tes cartes restent sur cet appareil')}</small></span></button>

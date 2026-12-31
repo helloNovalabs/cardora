@@ -10,7 +10,9 @@ export type Item = { x: TcgSealed; set: SetInfo; setName: string; name: string; 
 export type KindId = 'booster' | 'display' | 'coffret' | 'deck'
 
 export function kindOf(name: string): KindId {
-  if (/booster (box|display|bundle)/i.test(name)) return 'display'
+  if (/booster (box|display)/i.test(name)) return 'display'
+  if (/booster bundle/i.test(name)) return 'coffret'
+  if (/collection pack$/i.test(name)) return 'booster'
   if (/build (&|and) battle|prerelease|trove|blister|collection|tin\b/i.test(name)) return /blister/i.test(name) ? 'booster' : 'coffret'
   const k = guessKind(name.replace(/\b(master case|case|display)\b/gi, ''))
   return k === 'booster' || k === 'display' || k === 'deck' ? k : 'coffret'

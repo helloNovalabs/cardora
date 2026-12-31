@@ -4,6 +4,7 @@ import { boxRows, dayOf, euBox, euPrice, euRows, shinyOnly } from './euPrices'
 import type { Card, GameId, Price, SetInfo } from './types'
 import { USD_TO_EUR } from './rate'
 import { groupDate } from './tcgDate'
+import { boxContent, type Content } from './boxContent'
 import SEALED_PICS from '../data/sealedPics.json'
 
 /** Données TCGplayer (via TCGCSV, mis à jour chaque jour) pour tous les jeux qui n'ont pas d'API à eux.
@@ -16,11 +17,11 @@ type P = { productId: number; name: string; imageCount: number; extendedData: { 
 type Pr = { productId: number; marketPrice: number | null; lowPrice: number | null; midPrice: number | null; subTypeName: string }
 
 /** Ce qu'on garde d'un produit (le fichier complet est lourd). */
-interface Lite { id: number; name: string; num?: string; r?: string; img: boolean; wide?: boolean }
+interface Lite { id: number; name: string; num?: string; r?: string; img: boolean; wide?: boolean; /** Ce qu'il y a dedans (produit fermé) */ in?: Content[] }
 /** Carte qui se joue à l'horizontale, mais photographiée debout : les Sites de Sorcery, les champs de bataille de Riftbound. */
 export const isWide = (cat: number, ext: { name: string; value: string }[] = []) =>
   ext.some(e => (cat === 77 && e.name === 'CardCategory' && e.value === 'Site') || (cat === 89 && e.name === 'Card Type' && /battlefield/i.test(e.value)))
-export interface TcgSealed { id: number; name: string; image: string; price: Price | null; src: string }
+export interface TcgSealed { id: number; name: string; image: string; price: Price | null; src: string; /** Ce qu'il y a dedans, quand le vendeur le dit */ in?: Content[] }
 
 /** TCGplayer laisse parfois des codes de page web dans les noms (« Yugi&apos;s »). */
 export const plain = (s: string) => s.replace(/&(apos|#39);/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')
@@ -42,11 +43,12 @@ export async function tcgSets(cat: number): Promise<SetInfo[]> {
 /** Une carte à code pour le jeu en ligne (« Code Card - … ») : ni une carte à collectionner ni du scellé, jamais montrée. */
 export const isCodeCard = (p: { name: string; r?: string }) => /\bcode card\b/i.test(p.name) || /^code card$/i.test(p.r ?? '')
 
+const inside = (text?: string) => { const c = boxContent(text); return c.length ? { in: c } : {} }
 async function products(cat: number, group: string) {
   const all = await cachedMap<{ results: P[] }, Lite[]>(`${BASE}/${cat}/${group}/products`, 24, d =>
     d.results.map(p => {
       const ext = (n: string) => p.extendedData?.find(e => e.name === n)?.value
-      return { id: p.productId, name: plain(p.name), num: ext('Number'), r: ext('Rarity'), img: p.imageCount > 0, ...(isWide(cat, p.extendedData) ? { wide: true } : {}) }
+      return { id: p.productId, name: plain(p.name), num: ext('Number'), r: ext('Rarity'), img: p.imageCount > 0, ...(isWide(cat, p.extendedData) ? { wide: true } : {}), ...(ext('Number') ? {} : inside(ext('CardText'))) }
     }))
   // Après le cache : une liste gardée avant ce tri est triée aussi
   return all.filter(p => !isCodeCard(p))
@@ -101,7 +103,8 @@ export const tcgImage = (id: number | string, size: '200w' | '400w' | 'in_1000x1
 const SEALED_NAME = /\b(booster (box|pack|case|display|bundle)|box case|prerelease (player )?(kit|pack)|player kit|starter (deck|set)|trial deck|challenger series deck|expansion (pack|deck set)|deck set|draft set|collectors? (pack|set)|collection box|gift box|phat pack|(battle|strike|core|amp) pack|battle matrix|card game\b.*\bset|bundle|display|playmat|sleeves|deck box)\b/i
 export function isSealed(p: { num?: string; r?: string; name: string }): boolean {
   if (p.num) return false
-  return !p.r || SEALED_NAME.test(p.name) || (/^none$/i.test(p.r) && /^[^(]*\b(card game|pack|set|deck|kit)$/i.test(p.name.trim()))
+  // « Event Pack 14 », « Judge Pack Vol.17 -Event- », « Special Anniversary Pack 2020 » : des paquets fermés aussi
+  return !p.r || SEALED_NAME.test(p.name) || (/^none$/i.test(p.r) && !/\bDLC\b/.test(p.name) && /^[^(]*\b(card game|pack|set|deck|kit|case|value box)( \d{1,4})?( vol\.? ?\d+)?( -[^-]*-)?$/i.test(p.name.trim()))
 }
 
 /** Seulement les numéros et les noms d'une extension (sans les prix) : pour chercher vite une carte dans tout un jeu. */
@@ -117,7 +120,7 @@ export async function tcgSet(game: GameId, cat: number, group: string) {
   for (const p of list) {
     const price = priceOf(fig(p.id))
     if (isSealed(p)) {
-      sealed.push({ id: p.id, name: p.name, image: p.img ? tcgImage(p.id) : '', price: euBox(box, p.id, price), src: `${cat}/${group}/${p.id}` })
+      sealed.push({ id: p.id, name: p.name, image: p.img ? tcgImage(p.id) : '', price: euBox(box, p.id, price), src: `${cat}/${group}/${p.id}`, ...(p.in ? { in: p.in } : {}) })
       continue
     }
     const key = `${game}:${p.id}`

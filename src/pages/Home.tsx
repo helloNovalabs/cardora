@@ -1,3 +1,5 @@
+import { NewYearBand } from '../components/NewYearBand'
+import { PlansStrip } from '../components/PlansStrip'
 import { hasUnseenNews, SEEN, UPDATES } from '../lib/news'
 import { useState } from 'react'
 import { getAppLang, t as tr } from '../lib/i18n'
@@ -75,6 +77,7 @@ export default function Home() {
       <RiseAlert s={s} />
       <WishAlert />
       <NewsBar />
+      <NewYearBand />
       <section className="hh">
         <div className="hh-v">
           <span className="hh-l">{s.sealed?.length ? tr('Tes cartes valent') : tr('Ta collection vaut')}</span>
@@ -146,6 +149,7 @@ export default function Home() {
 
       <Later><Upcoming /></Later>
       <Later><MarketTop /></Later>
+      <PlansStrip />
     </div>
   )
 }
@@ -161,6 +165,7 @@ function Welcome() {
   const games = GAMES.filter(g => (getAppLang() === 'fr' ? ['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'riftbound', 'swu', 'fftcg', 'fab'] : ['pokemon', 'onepiece', 'yugioh', 'magic', 'lorcana', 'dbfw', 'swu', 'digimon', 'fab']).includes(g.id))
   return (
     <div className="stack fade-in hm vt" style={{ gap: 34 }}>
+      <NewYearBand />
       <section className="vt-hero">
         <div className="vt-txt">
           <h1>{tr('Le prix de tes cartes, chaque jour')}</h1>
@@ -186,6 +191,7 @@ function Welcome() {
       </section>
       <MarketTop />
       <Upcoming />
+      <PlansStrip />
       <TrustStrip />
     </div>
   )

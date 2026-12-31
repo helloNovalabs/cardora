@@ -19,11 +19,13 @@ import { useMode } from './lib/mode'
 import Home from './pages/Home'
 import { Toaster } from './components/Toaster'
 import { GamePick } from './components/GamePick'
+import { NewYearOpening } from './components/NewYear'
 import { Rescue } from './components/Crash'
 const Explore = lazy(() => import('./pages/Explore'))
 const Sets = lazy(() => import('./pages/Sets'))
 const SetPage = lazy(() => import('./pages/SetPage'))
 const CardPage = lazy(() => import('./pages/CardPage'))
+const ProductPage = lazy(() => import('./pages/ProductPage'))
 const Add = lazy(() => import('./pages/Add'))
 const Account = lazy(() => import('./pages/Account'))
 const Invest = lazy(() => import('./pages/Invest'))
@@ -56,7 +58,7 @@ type Tab = { to: string; label: string; short: string; icon: ReactNode; match: (
 const MENU: Tab[] = [
   { to: '/', label: 'Accueil', short: 'Accueil', icon: <IHome />, match: p => p === '/' },
   { to: '/classeurs', label: 'Ma collection', short: 'Collection', icon: <IBinder />, match: p => ['/classeurs', '/collection', '/envies', '/stats', '/carte'].some(x => p.startsWith(x)) },
-  { to: '/jeux', label: 'Catalogue', short: 'Catalogue', icon: <ICards />, match: p => p.startsWith('/jeux') },
+  { to: '/jeux', label: 'Catalogue', short: 'Catalogue', icon: <ICards />, match: p => p.startsWith('/jeux') || p.startsWith('/produit') },
   { to: '/boutique', label: 'Marché', short: 'Marché', icon: <IBag />, match: p => p.startsWith('/boutique') },
   { to: '/investir', label: 'Investissement', short: 'Investir', icon: <IChart />, match: p => p.startsWith('/investir') },
 ]
@@ -187,7 +189,7 @@ export default function App() {
   const welcome = useWelcome(pathname)
   if (gate) return <Gate go={to => nav(to)} />
 
-  if (welcome.show) return <Suspense fallback={null}><Landing key={appLang} onPass={welcome.pass} /></Suspense>
+  if (welcome.show) return <><Suspense fallback={null}><Landing key={appLang} onPass={welcome.pass} /></Suspense><NewYearOpening go={to => { welcome.pass(); nav(to) }} /></>
 
   return (
     <div className="shell">
@@ -216,6 +218,7 @@ export default function App() {
           <Route path="/jeux/:game" element={<Sets />} />
           <Route path="/jeux/:game/:setId" element={<SetPage />} />
           <Route path="/carte/:game/:setId/:id" element={<CardPage />} />
+          <Route path="/produit/:game/:setId/:id" element={<ProductPage />} />
           <Route path="/ajouter" element={<Add />} />
           <Route path="/classeurs" element={<Binders />} />
           <Route path="/collection" element={<Collection />} />
@@ -250,6 +253,7 @@ export default function App() {
       </main>
 
       <CallHost />
+      {!pathname.startsWith('/compte') && <NewYearOpening go={to => nav(to)} />}
       <nav className="dock" aria-label="Menu">
         <div className="dock-bar">
           {dock.map((x, i) => (

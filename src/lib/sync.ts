@@ -13,7 +13,9 @@ export interface Profile { first?: string; last?: string; pseudo?: string; count
   /** La carte de sa collection choisie comme photo de profil (sa clé). */
   face?: string
   /** La version des conditions d'utilisation acceptée à l'inscription (lib/terms.ts). */
-  terms?: string }
+  terms?: string
+  /** L'offre gardée avant l'ouverture des abonnements (lib/fete.ts). */
+  offer?: string }
 interface Account { email: string | null; status: SyncStatus; savedAt: number | null; profile: Profile; since: string | null }
 
 let account: Account = { email: null, status: 'off', savedAt: null, profile: {}, since: null }
@@ -129,7 +131,7 @@ export function startSync() {
     base = id ? readBase(id) : null
     const meta = (session?.user.user_metadata ?? {}) as Profile
     set({ email: session?.user.email ?? null, status: id ? 'sync' : 'off', since: session?.user.created_at ?? null,
-      profile: { first: meta.first, last: meta.last, pseudo: meta.pseudo, country: meta.country, games: Array.isArray(meta.games) ? meta.games : undefined, face: typeof meta.face === 'string' ? meta.face : undefined } })
+      profile: { first: meta.first, last: meta.last, pseudo: meta.pseudo, country: meta.country, games: Array.isArray(meta.games) ? meta.games : undefined, face: typeof meta.face === 'string' ? meta.face : undefined, offer: typeof meta.offer === 'string' ? meta.offer : undefined } })
     // on sort du rappel avant d'appeler la base (recommandé par Supabase)
     if (id) window.setTimeout(() => { if (running) again = true; else void sync() }, 0)
   })).catch(() => {})
@@ -165,7 +167,7 @@ export async function verifyCode(email: string, token: string, profile?: Profile
 }
 /** Change prénom, nom, pseudo ou pays (et garde les jeux choisis). Renvoie un message d'erreur ou null. */
 export async function saveProfile(p: Profile) {
-  const profile = { ...cleanProfile(p), ...(account.profile.games ? { games: account.profile.games } : {}), face: account.profile.face }
+  const profile = { ...cleanProfile(p), ...(account.profile.games ? { games: account.profile.games } : {}), face: account.profile.face, offer: account.profile.offer }
   // null efface un champ vidé (undefined serait ignoré par Supabase)
   const { error } = await (await sb()).auth.updateUser({ data: { first: profile.first ?? null, last: profile.last ?? null, pseudo: profile.pseudo ?? null, country: profile.country ?? null, ...(profile.terms ? { terms: profile.terms } : {}) } })
   if (error) return 'Pas pu enregistrer. Vérifie ta connexion internet et réessaie.'
@@ -185,6 +187,13 @@ export async function saveFace(face: string) {
   const { error } = await (await sb()).auth.updateUser({ data: { face: face.slice(0, 120) } })
   if (error) return 'Pas pu enregistrer. Vérifie ta connexion internet et réessaie.'
   set({ profile: { ...account.profile, face } })
+  return null
+}
+/** Garde l'offre du moment dans le compte. Renvoie un message d'erreur ou null. */
+export async function saveOffer(offer: string) {
+  const { error } = await (await sb()).auth.updateUser({ data: { offer } })
+  if (error) return 'Pas pu enregistrer. Vérifie ta connexion internet et réessaie.'
+  set({ profile: { ...account.profile, offer } })
   return null
 }
 /** Ses jeux préférés (vide si pas de compte ou pas choisis). */

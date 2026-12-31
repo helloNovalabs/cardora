@@ -4,6 +4,7 @@ import { enterAsGuest } from '../lib/gateState'
 import { AppLangPicker } from './AppLang'
 import { Brand } from './Brand'
 import { CardFlow } from './CardFlow'
+import { NewYearOpening } from './NewYear'
 import { Socials } from './Socials'
 import '../gate.css'
 
@@ -32,6 +33,7 @@ export function Gate({ go }: { go: (to: string) => void }) {
           <button type="button" onClick={() => go('/confidentialite')}>{tr('Confidentialité')}</button>
         </div>
       </div>
+      <NewYearOpening go={go} />
     </div>
   )
 }

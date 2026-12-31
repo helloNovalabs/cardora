@@ -47,8 +47,8 @@ async function pokeSetOf(list: SetInfo[], group: string) {
   return hit.length === 1 ? hit[0] : undefined
 }
 
-/** Sous le prix d'un produit scellé : d'où il vient, comment il bouge, ce qu'il y a dedans et où l'acheter. Rien n'est affiché sans vraie donnée. */
-export function SealedInfo({ x, onClose, bare }: { x: Sealed; onClose: () => void; /** Sans le bouton « Où l'acheter » : les vendeurs sont déjà en dessous */ bare?: boolean }) {
+/** Tout ce qu'on sait d'un produit fermé : son prix suivi, son extension, les cartes recherchées. `known` : l'extension, quand la page la connaît déjà. */
+export function useSealed(x: Sealed, known?: SetInfo) {
   const [price, setPrice] = useState<Price | null>(null)
   const [set, setSet] = useState<SetInfo | null>(null)
   const [top, setTop] = useState<Hit[] | undefined>()
@@ -59,6 +59,11 @@ export function SealedInfo({ x, onClose, bare }: { x: Sealed; onClose: () => voi
     if (x.src) {
       tcgSealedPrice(x.src).then(p => live && setPrice(p)).catch(() => {})
       tcgSealed(Number(cat), group).then(l => live && setEn(l.find(i => i.src === x.src)?.name)).catch(() => {})
+    }
+    if (known) {
+      setSet(known)
+      topCards(known, x.game).then(t => live && setTop(t.list))
+      return () => { live = false }
     }
     listSets(x.game).then(async l => {
       const fr = isFr() && x.game !== 'pokemon' ? await frSets(x.game).catch(() => null) : null
@@ -71,8 +76,13 @@ export function SealedInfo({ x, onClose, bare }: { x: Sealed; onClose: () => voi
       if (s && !s.date && t.date) setSet({ ...s, date: t.date })
     }).catch(() => live && setTop([]))
     return () => { live = false }
-  }, [x.src, x.game, x.setName])
+  }, [x.src, x.game, x.setName, known])
+  return { price, set, top, en }
+}
 
+/** Sous le prix d'un produit scellé : d'où il vient, comment il bouge, ce qu'il y a dedans et où l'acheter. Rien n'est affiché sans vraie donnée. */
+export function SealedInfo({ x, onClose, bare }: { x: Sealed; onClose: () => void; /** Sans le bouton « Où l'acheter » : les vendeurs sont déjà en dessous */ bare?: boolean }) {
+  const { price, set, top, en } = useSealed(x)
   const ours = isFrBlister(x), inside = inBox(x.name)
   const day = set?.date ? new Date(set.date.slice(0, 10) + 'T12:00').toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' }) : ''
   const facts = ([
@@ -91,20 +101,26 @@ export function SealedInfo({ x, onClose, bare }: { x: Sealed; onClose: () => voi
       {price?.shaky && !price.thin && <p className="small unsure">{tr('Prix instable : les dernières ventes sont très différentes les unes des autres.')}</p>}
       {x.src && price && <div><PriceHistory cardKey={`sealed:${x.src}`} price={price} tracked sealed /></div>}
       {facts.length > 0 && <dl className="cp-facts">{facts.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>}
-      {set && (top === undefined || top.length > 0) && (
-        <section className="si-top">
-          <h3>{tr('Cartes recherchées de cette extension')}</h3>
-          <ul className="fc-cards">
-            {(top ?? [null, null, null]).map((h, i) => (
-              <li key={h?.c.key ?? i}>{h ? (
-                <Link to={`/carte/${h.c.game}/${encodeURIComponent(h.c.setId)}/${encodeURIComponent(h.c.id)}`} onClick={onClose}><CardFace card={h.c} /><b>{h.c.name}</b><span className="num">{fmt(h.v)}</span></Link>
-              ) : <span className="skel si-sk" />}</li>
-            ))}
-          </ul>
-          <Link className="fc-alt" to={`/jeux/${x.game}/${encodeURIComponent(set.id)}`} onClick={onClose}>{tr('Voir toute l’extension')}</Link>
-        </section>
-      )}
+      <TopCards game={x.game} set={set} top={top} onClose={onClose} />
       {!bare && <VendorButtons title={x.name} sub={x.setName} pic={<SealedPic x={x} size={90} />} links={buyLinks(x.game, x.name, frFirst(x.game), '', x.src?.split('/')[2], { sealed: true, en: ours && en ? en.replace(/\s*(sleeved )?booster( pack)?$/i, ' blister') : en?.replace(/\s*\[.*?\]\s*/g, ' ').trim() })} />}
     </div>
+  )
+}
+
+/** Les trois cartes les plus chères de l'extension, et le lien vers elle. */
+export function TopCards({ game, set, top, onClose }: { game: Sealed['game']; set: SetInfo | null; top?: Hit[]; onClose?: () => void }) {
+  if (!set || (top && !top.length)) return null
+  return (
+    <section className="si-top">
+      <h3>{tr('Cartes recherchées de cette extension')}</h3>
+      <ul className="fc-cards">
+        {(top ?? [null, null, null]).map((h, i) => (
+          <li key={h?.c.key ?? i}>{h ? (
+            <Link to={`/carte/${h.c.game}/${encodeURIComponent(h.c.setId)}/${encodeURIComponent(h.c.id)}`} onClick={onClose}><CardFace card={h.c} /><b>{h.c.name}</b><span className="num">{fmt(h.v)}</span></Link>
+          ) : <span className="skel si-sk" />}</li>
+        ))}
+      </ul>
+      <Link className="fc-alt" to={`/jeux/${game}/${encodeURIComponent(set.id)}`} onClick={onClose}>{tr('Voir toute l’extension')}</Link>
+    </section>
   )
 }

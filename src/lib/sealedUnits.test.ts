@@ -1,0 +1,45 @@
+import { expect, test } from 'vitest'
+import en from '../i18n/en'
+import es from '../i18n/es'
+import { BIT_TEXT, boxContent } from './boxContent'
+import { isSealed } from './tcg'
+import { baseOf, groupUnits, isLot, labelOf, noLots, type Tile } from './sealedUnits'
+
+const x = (id: number, name: string, value: number | null = null, est?: 'ask') => ({ id, name, image: 'x', price: value == null ? null : { value, currency: 'EUR' as const, source: '', ...(est ? { est } : {}) }, src: '' })
+test('les cartons, présentoirs et lots ne sont pas des produits', () => {
+  for (const n of ['Flowing Fists Booster Box Case', '30th Celebration Mini Tin Display', '30th Celebration ex Tin [Set of 2] (Retail Version)', 'Costco 30th Celebration Figure Collection [Set of 2]', '30th Celebration Ultra-Premium Collection Set [Day & Night]', 'Flowing Fists Half Booster Box', 'Come In, World Sleeved Booster Pack Art Bundle [Set of 4]', 'Costco Galar Pals Mini Tins 5-Pack', 'Double Pack Set Vol. 14 Display', 'Homeworlds - Spotlight Deck Pair: Chewbacca & Grand Moff Tarkin/Death Star']) expect(isLot(n), n).toBe(true)
+  for (const n of ['Flowing Fists Booster Box', 'Homeworlds - Booster Display', 'Nauctis: The Sunken Realm - Collector Booster Display', '30th Celebration Booster Bundle', 'Flowing Fists 3-Pack Blister', 'Double Pack Set Vol. 14', 'Radiance - Vault Bundle', 'Kanto Friends Mini Tin [Pikachu]']) expect(isLot(n), n).toBe(false)
+})
+test('un lot reste quand il est la seule trace du produit, jamais un carton', () => {
+  const names = (l: string[]) => noLots(l.map((name, id) => ({ x: x(id, name) }))).map(i => i.x.name)
+  expect(names(['Mini Tin [Mew]', 'Mini Tin Display', 'Mini Tin Display Case'])).toEqual(['Mini Tin [Mew]'])
+  expect(names(['Cyrus/Klara Premium Tournament Collection Display', 'Autre Box Case'])).toEqual(['Cyrus/Klara Premium Tournament Collection Display'])
+})
+test('les modèles d’un même produit partagent leur nom, pas les éditions', () => {
+  expect(baseOf('30th Celebration Mini Tin [Espeon]')).toBe('30th Celebration Mini Tin')
+  expect(baseOf('30th Celebration ex Tin [Greninja ex] (International Version)')).toBe('30th Celebration ex Tin')
+  expect(baseOf('Pride and Soul Booster Pack [1st Edition]')).toBe('Pride and Soul Booster Pack [1st Edition]')
+  expect(baseOf('Flowing Fists Sleeved Booster Pack')).toBe('Flowing Fists Booster Pack')
+  expect(labelOf('Mini-boîte 30ᵉ Anniversaire (Mentali)')).toBe('Mentali')
+})
+test('une seule tuile par produit, prix du modèle le moins cher, sans compter une simple annonce', () => {
+  const t = (id: number, name: string, title: string, v: number | null, est?: 'ask', badge?: string) => ({ x: x(id, name, v, est), set: { id: 's', name: 's', total: 0 }, setName: 's', name, q: name, kind: 'coffret', title, badge }) as Tile & { title: string }
+  const [a, b, ...rest] = groupUnits([t(1, 'Tin (Mew)', 'Tin', 30), t(2, 'Tin (Évoli)', 'Tin', 20), t(3, 'Tin (Pikachu)', 'Tin', 5, 'ask'), t(4, 'Tin (Mew)', 'Tin', 40, undefined, 'Version Europe'), t(5, 'Box', 'Box', 9)])
+  expect(rest).toEqual([])
+  expect([a.x.id, a.title, a.from, a.badge, a.opts.map(o => o.label)]).toEqual([4, 'Tin', 20, undefined, ['Mew', 'Évoli', 'Pikachu', 'Mew, Version Europe']])
+  expect([b.title, b.from, b.opts.length]).toEqual(['Box', 9, 1])
+})
+test('le contenu d’un coffret : seulement les lignes comptées', () => {
+  expect(boxContent('<strong>Fun!</strong><br>Celebrate 30 years of Pokémon cards<br>Each box contains:\r\n<br>• 9 Pokemon TCG: 30th Celebration booster packs <em>(cards vary by pack)</em>\r\n<br>• 1 full-art foil promo featuring Nidorina\r\n<br>• 16 foil Basic Energy cards\r\n<br>• 65-ct standard-sized card sleeves\r\n<br>• A player\'s guide to the expansion\r\n<br>• 6 damage-counter dice\r\n<br>• A code card for Pokémon Trading Card Game Live'))
+    .toEqual([['booster', 9], ['promo', 1], ['energy', 16], ['sleeves', 65], ['dice', 6], ['guide', 1]])
+  expect(boxContent('Expand your collection with this Booster bundle containing six booster packs from Pokémon TCG!')).toEqual([['booster', 6]])
+  expect(boxContent('Each pack contains 6 random holographic cards')).toEqual([])
+  expect(boxContent(undefined)).toEqual([])
+})
+test('chaque ligne de contenu existe en anglais et en espagnol', () => {
+  for (const d of [en, es] as Record<string, string>[]) for (const k of Object.values(BIT_TEXT).flat()) expect(d[k], k).toBeTruthy()
+})
+test('un paquet d’événement est un produit fermé, pas une carte', () => {
+  for (const name of ['Event Pack 14', 'Judge Pack Vol.17 -Event-', 'Special Anniversary Pack 2020', '-History of Son Goku- Theme Selection Case']) expect(isSealed({ name, r: 'None' }), name).toBe(true)
+  for (const name of ['Soul Calibur VI DLC Pack 2', 'Kotenken Token', 'Flame-Flame Fruit Trophy Card (Flame-Flame Fruit Coliseum)']) expect(isSealed({ name, r: 'None' }), name).toBe(false)
+})
