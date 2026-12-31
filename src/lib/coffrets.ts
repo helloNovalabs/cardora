@@ -32,7 +32,8 @@ export function soldIn(name: string): string | undefined {
   // La boutique en ligne Pokémon Center ne vend ses coffrets que dans des pays anglophones
   if (/pok[eé]mon center.*\(exclusive\)/i.test(name)) return 'en'
   if (/\(EU Exclusive\)|[([]International\b/i.test(name)) return 'eu'
-  const m = name.match(/\b(japanese|korean|chinese|french|german|italian|spanish|portuguese|english)\b/i)
+  // Yu-Gi-Oh! 2002-2004 : le lieu d'impression, pas un produit à part (les boosters français sont les mêmes)
+  const m = name.replace(/\b(north american|worldwide) english\b/i, '').match(/\b(japanese|korean|chinese|french|german|italian|spanish|portuguese|english)\b/i)
   return m ? LANGS[m[1].toLowerCase()] : undefined
 }
 const BADGE: Record<string, string> = { us: 'États-Unis seulement', eu: 'Version Europe', ja: 'En japonais', ko: 'En coréen', zh: 'En chinois', fr: 'En français', de: 'En allemand', it: 'En italien', es: 'En espagnol', pt: 'En portugais', en: 'En anglais' }

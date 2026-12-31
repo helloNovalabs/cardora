@@ -3,29 +3,38 @@ import type { SetData } from './games'
 import { kindOf, namer, type Item } from './sealedSearch'
 import { name30 } from './names30'
 import { familyOf, frProducts } from './nomsProduits'
+import { loadProducts } from './products'
 import { setSealed, type Boxed } from './setSealed'
 import { toEur } from './store'
 import type { GameId } from './types'
 
 /** Un produit d'une collection : une photo par produit et par modèle, jamais les lots. */
 export type Tile = Item & Pick<Boxed, 'badge' | 'solo'>
-export type Unit = Tile & { /** Le nom affiché, avec le modèle */ title: string; /** Commun aux modèles d'un même produit */ family: string; opts: (Tile & { label: string })[]; /** Le modèle le moins cher */ from: number | null }
+export type Unit = Tile & { /** Le nom affiché, avec le modèle */ title: string; /** Commun aux modèles d'un même produit */ family: string; opts: (Tile & { label: string })[]; /** Le modèle le moins cher */ from: number | null; /** 0 : de cette extension ; plus : il en mélange plusieurs */ far?: number }
 
 const SHOP = /\b(costco|sam'?s club|walmart|target|gamestop|best buy|bj'?s|five below|dollar general|walgreens)\b/i
+/** Tous les decks d'une extension, un présentoir de decks, un carton : personne ne l'achète à l'unité, et chaque deck a déjà sa case. */
+const WHOLE = /\ball \d+ intro\b|\bintro (pack )?display\b|\b(theme|tournament|starter|structure) deck (display )?box$|\b(event|starter|structure|theme) decks? display\b|\bplayer starter display\b|\bspeed duel decks: .* display\b|\btournament collection display\b|\bmaster carton\b|\bkit \(\d+-pack\)/i
 /** Plusieurs exemplaires vendus ensemble : carton, présentoir, « Set of 3 », « 5-Pack »… Un display de boosters n'en est pas un : c'est un produit à lui. */
 export function isLot(name: string): boolean {
   if (/\bcase\b(?! file)/i.test(name) || /\b(?:set|bundle) of (\d+|two|three|four|five|six|eight|ten)\b/i.test(name) || /\bart bundle\b|\bhalf booster box(es)?\b|\bdeck pair\b/i.test(name)) return true
+  if (WHOLE.test(name)) return true
   if (/\btins? \d+-?pack\b|\b\d+-pack (mini |poke ball )?tins?\b|collector 3-pack|\bset \[.* & .*\]/i.test(name)) return true
   if (/\btins?\b.* \+ /i.test(name)) return true
   if (SHOP.test(name) && /\bbundle\b|\d-(pack|tin)\b|\+/i.test(name)) return true
   return /\bdisplay\b/i.test(name) && (!/\bbooster (pack |box )?display\b/i.test(name) || /\b(sleeved|bundle)\b/i.test(name))
 }
 /** Un carton ou un lot de magasin : jamais utile à l'unité, même quand rien d'autre n'est connu. */
-const never = (n: string) => /\b(set|bundle) of \w+|\btins? \d+-?pack\b|\btins?\b.* \+ |\bart bundle\b/i.test(n) || /\bcase\b(?! file)/i.test(n) || (SHOP.test(n) && isLot(n))
+const never = (n: string) => WHOLE.test(n) || /\b(set|bundle) of \w+|\btins? \d+-?pack\b|\btins?\b.* \+ |\bart bundle\b/i.test(n) || /\bcase\b(?! file)/i.test(n) || (SHOP.test(n) && isLot(n))
 
+/** Le tirage : « [1st Edition] », « (Unlimited Edition) », « - Unlimited Edition ». Le même produit, à un autre prix. */
+const PRINT = /\s*(?:[[(](?:20\d\d )?(?:1st|unlimited|limited|revised unlimited)(?: edition)?[\])]|- (?:1st|unlimited) edition\b)/gi
 /** Les parenthèses qui changent vraiment le produit : l'édition. Le reste (« [Espeon] », « (Retail Version) ») est un modèle. */
 const KEEP = /edition|unlimited|1st|premium|collector|exclusive\)?$/i
 export const baseOf = (name: string) => name
+  .replace(/(?:\s+-)?\s+(?:north american|worldwide) english\b/i, '').replace(/([[(])(?:north american|worldwide) english\s+/i, '$1')
+  // Le même emballage : 1re édition ou réimpression, sous étui carton, à suspendre en magasin
+  .replace(PRINT, ' ').replace(/\bsleeved (?=(\w+ )?boosters?\b)/i, '').replace(/\b(booster) (hanger|retail) pack\b/i, '$1 Pack')
   .replace(/\s*[[(]([^\])]*)[\])]/g, (m, x: string) => (/^(international|retail) (version|edition)$/i.test(x) || SHOP.test(x) || !KEEP.test(x) ? '' : m))
   .replace(/\bsleeved booster/i, 'Booster').replace(/\b(checklane|enhanced)\s+(?=(\d|one|two|three)?[- ]?(pack )?(pin )?blister)/i, '').replace(/\b(\d)[- ]pack (?:pin )?blister( pack)?\b/i, '$1-Pack Blister')
   .replace(/\s+/g, ' ').trim()
@@ -48,7 +57,7 @@ export function noLots<T extends { x: { name: string } }>(list: T[]): T[] {
 export const labelOf = (name: string) => [...name.matchAll(/\(([^()]*)\)/g)].map(m => m[1].trim()).filter(Boolean).join(', ')
 
 /** Ce qui ne change pas le produit : le pays, la taille du carton, le magasin. */
-const SAME = /version|sous étui|emballage réduit|édition europe|carton|\b[13]-tab\b|exclusive|^lot de \d|^(set|bundle) of/i
+const SAME = /version|impression|1re édition|édition illimitée|édition limitée|à suspendre|^magasin$|\b(1st|unlimited|limited) edition|sous étui|emballage réduit|édition europe|carton|\b[13]-tab\b|exclusive|^lot de \d|^(set|bundle) of/i
 const parts = (name: string) => [...name.matchAll(/[[(]([^()[\]]*)[\])]/g)].map(m => m[1].trim()).filter(Boolean)
 /** Le modèle seul : « Mentali », « Pikachu et Gruikui ». Vide pour un booster : ses illustrations sont le même produit. */
 export const modelOf = (t: Pick<Tile, 'name' | 'kind' | 'x'> & { title: string }) =>
@@ -96,11 +105,28 @@ export async function setUnits(game: GameId, data: SetData): Promise<Unit[]> {
     if (solo && box?.name) own = box.name
     // Un coffret sorti dans une seule langue : son vrai nom, sans traduction
     if (solo) return { x, set, setName: '', name: own!, title: own!, q: own!, kind: kindOf(own!), badge, solo }
-    if (box?.name) return { ...nm.item(x, set), badge, title: box.name, name: box.name, family: familyOf(box.name) }
+    if (box?.name) { const one = box.name.replace(/ \((1re édition|édition illimitée( révisée)?)\)/, ''); return { ...nm.item(x, set), badge, title: one, name: box.name, family: familyOf(one) } }
     const i = nm.item(x, set), title = nm.item({ ...x, name: baseOf(x.name) }, set).name, fr = poke ? name30(x.name) : undefined
     if (fr) return { ...i, badge, title: fr, name: fr, family: title }
     return { ...i, badge, title, name: isFr() && own ? own : i.name }
   }))
-  return units.map((u, i) => ({ u, i })).sort((a, b) => (far.get(a.u.x.id) ?? 0) - (far.get(b.u.x.id) ?? 0) || shelf(a.u) - shelf(b.u) || a.i - b.i).map(o => o.u)
+  return units.map((u, i) => ({ u, i })).sort((a, b) => (far.get(a.u.x.id) ?? 0) - (far.get(b.u.x.id) ?? 0) || shelf(a.u) - shelf(b.u) || a.i - b.i).map(o => ({ ...o.u, far: far.get(o.u.x.id) ?? 0 }))
 }
+
+/** L'extension où compter chaque produit : celle du catalogue « Produits ». Un coffret qui mélange trois extensions n'est compté qu'une fois. */
+export async function setShelf(game: GameId, data: SetData): Promise<Unit[]> {
+  const [units, all] = await Promise.all([setUnits(game, data), loadProducts(game).catch(() => [])])
+  const home = new Map(all.flatMap(p => p.ids.map(i => [i, p] as const))), seen = new Set<number>()
+  return units.filter(u => {
+    const at = u.opts.map(o => home.get(o.x.id)).filter(p => p !== undefined)
+    // Pas encore dans le catalogue : tout juste ajouté chez TCGplayer, on le montre
+    if (!at.length) return !foreign(u.badge)
+    // Deux fiches réunies en un seul produit : une seule case ici aussi
+    const p = at.find(p => p.set === data.set.id && !seen.has(p.id))
+    if (p) seen.add(p.id)
+    return !!p
+  })
+}
+/** En français, un produit vendu seulement dans une autre langue n'est pas montré dans les listes. */
+export const foreign = (badge?: string) => isFr() && /^En |États-Unis/.test(badge ?? '')
 export const unitUrl = (game: GameId, setId: string, id: number) => `/produit/${game}/${encodeURIComponent(setId)}/${id}`

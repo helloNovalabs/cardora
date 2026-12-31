@@ -3010,6 +3010,7 @@ const d: Record<string, string> = {
   "La date en haut change aussi. Pour un changement important, nous te prévenons dans l’appli ou par e-mail. Le droit français s’applique, sans t’enlever la protection de la loi de ton pays.": "La fecha de arriba también cambia. Si el cambio es importante, te avisamos en la app o por correo. Se aplica la ley francesa, sin quitarte la protección de la ley de tu país.",
   "Lire la page Confidentialité": "Leer la página de Privacidad",
   "{n} modèles": "{n} modelos",
+  "Nom d’origine": "Nombre original",
   "Produit introuvable pour l’instant.": "Producto no encontrado por ahora.",
   "Lien du produit copié": "Enlace del producto copiado",
   "Prix par booster": "Precio por sobre",

@@ -47,6 +47,20 @@ const WORDS: Rule[] = [
   [/\b(20\d\d) Date Reprint\b/gi, 'réimpression $1'], [/\b(20\d\d) Reprint\b/gi, 'réimpression $1'], [/\bGalactic Championship\b/gi, 'Championnat Galactique'], [/\bChampionship\b/gi, 'championnat'], [/\bWorlds(?=\s+20)/g, 'Mondiaux'], [/\b(\d+) Cards\b/gi, '$1 cartes'], [/\bReinforcements Draft\b/gi, 'draft de renforts'], [/\bWith Exclusive Promo Card\b/gi, 'avec carte promo'], [/\bWith Spindown Life Counter\b/gi, 'avec compteur de vie'], [/\bWorld's Smallest\b/gi, 'miniature'], [/\bMini-(?=\s|$)/gi, ''],
   [/\bHoliday\b/gi, 'de fête'], [/\bMovie Promo\b/gi, 'promo du film'], [/\bUniverses Beyond:? ?/gi, ''], [/\bEdition\b/gi, 'édition'], [/\bFoil\b/gi, 'brillant'], [/\bEU\b/g, 'version Europe'], [/\bIndividual\b/gi, ''],
 ]
+/** Des bouts de noms restés en anglais, jeu par jeu, traduits à la toute fin. */
+const LAST: Partial<Record<GameId, Rule[]>> = {
+  magic: [[/ – French$/, ''], [/^Booster Mystery Booster/, 'Mystery Booster'], [/^Display de boosters Mystery Booster/, 'Display Mystery Booster'], [/^Fat Pack\b/, 'Coffret Fat Pack'], [/^Présentoir de terrains\b/, 'Boîte de terrains de base'], [/^Clash Pack\b/, 'Coffret 2 decks Clash Pack'], [/ – Compleat$/, ' – Parachevé'], [/Coffret « Assemble & Play »/, 'Coffret à assembler et à jouer'], [/^Bloomburrow – Pinfinity .*$/, 'Pin’s et jeton Commander Bloomburrow'], [/^(?=.*Kaladesh).* de fête Buy-a.*$/, 'Booster promo de fête Kaladesh'], [/Treasure Trove/, 'Trésor'], [/Beyond Assassin’s Creed/, 'infini Assassin’s Creed'], [/^Display de boosters infini /, 'Display de boosters infinis '], [/ – Event$/, ' – événement'], [/ – Starter$/, ' – démarrage'], [/^Deck défi « Battle the Horde »$/, 'Deck Défi : Affrontez la horde'], [/^Deck Face the Hydra Challenge$/, 'Deck Défi : Affrontez l’hydre'], [/Game Night: Free-For-All/, 'Game Night : chacun pour soi'], [/ miniature Magic : The Gathering Exclusive$/, ' miniature Magic : The Gathering'], [/\b2025 Mega-Pack\b/, '2025'], [/(Kit d’avant-première .*) – (\+ 2 boosters)/, '$1 $2']],
+  yugioh: [[/^Deck de démarrage Super Power$/, 'Coffret Super Deck de Démarrage : Power Box'], [/^Deck de démarrage Super V for Victory/, 'Super Deck de Démarrage : V pour Victoire'], [/^Deck de démarrage Space-Time Showdown/, 'Super Deck de Démarrage : La Confrontation de l’Espace-Temps'],
+    [/Match of the Millennium et Twisted Nightmares/, 'Le Match du Millénium et Les Cauchemars Tordus'], [/Match of the Millennium/, 'Le Match du Millénium'], [/Twisted Nightmares/, 'Les Cauchemars Tordus'], [/Ultimate Predators/, 'Prédateurs Ultimes'], [/Destiny Masters/, 'Maîtres du Destin'], [/Duelists of Tomorrow/, 'Duellistes de Demain'],
+    [/Coffret Collector Advent Calendar (20\d\d)/, 'Calendrier de l’Avent $1'], [/The Dark Side of Dimensions Movie Pack/, 'Le Côté Obscur des Dimensions'], [/3D Bonds Beyond Time Movie/, '3D, le film : Réunis au-delà du temps'], [/^Booster Yu-Gi-Oh! The promo du film Set$/, 'Booster promo du film Yu-Gi-Oh!'], [/^Boîte 2025 Méga-Pack$/, 'Boîte Méga-Pack 2025'], [/Movie Exclusive/, 'exclusif du film'], [/The Mask Of Remnants/, 'Le Masque des Restes'],
+    [/Duelist Jaden Yuki et Chazz Princeton Booster Combo/, 'du Duelliste Jaden Yuki et Chazz Princeton'], [/McDonald’s Promo Series 2/, 'promo McDonald’s, série 2'], [/^(Édition Deluxe .*) – Monster$/, '$1 – Monstre'], [/^Origine Primitive – Plus$/, 'Booster Origine Primitive Plus'], [/^Coffret Legendary 5D’s$/, 'Decks Légendaires 5D’s'], [/^Bundle 2025 Mega-Pack$/, 'Bundle Méga-Pack 2025'], [/ – Yugi’s World$/, ' : Le Monde de Yugi'], [/ – Joey’s World$/, ' : Le Monde de Joey'], [/Fire Fists/, 'Poings de Feu'], [/^Boîte métal Collector exclusive/, 'Boîte métal Collector'], [/Realm of the Sea Dragon/, 'Le Royaume du Dragon des Mers']],
+  onepiece: [[/^Classeur Official 9\b/, 'Classeur officiel 9 cases'], [/Seven Warlords of the Sea/, 'Les Sept Grands Corsaires'], [/édition Flame-Flame Fruit Coliseum/, 'édition Colisée du fruit du Feu'], [/(One Piece )?Heroines édition/i, 'One Piece Héroïnes'], [/(ONE PIECE|One Piece) Heroines/g, 'One Piece Héroïnes'], [/Heroines Battle/, 'Bataille des Héroïnes'], [/Uta Deck Battle/, 'Bataille de decks Uta'], [/Best Selection/, 'Meilleure sélection'], [/Treasure Campaign/, 'Chasse au trésor'], [/Treasure Booster/, 'Booster au trésor'], [/BANDAI CARD GAMES Fest\./, 'festival Bandai Card Games'], [/^Coffret Double Pack/, 'Coffret 2 boosters'], [/ONE PIECE FILM RED|One Piece Film Red/, 'One Piece Film Red'], [/6 assort/, '6 modèles'], [/ – 3 Brothers$/, ' – les trois frères'], [/One Piece Héroïnes Campaign/, 'campagne One Piece Héroïnes'], [/édition 25th$/, 'édition 25e anniversaire'], [/^Coffret Illustration One Piece Card Game/, 'Coffret Illustrations One Piece']],
+  lorcana: [[/^Gateway$/, 'Coffret Gateway, pour débuter à 2'], [/^Curator’s Collection : Héroïnes$|^Curator’s Collection : Heroines édition$/, 'Collection du conservateur : Héroïnes'], [/Best Buddies/, 'Meilleurs amis']],
+  riftbound: [[/Worlds Champion/g, 'champion du monde'], [/ Player$/, ' – joueur'], [/Secret Garden/, 'Jardin secret'], [/Couture Collection/, 'Collection Couture'], [/^Bundle Vault\b/, 'Bundle Coffre-fort'], [/édition signature/, 'édition signature']],
+  swu: [[/Master and Apprentice/, 'Maître et apprenti'], [/Against the Odds/, 'Contre toute attente'], [/Jabba the Hutt/, 'Jabba le Hutt'], [/Tarkin\/Death Star/, 'Tarkin et l’Étoile de la Mort'], [/Luke\/Chewbacca/, 'Luke et Chewbacca'], [/Aggressive Negotiations/, 'Négociations musclées'], [/Blood Brothers/, 'Frères de sang'], [/Emperor Palpatine/, 'Empereur Palpatine'], [/Chancellor Palpatine/, 'Chancelier Palpatine'], [/Darth /, 'Dark '], [/Padme/, 'Padmé']],
+  fftcg: [[/Villains & Heroes/, 'Méchants et Héros'], [/Wraith vs Knight/, 'Spectre vs Chevalier'], [/Legacy Collection/, 'Collection Héritage'], [/^Deck Champion World.?s? (20\d\d)$/, 'Deck Champion du monde $1'], [/^Coffret Anniversary Collection Set/, 'Coffret Collection anniversaire'], [/^Coffret Dissidia Collection Set/, 'Coffret Collection Dissidia'], [/^Final Fantasy Annual (.*?) Original Illustration Art Book/, 'Livre d’illustrations Final Fantasy $1'], [/^Final Fantasy Annual Special PR Card Collection Noir/, 'Collection de cartes promo Final Fantasy, noir'], [/Multiplayer Challenge : Boss/, 'Défi multijoueur, boss'], [/ vs (?=[A-Z])/, ' contre ']],
+  pokemonjp: [[/^The Glory of Team Rocket – Gang Briefcase$/, 'Coffret mallette – The Glory of Team Rocket'], [/^Pokémon Card Game Classic$/, 'Coffret Pokémon Card Game Classic'], [/^(Battle Academy|Paradise Resort)/, 'Coffret $1'], [/Anytime, Anywhere/, 'Partout, tout le temps'], [/^Neo Premium File (\d)/, 'Coffret Neo Premium File $1'], [/Special Jumbo Card/, 'avec carte géante'], [/Great Detective Pikachu/, 'Détective Pikachu'], [/Pokémon the Movie : Secrets of the Jungle Koko/, 'Pokémon, le film : Les secrets de la jungle'], [/^Pikachu’s New Friends – Collection/, 'Collection Les nouveaux amis de Pikachu'], [/\bPromo Card\b/, 'promo']],
+}
 const COLORS: Record<string, string> = { white: 'blanc', blue: 'bleu', black: 'noir', red: 'rouge', green: 'vert', yellow: 'jaune', purple: 'violet', silver: 'argent', gold: 'or' }
 const colors = (s: string, all: boolean) => s.replace(all ? /\b(white|blue|black|red|green|yellow|purple|silver|gold)\b/gi : /\b(RED|GREEN|BLUE|PURPLE|BLACK|YELLOW)\b/g, c => COLORS[c.toLowerCase()])
 /** Lorcana : les six encres. */
@@ -73,9 +87,9 @@ const paint = (p: string) => p.replace(/^[\s:–-]+/, '').replace(/ - (white|blu
 export function otherFr(name: string, setName: string, sets: Map<string, string>, game: GameId, mons: (s: string) => string = s => s, chars: (s: string) => string = s => s): string {
   let s = name.replace(/^disney lorcana:\s*/i, '').replace(/[“”]/g, '"').replace(/’/g, "'").replace(/\[([^\]]*)$/, '[$1]')
   if (game === 'magic') s = s.replace(/Universes Beyond: /g, '').replace(/ \((M1\d|[WUBRG])\)/g, '').replace(/^Magic: The Gathering(?: \||:)? (?!Exclusive|Foundations)/, '')
-  if (game === 'magic') s = s.replace(/^M15\b/, 'Magic 2015').replace(/^Born of the Gods - (Destined To \w+).*$/, 'Born of the Gods Prerelease - $1').replace(/^The Lord of the Rings: The Hobbit/, 'The Hobbit').replace(/(Theme|Starter|Tournament) Deck Box$/, '$1 Deck Display')
+  if (game === 'magic') s = s.replace(/^M15\b/, 'Magic 2015').replace('Time Spiral Theme Deck - Reality Fracture', 'Time Spiral Theme Deck - Reality Fractured').replace(/\bDrafted Booster/, 'Draft Booster').replace(/^Born of the Gods - (Destined To \w+).*$/, 'Born of the Gods Prerelease - $1').replace(/^The Lord of the Rings: The Hobbit/, 'The Hobbit').replace(/(Theme|Starter|Tournament) Deck Box$/, '$1 Deck Display')
   if (game === 'onepiece') s = s.replace(/\[(ST-\d+)\] - \[(ST-\d+)\]/, '($1 à $2)').replace(/(ST\d+) - (ST\d+)/, '$1 à $2')
-  if (game === 'yugioh') s = s.replace('Speed Duel: Tournament', 'Speed Duel Tournament').replace(/Booster Box(.*) Mini Box/, 'Mini Booster Box$1').replace(/^Legendary Collection 4 - Mega-Pack Booster Pack/, 'Legendary Collection 4 Mega Pack').replace(/^2025 Mega-Pack (?=Mega Pack)/, '2025 ')
+  if (game === 'yugioh') s = s.replace(/\bLegendary (?:Duelist|Deulists)\b(?!s)/, 'Legendary Duelists').replace('Speed Duel: Tournament', 'Speed Duel Tournament').replace(/Booster Box(.*) Mini Box/, 'Mini Booster Box$1').replace(/^Legendary Collection 4 - Mega-Pack Booster Pack/, 'Legendary Collection 4 Mega Pack').replace(/^2025 Mega-Pack (?=Mega Pack)/, '2025 ')
   if (game === 'yugioh') for (const [e, f] of sets) if (e.startsWith('carte|') && s.toLowerCase().includes(e.slice(6)) && /tin/i.test(s)) { s = s.replace(new RegExp(`${esc(e.slice(6))}`, 'i'), f.replace(/ - /g, ' ')); break }
   if (game === 'riftbound') s = s.replace('Origins - Proving Grounds', 'Origins Proving Grounds')
   // One Piece : le nom officiel du deck, retrouvé par son numéro
@@ -87,10 +101,16 @@ export function otherFr(name: string, setName: string, sets: Map<string, string>
   }
   if (game === 'pokemonjp') s = s.replace('25th Anniversary Collection', '25th Anniversary')
   const notes: string[] = [], models: string[] = []
+  // « [1st Edition North American English] », « - Worldwide English [Unlimited Edition] » : le lieu d'impression à part
+  const at = game === 'yugioh' ? s.match(/(?:\s+-)?\s*\b(north american|worldwide) english\b\s*/i) : null
+  if (at) { s = s.replace(at[0], ' ').replace(/([[(])\s+/g, '$1').replace(/\s+([\])])/g, '$1'); notes.push(/north/i.test(at[1]) ? 'impression Amérique du Nord' : 'impression Monde') }
   for (const [re, to] of NOTE) { const m = s.match(re); if (m) { s = s.replace(re, ' '); notes.push(to.replace('$1', m[1] ?? '')) } }
   s = s.replace(/\s*[[(](?:(?:pok[eé]mon center |retail |target |walmart |gamestop |costco |amazon )?exclusive|amazon|retail version|\d+ yen|(?:red|blue) version|\d+ (?:count|cards)|\d+-pack|sealed promotional bundle|bundle)[\])]/gi, ' ')
   /** Traduit les mots qui restent. */
   const say = (t: string): string => {
+    // Un deck dont on connaît le nom français : « Hail, Caesar » → « Ave, Caesar »
+    const dk = game === 'magic' ? t.replace(/^[\s"'–:-]+|[\s"'–:-]+$/g, '').toLowerCase().match(/^((?:20\d\d|pioneer)\s*:?\s+)?(.+)$/) : null, known = dk && (sets.get('deck|' + dk[0]) ?? sets.get('deck|' + dk[2]))
+    if (known) return dk[1] && !sets.has('deck|' + dk[0]) ? `${dk[1].replace(/\s*:?\s+$/, '')} : ${known}` : known
     if (game === 'onepiece') t = (/film red/i.test(t) ? t : colors(t, false)).replace(/\bSet\b/, '').replace(/([a-z])\.D\./i, '$1 D. ').replace(/^\s*-?\s*(?!\d)(.+?) Edition$/, 'édition $1').replace(/^édition One Piece Heroines/i, 'One Piece Heroines')
     if (game === 'lorcana') t = /Collector's Edition|Curator/.test(t) ? t : chars(t.replace(/\b(Amber|Amethyst|Emerald|Ruby|Sapphire|Steel)\b/g, c => INKS[c]).replace(/Heroines Edition/, 'édition Héroïnes').replace(/^\s*(.+?) Edition$/, '$1').trim())
     if (game === 'pokemonjp') t = mons(JP.reduce((x, [re, to]) => x.replace(re, to), t))
@@ -103,7 +123,7 @@ export function otherFr(name: string, setName: string, sets: Map<string, string>
   let set = '', lead = ''
   const low = s.toLowerCase()
   for (const [e, f] of byLength(sets)) {
-    if (e.startsWith('carte|') || e.endsWith('mega-tins') || !low.includes(e)) continue
+    if (/^(carte|deck)\|/.test(e) || e.endsWith('mega-tins') || !low.includes(e)) continue
     const m = s.match(new RegExp(`(?<![\\p{L}\\p{N}])(?:(?!deck|duel|pack|box|tin)[a-z]{3,9}: )?(?:the )?${esc(e)}(?![\\p{L}\\p{N}])`, 'iu'))
     if (m) { set = f.replace(/\s*:\s+/g, ' : ').replace(/(?<=\S )([DL])['’](?=\p{L})/gu, (_, c: string) => c.toLowerCase() + '’').replace(/\bEdition\b/g, 'Édition').replace(/^E(?=popée)/, 'É').replace(/^Ere G/, 'Ère g'); s = s.replace(m[0], '\u0001'); break }
   }
@@ -152,5 +172,7 @@ export function otherFr(name: string, setName: string, sets: Map<string, string>
   // « Booster collector (édition spéciale) Marvel » : la précision à la fin
   const paren = / \((édition spéciale|à suspendre|magasin)\)/.exec(out)
   if (paren) out = out.replace(paren[0], '') + ' – ' + paren[1]
-  return out.replace(/'/g, '’') + [...models, ...(notes.length ? [notes.join(', ')] : [])].map(m => ` (${m.replace(/'/g, '’')})`).join('')
+  const last = (t: string) => (LAST[game] ?? []).reduce((x, [re, to]) => x.replace(re, to), t.replace(/'/g, '’'))
+  out = last(out)
+  return out + [...models.map(last), ...(notes.length ? [notes.join(', ')] : [])].map(m => ` (${m.replace(/'/g, '’')})`).join('')
 }

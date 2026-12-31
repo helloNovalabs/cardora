@@ -1,9 +1,10 @@
 """Les noms français officiels qui manquent aux autres jeux : écrit public/data/autres-produits-fr.json. À relancer quand une extension sort :
     python3 -I scripts/noms-produits/autres.py
+Après avoir changé decks.txt seulement : python3 -I scripts/noms-produits/autres.py --decks
 yugioh : nom anglais → nom français, lu sur Yugipedia (ligne « fr_name » de chaque extension).
 cartes : les cartes nommées sur les boîtes en métal, noms français d'YGOPRODeck.
 magic : noms lus sur magic.wizards.com/fr/products (décembre 2026), et sur Wikipédia pour les plus anciennes."""
-import html, json, os, re, urllib.error, urllib.parse, urllib.request
+import html, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/data/')
 get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Cardora/1.0.0'}), timeout=60).read()
@@ -14,6 +15,16 @@ MAGIC = {
     'Tarkir: Dragonstorm': 'Tarkir : la tempête des dragons', 'Edge of Eternities': 'Aux portes des éternités', 'Lorwyn Eclipsed': 'Lorwyn éclipsé', 'Secrets of Strixhaven': 'Les secrets de Strixhaven', 'Reality Fracture': 'Réalité fracturée',
     'Avatar: The Last Airbender': "Avatar, le dernier maître de l'air", 'The Hobbit': 'Le Hobbit', 'Teenage Mutant Ninja Turtles': 'Les Tortues Ninja', 'The Lord of the Rings: Tales of Middle-earth': 'Le Seigneur des Anneaux : chroniques de la Terre du Milieu',
     'Core Set 2019': 'Édition de base 2019', 'Core Set 2020': 'Édition de base 2020', 'Core Set 2021': 'Édition de base 2021', 'Time Spiral: Remastered': 'Spirale Temporelle Remastered',
+}
+# Yu-Gi-Oh! : produits que la liste automatique rate. Les noms officiels viennent de Yugipedia (« fr_name ») ; Advent Calendar, Speed Duel Decks et Movie Exclusive sont traduits
+YGO = {
+    'Legendary Modern Decks': 'Decks Modernes Légendaires', "Legendary 5D's Decks": 'Decks Légendaires 5D’s', 'Structure Deck: The Crimson King': 'Deck de structure : Le Roi Cramoisi', 'The Crimson King Structure Deck': 'Deck de structure : Le Roi Cramoisi',
+    'Legendary Duelists: Duels From the Deep': 'Duellistes Légendaires : Duels des Profondeurs', 'Legendary Duelists: Synchro Storm': 'Duellistes Légendaires : Tempête Synchro',
+    "King of Games: Yugi's Legendary Decks": 'Decks Légendaires de Yugi', 'Legendary Decks II': 'Decks Légendaires II', 'Legendary Dragon Decks': 'Decks du Dragon Légendaire', 'Legendary Hero Decks': 'Decks du Héros Légendaire',
+    'Star Pack - Battle Royal': 'Pack Étoile Battle Royal', 'Star Pack Battle Royal': 'Pack Étoile Battle Royal', 'Maximum Gold': 'Or Maximum', 'Premium Gold': 'Gold Premium', 'Premium Gold: Infinite Gold': 'Gold Premium : Or Infini', 'Premium Gold: Return of the Bling': 'Gold Premium 2',
+    'World Superstars': 'Les Superstars Mondiales', 'Noble Knights of the Round Table': 'La Table Ronde du Chevalier Noble', 'Gold Series: Haunted Mine': 'Collection Gold : La Mine Hantée', 'Gold Series 5: Haunted Mine': 'Collection Gold 5 : La Mine Hantée', 'Gold Series 1': 'Collection Gold',
+    "Legendary Collection 3: Yugi's World": 'Collection Légendaire 3 : Le Monde de Yugi', "Legendary Collection 4: Joey's World": 'Collection Légendaire 4 : Le Monde de Joey', 'Legendary Collection 3': 'Collection Légendaire 3', 'Legendary Collection 4': 'Collection Légendaire 4',
+    'Structure Deck: Realm of the Sea Emperor': 'Deck de structure : Le Royaume de l’Empereur des Mers', 'Premium Pack 1': 'Paquet Premium', 'Premium Pack 2': 'Paquet Premium 2',
 }
 # Fautes de frappe des sources
 FIX = [('Legendaires', 'Légendaires'), ('Legende', 'Légende'), ("L'Ame ", "L'Âme "), ('Etoile', 'Étoile'), ('Millenaire', 'Millénaire'), ('Millenium', 'Millénium'), ('Destinee', 'Destinée'), ('Revolte', 'Révolte'), ('Executeurs', 'Exécuteurs'), ("L'Eternite", "l'Éternité"), ('Heritage', 'Héritage'),
@@ -27,6 +38,15 @@ def tidy(s):
         if m: s = f'{T} : {m[1] or m[2]}'
     s = re.sub(r'\s+:\s*(?=\S)|(?<=\w)\s*:\s+', ' : ', s)
     return s[:1].upper() + s[1:]
+def decks():
+    """decks.txt : « anglais = français », une ligne par nom."""
+    out = {}
+    for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'decks.txt'), encoding='utf8'):
+        if ' = ' not in l or l.startswith('#'): continue
+        e, f = l.strip().removeprefix('* ').split(' = ')
+        assert e not in out, e
+        out[e] = f.replace("'", '’')
+    return out
 def main():
     G = {str(g['groupId']): html.unescape(g['name']) for g in json.loads(get('https://tcgcsv.com/tcgplayer/2/groups'))['results']}
     rows = [r for l in ('fr', 'en') for r in json.load(open(P + f'produits/{l}/yugioh.json'))]
@@ -63,6 +83,11 @@ def main():
             return n, json.loads(get(f'https://db.ygoprodeck.com/api/v7/cardinfo.php?id={i}&language=fr'))['data'][0]['name']
         except urllib.error.HTTPError: return n, ''
     with ThreadPoolExecutor(3) as p: c = {n: f for n, f in p.map(card, sorted(tins)) if f}
-    json.dump({'magic': {k: v.replace("'", '’') for k, v in MAGIC.items()}, 'yugioh': y, 'cartes': c}, open(P + 'autres-produits-fr.json', 'w'), ensure_ascii=False, indent=0)
+    y.update(YGO)
+    json.dump({'decks': decks(), 'magic': {k: v.replace("'", '’') for k, v in MAGIC.items()}, 'yugioh': y, 'cartes': c}, open(P + 'autres-produits-fr.json', 'w'), ensure_ascii=False, indent=0)
     print('Yu-Gi-Oh!', len(y), 'extensions,', len(c), 'cartes sur', len(tins), sorted(tins - set(c)))
-main()
+if '--decks' in sys.argv:
+    # Sans rien demander à personne : seulement les noms écrits ici et dans decks.txt
+    d = json.load(open(P + 'autres-produits-fr.json')); d['yugioh'].update(YGO); d = {'decks': decks(), **{k: v for k, v in d.items() if k != 'decks'}}
+    json.dump(d, open(P + 'autres-produits-fr.json', 'w'), ensure_ascii=False, indent=0)
+else: main()

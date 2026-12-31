@@ -10,6 +10,7 @@ import { TopCards, useSealed } from '../components/SealedInfo'
 import { SealedSheet } from '../components/SealedSheet'
 import { VendorList } from '../components/Vendors'
 import { BIT_TEXT } from '../lib/boxContent'
+import { isFr } from '../lib/frNames'
 import { setToFrName } from '../lib/frSetName'
 import { gameColor, loadSet, type SetData } from '../lib/games'
 import { loc, t as tr } from '../lib/i18n'
@@ -80,6 +81,8 @@ function Product({ game, data, unit, opt, kin }: { game: GameId; data: SetData; 
   const each = boosters > 1 && price?.value != null && !price.thin && !price.est ? price.value / boosters : null
   const facts = ([
     [tr('Type'), tr(KIND[opt.kind])], [tr('Extension'), setLabel], [tr('Jeu'), <GameMark key="g" game={game} />], [tr('Sortie'), day],
+    // Les noms de decks Magic sont traduits : le vrai nom écrit sur la boîte aide à le retrouver
+    [tr('Nom d’origine'), isFr() && game === 'magic' && opt.kind === 'deck' ? x.name.replace(/\s*\[.*?\]/g, '') : null],
     [tr('Boosters'), boosters || null], [tr('Prix par booster'), each != null ? fmt(each, price!.currency) : null],
     [tr('Langue'), opt.badge ? tr(opt.badge) : null], [tr('Magasin'), solo?.shop], [tr('Cartes de l’extension'), data.set.total ? String(Math.max(data.set.total, data.set.last ?? 0)) : null],
   ] as [string, ReactNode | null | undefined][]).filter(f => f[1])

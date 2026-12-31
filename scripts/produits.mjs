@@ -59,14 +59,17 @@ for (const lang of ['fr', 'en']) {
       }))).flat())
     }
     // Un coffret rangé dans plusieurs extensions, ou décrit deux fois : une seule case
+    // Il est compté dans l'extension dont il porte le nom, jamais dans celles où il est seulement cité
+    const own = ({ u, set }) => { const n = set.name.replace(/^[A-Z0-9-]+: /, ''); const w = /\b(wave [\d.]+|exclusive)\b/i, a = w.exec(set.name)?.[0].toLowerCase(), b = w.exec(u.x.name)?.[0].toLowerCase(); return a && a === b ? 99 : u.x.name.toLowerCase().includes(n.toLowerCase()) ? n.length : 0 }
+    const rank = all.map((r, i) => ({ ...r, i, own: own(r) })).sort((a, b) => (a.u.far ?? 0) - (b.u.far ?? 0) || b.own - a.own || a.i - b.i)
     const seen = new Map(), names = new Map(), known = lang === 'fr' && game === 'pokemon' ? await N.frProducts() : () => undefined
-    for (const { u, set } of all) {
-      if (lang === 'fr' && (F.usOnly(u.x.name) || (u.badge && game !== 'pokemonjp' && /anglais|États-Unis/i.test(u.badge)))) continue
+    for (const { u, set } of rank) {
+      if (lang === 'fr' && (F.usOnly(u.x.name) || (game !== 'pokemonjp' && U.foreign(u.badge)))) continue
       if (u.opts.some(o => seen.has(o.x.id))) continue
       const row = { u, set, date: u.solo?.date ?? u.set.date ?? set.date ?? '' }
       u.title = u.title.replace(/ – Retail$/, '') // le même produit, vendu en magasin
       // Même nom français : une seule case (les autres jeux gardent leurs deux produits si le nom anglais change)
-      const k = u.title.toLowerCase() + '|' + (known(u.x)?.name || (lang === 'fr' && game === 'pokemon') ? '' : u.x.name.toLowerCase().replace(/\s*\(retail\)|^pokemon tcg: (swsh )?/g, ''))
+      const k = u.title.toLowerCase() + '|' + (known(u.x)?.name || (lang === 'fr' && game === 'pokemon') ? '' : u.x.name.toLowerCase().replace(/\s*\(retail\)|^pokemon tcg: (swsh )?/g, '').replace('spell ruler', 'magic ruler').replace(/ ?\[.*?(edition|english)\]/, ''))
       if (names.has(k)) { const w = names.get(k); if (process.env.VOIR) console.log('  =', u.title, '|', w.u.x.name, w.set.id, '|', u.x.name, set.id); w.more = [...(w.more ?? []), ...u.opts.map(o => o.x.id)]; if (!w.u.x.image && u.x.image) Object.assign(w, { u, set }); u.opts.forEach(o => seen.set(o.x.id, w)); continue }
       names.set(k, row); u.opts.forEach(o => seen.set(o.x.id, row))
     }

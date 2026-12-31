@@ -11,7 +11,8 @@ export type KindId = 'booster' | 'display' | 'coffret' | 'deck'
 
 export function kindOf(name: string): KindId {
   if (/booster (box|display)/i.test(name)) return 'display'
-  if (/booster bundle/i.test(name)) return 'coffret'
+  if (/booster bundle|\bfat pack\b/i.test(name)) return 'coffret'
+  if (/\bintro pack\b/i.test(name)) return 'deck'
   if (/collection pack$/i.test(name)) return 'booster'
   if (/build (&|and) battle|prerelease|trove|blister|collection|tin\b/i.test(name)) return /blister/i.test(name) ? 'booster' : 'coffret'
   const k = guessKind(name.replace(/\b(master case|case|display)\b/gi, ''))

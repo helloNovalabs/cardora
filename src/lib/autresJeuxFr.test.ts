@@ -14,11 +14,15 @@ const sets = (o: Record<string, string>) => new Map(Object.entries(o))
 const fr = (game: GameId, n: string, set = '', o: Record<string, string> = {}) => otherFr(n, set, sets(o), game)
 
 describe('produits des autres jeux', () => {
-  it('Magic : le type en français, l’extension officielle, le nom du deck gardé', () => {
+  it('Magic : le type en français, l’extension officielle, le nom du deck s’il est connu', () => {
     const o = { "innistrad: crimson vow": 'Innistrad : noce écarlate', 'last airbender': 'Avatar, le dernier maître de l’air' }
     expect(fr('magic', 'Innistrad: Crimson Vow Commander Deck - Spirit Squadron', '', o)).toBe('Deck Commander Innistrad : noce écarlate – Spirit Squadron')
     expect(fr('magic', 'Avatar: The Last Airbender - Prerelease Pack (Aang - White)', '', o)).toBe('Kit d’avant-première Avatar, le dernier maître de l’air (Aang – blanc)')
-    expect(fr('magic', 'Theros - Fat Pack', 'Theros')).toBe('Fat Pack Theros')
+    expect(fr('magic', 'Theros - Fat Pack', 'Theros')).toBe('Coffret Fat Pack Theros')
+    // Les noms de decks : decks.txt, avec ou sans « Challenger 2018 : » devant
+    const d = { 'theros': 'Theros', 'deck|hunting pack': 'Meute de chasse', 'deck|vehicle rush': 'Ruée des véhicules' }
+    expect(fr('magic', 'Theros - Intro Pack - Hunting Pack', 'Theros', d)).toBe('Deck d’introduction Theros – Meute de chasse')
+    expect(fr('magic', 'Challenger Deck 2018: Vehicle Rush', '', d)).toBe('Deck Challenger 2018 : Ruée des véhicules')
   })
   it('Yu-Gi-Oh! : éditions, boîtes en métal et cartes', () => {
     expect(fr('yugioh', 'Wing Raiders Blister Pack [1st Edition]', '', { 'wing raiders': 'Les Aventuriers Ailés' })).toBe('Blister Les Aventuriers Ailés (1re édition)')

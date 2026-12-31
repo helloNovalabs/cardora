@@ -116,7 +116,7 @@ type SetsFile = { magic: Record<string, string>; yugioh: Record<string, string>;
 /** Les extensions sorties en français (scripts/extensions-fr.py). */
 const setsFile = () => file<SetsFile>('/data/sets-fr.json')
 /** Les noms officiels en plus (scripts/noms-produits/autres.py). */
-const othersFile = () => file<{ magic: Record<string, string>; yugioh: Record<string, string>; cartes: Record<string, string> }>('/data/autres-produits-fr.json')
+const othersFile = () => file<{ decks: Record<string, string>; magic: Record<string, string>; yugioh: Record<string, string>; cartes: Record<string, string> }>('/data/autres-produits-fr.json')
 /** Mal écrits dans la base Konami (« Explosion Del’Aile… ») : le nom d'autres-produits-fr.json est le bon. */
 const BAD_FR = /White Dragon Abyss|Darkwing Blast|Ancient Millennium/
 /** Les jeux où l'on sait quelles extensions existent en français. */
@@ -142,6 +142,8 @@ const SOON_FR: Partial<Record<GameId, Record<string, string>>> = {
   // Noms officiels de Riot (playriftbound.com/fr-fr) ; « Radiance », « Vendetta » et « Proving Grounds » ne changent pas
   riftbound: { Origins: 'Origines', 'Origins: Proving Grounds': 'Origines : Proving Grounds', Spiritforged: 'Armes spirituelles', Unleashed: 'Déchaînement', Legacy: 'Héritage', 'The Reckoning': 'Avènement', 'Gift of the Rift Bundle': 'Coffret Gift of the Rift', 'Riftbound Bundles': 'Lots Riftbound' },
   magic: { 'Nauctis: The Sunken Realm': 'Nauctis : le royaume des profondeurs' },
+  // Les boosters existent en français, le site officiel n'est plus qu'en anglais : noms donnés par les boutiques, ou traduits
+  fftcg: { 'Emissaries of Light': 'Les Émissaires de la Lumière', 'Resurgence of Power': 'Résurgence du Pouvoir', 'From Nightmares': 'Nés des Cauchemars', 'Dawn of Heroes': 'L’Aube des Héros', 'Beyond Destiny': 'Au-Delà du Destin', 'Hidden Hope': 'Espoir Caché', 'Hidden Trials': 'Épreuves Cachées', 'Hidden Legends': 'Légendes Cachées', 'Tears of the Planet': 'Les Larmes de la Planète', 'Gunslinger in the Abyss': 'Le Pistolero des Abysses', 'Journey of Discovery': 'Voyage de Découverte', 'Memories of Life': 'Mémoires de Vie', 'Blissful Eternity': 'Éternité Bienheureuse', 'Rebellion\'s Call': 'L’Appel de la Rébellion', 'Crystal Dominion': 'L’Empire du Cristal', 'Opus XIII: Crystal Radiance': 'Opus XIII : L’Éclat du Cristal', 'Opus XIV: Crystal Abyss': 'Opus XIV : Les Abysses du Cristal', 'Dreamlike Oceans': 'Océans Oniriques' },
 }
 /** Les extensions d'un jeu, anglais → français (vide si on ne connaît pas de nom français). */
 export async function frSets(game: GameId): Promise<Map<string, string>> {
@@ -162,7 +164,10 @@ export async function frSets(game: GameId): Promise<Map<string, string>> {
     const d = await cachedJson<{ data: { code: string; name: string }[] }>(`${SCRY}/sets`, 72)
     for (const x of d.data) if (magic[x.code]) out.set(clean(x.name), magic[x.code])
     // Le nom lu sur le site officiel passe devant
-    for (const [e, f] of Object.entries((await othersFile()).magic)) out.set(clean(e), f)
+    const o = await othersFile()
+    for (const [e, f] of Object.entries(o.magic)) out.set(clean(e), f)
+    // Les noms des decks (scripts/noms-produits/decks.txt)
+    for (const [e, f] of Object.entries(o.decks)) out.set('deck|' + low(e), f)
   }
   if (game === 'yugioh') for (const [e, f] of [...out]) if (/ \(all[- ]foil edition\)$/.test(e)) out.set(e.replace(/ \([^)]*\)$/, ''), f.replace(/\s*\([^)]*\)$/, '').replace(/^LE DECK DES CHRONIQUES/i, 'Le Deck des Chroniques'))
   return out

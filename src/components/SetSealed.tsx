@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import type { SetData } from '../lib/games'
 import type { KindId } from '../lib/sealedSearch'
-import { setUnits, unitUrl, type Unit } from '../lib/sealedUnits'
+import { setShelf, unitUrl, type Unit } from '../lib/sealedUnits'
 import { useCollection } from '../lib/store'
 import type { GameId } from '../lib/types'
 import { usePhone } from '../lib/usePhone'
@@ -24,7 +24,7 @@ export function SetSealed({ game, data }: { game: GameId; data: SetData }) {
   useEffect(() => {
     let live = true
     setItems([]); setAll(false); setKind('all'); setN(STEP)
-    setUnits(game, data).then(l => { if (live) setItems(l) }).catch(() => { /* pas de réseau : la page garde ses cartes */ })
+    setShelf(game, data).then(l => { if (live) setItems(l) }).catch(() => { /* pas de réseau : la page garde ses cartes */ })
     return () => { live = false }
     // Une fois par extension : les noms français des cartes changent `data`, pas ses produits
     // eslint-disable-next-line react-hooks/exhaustive-deps

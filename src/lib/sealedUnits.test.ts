@@ -15,16 +15,26 @@ test('les cartons, présentoirs et lots ne sont pas des produits', () => {
 test('un lot reste quand il est la seule trace du produit, jamais un carton', () => {
   const names = (l: string[]) => noLots(l.map((name, id) => ({ x: x(id, name) }))).map(i => i.x.name)
   expect(names(['Mini Tin [Mew]', 'Mini Tin Display', 'Mini Tin Display Case'])).toEqual(['Mini Tin [Mew]'])
-  expect(names(['Cyrus/Klara Premium Tournament Collection Display', 'Autre Box Case'])).toEqual(['Cyrus/Klara Premium Tournament Collection Display'])
+  expect(names(['Marnie Premium Collection Display', 'Autre Box Case'])).toEqual(['Marnie Premium Collection Display'])
 })
 test('les modèles d’un même produit partagent leur nom, pas les éditions', () => {
   expect(baseOf('30th Celebration Mini Tin [Espeon]')).toBe('30th Celebration Mini Tin')
   expect(baseOf('30th Celebration ex Tin [Greninja ex] (International Version)')).toBe('30th Celebration ex Tin')
-  expect(baseOf('Pride and Soul Booster Pack [1st Edition]')).toBe('Pride and Soul Booster Pack [1st Edition]')
+  expect(baseOf('Final Fantasy Deck (Collector\'s Edition)')).toBe('Final Fantasy Deck (Collector\'s Edition)')
   expect(baseOf('Flowing Fists Sleeved Booster Pack')).toBe('Flowing Fists Booster Pack')
   expect(labelOf('Mini-boîte 30ᵉ Anniversaire (Mentali)')).toBe('Mentali')
 })
 const tile = (id: number, name: string, title: string, v: number | null, est?: 'ask', badge?: string, kind = 'coffret') => ({ x: x(id, name, v, est), set: { id: 's', name: 's', total: 0 }, setName: 's', name, q: name, kind, title, badge }) as Tile & { title: string }
+test('1re édition, réimpression, étui carton, à suspendre : un seul produit', () => {
+  for (const n of ['Pride and Soul Booster Pack [1st Edition]', 'Pride and Soul Booster Pack [Unlimited Edition]', 'Pride and Soul Booster Pack (Unlimited)', 'Pride and Soul Sleeved Booster Pack', 'Pride and Soul Booster Hanger Pack']) expect(baseOf(n), n).toBe('Pride and Soul Booster Pack')
+  const u = groupUnits([tile(1, 'Neo Booster (1re édition)', 'Neo Booster', 90, undefined, undefined, 'booster'), tile(2, 'Neo Booster (édition illimitée)', 'Neo Booster', 40, undefined, undefined, 'booster')])
+  expect(u.map(a => [a.title, a.from, a.opts.map(o => o.label)])).toEqual([['Neo Booster', 40, ['1re édition', 'édition illimitée']]])
+})
+test('tous les decks ensemble ou un présentoir de decks : jamais montrés', () => {
+  const l = ['Theros - All 5 Intro Packs', 'Born of the Gods - Intro Display (2x of all 5)', 'Journey Into Nyx - Event Deck Display (6)', 'Mirrodin Theme Deck Box', 'Dragon\'s Maze - Prerelease Guild Kit (10-Pack)', 'Stellar Crown Sleeved Booster Master Carton', 'Yugi/Kaiba Starter Deck Display [1st Edition]', 'Cyrus/Klara Premium Tournament Collection Display']
+  expect(noLots(l.map((name, id) => ({ x: x(id, name) })))).toEqual([])
+  for (const n of ['Retro Pack 2 Blister (3-Pack)', 'Homeworlds - Booster Display (60)', 'Two-Player Starter Set']) expect(isLot(n), n).toBe(false)
+})
 test('un exemplaire par modèle, les versions d’un même modèle ensemble', () => {
   const u = groupUnits([tile(1, 'Tin (Mew)', 'Tin', 30), tile(2, 'Tin (Évoli)', 'Tin', 20), tile(4, 'Tin (Mew) (version internationale)', 'Tin', 40, undefined, 'Version Europe'), tile(5, 'Box', 'Box', 9)])
   expect(u.map(a => [a.x.id, a.title, a.from, a.badge, a.opts.length])).toEqual([[4, 'Tin – Mew', 30, undefined, 2], [2, 'Tin – Évoli', 20, undefined, 1], [5, 'Box', 9, undefined, 1]])
@@ -53,6 +63,10 @@ test('le contenu d’un coffret : seulement les lignes comptées', () => {
 })
 test('chaque ligne de contenu existe en anglais et en espagnol', () => {
   for (const d of [en, es] as Record<string, string>[]) for (const k of Object.values(BIT_TEXT).flat()) expect(d[k], k).toBeTruthy()
+})
+test('les 50 cartes sans numéro d’un coffret japonais de 1998 ne sont pas des produits', () => {
+  expect(isSealed({ id: 672707, name: 'Pikachu (Ken Sugimori)' })).toBe(false)
+  expect(isSealed({ id: 1, name: 'Booster Box' })).toBe(true)
 })
 test('un paquet d’événement est un produit fermé, pas une carte', () => {
   for (const name of ['Event Pack 14', 'Judge Pack Vol.17 -Event-', 'Special Anniversary Pack 2020', '-History of Son Goku- Theme Selection Case']) expect(isSealed({ name, r: 'None' }), name).toBe(true)

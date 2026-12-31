@@ -105,10 +105,12 @@ export const tcgImage = (id: number | string, size: '200w' | '400w' | 'in_1000x1
 /** Un produit scellé (boîte, booster, kit d'avant-première…) et pas une carte : ni numéro ni vraie rareté.
  *  TCGplayer met parfois la rareté « None » sur le scellé (Dragon Ball Super, Final Fantasy). */
 const SEALED_NAME = /\b(booster (box|pack|case|display|bundle)|box case|prerelease (player )?(kit|pack)|player kit|starter (deck|set)|trial deck|challenger series deck|expansion (pack|deck set)|deck set|draft set|collectors? (pack|set)|collection box|gift box|phat pack|(battle|strike|core|amp) pack|battle matrix|card game\b.*\bset|bundle|display|playmat|sleeves|deck box)\b/i
+/** Quick Starter Gift Set (Japon, 1998) : ses 50 cartes n'ont ni numéro ni rareté, ce ne sont pas des produits fermés. */
+const GIFT_CARDS = [672673, 672722]
 /** Des produits que TCGplayer range parmi les cartes, sans numéro et avec la rareté « None » : jouets Bakugan, coffrets, decks, carnets de jetons. */
 const NOT_A_CARD = /^(bakugan|(core|deka|mythic series|platinum series|nova|.*series) bakugan)\b.*\b(pack|figure|brawl)|\baction figure\b|\b(clash|expert|boss|champion|starter|intro|demo|competitive|campaign) decks?\b|\b(set|draft|ultimate|turbo|starter|anniversary) box\b|\bbox set\b|anniversary box|\bbaku-tin\b|^legends collection pack|collection set \d{4} box|premium pack set|expansion set -|^judge pack vol|blitz box$|kit box$|^challenger series:.* decks\b|special edition tin|art book|PR card collection|kaiju booster$|energon edition$|^naruto boruto card game:|^collector's selection vol|punch card token sheet|tournament pack vol/i
-export function isSealed(p: { num?: string; r?: string; name: string }): boolean {
-  if (p.num) return false
+export function isSealed(p: { id?: number; num?: string; r?: string; name: string }): boolean {
+  if (p.num || (p.id && p.id >= GIFT_CARDS[0] && p.id <= GIFT_CARDS[1])) return false
   // « Event Pack 14 », « Judge Pack Vol.17 -Event- », « Special Anniversary Pack 2020 » : des paquets fermés aussi
   return !p.r || SEALED_NAME.test(p.name) || (/^none$/i.test(p.r) && NOT_A_CARD.test(p.name)) || (/^none$/i.test(p.r) && !/\bDLC\b/.test(p.name) && /^[^(]*\b(card game|pack|set|deck|kit|case|value box)( \d{1,4})?( vol\.? ?\d+)?( -[^-]*-)?$/i.test(p.name.trim()))
 }

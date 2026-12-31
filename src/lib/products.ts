@@ -16,6 +16,7 @@ export const catLabel = (c: CatId, game: GameId) => (c === 'pokebox' && !game.st
 const RULES: [RegExp, CatId][] = [
   [/^(?!.*blister).*\b(winner|participation|judge|bonus) pack|collection.* booster pack\b/i, 'booster'],
   [/^extra booster:.*\bbox$/i, 'display'],
+  [/primal origin -plus-/i, 'booster'], [/^secret lair|clue edition/i, 'coffret'], [/^disney lorcana: gateway$|land station|turtle team-up|web-slinger's kit|paradise resort|battle academy|card game classic|neo premium file|bulk runes/i, 'coffret'],
   [/mega[- ]pack(?!.*\b(tin|box|display|bundle|blister|special edition))/i, 'booster'], [/^(?!.*two-player).*\bstarter set\b/i, 'deck'],
   [/pre-rift|learn to play kit/i, 'kit'], [/two-player starter|2-player starter|deluxe edition|^illumineer's quest|gang briefcase/i, 'coffret'],
   [/elite trainer box|dresseur d.élite/i, 'etb'],
