@@ -333,8 +333,9 @@ export const rarityLabel = (r: string) => (isFr() ? RARITY[low(r)] ?? r : r)
 // ---------- Cartes ----------
 
 const SCRY = 'https://api.scryfall.com'
-type SC = { id: string; name: string; printed_name?: string; collector_number: string; set: string; set_name: string; image_uris?: { normal: string }; card_faces?: { name: string; printed_name?: string; image_uris?: { normal: string } }[] }
-const scPic = (c: SC) => c.image_uris?.normal ?? c.card_faces?.[0]?.image_uris?.normal ?? ''
+type SC = { id: string; name: string; printed_name?: string; collector_number: string; set: string; set_name: string; image_status?: string; image_uris?: { normal: string }; card_faces?: { name: string; printed_name?: string; image_uris?: { normal: string } }[] }
+/** Sans vraie photo française, Scryfall donne l'image anglaise barrée d'un « Localized Image Not Available » : jamais montrée, la photo anglaise propre la remplace. */
+export const scPic = (c: Pick<SC, 'image_status' | 'image_uris' | 'card_faces'>) => /^(placeholder|missing)$/.test(c.image_status ?? '') ? '' : c.image_uris?.normal ?? c.card_faces?.[0]?.image_uris?.normal ?? ''
 const scName = (c: SC) => c.printed_name ?? (c.card_faces?.some(f => f.printed_name) ? c.card_faces.map(f => f.printed_name ?? f.name).join(' // ') : c.name)
 const at = (set: string, n: string) => `${set.toLowerCase()}|${n}`
 

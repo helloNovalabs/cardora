@@ -19,7 +19,7 @@ import { GradeTag, SetMark } from '../components/Marks'
 import { currentMode } from '../lib/mode'
 import { PriceHistory, useHistory } from '../components/PriceHistory'
 import { SiteTable, StockHead } from '../components/StockHead'
-import { isSport } from '../lib/sport'
+import { isSport, sportBrand } from '../lib/sport'
 import { EST_TEXT, PriceSource, priceText } from '../components/PriceSource'
 import { MyPrice } from '../components/MyPrice'
 import { YourPrice } from '../components/YourPrice'
@@ -158,8 +158,9 @@ export default function CardPage() {
   const facts = ([
     [tr('Numéro'), total && /^\d+$/.test(card.number) ? `${card.number}/${String(total).padStart(card.number.length, '0')}` : card.number],
     [tr('Extension'), card.setName ?? around?.set.name],
-    [tr('Jeu'), <GameMark game={game} />],
+    isSport(game) && sportBrand(card) ? [tr(game === 'foot' || game === 'rugby' ? 'Marque' : 'Compétition'), sportBrand(card)] : [tr('Jeu'), <GameMark game={game} />],
     [tr('Rareté'), rarityLabel(detail?.rarity ?? card.rarity ?? '') || undefined],
+    [tr('Tirage'), card.extra?.run ? tr(card.extra.run === '1' ? 'Exemplaire unique' : '{n} exemplaires', { n: card.extra.run }) : undefined],
     [tr('Sortie'), released],
     [tr('Illustration'), detail?.illustrator],
     [tr('Points de vie'), detail?.hp ? String(detail.hp) : null],

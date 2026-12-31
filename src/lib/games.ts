@@ -410,7 +410,8 @@ async function listSetsRaw(game: GameId): Promise<SetInfo[]> {
     ])
     const serie = new Map<string, string>([...sv.sets.map(x => [x.id, 'SV'] as const), ...sw.sets.map(x => [x.id, 'S'] as const)])
     const jpBy = new Map<string, { name: string; date?: string }>(jp.filter(x => x.code).map(x => [x.code!.toLowerCase(), { name: x.name.replace(/^[^:]+:\s*/, ''), date: x.date }]))
-    return sortZh(d.filter(s => s.cardCount?.total > 0).map(s => ({ id: s.id, name: s.name, code: s.id, total: s.cardCount.official || s.cardCount.total, last: s.cardCount.total,
+    // CS… : le chinois simplifié, que la source annonce sans avoir une seule carte
+    return sortZh(d.filter(s => s.cardCount?.total > 0 && !s.id.startsWith('CS')).map(s => ({ id: s.id, name: s.name, code: s.id, total: s.cardCount.official || s.cardCount.total, last: s.cardCount.total,
       logo: s.logo ? s.logo + '.webp' : undefined, symbol: s.symbol ? s.symbol + '.webp' : undefined, lang: 'zh', serie: serie.get(s.id) ?? '' })), jpBy)
   }
   if (game === 'pokemon') {
@@ -1049,6 +1050,8 @@ export function enPhoto(id: string): Promise<string> {
   })())
   return p
 }
+/** L'adresse si l'image s'ouvre, sinon rien. */
+const loads = (src: string) => new Promise<string>(ok => { const i = new Image(); i.onload = () => ok(src); i.onerror = () => ok(''); i.src = src })
 /** Une photo Pokémon dont l'adresse ne marche pas (TCGdex l'annonce mais ne l'a pas) : la même carte en anglais, sinon celle de TCGplayer. '' si rien. */
 export function picFallback(c: Card): Promise<string> {
   // Carte venue de TCGplayer montrée avec la photo française : sa photo d'origine
@@ -1060,6 +1063,8 @@ export function picFallback(c: Card): Promise<string> {
     if (sub) return Promise.resolve(sub)
     return cachedJson<{ image?: string }>(`${tcgdexAt('en')}/cards/${encodeURIComponent(c.id)}`, 168).then(d => (d.image ? `${d.image}/high.webp` : '')).catch(() => '')
   }
+  // TCGplayer : la taille moyenne est parfois cassée alors que la grande ou la petite existe
+  if (/tcgplayer.*_400w\.jpg$/.test(c.image)) return loads(c.image.replace('_400w', '_in_1000x1000')).then(async big => big || loads(c.image.replace('_400w', '_200w')))
   if (c.game !== 'pokemon' || !c.image.includes('assets.tcgdex.net')) return Promise.resolve('')
   // La petite photo manque parfois alors que la grande existe : même carte, même langue
   if (c.image.endsWith('/low.webp')) return Promise.resolve(c.image.replace('/low.webp', '/high.webp'))

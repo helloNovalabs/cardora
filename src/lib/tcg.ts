@@ -7,6 +7,7 @@ import { groupDate } from './tcgDate'
 import { boxContent, type Content } from './boxContent'
 import { jpFlat, jpFoil } from './mirror'
 import SEALED_PICS from '../data/sealedPics.json'
+import BAD_PICS from '../data/badPics.json'
 
 /** Données TCGplayer (via TCGCSV, mis à jour chaque jour) pour tous les jeux qui n'ont pas d'API à eux.
  *  Le site passe par /tcg/… (relayé par api/tcg.ts en ligne, et par Vite en local). */
@@ -44,6 +45,8 @@ export async function tcgSets(cat: number): Promise<SetInfo[]> {
 /** Une carte à code pour le jeu en ligne (« Code Card - … ») : ni une carte à collectionner ni du scellé, jamais montrée. */
 export const isCodeCard = (p: { name: string; r?: string }) => /\bcode card\b/i.test(p.name) || /^code card$/i.test(p.r ?? '')
 
+/** Photos annoncées mais introuvables, « Image Coming Soon », dos de carte à la place du recto (relevé du 31/12/2026) : la carte prend la photo de sa jumelle. */
+const NOT_A_PHOTO = new Set<number>(BAD_PICS)
 const inside = (text?: string) => { const c = boxContent(text); return c.length ? { in: c } : {} }
 async function products(cat: number, group: string) {
   const all = await cachedMap<{ results: P[] }, Lite[]>(`${BASE}/${cat}/${group}/products`, 24, d =>
@@ -52,7 +55,7 @@ async function products(cat: number, group: string) {
       return { id: p.productId, name: plain(p.name), num: ext('Number'), r: ext('Rarity'), img: p.imageCount > 0, ...(cat === 85 && /mirror|pattern/i.test(p.name) ? { t: ext('CardType') } : {}), ...(isWide(cat, p.extendedData) ? { wide: true } : {}), ...(ext('Number') ? {} : inside(ext('CardText'))) }
     }))
   // Après le cache : une liste gardée avant ce tri est triée aussi
-  return all.filter(p => !isCodeCard(p))
+  return all.filter(p => !isCodeCard(p)).map(p => (p.img && NOT_A_PHOTO.has(p.id) ? { ...p, img: false } : p))
 }
 
 /** Prix du marché de chaque produit (normal d'abord, sinon foil / holo). */
@@ -102,10 +105,12 @@ export const tcgImage = (id: number | string, size: '200w' | '400w' | 'in_1000x1
 /** Un produit scellé (boîte, booster, kit d'avant-première…) et pas une carte : ni numéro ni vraie rareté.
  *  TCGplayer met parfois la rareté « None » sur le scellé (Dragon Ball Super, Final Fantasy). */
 const SEALED_NAME = /\b(booster (box|pack|case|display|bundle)|box case|prerelease (player )?(kit|pack)|player kit|starter (deck|set)|trial deck|challenger series deck|expansion (pack|deck set)|deck set|draft set|collectors? (pack|set)|collection box|gift box|phat pack|(battle|strike|core|amp) pack|battle matrix|card game\b.*\bset|bundle|display|playmat|sleeves|deck box)\b/i
+/** Des produits que TCGplayer range parmi les cartes, sans numéro et avec la rareté « None » : jouets Bakugan, coffrets, decks, carnets de jetons. */
+const NOT_A_CARD = /^(bakugan|(core|deka|mythic series|platinum series|nova|.*series) bakugan)\b.*\b(pack|figure|brawl)|\baction figure\b|\b(clash|expert|boss|champion|starter|intro|demo|competitive|campaign) decks?\b|\b(set|draft|ultimate|turbo|starter|anniversary) box\b|\bbox set\b|anniversary box|\bbaku-tin\b|^legends collection pack|collection set \d{4} box|premium pack set|expansion set -|^judge pack vol|blitz box$|kit box$|^challenger series:.* decks\b|special edition tin|art book|PR card collection|kaiju booster$|energon edition$|^naruto boruto card game:|^collector's selection vol|punch card token sheet|tournament pack vol/i
 export function isSealed(p: { num?: string; r?: string; name: string }): boolean {
   if (p.num) return false
   // « Event Pack 14 », « Judge Pack Vol.17 -Event- », « Special Anniversary Pack 2020 » : des paquets fermés aussi
-  return !p.r || SEALED_NAME.test(p.name) || (/^none$/i.test(p.r) && !/\bDLC\b/.test(p.name) && /^[^(]*\b(card game|pack|set|deck|kit|case|value box)( \d{1,4})?( vol\.? ?\d+)?( -[^-]*-)?$/i.test(p.name.trim()))
+  return !p.r || SEALED_NAME.test(p.name) || (/^none$/i.test(p.r) && NOT_A_CARD.test(p.name)) || (/^none$/i.test(p.r) && !/\bDLC\b/.test(p.name) && /^[^(]*\b(card game|pack|set|deck|kit|case|value box)( \d{1,4})?( vol\.? ?\d+)?( -[^-]*-)?$/i.test(p.name.trim()))
 }
 
 /** Seulement les numéros et les noms d'une extension (sans les prix) : pour chercher vite une carte dans tout un jeu. */

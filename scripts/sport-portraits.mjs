@@ -6,7 +6,9 @@ for (const p of ['src/data/sportAlbums.ts', 'src/data/moreAlbums.ts']) for (cons
 // La courte description anglaise de la page doit parler du bon sport : jamais la photo d'un homonyme
 const SPORT = { basket: /basketball/i, moto: /motorcycle|racing|racer|rider|driver|nascar/i, nfl: /american football|quarterback|football (player|coach|running|wide|tight|line|corner|safety)/i, velo: /cyclist|cycling/i, combat: /wrestl|martial art|fighter|boxer|kickbox|UFC|judoka/i, hockey: /hockey/i, golf: /golf/i, foot: /football|soccer/i, tennis: /tennis/i, rugby: /rugby/i, baseball: /baseball|pitcher|shortstop|outfielder|infielder|catcher/i, jo: /athlete|swimmer|cyclist|football|soccer|runner|skateboard|surfer|player|gymnast|sprinter|paralymp|olymp|jumper|thrower|climber|fencer|judoka|skater|skier|biathl|rower|canoe|boxer/i, darts: /darts/i, voile: /sail|yacht|skipper|navigat/i, f1: /racing|driver/i }
 const HINT = { basket: 'basketball', moto: 'motorcyclist', nfl: 'American football', velo: 'cyclist', combat: 'wrestler', hockey: 'ice hockey', golf: 'golfer', foot: 'footballer', tennis: 'tennis', rugby: 'rugby union', baseball: 'baseball', darts: 'darts player' }
-const clean = s => s.replace(/\s*\([^)]*\)/g, '').replace(/[“"][^”"]*[”"]\s*/g, '').replace(/^#\d+\s*/, '').trim()
+// Le tirage et RC collés au nom (même règle que sportName dans src/lib/sport.ts)
+const bare = s => (/^(Sticker|Card|Vignette)\b/.test(s) ? s : s.replace(/(?<=[\p{Ll}.)”"])(\d{1,5})?(RC)?$/u, ''))
+const clean = s => bare(s).replace(/\s*\([^)]*\)/g, '').replace(/[“"][^”"]*[”"]\s*/g, '').replace(/^#\d+\s*/, '').trim()
 const want = {}
 for (const f of fs.readdirSync(D)) for (const r of JSON.parse(fs.readFileSync(D + f))) if (r[4] === '-' && !r[5]) {
   const g = info[f.slice(0, -5)]; if (!SPORT[g]) continue

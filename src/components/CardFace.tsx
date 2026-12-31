@@ -3,7 +3,7 @@ import { getPokeLang } from '../lib/pokeLang'
 import { gameColor, picFallback as anyFallback, picInLang } from '../lib/games'
 import { dayMonth, t as tr } from '../lib/i18n'
 import type { Card } from '../lib/types'
-import { sportColors, sportCover, sportPhoto, sportPlayer, isSport, loadPortraits, portraitFile, portraitPage, portraitPic } from '../lib/sport'
+import { sportBrand, sportColors, sportCover, sportPhoto, sportPlayer, isSport, loadPortraits, portraitFile, portraitPage, portraitPic } from '../lib/sport'
 import { foilStyle } from '../lib/mirror'
 import { hasTwins, loadTwins, twinPic } from '../lib/twins'
 import { GameLogo } from './Logos'
@@ -26,6 +26,7 @@ function PlainFace({ card: given }: { card: Card }) {
   const image = given.extra?.noFr ? '' : picInLang(given)
   const card = image === given.image ? given : { ...given, image }
   const [bad, setBad] = useState('')
+  const [tries, setTries] = useState(0)
   const [alt, setAlt] = useState({ of: '', src: '' })
   // Trouvée sans photo par la recherche : la photo de la même carte ailleurs
   const bare = given.game === 'pokemon' && !image && !given.extra?.soon && !given.extra?.noFr
@@ -36,11 +37,20 @@ function PlainFace({ card: given }: { card: Card }) {
     return () => { live = false }
   }, [bare, given.key])
   if (bare && alt.of === given.key && alt.src) return <img src={alt.src} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setAlt({ of: '', src: '' })} />
-  if (card.image && bad !== card.image) return <img src={card.image} alt="" loading="lazy" draggable={false} onLoad={e => { const i = e.currentTarget; i.classList.toggle('lying', i.naturalWidth > i.naturalHeight) }} onError={() => {
+  if (card.image && bad !== card.image) return <img src={card.image} alt="" loading="lazy" draggable={false} onLoad={e => {
+    const i = e.currentTarget
+    // « Image Coming Soon » de TCGplayer (400 × 229, plus allongée qu'aucune carte) : ce n'est pas une photo
+    if (i.src.includes('tcgplayer') && i.naturalWidth > i.naturalHeight * 1.6) { setTries(2); setBad(card.image); return }
+    i.classList.toggle('lying', i.naturalWidth > i.naturalHeight)
+  }} onError={() => {
     const of = card.image
     setBad(of)
     if (given.game === 'fftcg' && of !== given.image) { setAlt({ of, src: given.image }); return }
-    picFallback(card).then(src => { if (src) setAlt({ of, src }) })
+    picFallback(card).catch(() => '').then(src => {
+      if (src) setAlt({ of, src })
+      // Un raté du réseau ou du site des photos : on redemande deux fois, puis on laisse la carte dessinée
+      else if (tries < 2) window.setTimeout(() => { setTries(tries + 1); setBad(b => (b === of ? '' : b)) }, tries ? 9000 : 2000)
+    })
   }} />
   // Photo introuvable : la même ailleurs (TCGplayer) ; sinon le nom et le numéro, jamais l'icône « image cassée »
   if (card.image && alt.of === card.image && alt.src) return <img src={alt.src} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setAlt({ of: '', src: '' })} />
@@ -90,15 +100,15 @@ export function SportCard({ card }: { card: Card }) {
   const player = known || (face && portraitPic(face))
   const [bad, setBad] = useState(false)
   const [noPlayer, setNoPlayer] = useState(false)
-  const [a] = sportColors(card), sub = card.extra?.team || (card.rarity && !/^(base|normale)$/i.test(card.rarity) ? card.rarity : '')
+  const [a] = sportColors(card), brand = sportBrand(card), sub = card.extra?.team || (card.rarity && !/^(base|normale)$/i.test(card.rarity) ? card.rarity : '')
   return (
     <div className={'sc sk' + (player && !noPlayer ? (face ? ' who pt' : ' who') : cover && !bad ? '' : ' bare')} style={{ '--team': a } as CSSProperties}>
       {player && !noPlayer ? <span className="sk-art"><img src={player} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setNoPlayer(true)} /></span>
         : cover && !bad && <span className="sk-art"><img src={cover} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setBad(true)} /></span>}
       <span className="sk-no">{card.number}</span>
       {card.extra?.rc && <span className="sk-rc">RC</span>}
-      <span className="sk-txt"><b>{card.name}</b>{sub && <small>{sub}</small>}</span>
-      <GameLogo game={card.game} />
+      <span className="sk-txt"><b>{card.name}</b>{sub && <small>{sub}</small>}{card.extra?.run && <small>{tr(card.extra.run === '1' ? 'Exemplaire unique' : 'Limitée à {n}', { n: card.extra.run })}</small>}</span>
+      {brand ? <span className="sk-brand">{brand}</span> : <GameLogo game={card.game} />}
     </div>
   )
 }

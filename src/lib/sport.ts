@@ -99,7 +99,27 @@ const kindOf = (name: string) => /^(logo|team badge|badge|club badge|emblem|scud
 
 const POS: Record<string, string> = { GK: 'Gardien', DF: 'Défenseur', MF: 'Milieu', FW: 'Attaquant', crest: 'Écusson', team: "Photo d'équipe", history: 'Histoire', update: 'Mise à jour' }
 /** La liste officielle n'est pas connue : « Sticker 12 » se dit « Vignette 12 ». */
-const titled = (n: string) => (getAppLang() === 'en' ? n : n.replace(/^Sticker (?=\S+$)/, getAppLang() === 'es' ? 'Cromo ' : 'Vignette '))
+const titled = (n: string) => (getAppLang() === 'en' ? n : n.replace(/^Sticker (?=\S+$)/, getAppLang() === 'es' ? 'Cromo ' : 'Vignette ').replace(/^Card (?=\d+$)/, getAppLang() === 'es' ? 'Carta ' : 'Carte '))
+/** La source colle le tirage et « RC » au nom : « Héctor Fort19 » est limitée à 19, « Endrick5RC » aussi rookie. Un vrai code (« WM12 », « MCL39 ») ne change pas,
+ *  ni les noms des trois albums d'anniversaire, où le nombre compte des photos (« Fritz-Walter-Stadion1 »). */
+export function sportName(raw: string, setId = ''): { name: string; run?: string; rc?: boolean } {
+  const m = /-125-jahre-/.test(setId) || /^(Sticker|Card|Vignette)\b/.test(raw) ? null : raw.match(/^(.*[\p{Ll}.)”"])(\d{1,5})?(RC)?$/u)
+  return m && (m[2] || m[3]) ? { name: m[1], ...(m[2] ? { run: m[2] } : {}), ...(m[3] ? { rc: true } : {}) } : { name: raw }
+}
+/** Le logo du sport ne va pas à toutes ses collections : le nom de la marque ou de la compétition à la place. */
+export function sportBrand(c: Card): string {
+  const s = c.setName ?? '', is = (re: RegExp) => s.match(re)?.[0] ?? ''
+  if (c.game === 'foot') return /panini|adrenalyn|donruss|calciatori/i.test(s) || /^(wc2026|axl-|f365)/.test(c.setId) ? '' : is(/topps|futera|daka|erredi|euro publishing|ferrero|ultimate dropz|juststickit!?|record|parkside|\beste\b/i) || (/match attax/i.test(s) ? 'Topps' : '')
+  if (c.game === 'combat') return is(/UFC/)
+  if (c.game === 'basket') return is(/EuroLeague|WNBA/)
+  if (c.game === 'hockey') return is(/PWHL|AHL|Team Canada/)
+  if (c.game === 'moto') return is(/NASCAR/)
+  if (c.game === 'golf') return is(/LIV Golf/)
+  if (c.game === 'velo') return is(/Giro d'Italia/)
+  if (c.game === 'rugby') return /attax/i.test(s) ? 'Topps' : ''
+  if (c.game === 'baseball') return is(/Samurai Japan/)
+  return ''
+}
 const slug = (n: string) => n.replace(/\s+/g, '-')
 
 type WC = { n: string; name: string; team: string; code: string; k: string; was?: string }
@@ -113,13 +133,13 @@ export async function sportSet(game: GameId, setId: string): Promise<{ set: SetI
   if (file) {
     const rows = (await file()).default
     cards = rows.map(([n, raw, team, type, ph, tw]) => {
-      const id = slug(n), name = titled(raw)
+      const id = slug(n), { name: bare, run, rc } = sportName(raw, setId), name = titled(bare)
       return game === 'f1'
-        ? { key: `f1:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Base', image: '', extra: { team, sub: type || team, rc: false, ph, tw } }
+        ? { key: `f1:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Base', image: '', extra: { team, sub: type || team, rc: !!rc, run, ph, tw } }
         : info.region !== 'fr' && game !== 'foot'
-        ? { key: `${game}:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Base', image: '', extra: { team, sub: type && type !== 'Base' ? type : team, rc: false, ph, tw } }
+        ? { key: `${game}:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Base', image: '', extra: { team, sub: type && type !== 'Base' ? type : team, rc: !!rc, run, ph, tw } }
         : { key: `${game}:${setId}:${id}`, game, id, setId, setName: info.name, number: n, name, rarity: type || 'Normale', image: '',
-          extra: { team, code: NATION_OF[team] ?? short(team || info.code || 'FOOT'), k: kindOf(name), ph, tw } }
+          extra: { team, code: NATION_OF[team] ?? short(team || info.code || 'FOOT'), k: kindOf(name), rc: !!rc, run, ph, tw } }
     })
   } else if (game === 'foot') {
     const d = (await import('../data/wc2026.json')).default as { cards: WC[]; update: WC[] }

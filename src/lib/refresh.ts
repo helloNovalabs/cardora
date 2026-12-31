@@ -29,6 +29,16 @@ export async function frenchNames() {
     }
     relabel(done)
   }
+  // Une fois : les cartes Magic rangées avec l'image française, parfois barrée « Localized Image Not Available » (voir scPic)
+  if (!localStorage.getItem('cardora-magic-photos')) {
+    const old = [...new Map(all.filter(c => c.game === 'magic' && c.image.includes('cards.scryfall.io') && /^[0-9a-f-]{36}$/.test(c.id) && !c.image.includes(c.id)).map(c => [c.key, c])).values()]
+    for (let i = 0; i < old.length; i += 12) {
+      const part = old.slice(i, i + 12).map(c => ({ ...c, image: `https://cards.scryfall.io/normal/front/${c.id[0]}/${c.id[1]}/${c.id}.jpg` }))
+      // Sans réponse, la carte revient sans son nom français : on n'y touche pas
+      relabel((await cardsToFr(part).catch(() => [])).filter((c, k) => c !== part[k] && c.image !== old[i + k].image))
+    }
+    localStorage.setItem('cardora-magic-photos', '1')
+  }
   // Les classeurs suivis (« Whispers in the Well » → « Lueurs dans les Profondeurs »)
   const games = [...new Set(getState().followed.map(f => f.game).filter(g => g !== 'pokemon' && g !== 'pokemonjp' && g !== 'pokemonzh'))]
   const setNames = new Map(await Promise.all(games.map(async g => [g, await frSets(g).catch(() => none)] as const)))
