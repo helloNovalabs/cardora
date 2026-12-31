@@ -1,5 +1,5 @@
 /** Le Nouvel An, du 1er au 10 janvier : la scène 3D, les vœux et l'offre sur les formules. Tout s'arrête tout seul le 11. */
-import { PRICE, type Paid } from './plusInfo'
+import { PRICE, type Paid } from './plusInfo.js'
 
 const FIRST = 1, LAST = 10
 /** L'année qu'on fête à cette date (heure de l'appareil), ou null. */
