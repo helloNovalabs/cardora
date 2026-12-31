@@ -1,0 +1,22 @@
+// @ts-expect-error node n'a pas ses types dans l'appli
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { expect, test } from 'vitest'
+import { picIn, type LangPics } from './photosLangues'
+
+const all = JSON.parse(readFileSync('public/data/photos-langues.json', 'utf8')) as LangPics
+test('chaque photo annoncée existe, et aucun fichier ne traîne', () => {
+  for (const [lang, l] of Object.entries(all)) {
+    const own = Object.keys(l).filter(id => l[id] === 1)
+    for (const id of own) expect(existsSync(`public${picIn(all, lang, Number(id))}`), `${lang} ${id}`).toBe(true)
+    if (own.length) expect(readdirSync(`public/emballages/${lang}`).length).toBe(own.length)
+  }
+})
+test('la photo est celle de la langue demandée, jamais une autre', () => {
+  expect(picIn(all, 'fr', 251264264)).toBe('')
+  expect(picIn(all, 'pt', 565632)).toBe('')
+  for (const lang of ['de', 'es', 'it']) for (const [id, v] of Object.entries(all[lang])) if (v !== 1) expect(picIn(all, lang, Number(id))).toMatch(new RegExp(`^https://www\\.pokemon\\.com/.*cms2-${lang}-${lang}/.*-${lang}\\.png$`))
+})
+test('Yu-Gi-Oh! : la réédition des 25 ans ne prend pas la place du booster d’origine', () => {
+  expect(all.fr[478122]).toBe(1)
+  expect(all.fr[181264]).toBeUndefined()
+})

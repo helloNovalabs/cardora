@@ -1,6 +1,7 @@
 import { cachedMap } from './cache'
 import { plain } from './cardSearch'
 import { getAppLang } from './i18n'
+import { langPics } from './photosLangues'
 import { tcgImage } from './tcg'
 import type { GameId } from './types'
 
@@ -48,8 +49,14 @@ export type Row = [id: number, set: string, name: string, cat: CatId, image: str
 export const fromRow = ([id, set, name, cat, img, date, en, others]: Row): Product =>
   ({ id, set, name, cat, image: img === 1 ? tcgImage(id) : img || '', date, en: en || name, ids: [id, ...(others ?? [])] })
 
-export const loadProducts = (game: GameId): Promise<Product[]> =>
-  cachedMap<Row[], Product[]>(`/data/produits/${getAppLang() === 'fr' ? 'fr' : 'en'}/${game}.json`, 24, l => l.map(fromRow), false)
+export async function loadProducts(game: GameId): Promise<Product[]> {
+  const lang = getAppLang(), file = lang === 'fr' ? 'fr' : 'en'
+  const list = await cachedMap<Row[], Product[]>(`/data/produits/${file}/${game}.json`, 24, l => l.map(fromRow), false)
+  // Les listes française et anglaise ont déjà leurs photos
+  if (lang === file) return list
+  const inLang = await langPics(lang)
+  return list.map(p => ({ ...p, image: p.ids.map(inLang).find(Boolean) ?? p.image }))
+}
 
 const split = (s: string) => plain(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 /** Tous les mots tapés sont dans le nom (français ou anglais), au singulier comme au pluriel. */

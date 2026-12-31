@@ -3,6 +3,7 @@ import type { SetData } from './games'
 import { kindOf, namer, type Item } from './sealedSearch'
 import { name30 } from './names30'
 import { familyOf, frProducts } from './nomsProduits'
+import { langPics, picLang } from './photosLangues'
 import { loadProducts } from './products'
 import { setSealed, type Boxed } from './setSealed'
 import { toEur } from './store'
@@ -94,14 +95,15 @@ export function shelf(t: Pick<Tile, 'kind' | 'x'>): number {
 
 /** Les produits d'une collection, nommés dans la langue de l'appli. */
 export async function setUnits(game: GameId, data: SetData): Promise<Unit[]> {
-  const [l, nm] = await Promise.all([setSealed(game, data), namer(game, isFr())])
+  const lang = picLang(game)
+  const [l, nm, inLang] = await Promise.all([setSealed(game, data), namer(game, isFr()), langPics(lang)])
   const poke = isFr() && game === 'pokemon', known = poke ? await frProducts() : undefined
   const kept = noLots(l.map(b => (/\[[^\]]*$/.test(b.x.name) ? { ...b, x: { ...b.x, name: b.x.name + ']' } } : b)))
   const far = new Map(kept.map(b => [b.x.id, b.far ?? 0]))
   const units = groupUnits(kept.map(({ x, set, own, badge, solo }) => {
-    // Le nom et la photo de l'emballage français. Deux fiches du même nom : un seul produit
-    const box = known?.(x)
-    if (box?.pic) x = { ...x, image: box.pic }
+    // Le nom de l'emballage français. Deux fiches du même nom : un seul produit. La photo est celle de la langue du catalogue
+    const box = known?.(x), pic = inLang(x.id) || (lang === 'fr' && box?.pic)
+    if (pic) x = { ...x, image: pic }
     if (solo && box?.name) own = box.name
     // Un coffret sorti dans une seule langue : son vrai nom, sans traduction
     if (solo) return { x, set, setName: '', name: own!, title: own!, q: own!, kind: kindOf(own!), badge, solo }
