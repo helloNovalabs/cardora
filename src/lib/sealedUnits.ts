@@ -48,7 +48,7 @@ export function noLots<T extends { x: { name: string } }>(list: T[]): T[] {
 export const labelOf = (name: string) => [...name.matchAll(/\(([^()]*)\)/g)].map(m => m[1].trim()).filter(Boolean).join(', ')
 
 /** Ce qui ne change pas le produit : le pays, la taille du carton, le magasin. */
-const SAME = /version|édition europe|carton|\b[13]-tab\b|exclusive|^lot de \d|^(set|bundle) of/i
+const SAME = /version|sous étui|emballage réduit|édition europe|carton|\b[13]-tab\b|exclusive|^lot de \d|^(set|bundle) of/i
 const parts = (name: string) => [...name.matchAll(/[[(]([^()[\]]*)[\])]/g)].map(m => m[1].trim()).filter(Boolean)
 /** Le modèle seul : « Mentali », « Pikachu et Gruikui ». Vide pour un booster : ses illustrations sont le même produit. */
 export const modelOf = (t: Pick<Tile, 'name' | 'kind' | 'x'> & { title: string }) =>

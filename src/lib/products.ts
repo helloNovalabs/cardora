@@ -14,6 +14,10 @@ export const CATS: [CatId, string][] = [
 export const catLabel = (c: CatId, game: GameId) => (c === 'pokebox' && !game.startsWith('pokemon') ? 'Boîtes en métal' : CATS.find(x => x[0] === c)![1])
 
 const RULES: [RegExp, CatId][] = [
+  [/^(?!.*blister).*\b(winner|participation|judge|bonus) pack|collection.* booster pack\b/i, 'booster'],
+  [/^extra booster:.*\bbox$/i, 'display'],
+  [/mega[- ]pack(?!.*\b(tin|box|display|bundle|blister|special edition))/i, 'booster'], [/^(?!.*two-player).*\bstarter set\b/i, 'deck'],
+  [/pre-rift|learn to play kit/i, 'kit'], [/two-player starter|2-player starter|deluxe edition|^illumineer's quest|gang briefcase/i, 'coffret'],
   [/elite trainer box|dresseur d.élite/i, 'etb'],
   [/build (&|and) battle|pre-?release|avant-première/i, 'kit'],
   [/\b(3|three|triple)[- ]?(booster )?(pack )?(pin )?blister|\b3[- ]pack\b|\btripack/i, 'tripack'],

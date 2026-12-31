@@ -22,7 +22,7 @@ export function kindOf(name: string): KindId {
 export type Namer = { item: (x: TcgSealed, set: SetInfo) => Item; set: (name: string) => string }
 export async function namer(game: GameId, fr: boolean): Promise<Namer> {
   if (!fr) return { item: (x, set) => ({ x, set, setName: set.name, name: x.name, q: x.name.replace(/\s*\[.*?\]\s*/g, ' ').trim(), kind: kindOf(x.name) }), set: n => n }
-  const [sets] = await Promise.all([frSets(game).catch(() => new Map<string, string>()), game === 'pokemon' ? loadMons().catch(() => {}) : null])
+  const [sets] = await Promise.all([frSets(game).catch(() => new Map<string, string>()), game.startsWith('pokemon') ? loadMons().catch(() => {}) : null])
   return {
     item: (x, set) => ({ x, set, setName: setToFr(set.name, sets), kind: kindOf(x.name), ...sealedToFr(x.name, set.name, sets, game) }),
     set: n => setToFr(n, sets),

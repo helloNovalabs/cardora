@@ -1,3 +1,4 @@
+import { otherFr } from './autresJeuxFr'
 import { POKE_TYPES, pokeAfter, pokeBefore, pokeTidy } from './pokeBoxFr'
 import { cachedJson } from './cache'
 import { politeFetch } from './polite'
@@ -114,6 +115,10 @@ export function opSetFr(name: string): string | undefined {
 type SetsFile = { magic: Record<string, string>; yugioh: Record<string, string>; yugiohNo: string[] }
 /** Les extensions sorties en français (scripts/extensions-fr.py). */
 const setsFile = () => file<SetsFile>('/data/sets-fr.json')
+/** Les noms officiels en plus (scripts/noms-produits/autres.py). */
+const othersFile = () => file<{ magic: Record<string, string>; yugioh: Record<string, string>; cartes: Record<string, string> }>('/data/autres-produits-fr.json')
+/** Mal écrits dans la base Konami (« Explosion Del’Aile… ») : le nom d'autres-produits-fr.json est le bon. */
+const BAD_FR = /White Dragon Abyss|Darkwing Blast|Ancient Millennium/
 /** Les jeux où l'on sait quelles extensions existent en français. */
 export const SPLIT_FR = new Set<GameId>(['magic', 'onepiece', 'yugioh', 'fab', 'lorcana'])
 /** Chaque extension marquée « fr » (sortie en français) ou « us » (jamais). Les autres jeux : rien. */
@@ -136,11 +141,12 @@ const SOON_FR: Partial<Record<GameId, Record<string, string>>> = {
   swu: { 'Legacy of Skywalker': 'L’Héritage des Skywalker', 'Galactic Championship 2026': 'Championnat Galactique 2026' },
   // Noms officiels de Riot (playriftbound.com/fr-fr) ; « Radiance », « Vendetta » et « Proving Grounds » ne changent pas
   riftbound: { Origins: 'Origines', 'Origins: Proving Grounds': 'Origines : Proving Grounds', Spiritforged: 'Armes spirituelles', Unleashed: 'Déchaînement', Legacy: 'Héritage', 'The Reckoning': 'Avènement', 'Gift of the Rift Bundle': 'Coffret Gift of the Rift', 'Riftbound Bundles': 'Lots Riftbound' },
-  magic: { 'Nauctis: The Sunken Realm': 'Nauctis : le royaume des profondeurs', 'Commander: Nauctis: The Sunken Realm': 'Commander Nauctis : le royaume des profondeurs' },
+  magic: { 'Nauctis: The Sunken Realm': 'Nauctis : le royaume des profondeurs' },
 }
 /** Les extensions d'un jeu, anglais → français (vide si on ne connaît pas de nom français). */
 export async function frSets(game: GameId): Promise<Map<string, string>> {
   const out = new Map(Object.entries(SOON_FR[game] ?? {}).map(([e, f]) => [clean(e), f]))
+  if (game === 'yugioh') { const o = await othersFile(); for (const [e, f] of Object.entries(o.yugioh)) out.set(clean(e), f); for (const [e, f] of Object.entries(o.cartes)) out.set('carte|' + low(e), f) }
   if (game === 'pokemon') {
     type S = { id: string; name: string }
     const [en, fr] = await Promise.all(['en', 'fr'].map(l => cachedJson<S[]>(`https://api.tcgdex.net/v2/${l}/sets`, 72)))
@@ -150,12 +156,15 @@ export async function frSets(game: GameId): Promise<Map<string, string>> {
   } else if (game === 'lorcana') for (const [e, f] of Object.entries((await lorcana()).sets)) out.set(clean(e), f)
   else if (game === 'onepiece') for (const s of await tcgSets(68)) { const f = opSetFr(s.name); if (f) out.set(clean(s.name), f) }
   else if (game === 'swu') for (const [e, f] of Object.entries((await more()).swu.sets)) out.set(clean(e), f)
-  else if (game === 'yugioh') for (const [e, f] of Object.entries((await setsFile()).yugioh)) out.set(clean(e), f)
+  else if (game === 'yugioh') for (const [e, f] of Object.entries((await setsFile()).yugioh).filter(([e]) => !BAD_FR.test(e))) out.set(clean(e), f)
   else if (game === 'magic') {
     const { magic } = await setsFile()
     const d = await cachedJson<{ data: { code: string; name: string }[] }>(`${SCRY}/sets`, 72)
     for (const x of d.data) if (magic[x.code]) out.set(clean(x.name), magic[x.code])
+    // Le nom lu sur le site officiel passe devant
+    for (const [e, f] of Object.entries((await othersFile()).magic)) out.set(clean(e), f)
   }
+  if (game === 'yugioh') for (const [e, f] of [...out]) if (/ \(all[- ]foil edition\)$/.test(e)) out.set(e.replace(/ \([^)]*\)$/, ''), f.replace(/\s*\([^)]*\)$/, '').replace(/^LE DECK DES CHRONIQUES/i, 'Le Deck des Chroniques'))
   return out
 }
 const SET_WORDS: [RegExp, string][] = [
@@ -169,7 +178,7 @@ const SET_WORDS: [RegExp, string][] = [
   [/^Boss Deck: /i, 'Deck Boss : '], [/^World Champion Decks /i, 'Decks des champions du monde '], [/^(FF|Flesh and Blood): Promo Cards$/i, 'Cartes promo'], [/ Promo Cards$/i, ' (cartes promo)'], [/^Demo Deck: /i, 'Deck de démonstration : '],
   [/\bPromotion Cards$/i, 'Cartes promo'], [/\bPromos$/i, 'Promos'], [/ \(All Foil Edition\)$/i, ' (tout en brillant)'],
 ]
-export const setToFr = (name: string, sets: Map<string, string>) => sets.get(clean(name)) ?? SET_WORDS.reduce((s, [re, to]) => s.replace(re, to), bareSet(name))
+export const setToFr = (name: string, sets: Map<string, string>) => (sets.has(clean(name)) ? (/^Commander: /.test(name) ? 'Commander ' : '') + sets.get(clean(name))! : undefined) ?? SET_WORDS.reduce((s, [re, to]) => s.replace(re, to), bareSet(name))
 
 /** Les variantes écrites en anglais derrière le nom d'une carte (« (Alternate Art) »). */
 const VARIANTS: [RegExp, string][] = [
@@ -255,8 +264,9 @@ export function sealedToFr(name: string, setName: string, sets: Map<string, stri
   let hit = false
   if (bare.length > 2) rest = rest.replace(new RegExp(esc(bare), 'i'), () => { hit = true; return '\u0001' })
   // Le type est cherché hors du nom de l'extension (« Deck », « Box » peuvent en faire partie)
+  const other = game === 'pokemon' ? '' : otherFr(name, setName, sets, game, monsToFr, charToFr)
   const t = (game === 'pokemon' ? [...POKE_TYPES, ...TYPES] : TYPES).find(([re]) => re.test(rest))
-  if (!t) return { name: game === 'pokemon' ? pokeTidy(pokeAfter(monsToFr(rest)).replace('\u0001', fr ?? bare)) : rest.replace('\u0001', fr ?? bare), q: rest.replace('\u0001', fr ?? bare) }
+  if (!t) return { name: other || pokeTidy(pokeAfter(monsToFr(rest)).replace('\u0001', fr ?? bare)), q: rest.replace('\u0001', fr ?? bare) }
   const lead = t[1].replace('$1', rest.match(t[0])?.[1] ?? '')
   const tin = lead === 'Pokébox' && game !== 'pokemon' ? 'Boîte métal' : lead
   rest = rest.replace(t[0], ' ')
@@ -293,7 +303,7 @@ export function sealedToFr(name: string, setName: string, sets: Map<string, stri
   // En boutique : le type, l'extension et ce qui distingue le produit, sans les parenthèses
   const words = `${t[2]} ${rest.replace(/[(),]/g, ' ').replace('\u0001', set)}`.replace(/\s+/g, ' ').trim()
   const named = full + (notes.length ? ` (${notes.join(', ')})` : '')
-  return { name: game === 'pokemon' ? pokeTidy(named) : named, q: hit || rest ? words : `${t[2]} ${set}` }
+  return { name: other || pokeTidy(named), q: hit || rest ? words : `${t[2]} ${set}` }
 }
 
 /** Un objet scellé rangé avec son nom américain : « Surging Sparks Elite Trainer Box » → « Coffret Dresseur d’élite Étincelles Déferlantes ». Rien si le nom est déjà bon. */
