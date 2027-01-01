@@ -1,7 +1,7 @@
 import { cachedMap } from './cache'
 import { plain } from './cardSearch'
 import { getAppLang } from './i18n'
-import { langPics } from './photosLangues'
+import { langPics, picLang } from './photosLangues'
 import { tcgImage } from './tcg'
 import type { GameId } from './types'
 
@@ -50,11 +50,12 @@ export const fromRow = ([id, set, name, cat, img, date, en, others]: Row): Produ
   ({ id, set, name, cat, image: img === 1 ? tcgImage(id) : img || '', date, en: en || name, ids: [id, ...(others ?? [])] })
 
 export async function loadProducts(game: GameId): Promise<Product[]> {
-  const lang = getAppLang(), file = lang === 'fr' ? 'fr' : 'en'
+  const file = getAppLang() === 'fr' ? 'fr' : 'en'
   const list = await cachedMap<Row[], Product[]>(`/data/produits/${file}/${game}.json`, 24, l => l.map(fromRow), false)
-  // Les listes française et anglaise ont déjà leurs photos
-  if (lang === file) return list
-  const inLang = await langPics(lang)
+  // Les listes française et anglaise ont déjà leurs photos ; Pokémon montre celles de la langue choisie pour ses cartes, comme la fiche
+  const pics = picLang(game)
+  if (pics === file) return list
+  const inLang = await langPics(pics)
   return list.map(p => ({ ...p, image: p.ids.map(inLang).find(Boolean) ?? p.image }))
 }
 

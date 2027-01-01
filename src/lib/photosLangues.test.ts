@@ -20,3 +20,9 @@ test('Yu-Gi-Oh! : la réédition des 25 ans ne prend pas la place du booster d�
   expect(all.fr[478122]).toBe(1)
   expect(all.fr[181264]).toBeUndefined()
 })
+test('en français, la liste des produits montre la même photo que la fiche', () => {
+  for (const f of readdirSync('public/data/produits/fr') as string[]) {
+    const rows = JSON.parse(readFileSync(`public/data/produits/fr/${f}`, 'utf8')) as [number, string, string, string, string | 0 | 1][]
+    for (const r of rows) if (f !== 'pokemonjp.json' && all.fr[r[0]] === 1) expect(r[4], `${f} ${r[2]}`).toBe(`/emballages/fr/${r[0]}.webp`)
+  }
+})
