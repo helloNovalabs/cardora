@@ -20,7 +20,11 @@ const face = (l: Product[]) => { const t = new Date().toISOString().slice(0, 10)
 export default function Products() {
   useAppLang()
   const { game: asked, cat } = useParams() as { game?: GameId; cat?: CatId }
-  const [params, setParams] = useSearchParams(), q = params.get('q') ?? ''
+  const [params, setParams] = useSearchParams()
+  // Le texte vit ici et l'adresse suit : lu dans l'adresse, il perdait des lettres quand on tape vite
+  const [q, setQ] = useState(() => params.get('q') ?? '')
+  useEffect(() => { setQ(new URLSearchParams(location.search).get('q') ?? '') }, [asked, cat])
+  const write = (v: string) => { setQ(v); setParams(v ? { q: v } : {}, { replace: true }) }
   const nav = useNavigate(), favs = useFavGames()
   const games = pickGames().filter(g => g.tcg)
   const game = (asked && gameMeta(asked)?.tcg ? asked : games.find(g => favs.includes(g.id))?.id ?? 'pokemon') as GameId
@@ -67,7 +71,7 @@ export default function Products() {
       )}
       <div className="search">
         <ISearch />
-        <input className="field" value={q} onChange={e => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })} placeholder={tr('Chercher un produit')} aria-label={tr('Chercher un produit')} />
+        <input className="field" value={q} onChange={e => write(e.target.value)} placeholder={tr('Chercher un produit')} aria-label={tr('Chercher un produit')} />
       </div>
       {err && <p className="down small">{tr('Impossible de charger les produits. Vérifie ta connexion et réessaie.')}</p>}
       {!all && !err && <div className={showList ? 'sb-grid' : 'pdx-cats'}>{Array.from({ length: 8 }, (_, i) => <div key={i} className="skel" style={{ height: 190 }} />)}</div>}

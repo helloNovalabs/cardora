@@ -1,3 +1,4 @@
+import { usePhone } from '../lib/usePhone'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ACC_TYPES, accQuery, loadAccessories, mixed, type Acc, type AccType } from '../lib/accessories'
@@ -19,6 +20,7 @@ const detail = (a: Acc) => [a.brand, a.count > 1 ? tr('lot de {n}', { n: a.count
 
 /** La boutique des accessoires : sleeves, deck box, classeurs, tapis… avec leur photo, leur prix et où les acheter. */
 export default function Accessories() {
+  const phone = usePhone()
   const [params, setParams] = useSearchParams()
   const [all, setAll] = useState<Acc[] | null>(null)
   const [err, setErr] = useState(false)
@@ -59,7 +61,7 @@ export default function Accessories() {
   return (
     <div className="fade-in bq ac">
       <header className="bq-h">
-        <div><Link to="/boutique" className="link small">{tr('Retour au Marché')}</Link><h1>{tr('Sleeves et accessoires')}</h1></div>
+        <div><Link to="/boutique" className="link small">{(phone ? tr('Retour') : tr('Retour au Marché'))}</Link><h1>{tr('Sleeves et accessoires')}</h1></div>
         <div className="search"><ISearch /><input className="field" value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Dragon Shield noir, tapis Pikachu…')} aria-label={tr('Chercher un accessoire')} /></div>
       </header>
 

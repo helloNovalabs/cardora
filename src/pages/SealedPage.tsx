@@ -1,4 +1,5 @@
 import { t as tr, loc } from '../lib/i18n'
+import { usePhone } from '../lib/usePhone'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fmt, useCollection, type Sealed, type SealedKind } from '../lib/store'
@@ -27,6 +28,7 @@ export default function SealedPage() {
   const s = useCollection()
   const sealed = s.sealed ?? []
   const [params, setParams] = useSearchParams()
+  const phone = usePhone()
   const [edit, setEdit] = useState<Sealed | 'new' | null>(null)
   const [kind, setKind] = useState<SealedKind | 'revoir' | ''>('')
   const [sort, setSort] = useState(0)
@@ -50,8 +52,8 @@ export default function SealedPage() {
       <section className="iv-panel iv-none">
         <span className="iv-shelf" aria-hidden><SealedArt kind="booster" color="#C8930E" label="" size={96} /><SealedArt kind="etb" color="#3B6FD4" label="" size={150} /><SealedArt kind="booster" color="#B23A48" label="" size={96} /></span>
         <h1>{tr('Range ici tes boosters, displays et coffrets')}</h1>
-        <p>{tr('Choisis le produit dans le Marché : son prix se met à jour tout seul chaque jour.')}</p>
-        <div className="iv-acts"><Link to="/boutique" className="btn primary">{tr('Choisir dans le Marché')}</Link><button type="button" className="btn" onClick={() => setEdit('new')}>{tr('Ajouter à la main')}</button></div>
+        <p>{(phone ? tr('Choisis le produit : son prix se met à jour tout seul chaque jour.') : tr('Choisis le produit dans le Marché : son prix se met à jour tout seul chaque jour.'))}</p>
+        <div className="iv-acts"><Link to="/boutique" className="btn primary">{(phone ? tr('Choisir un produit') : tr('Choisir dans le Marché'))}</Link><button type="button" className="btn" onClick={() => setEdit('new')}>{tr('Ajouter à la main')}</button></div>
       </section>
       {sheet}
     </div>
@@ -76,7 +78,7 @@ export default function SealedPage() {
       {list.length === 0 ? <p className="iv-panel iv-none">{tr('Tous les prix sont à jour.')}</p> : (
         <div className="iv-grid large">
           {list.map(p => <ObjTile key={p.id} p={p} onOpen={() => setEdit(p.sealed!)} state={<State x={p.sealed!} />} />)}
-          {!kind && <div className="iv-add"><IPlus /><b>{tr('Un booster ou un coffret de plus ?')}</b><Link to="/boutique" className="btn primary">{tr('Choisir dans le Marché')}</Link><button type="button" className="btn" onClick={() => setEdit('new')}>{tr('Ajouter à la main')}</button></div>}
+          {!kind && <div className="iv-add"><IPlus /><b>{tr('Un booster ou un coffret de plus ?')}</b><Link to="/boutique" className="btn primary">{(phone ? tr('Choisir un produit') : tr('Choisir dans le Marché'))}</Link><button type="button" className="btn" onClick={() => setEdit('new')}>{tr('Ajouter à la main')}</button></div>}
         </div>
       )}
       {sheet}

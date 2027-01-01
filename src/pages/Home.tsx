@@ -4,7 +4,9 @@ import { hasUnseenNews, SEEN, UPDATES } from '../lib/news'
 import { useState } from 'react'
 import { getAppLang, t as tr } from '../lib/i18n'
 import { Link } from 'react-router-dom'
-import { fmt, unitValue, useCollection } from '../lib/store'
+import { fmt, totals, unitValue, useCollection } from '../lib/store'
+import { TotalSplit } from '../components/TotalSplit'
+import { usePhone } from '../lib/usePhone'
 import { BinderTiles } from '../components/Binders'
 import { CardFace } from '../components/CardFace'
 import { MarketTop, pctText, url as mUrl, useMarket } from '../components/Market'
@@ -32,11 +34,13 @@ const effect = (p: Position) => (p.ch30 == null || p.ch30 <= -100 ? 0 : p.value 
 const sumUp = (l: Position[]) => l.reduce((n, p) => n + effect(p), 0)
 
 export default function Home() {
-  const s = useCollection()
+  const s = useCollection(), phone = usePhone()
   const [pick, setPick] = useState<number | null>(null)
   const owned = Object.values(s.owned)
   if (owned.length === 0 && s.followed.length === 0) return <Welcome />
 
+  // Le même total que dans le portefeuille et le profil : les cartes et le scellé
+  const all = totals(s), total = all.total
   const count = owned.reduce((n, o) => n + o.qty, 0)
   const value = owned.reduce((n, o) => n + (unitValue(o) ?? 0) * o.qty, 0)
   const best = [...owned].filter(o => unitValue(o) != null).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 7)
@@ -58,11 +62,11 @@ export default function Home() {
   const bySet = [...sets.values()].sort((a, b) => b.value - a.value).slice(0, 4)
 
   const hist = s.history ?? []
-  // Le grand chiffre ne compte que les cartes : la courbe et l'écart aussi, sinon un coffret ajouté passerait pour un gain
+  // L'écart depuis la dernière visite ne compte que les cartes, sinon un coffret ajouté passerait pour un gain
   const onlyCards = hist.length > 0 && hist.every(h => h.cards != null)
   const vOf = (h: (typeof hist)[number]) => (onlyCards ? h.cards! : h.v)
   const prev = hist.length > 1 && (onlyCards || !s.sealed?.length) ? vOf(hist[hist.length - 2]) : null
-  const curve = hist.slice(-90).map(h => ({ d: h.d, v: vOf(h) }))
+  const curve = hist.slice(-90).map(h => ({ d: h.d, v: h.v }))
   // Ce qui compte : l'effet en euros sur la collection, pas une carte à 3 centimes qui double
   const moves = positions(s).filter(p => p.kind !== 'sealed' && Math.abs(effect(p)) >= 0.1)
   const ups = moves.filter(p => effect(p) > 0).sort((a, b) => effect(b) - effect(a))
@@ -71,24 +75,36 @@ export default function Home() {
   // La carte levée au départ : la plus chère, au milieu de la main
   const at = pick ?? Math.floor(top.length / 2)
   const diff = prev != null ? value - prev : 0
+  const moving = (ups.length > 0 || downs.length > 0) && (
+        <section className="stack" style={{ gap: 6 }}>
+          <div className="sec-h"><h2>{tr('Ce qui bouge dans tes cartes')}</h2>{phone ? <Link to="/investir">{tr('Tout voir')}</Link> : <span className="muted small">{tr('sur 30 jours')}</span>}</div>
+          <div className="hm-moves">
+            {ups.length > 0 && <div className="panel"><h3>{tr('En hausse')}{ups.length > 0 && <b className="num up">+{fmt(sumUp(ups))}</b>}</h3>{ups.slice(0, 4).map(p => <TradeRow key={p.id} p={p} />)}</div>}
+            {downs.length > 0 && <div className="panel"><h3>{tr('En baisse')}{downs.length > 0 && <b className="num down">−{fmt(-sumUp(downs))}</b>}</h3>{downs.slice(0, 4).map(p => <TradeRow key={p.id} p={p} />)}</div>}
+          </div>
+        </section>
+      )
 
   return (
     <div className="stack fade-in hm" style={{ gap: 34 }}>
-      <RiseAlert s={s} />
-      <WishAlert />
-      <NewsBar />
-      <NewYearBand />
+      <div className="hm-alerts">
+        <RiseAlert s={s} />
+        <WishAlert />
+        <NewsBar />
+      </div>
+      {!phone && <NewYearBand />}
       <section className="hh">
         <div className="hh-v">
-          <span className="hh-l">{s.sealed?.length ? tr('Tes cartes valent') : tr('Ta collection vaut')}</span>
-          <CountUp value={value} className="value-big" />
-          {Math.abs(diff) >= 0.01 && <em className={diff > 0 ? 'up' : 'down'}>{diff > 0 ? '+' : '−'}{fmt(Math.abs(diff))} {tr('depuis ta dernière visite')}</em>}
+          <span className="hh-l">{tr('Ta collection vaut')}</span>
+          <CountUp value={total} className="value-big" />
+          <TotalSplit s={s} />
+          {Math.abs(diff) >= 0.01 && <em className={diff > 0 ? 'up' : 'down'}>{diff > 0 ? '+' : '−'}{fmt(Math.abs(diff))} {all.sealed > 0 ? tr('sur tes cartes depuis ta dernière visite') : tr('depuis ta dernière visite')}</em>}
           <p className="pg-facts">
             <span><b>{count}</b> {tr(count > 1 ? 'cartes' : 'carte')}</span>
             {s.followed.length > 0 && <span><b>{s.followed.length}</b> {tr(s.followed.length > 1 ? 'classeurs' : 'classeur')}</span>}
           </p>
-          {curve.length > 1 && <div className="hh-c"><ValueChart points={curve} label="Valeur de la collection" /></div>}
-          {byGame.length === 1 && value > 0 && (
+          {!phone && curve.length > 1 && <div className="hh-c"><ValueChart points={curve} label="Valeur de la collection" /></div>}
+          {!phone && byGame.length === 1 && value > 0 && (
             <ul className="hh-g sets">
               {bySet.map(p => (
                 <li key={p.id}><Link to={`/jeux/${p.game}/${encodeURIComponent(p.id)}`}>
@@ -98,7 +114,7 @@ export default function Home() {
               ))}
             </ul>
           )}
-          {byGame.length > 1 && value > 0 && (
+          {!phone && byGame.length > 1 && value > 0 && (
             <ul className="hh-g">
               {byGame.slice(0, 4).map(p => (
                 <li key={p.id}><Link to={`/jeux/${p.id}`}>
@@ -117,22 +133,16 @@ export default function Home() {
 
       <KeepCards />
 
+      {phone && moving}
+      {phone && <NewYearBand />}
       <section className="stack">
         <div className="sec-h"><h2>{tr('Mes classeurs')}</h2><Link to={s.followed.length > 6 ? '/classeurs' : '/jeux'}>{tr(s.followed.length > 6 ? 'Tout voir' : 'Nouveau classeur')}</Link></div>
         <BinderTiles s={s} max={6} />
       </section>
 
-      {(ups.length > 0 || downs.length > 0) && (
-        <section className="stack" style={{ gap: 6 }}>
-          <div className="sec-h"><h2>{tr('Ce qui bouge dans tes cartes')}</h2><span className="muted small">{tr('sur 30 jours')}</span></div>
-          <div className="hm-moves">
-            {ups.length > 0 && <div className="panel"><h3>{tr('En hausse')}{ups.length > 0 && <b className="num up">+{fmt(sumUp(ups))}</b>}</h3>{ups.slice(0, 4).map(p => <TradeRow key={p.id} p={p} />)}</div>}
-            {downs.length > 0 && <div className="panel"><h3>{tr('En baisse')}{downs.length > 0 && <b className="num down">−{fmt(-sumUp(downs))}</b>}</h3>{downs.slice(0, 4).map(p => <TradeRow key={p.id} p={p} />)}</div>}
-          </div>
-        </section>
-      )}
+      {!phone && moving}
 
-      {owned.length > 3 && (
+      {!phone && owned.length > 3 && (
         <section className="stack" style={{ gap: 6 }}>
           <div className="sec-h"><h2>{tr('Derniers ajouts')}</h2><Link to="/collection">{tr('Toutes mes cartes')}</Link></div>
           <div className="rail">
@@ -147,9 +157,7 @@ export default function Home() {
         </section>
       )}
 
-      <Later><Upcoming /></Later>
-      <Later><MarketTop /></Later>
-      <PlansStrip />
+      {!phone && <><Later><Upcoming /></Later><Later><MarketTop /></Later><PlansStrip /></>}
     </div>
   )
 }

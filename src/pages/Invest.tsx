@@ -10,11 +10,13 @@ import { Quotes, Watch } from '../components/Quotes'
 import { Groups, SellAll, SellNow } from '../components/InvestPlus'
 import { Later } from '../components/Later'
 import { FirstCard } from '../components/FirstCard'
+import { IBox, ICards, IChevron } from '../components/Icons'
+import { usePhone } from '../lib/usePhone'
 
 const RANGES: [string, string, number | null][] = [['7', 'en une semaine', 7], ['30', 'en un mois', 30], ['90', 'en trois mois', 90], ['365', 'en un an', 365], ['all', 'depuis le début', null]]
 
 export default function Invest() {
-  const s = useCollection()
+  const s = useCollection(), phone = usePhone()
   const sum = useMemo(() => summary(s), [s])
   const ranges: Range[] = useMemo(() => RANGES.map(([k, label, d]) => { const r = perf(s, sum.pos, d); return { k, label, ch: r?.ch ?? null, pct: r?.pct ?? null } }).filter(r => r.ch != null), [s, sum])
   const [want, setRange] = useState('90')
@@ -37,6 +39,12 @@ export default function Invest() {
       <div className="iv-desk">
         <div className="iv-main">
           <Hero total={sum.value} days={days} ranges={ranges} range={range} setRange={setRange} noBuy={!sum.cost} />
+          {phone && (
+            <nav className="ph-links" aria-label={tr('Mes objets')}>
+              <Link to="/investir/positions" className="ln"><ICards /><span>{tr('Mes prix payés et mes gains')}<small>{tr('Liste de vente, export Excel')}</small></span><IChevron /></Link>
+              {!!s.sealed?.length && <Link to="/investir/scelle" className="ln"><IBox /><span>{tr('Ce que rapporte mon scellé')}</span><IChevron /></Link>}
+            </nav>
+          )}
           <Quotes pos={sum.pos} />
         </div>
         <aside className="iv-aside">

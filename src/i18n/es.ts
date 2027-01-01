@@ -1,5 +1,15 @@
 /* Traductions générées : clé = texte français. */
 const d: Record<string, string> = {
+  "Explorer": "Explorar",
+  "Toute la boutique": "Toda la tienda",
+  "Ce qui monte en ce moment": "Lo que sube ahora",
+  "sur tes cartes depuis ta dernière visite": "en tus cartas desde tu última visita",
+  "sur tes cartes en 30 jours": "en tus cartas en 30 días",
+  "Mes prix payés et mes gains": "Lo que pagué y mis ganancias",
+  "Liste de vente, export Excel": "Lista de venta, exportar a Excel",
+  "Ce que rapporte mon scellé": "Cómo va mi producto sellado",
+  "Choisir un produit": "Elegir un producto",
+  "Choisis le produit : son prix se met à jour tout seul chaque jour.": "Elige el producto: su precio se actualiza solo cada día.",
   "Échange trouvé pour toi": "Intercambio encontrado para ti",
   "{p} te donne": "{p} te da",
   "Tu l’as en double": "La tienes repetida",

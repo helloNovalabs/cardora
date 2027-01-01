@@ -1,4 +1,6 @@
 import { Deals } from '../components/Deals'
+import { Fold } from '../components/Fold'
+import { usePhone } from '../lib/usePhone'
 import { AccessoriesBand } from './Accessories'
 import { FrBoxes } from '../components/FrBoxes'
 import { dayMonth, getAppLang, t as tr } from '../lib/i18n'
@@ -19,7 +21,7 @@ import { BoughtButton } from '../components/PurchaseSheet'
 import { LangPicker, buyLang, buyLinks, cardLinks, frFirst } from '../components/Lang'
 import { CardFace } from '../components/CardFace'
 import { GameTop, MarketIndex, MarketTrends, SetTrends } from '../components/Market'
-import { ISearch } from '../components/Icons'
+import { IBox, ICal, ICards, IChart, IChevron, ISearch, ITag } from '../components/Icons'
 import { Upcoming } from '../components/Upcoming'
 import { useSetName } from '../lib/setNames'
 import { favFirst, useStartGame } from '../lib/favGames'
@@ -94,7 +96,7 @@ function WishShelf({ wishes, budget }: { wishes: Wish[]; budget: number | null }
 }
 
 export default function Shop() {
-  const col = useCollection()
+  const col = useCollection(), phone = usePhone()
   const favs = useFavGames()
   const [game, setGame] = useStartGame(g => !!gameMeta(g)?.tcg)
   // Mes jeux d'abord dans les puces (ceux qui ont une boutique), puis les grands jeux
@@ -254,7 +256,7 @@ export default function Shop() {
 
   return (
     <div className="stack fade-in shop" style={{ gap: 18, '--gc': gameColor(game) } as CSSProperties}>
-      <div className="row between wrap" style={{ gap: 12 }}><h1>{tr('Marché')}</h1><div className="mk-go"><Link to="/boutique/accessoires" className="btn">{tr('Sleeves et accessoires')}</Link><Link to={`/boutique/rayons?jeu=${game}`} className="btn">{tr('Voir toute la boutique')}</Link></div></div>
+      <div className="row between wrap" style={{ gap: 12 }}><h1>{phone ? tr('Acheter') : tr('Marché')}</h1>{!phone && <div className="mk-go"><Link to="/boutique/accessoires" className="btn">{tr('Sleeves et accessoires')}</Link><Link to={`/boutique/rayons?jeu=${game}`} className="btn">{tr('Voir toute la boutique')}</Link></div>}</div>
 
       <section className="cs-sum mk-hero">
       <div className="hunt">
@@ -285,7 +287,7 @@ export default function Shop() {
       )}
       </section>
       {q.trim().length < 2 && wishes.length > 0 && <WishShelf wishes={wishes} budget={col.budget ?? null} />}
-      {!asking && frenchBoxes && <FrBoxes />}
+      {!asking && frenchBoxes && <FrBoxes short={phone} />}
       {!asking && !frenchBoxes && <h2 style={{ marginTop: 8 }}>{tr('Les dernières sorties')}</h2>}
       {!(frenchBoxes && !asking) && <div className="chips" role="group" aria-label={tr('Type de produit')}>
         {KINDS.filter(([k]) => asking || k !== 'card').map(([k, l]) => <button key={k} className="chip-btn" aria-pressed={kind === k || (!asking && kind === 'card' && k === 'all')} onClick={() => setKind(k)}>{tr(l)}</button>)}
@@ -357,7 +359,7 @@ export default function Shop() {
       {!asking && !frenchBoxes && !shelves && !err && <div className="shop-grid">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skel" style={{ height: 260 }} />)}</div>}
       {!asking && shelves && shelves.length === 0 && <p className="muted small empty">{tr('Pas encore de produits avec photo pour ce jeu.')}</p>}
 
-      {!asking && !frenchBoxes && shelves?.map(({ set, items }) => {
+      {!asking && !frenchBoxes && shelves?.slice(0, phone ? 2 : undefined).map(({ set, items }) => {
         const list = items.filter(i => kind === 'all' || kind === 'card' || i.kind === kind)
         if (!list.length) return null
         const soon = set.soon
@@ -377,12 +379,23 @@ export default function Shop() {
       {((!asking && !frenchBoxes && !!shelves?.length) || (asking && sealedShown.length > 0)) && (
         <p className="muted tiny">{isFr() && <>{tr('Les photos montrent l’édition anglaise : l’emballage français est le même dessin, avec les textes en français.')} </>}{tr("Prix TCGplayer (via TCGCSV) convertis en euros, mis à jour chaque jour. Sur Cardmarket le prix peut être différent. « Je l’ai » range le produit dans ton scellé, sur la page")} <Link to="/investir/scelle">{tr('Scellé')}</Link>.</p>
       )}
+      {phone && !asking && (
+        <nav className="ph-links" aria-label={tr('Acheter')}>
+          {!frenchBoxes && <Link to={`/boutique/rayons?jeu=${game}`} className="ln"><IBox /><span>{tr('Toute la boutique')}</span><IChevron /></Link>}
+          <Link to="/boutique/accessoires" className="ln"><ICards /><span>{tr('Sleeves et accessoires')}</span><IChevron /></Link>
+          <Link to="/sorties" className="ln"><ICal /><span>{tr('Les prochaines sorties')}</span><IChevron /></Link>
+          <Fold icon={<ITag />} title={tr('Repère les bonnes affaires')}><Deals wishes={wishes} /></Fold>
+          <Fold icon={<IChart />} title={tr('Ce qui monte en ce moment')}>{game === 'pokemon' ? <><MarketIndex /><MarketTrends /><SetTrends /></> : <GameTop game={game} onPick={setQ} />}</Fold>
+        </nav>
+      )}
+      {!phone && <>
       {!asking && <AccessoriesBand game={game} />}
       {!asking && <Deals wishes={wishes} />}
       {q.trim().length < 2 && game === 'pokemon' && <><MarketIndex /><MarketTrends /><SetTrends /></>}
       {q.trim().length < 2 && game !== 'pokemon' && <GameTop game={game} onPick={setQ} />}
       {q.trim().length < 2 && <Upcoming />}
       <ShareTiles />
+      </>}
     </div>
   )
 }

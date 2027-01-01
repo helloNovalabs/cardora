@@ -13,7 +13,7 @@ import { VendorButtons } from './Vendors'
 const KINDS: [BoxKind | 'all', string][] = [['all', 'Tout'], ['etb', 'Coffrets Dresseur d’élite'], ['collection', 'Collections'], ['boite', 'Boîtes en métal'], ['lot', 'Lots de boosters'], ['deck', 'Decks']]
 
 /** Les coffrets Pokémon tels qu'ils sont vendus en France : emballage français, date de sortie, contenu, prix du marché quand on le connaît. */
-export function FrBoxes() {
+export function FrBoxes({ short = false }: { short?: boolean }) {
   const col = useCollection()
   const [list, setList] = useState<FrBox[] | null>(null)
   const [kind, setKind] = useState<BoxKind | 'all'>('all')
@@ -38,7 +38,7 @@ export function FrBoxes() {
   }
   const add = (b: FrBox) => { saveSealed(asSealed(b)); toast(tr('Ajouté à ton scellé'), { img: boxPic(b) }) }
   return (
-    <section className="stack fb" style={{ gap: 14 }}>
+    <section className={'stack fb' + (short ? ' short' : '')} style={{ gap: 14 }}>
       <div className="sec-h"><h2>{tr('Les coffrets vendus en France')}</h2><span className="muted small">{tr('Pokémon, emballage français')}</span></div>
       <div className="chips" role="group" aria-label={tr('Type de produit')}>
         {KINDS.map(([k, l]) => <button key={k} className="chip-btn" aria-pressed={kind === k} onClick={() => setKind(k)}>{tr(l)}</button>)}
@@ -66,7 +66,7 @@ export function FrBoxes() {
           )
         })}
       </div>
-      {all.length > 9 && <Link className="btn primary" style={{ alignSelf: 'center' }} to={'/boutique/rayons?jeu=pokemon' + (kind === 'all' ? '' : '&type=' + kind)}>{tr('Voir toute la boutique')}</Link>}
+      {all.length > (short ? 4 : 9) && <Link className="btn primary" style={{ alignSelf: 'center' }} to={'/boutique/rayons?jeu=pokemon' + (kind === 'all' ? '' : '&type=' + kind)}>{tr('Voir toute la boutique')}</Link>}
       <p className="muted tiny">{tr('Photos et dates : galerie officielle Pokémon France. Le prix est celui du même coffret en anglais chez TCGplayer, converti en euros : en France il peut être différent.')}</p>
     </section>
   )

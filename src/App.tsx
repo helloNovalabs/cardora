@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { Gate } from './components/Gate'
 import { useGate, useWelcome } from './lib/useGate'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { IBag, IBinder, IBox, ICards, IChart, IHeart, IHome, IList, IPie, IPlus, IReceipt, ISearch, IUser, IUsers } from './components/Icons'
+import { IBack, IBag, IBinder, IBox, ICards, IChart, IHeart, IHome, IList, IPie, IPlus, IReceipt, ISearch, IUser, IUsers } from './components/Icons'
 import { ThemeToggle } from './components/ThemeToggle'
 import { Brand } from './components/Brand'
 import { snapshot, totals, useCollection } from './lib/store'
@@ -16,6 +16,7 @@ import { CallHost } from './components/CallHost'
 import { pendingBand, pendingInvite, useFriendNews, useFriends } from './lib/friends'
 import { t as tr, tn, useAppLang } from './lib/i18n'
 import { useMode } from './lib/mode'
+import { usePhone } from './lib/usePhone'
 import Home from './pages/Home'
 import { Toaster } from './components/Toaster'
 import { GamePick } from './components/GamePick'
@@ -27,6 +28,7 @@ const SetPage = lazy(() => import('./pages/SetPage'))
 const CardPage = lazy(() => import('./pages/CardPage'))
 const ProductPage = lazy(() => import('./pages/ProductPage'))
 const Products = lazy(() => import('./pages/Products'))
+const Search = lazy(() => import('./pages/Search'))
 const Add = lazy(() => import('./pages/Add'))
 const Account = lazy(() => import('./pages/Account'))
 const Invest = lazy(() => import('./pages/Invest'))
@@ -82,6 +84,20 @@ const FRIEND_TABS: Tab[] = [
 const CAT_TABS: Tab[] = [
   { to: '/jeux', label: 'Cartes', short: 'Cartes', icon: <ICards />, match: p => p === '/jeux' },
   { to: '/produits', label: 'Produits', short: 'Produits', icon: <IBox />, match: p => p.startsWith('/produits') },
+]
+/** Au téléphone : quatre parties et le + au milieu. Chaque chose n'a qu'une place (le scellé dans Collection, les statistiques dans Valeur). */
+const EXP_TABS: Tab[] = [...CAT_TABS, { to: '/boutique', label: 'Acheter', short: 'Acheter', icon: <IBag />, match: p => p === '/boutique' }]
+const PHONE_COL_TABS = COL_TABS.filter(x => x.to !== '/stats')
+const VAL_TABS: Tab[] = [
+  { to: '/investir', label: 'Portefeuille', short: 'Portefeuille', icon: <IChart />, match: p => p.startsWith('/investir') && !p.startsWith('/investir/journal') },
+  { to: '/investir/journal', label: 'Ventes', short: 'Ventes', icon: <IReceipt />, match: p => p.startsWith('/investir/journal') },
+  { to: '/stats', label: 'Statistiques', short: 'Stats', icon: <IPie />, match: p => p.startsWith('/stats') },
+]
+const PHONE_MENU: Tab[] = [
+  MENU[0],
+  { ...MENU[1], match: p => ['/classeurs', '/collection', '/envies'].some(x => p.startsWith(x)) },
+  { to: '/jeux', label: 'Explorer', short: 'Explorer', icon: <ICards />, match: p => ['/jeux', '/produit', '/boutique', '/sorties'].some(x => p.startsWith(x)) },
+  { to: '/investir', label: 'Valeur', short: 'Valeur', icon: <IChart />, match: p => p.startsWith('/investir') || p.startsWith('/stats') },
 ]
 const COL_PATHS = ['/classeurs', '/collection', '/envies', '/stats']
 const INV_TABS: Tab[] = [
@@ -187,8 +203,12 @@ export default function App() {
   // Les pages les plus ouvertes, chargées d'avance : elles s'affichent sans page blanche
   useEffect(() => { const id = window.setTimeout(() => { for (const f of [() => import('./pages/Collection'), () => import('./pages/Explore'), () => import('./pages/Sets'), () => import('./pages/SetPage'), () => import('./pages/Binders'), () => import('./pages/CardPage')]) f().catch(() => {}) }, 2000); return () => window.clearTimeout(id) }, [])
   const active = MENU.findIndex(x => x.match(pathname))
-  const dock = MENU
-  const dockOn = dock.findIndex(x => x.match(pathname))
+  const phone = usePhone()
+  // La fiche d'une carte garde allumée la partie d'où l'on vient
+  const part = useRef(1), here = PHONE_MENU.findIndex(x => x.match(pathname))
+  const dockOn = pathname.startsWith('/carte') ? part.current : here
+  useEffect(() => { if (here >= 0) part.current = here }, [here])
+  const tab = (x: Tab, i: number) => <Link key={x.to} to={x.to} data-part={x.to.slice(1) || 'accueil'} onClick={() => buzz()} className={'tab' + (i === dockOn ? ' on' : '')} aria-current={i === dockOn ? 'page' : undefined}>{x.icon}{tr(x.short)}</Link>
   const appLang = useAppLang()
 
   const gate = useGate(pathname)
@@ -205,13 +225,15 @@ export default function App() {
         <header className="mob-head">
           <Link to="/" aria-label="Cardora"><Brand /></Link>
           <span className="grow" />
-          <Link to="/ajouter?nom=1" className="tb-search" aria-label={tr('Chercher une carte')}><ISearch /></Link>
+          <Link to="/chercher" className={'tb-search' + (pathname === '/chercher' ? ' on' : '')} aria-label={tr('Chercher')}><ISearch /></Link>
           <FriendsLink path={pathname} />
           <Link to="/compte" aria-label={tr('Mon compte')}><Avatar /></Link>
         </header>
-        {pathname.startsWith('/investir') && <SubTabs path={pathname} tabs={INV_TABS} label="Investissement" />}
-        {(pathname === '/jeux' || /^\/produits(\/[^/]+)?$/.test(pathname)) && <SubTabs path={pathname} tabs={CAT_TABS} label="Catalogue" />}
-        {COL_PATHS.some(x => pathname.startsWith(x)) && <SubTabs path={pathname} tabs={COL_TABS} label="Ma collection" />}
+        {phone ? (pathname.startsWith('/investir') || pathname === '/stats') && <SubTabs path={pathname} tabs={VAL_TABS} label="Valeur" />
+          : pathname.startsWith('/investir') && <SubTabs path={pathname} tabs={INV_TABS} label="Investissement" />}
+        {phone && /^\/investir\/(positions|scelle)/.test(pathname) && <Link to="/investir" className="back ph-back"><IBack />{tr('Mon portefeuille')}</Link>}
+        {((phone && pathname === '/boutique') || pathname === '/jeux' || /^\/produits(\/[^/]+)?$/.test(pathname)) && <SubTabs path={pathname} tabs={phone ? EXP_TABS : CAT_TABS} label="Catalogue" />}
+        {COL_PATHS.some(x => pathname.startsWith(x)) && !(phone && pathname === '/stats') && <SubTabs path={pathname} tabs={phone ? PHONE_COL_TABS : COL_TABS} label="Ma collection" />}
         {(pathname === '/classeurs' || pathname.startsWith('/collection')) && <KeepCards />}
         {isFriends(pathname) && <SubTabs path={pathname} tabs={FRIEND_TABS} label="Amis" />}
         <Toaster />
@@ -229,6 +251,7 @@ export default function App() {
           <Route path="/produits" element={<Products />} />
           <Route path="/produits/:game" element={<Products />} />
           <Route path="/produits/:game/:cat" element={<Products />} />
+          <Route path="/chercher" element={<Search />} />
           <Route path="/ajouter" element={<Add />} />
           <Route path="/classeurs" element={<Binders />} />
           <Route path="/collection" element={<Collection />} />
@@ -266,11 +289,10 @@ export default function App() {
       {!pathname.startsWith('/compte') && <NewYearOpening go={to => nav(to)} />}
       <nav className="dock" aria-label="Menu">
         <div className="dock-bar">
-          {dock.map((x, i) => (
-            <Link key={x.to} to={x.to} data-part={x.to.slice(1) || 'accueil'} onClick={() => buzz()} className={'tab' + (i === dockOn ? ' on' : '')} aria-current={i === dockOn ? 'page' : undefined}>{x.icon}{tr(x.short)}</Link>
-          ))}
+          {PHONE_MENU.slice(0, 2).map(tab)}
+          <NavLink to="/ajouter" className={({ isActive }) => 'fab' + (isActive ? ' on' : '')} aria-label={tr('Ajouter une carte')}><IPlus /></NavLink>
+          {PHONE_MENU.slice(2).map((x, i) => tab(x, i + 2))}
         </div>
-        <NavLink to="/ajouter" className={({ isActive }) => 'fab' + (isActive ? ' on' : '')} aria-label={tr('Ajouter une carte')}><IPlus /></NavLink>
       </nav>
     </div>
   )

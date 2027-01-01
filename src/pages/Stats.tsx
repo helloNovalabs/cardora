@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom'
 import { GAMES, pokemonDetail } from '../lib/games'
 import { rarityOf } from '../lib/subSeries'
 import { Chg, Donut } from '../components/Trade'
-import { defaultLang, fmt, nb, ownedInSet, setRarities, unitValue, useCollection, type Owned } from '../lib/store'
+import { defaultLang, fmt, nb, ownedInSet, setRarities, totals, unitValue, useCollection, type Owned } from '../lib/store'
+import { TotalSplit } from '../components/TotalSplit'
 import { copiesOf } from '../lib/copies'
 import { CardFace } from '../components/CardFace'
 import { GameMark } from '../components/Logos'
@@ -108,9 +109,10 @@ export default function Stats() {
       <h1>{tr('Statistiques')}</h1>
       <section className="stt-hero">
         <div className="stt-main">
-          <span>{tr('Ta collection')}</span>
-          <b className="num">{fmt(st.value)}</b>
-          {st.ch30 != null && <p><Chg v={st.ch30} big /> {tr('sur 30 jours')}</p>}
+          <span>{tr('Ta collection vaut')}</span>
+          <b className="num">{fmt(totals(s).total)}</b>
+          <TotalSplit s={s} />
+          {st.ch30 != null && <p><Chg v={st.ch30} big /> {s.sealed?.length ? tr('sur tes cartes en 30 jours') : tr('sur 30 jours')}</p>}
           <p>{[tr(st.qty > 1 ? '{n} cartes' : '{n} carte', { n: nb(st.qty) }), tr(st.sets > 1 ? '{n} extensions' : '{n} extension', { n: st.sets }), tr(st.games.length > 1 ? '{n} jeux' : '{n} jeu', { n: st.games.length })].join(', ')}</p>
         </div>
         <div className="stt-fan" aria-hidden>{st.best.map(o => <span key={o.card.key}><CardFace card={o.card} /></span>)}</div>

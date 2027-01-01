@@ -1,0 +1,25 @@
+/* Le rangement du téléphone : cinq entrées en bas avec le + au milieu, des pages plus courtes. Chargé en dernier. */
+.tsplit { display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--text-2); font-size: 15px; font-weight: 550; }
+.tsplit b { color: var(--text); font-size: 15px !important; letter-spacing: -.01em !important; line-height: inherit !important; }
+.hm-alerts { display: grid; gap: 12px; } .hm-alerts:empty { display: none; }
+.fold > .fold-in { display: grid; gap: 26px; padding: 6px 0 22px; } .fold > .ln > svg:last-child { transition: transform .2s; } .fold.on > .ln > svg:last-child { transform: rotate(90deg); }
+.ph-links { display: grid; } .ph-links > * + :is(a.ln, .fold) { border-top: 1px solid var(--line); }
+.ph-links .ln { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 8px 2px; border: 0; background: none; color: inherit; font: inherit; font-weight: 650; text-align: left; text-decoration: none; }
+.ph-links .ln > svg:first-child { width: 22px; height: 22px; flex: none; color: var(--act); } .ph-links .ln > span { flex: 1; min-width: 0; } .ph-links .ln small { display: block; color: var(--muted); font-weight: 500; font-size: 13px; }
+.sq .mk-games { padding-block: 4px; margin-block: -4px; } .sq .cards-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 16px 10px; }
+.sq-pic { position: relative; display: block; aspect-ratio: 63 / 88; overflow: hidden; border-radius: 6px; background: var(--card-2); } .sq-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sq-c { display: grid; gap: 2px; min-width: 0; align-content: start; color: inherit; text-decoration: none; } .sq-c b { margin-top: 6px; font-size: 13.5px; } .sq-c small { font-size: 12px; }
+.sq-p .sb-pic { display: grid; place-items: center; aspect-ratio: 1; padding: 8px; } .sq-p img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sq-p .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; }
+
+@media (max-width: 899px) {
+  .dock { grid-template-columns: minmax(0, 1fr) !important; }
+  .ph-back { margin: -4px 0 12px; }
+  .dock-bar { align-items: center; }
+  .dock .fab { width: 50px; height: 50px; margin: 0; justify-self: center; }
+  .dock-bar .tab { font-size: 11px; letter-spacing: -.01em; }
+  /* Une seule alerte à la fois : la fermer montre la suivante */
+  .hm-alerts > :nth-child(n + 2) { display: none; }
+  .hm-moves .panel > :nth-child(n + 4) { display: none; }
+  .fb.short .fb-grid > :nth-child(n + 5) { display: none; }
+}

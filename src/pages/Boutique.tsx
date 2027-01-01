@@ -1,3 +1,4 @@
+import { usePhone } from '../lib/usePhone'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
@@ -31,6 +32,7 @@ const euros = (p?: Price | null) => { const v = toEur(p); return v != null ? Mat
 
 /** La grande boutique : tous les produits scellés d'un jeu, avec leurs rayons, les prix, le tri et la recherche. */
 export default function Boutique() {
+  const phone = usePhone()
   const GAMES = gamesNow()
   const [params, setParams] = useSearchParams()
   const favs = useFavGames(), col = useCollection()
@@ -124,7 +126,7 @@ export default function Boutique() {
   return (
     <div className="fade-in bq">
       <header className="bq-h">
-        <div><Link to="/boutique" className="link small">{tr('Retour au Marché')}</Link><h1>{tr('La boutique')}</h1></div>
+        <div><Link to="/boutique" className="link small">{(phone ? tr('Retour') : tr('Retour au Marché'))}</Link><h1>{tr('La boutique')}</h1></div>
         <div className="search"><ISearch /><input className="field" value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Un coffret, un booster, une extension…')} aria-label={tr('Chercher dans la boutique')} /></div>
       </header>
       <nav className="bq-games" aria-label={tr('Jeu')}>

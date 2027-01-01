@@ -1,3 +1,5 @@
+import { TotalSplit } from '../components/TotalSplit'
+import { usePhone } from '../lib/usePhone'
 import { PlansStrip } from '../components/PlansStrip'
 import { INSTAGRAM } from '../components/Socials'
 import { useMemo, useState, type CSSProperties } from 'react'
@@ -59,9 +61,9 @@ function Me() {
   const face = (p.face && col.owned[p.face]?.card) || top[0]?.card
   const fan = top.filter(o => o.card.image).slice(0, 5)
   const fresh = useMemo(() => top.filter(o => o.card.image).sort((a, b) => b.addedAt - a.addedAt).slice(0, 14), [top])
-  const ban = useBanner()
+  const ban = useBanner(), phone = usePhone()
   const flip = (k: 'info' | 'face' | 'ban') => setOpen(o => (o === k ? null : k))
-  const nums: [string, number, string][] = [['/collection', nb, 'Cartes'], ['/classeurs', col.followed.length, 'Classeurs suivis'], ['/envies', Object.keys(col.wish ?? {}).length, 'Envies'], ['/investir/scelle', sealedN, 'Scellé']]
+  const nums: [string, number, string][] = [['/collection', nb, 'Cartes'], ['/classeurs', col.followed.length, 'Classeurs suivis'], ['/envies', Object.keys(col.wish ?? {}).length, 'Envies'], [phone ? '/collection/scelle' : '/investir/scelle', sealedN, 'Scellé']]
   return (
     <div className="stack fade-in moi">
       <section className={'mo-top' + (ban ? ' has-ban' : '')}>
@@ -79,7 +81,7 @@ function Me() {
           ? <div className="mo-fan">{fan.map((o, i) => <Link key={o.card.key} to={cardUrl(o)} style={{ '--i': i - (fan.length - 1) / 2 } as CSSProperties} aria-label={`${o.card.name}, ${fmt(unitValue(o))}`}><CardFace card={o.card} /><b className="num">{fmt(unitValue(o))}</b></Link>)}</div>
           : <Link to="/ajouter" className="mo-first"><IPlus />{tr('Ajouter ma première carte')}</Link>}
         <div className="mo-act">
-          <p><b className="num">{fmt(totals(col).total)}</b><span>{tr('Valeur de ma collection')}</span></p>
+          <p><b className="num">{fmt(totals(col).total)}</b><span>{tr('Valeur de ma collection')}</span><TotalSplit s={col} /></p>
           <span>
             {nb > 0 && <Link to="/vitrine" className="btn primary"><IShare />{tr('Montrer mes cartes')}</Link>}
             <button className="btn" aria-expanded={open === 'info'} onClick={() => flip('info')}>{open === 'info' ? tr('Fermer') : tr('Modifier mon profil')}</button>
