@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { t as tr } from '../lib/i18n'
 import type { SetData } from '../lib/games'
+import { catOf } from '../lib/products'
 import type { KindId } from '../lib/sealedSearch'
 import { setShelf, unitUrl, type Unit } from '../lib/sealedUnits'
 import { useCollection } from '../lib/store'
 import type { GameId } from '../lib/types'
 import { usePhone } from '../lib/usePhone'
 import { ICheck, IRight } from './Icons'
+import { PackArt } from './PackArt'
 import '../product.css'
 
 const KINDS: [KindId, string][] = [['coffret', 'Coffrets'], ['display', 'Displays'], ['booster', 'Boosters'], ['deck', 'Decks']]
@@ -57,7 +59,7 @@ export function SetSealed({ game, data }: { game: GameId; data: SetData }) {
       <div className={all ? 'sb-grid' : 'rail'}>
         {list.slice(0, n).map(i => (
           <Link key={i.x.id} to={unitUrl(game, id, i.x.id)} className="sb-c">
-            <span className="sb-pic">{i.x.image ? <img src={i.x.image} className={i.x.image.includes('pokemon.com') && !i.solo ? 'wide' : undefined} alt="" loading="lazy" draggable={false} /> : <span className="muted tiny">{tr('Pas de photo')}</span>}{got(i) && <em title={tr('Dans mon scellé')}><ICheck /></em>}</span>
+            <span className="sb-pic">{i.x.image ? <img src={i.x.image} className={i.x.image.includes('pokemon.com') && !i.solo ? 'wide' : undefined} alt="" loading="lazy" draggable={false} /> : <PackArt game={game} cat={catOf(i.x.name)} name={i.title} />}{got(i) && <em title={tr('Dans mon scellé')}><ICheck /></em>}</span>
             {i.badge && <span className="sb-l">{tr(i.badge)}</span>}
             <span className="sb-n" title={i.title}>{i.title}</span>
           </Link>

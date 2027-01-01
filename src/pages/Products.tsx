@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { IBack, ICheck, ISearch } from '../components/Icons'
 import { GameLogo } from '../components/Logos'
+import { PackArt } from '../components/PackArt'
 import { gameMeta, gameName, pickGames } from '../lib/games'
 import { loc, t as tr, tn, useAppLang } from '../lib/i18n'
 import { CATS, catLabel, findElsewhere, findProducts, loadProducts, type CatId, type Product } from '../lib/products'
@@ -59,7 +60,7 @@ export default function Products() {
   const wait = word.length >= 2 && !(fresh && far.done)
   const tile = (p: Product, g: GameId) => (
     <Link key={p.id} to={unitUrl(g, p.set, p.id)} className="sb-c">
-      <span className="sb-pic">{p.image ? <img src={p.image} className={wide(p) ? 'wide' : undefined} alt="" loading="lazy" draggable={false} /> : <span className="muted tiny">{tr('Pas de photo')}</span>}{p.ids.some(i => mine.has(`tcg-${i}`)) && <em title={tr('Dans mon scellé')}><ICheck /></em>}</span>
+      <span className="sb-pic">{p.image ? <img src={p.image} className={wide(p) ? 'wide' : undefined} alt="" loading="lazy" draggable={false} /> : <PackArt game={g} cat={p.cat} name={p.name} />}{p.ids.some(i => mine.has(`tcg-${i}`)) && <em title={tr('Dans mon scellé')}><ICheck /></em>}</span>
       <span className="sb-n" title={p.name}>{p.name}</span>
     </Link>
   )

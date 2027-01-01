@@ -32,7 +32,7 @@ function Row({ m }: { m: Move }) {
   return (
     <li className={'iv-row move ' + m.type}>
       <Link to={to} className="iv-row-main">
-        <span className={'iv-row-pic' + (m.card ? '' : ' iv-prod')}>{m.card ? <CardFace card={m.card} /> : <SealedPic x={m.sealed!} size={54} />}</span>
+        <span className={'iv-row-pic' + (m.card ? '' : ' iv-prod')}>{m.card ? <CardFace card={m.card} /> : <SealedPic x={m.sealed!} />}</span>
         <span className="iv-row-name"><b>{m.qty > 1 ? `${m.qty} × ` : ''}{name}</b><small>{m.grade && <GradeTag by={m.grade.by} g={m.grade.g} size="xs" />}<span>{sub}</span></small></span>
       </Link>
       <span className="iv-when">

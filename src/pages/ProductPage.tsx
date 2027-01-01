@@ -7,6 +7,7 @@ import { SetMark } from '../components/Marks'
 import { PriceHistory } from '../components/PriceHistory'
 import { EST_TEXT, estLabel, PriceSource, priceText } from '../components/PriceSource'
 import { TopCards, useSealed } from '../components/SealedInfo'
+import { PackArt } from '../components/PackArt'
 import { PackLangs } from '../components/PackLangs'
 import { SealedSheet } from '../components/SealedSheet'
 import { VendorList } from '../components/Vendors'
@@ -16,6 +17,8 @@ import { setToFrName } from '../lib/frSetName'
 import { gameColor, loadSet, type SetData } from '../lib/games'
 import { loc, t as tr } from '../lib/i18n'
 import { inBox } from '../lib/packs'
+import { withModel } from '../lib/packArt'
+import { catOf } from '../lib/products'
 import { priceRange } from '../lib/priceAvg'
 import { modelOf, setUnits, unitUrl, type Unit } from '../lib/sealedUnits'
 import { deleteSealed, fmt, guessKind, saveSealed, toEur, useCollection, type Sealed } from '../lib/store'
@@ -113,7 +116,7 @@ function Product({ game, data, unit, opt, kin }: { game: GameId; data: SetData; 
     <ul className="pp-models">
       {others.map(o => (
         <li key={o.x.id}><Link to={unitUrl(game, data.set.id, o.x.id)} replace aria-current={o.x.id === x.id ? 'true' : undefined}>
-          <span className="sb-pic">{o.x.image ? <img src={o.x.image} alt="" loading="lazy" /> : <small className="muted">{tr('Pas de photo')}</small>}</span>
+          <span className="sb-pic">{o.x.image ? <img src={o.x.image} alt="" loading="lazy" /> : <PackArt game={game} cat={catOf(o.x.name)} name={withModel(o.name)} />}</span>
           <b>{o.label || tr('Classique')}</b><small className="num">{o.x.price?.value != null && !o.x.price.thin ? priceText(o.x.price) : tr('Pas de prix')}</small>
         </Link></li>
       ))}
@@ -133,7 +136,8 @@ function Product({ game, data, unit, opt, kin }: { game: GameId; data: SetData; 
         <div className="cp-left">
           <div className="cp-stage"><span className={'pp-pic' + (pic.includes('pokemon.com') ? ' wide' : '')}>{pic
             ? <img key={pic} src={full ? big(pic) : pic} alt={opt.name} onLoad={e => fitPic(e.currentTarget)} onError={() => setFull(false)} />
-            : <span className="muted small">{tr('Pas de photo')}</span>}</span>
+            : <PackArt game={game} cat={catOf(x.name)} name={withModel(opt.name)} />}</span>
+            {!pic && <p className="pp-lang"><span>{tr('Dessin : pas encore de photo de l’emballage')}</span></p>}
             {x.src && !solo && game !== 'pokemonjp' && <PackLangs game={game} id={x.id} name={x.name} image={x.image} shown={pic} onPick={p => { setFull(true); setPic(p) }} />}</div>
           {!phone && sheet}
         </div>

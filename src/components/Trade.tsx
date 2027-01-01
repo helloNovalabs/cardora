@@ -39,7 +39,7 @@ export function Chg({ v, big = false }: { v: number | null; big?: boolean }) {
 
 function Pic({ p }: { p: Position }) {
   if (p.card) return <CardFace card={p.card} />
-  return <SealedPic x={p.sealed!} size={44} label={p.sealed!.setName ?? ''} />
+  return <SealedPic x={p.sealed!} label={p.sealed!.setName ?? ''} />
 }
 
 /** Camembert de la répartition (par jeu ou par type). */

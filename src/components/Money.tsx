@@ -35,8 +35,8 @@ export function Pills<T extends string>({ value, onChange, options, label }: { v
 }
 
 /** L'image d'un objet : la carte, ou la photo du produit scellé. */
-export function PosPic({ p, size = 120 }: { p: Position; size?: number }) {
-  return p.card ? <CardFace card={p.card} /> : <SealedPic x={p.sealed!} size={size} label={p.sealed!.setName ?? gameName(p.game)} />
+export function PosPic({ p }: { p: Position }) {
+  return p.card ? <CardFace card={p.card} /> : <SealedPic x={p.sealed!} label={p.sealed!.setName ?? gameName(p.game)} />
 }
 export interface Day { d: string; v: number; paid: number }
 export interface Range { k: string; label: string; ch: number | null; pct: number | null }

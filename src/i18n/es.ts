@@ -552,6 +552,7 @@ const d: Record<string, string> = {
  "Réduire": "Ver menos",
  "Emballage": "Embalaje",
  "Photo de l’emballage anglais": "Foto del embalaje en inglés",
+ "Dessin : pas encore de photo de l’emballage": "Dibujo: aún no hay foto del embalaje",
  "Boîte imprimée en anglais, même en Europe": "Caja impresa en inglés, también en Europa",
  "Pas de photo": "Sin foto",
  "✓ Ajouté": "✓ Añadido",

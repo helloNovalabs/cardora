@@ -46,7 +46,7 @@ export default function MySealed() {
       <div className="sb-grid my-sealed">
         {list.map(x => (
           <button key={x.id} type="button" className="sb-c" aria-haspopup="dialog" onClick={() => setEdit(x)}>
-            <span className="sb-pic"><SealedPic x={x} size={110} />{x.qty > 1 && <i className="col-qty">×{x.qty}</i>}</span>
+            <span className="sb-pic"><SealedPic x={x} />{x.qty > 1 && <i className="col-qty">×{x.qty}</i>}</span>
             <span className="sb-n" title={x.name}>{x.name}</span>
             {x.setName && <small className="muted ellipsis">{x.setName}</small>}
             <span className="sb-p num">{x.value != null ? fmt(x.value) : <small>{x.buy != null ? tr('Payé {p}', { p: fmt(x.buy) }) : tr('Pas de prix')}</small>}</span>

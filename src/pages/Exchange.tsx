@@ -34,7 +34,7 @@ async function open(l: LinkItem, i: number): Promise<Item | null> {
 }
 
 function Pic({ x }: { x: Item }) {
-  return x.card ? <CardFace card={x.card} /> : <SealedPic x={{ ...x.sealed!, id: x.key, qty: 1, buy: null, value: null, valueAt: null, addedAt: 0 }} size={60} />
+  return x.card ? <CardFace card={x.card} /> : <SealedPic x={{ ...x.sealed!, id: x.key, qty: 1, buy: null, value: null, valueAt: null, addedAt: 0 }} />
 }
 
 /** La balance : les deux tas sont posés sur les plateaux, le plus lourd descend. */

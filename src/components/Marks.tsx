@@ -7,7 +7,8 @@ import { tcgCover, tcgSealed, tcgSets } from '../lib/tcg'
 import { guessKind, type Sealed } from '../lib/store'
 import type { GameId, SetInfo } from '../lib/types'
 import { groupFor } from './SetCover'
-import { SealedArt } from './Sealed'
+import { PackArt } from './PackArt'
+import { withModel } from '../lib/packArt'
 import { BlisterFr } from './BlisterFr'
 import { isFrBlister } from '../lib/packs'
 
@@ -123,7 +124,7 @@ function findPic(x: Sealed): Promise<string> {
 }
 
 /** L'image d'un objet scellé : sa photo, sinon celle trouvée chez TCGplayer, sinon le dessin aux couleurs du jeu. */
-export function SealedPic({ x, size = 44, label }: { x: Sealed; size?: number; label?: string }) {
+export function SealedPic({ x, label }: { x: Sealed; label?: string }) {
   const [auto, setAuto] = useState<string | undefined>(() => (x.image ? undefined : readPics()[`${x.game}/${x.setName}/${x.kind}`]))
   const [bad, setBad] = useState(false)
   useEffect(() => {
@@ -145,5 +146,5 @@ export function SealedPic({ x, size = 44, label }: { x: Sealed; size?: number; l
   if (!bad && isFrBlister(x)) return <BlisterFr image={x.image!} setName={x.setName} onError={() => setBad(true)} />
   const src = x.image || auto
   if (src && !bad) return <img className={'sealed-photo' + (src.includes('pokemon.com') ? ' fr' : '')} src={src} alt="" loading="lazy" onError={() => setBad(true)} />
-  return <SealedArt kind={x.kind} color={gameColor(x.game)} logo={x.logo} label={label ?? ''} size={size} invert={x.game === 'magic'} />
+  return <PackArt className="sealed-photo" game={x.game} cat={x.kind === 'tin' ? 'pokebox' : x.kind} name={withModel(x.name || label || x.setName || '')} />
 }

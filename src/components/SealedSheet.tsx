@@ -5,7 +5,9 @@ import { dayInput, deleteSealed, fmt, fromDayInput, saveSealed, toEur, type Seal
 import { guessKind } from '../lib/sealedKind'
 import { tcgCover, tcgCoverCached, tcgSealed, tcgSets, type TcgSealed } from '../lib/tcg'
 import type { GameId, SetInfo } from '../lib/types'
+import { PackArt } from './PackArt'
 import { KINDS, SealedArt, kindLabel } from './Sealed'
+import { catOf } from '../lib/products'
 import { SealedPic, englishPokemon, norm } from './Marks'
 import { Scanner } from './Scanner'
 import { toast } from '../lib/toast'
@@ -117,13 +119,13 @@ export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: (
         )}
 
         {step === 'product' && cat != null && set && (
-          <ProductGrid cat={cat} set={set} onPick={x => choose({ item: x, setName: set.name, kind: guessKind(x.name) })} onFree={() => { setSetName(set.name); setStep('free') }} />
+          <ProductGrid cat={cat} game={game} set={set} onPick={x => choose({ item: x, setName: set.name, kind: guessKind(x.name) })} onFree={() => { setSetName(set.name); setStep('free') }} />
         )}
 
         {item && !picked && (step === 'details' || !retype) && <><SealedSummary x={item} /><SealedInfo x={item} onClose={onClose} /><h3 className="si-mine">{tr('Dans ma collection')}</h3></>}
         {step === 'details' && picked && (
           <div className="sl-picked">
-            {picked.item.image ? <img src={picked.item.image} alt="" /> : <SealedArt kind={picked.kind} color={color} size={110} />}
+            {picked.item.image ? <img src={picked.item.image} alt="" /> : <PackArt className="sealed-photo" game={game} cat={catOf(picked.item.name)} name={picked.item.name} />}
             <div className="stack" style={{ gap: 4, minWidth: 0 }}>
               <b>{picked.item.name}</b>
               <span className="muted small">{picked.setName || gameName(game)}</span>
@@ -137,7 +139,7 @@ export function SealedSheet({ item, onClose }: { item: Sealed | null; onClose: (
           <>
             <div className="sheet-preview">
               {item?.image
-                ? <SealedPic x={{ ...item, game, kind, setName: setName.trim(), logo } as Sealed} size={150} label={setName || gameName(game)} />
+                ? <SealedPic x={{ ...item, game, kind, setName: setName.trim(), logo } as Sealed} label={setName || gameName(game)} />
                 : <SealedArt kind={kind} color={color} logo={logo} label={setName || gameName(game)} size={150} invert={game === 'magic'} />}
             </div>
             <div className="stack" style={{ gap: 8 }}>
@@ -260,7 +262,7 @@ function SetList({ cat, game, onPick }: { cat: number; game: GameId; onPick: (s:
 
 const FILTERS: { id: SealedKind | 'all'; label: string }[] = [{ id: 'all', label: 'Tout' }, ...KINDS.map(k => ({ id: k.id, label: k.short }))]
 
-function ProductGrid({ cat, set, onPick, onFree }: { cat: number; set: SetInfo; onPick: (x: TcgSealed) => void; onFree: () => void }) {
+function ProductGrid({ cat, game, set, onPick, onFree }: { cat: number; game: GameId; set: SetInfo; onPick: (x: TcgSealed) => void; onFree: () => void }) {
   const [items, setItems] = useState<TcgSealed[] | null>(null)
   const [f, setF] = useState<SealedKind | 'all'>('all')
   useEffect(() => { let ok = true; tcgSealed(cat, set.id).then(x => { if (ok) setItems(x.filter(p => !/\bcase\b|bundle of|\blot\b/i.test(p.name))) }).catch(() => { if (ok) setItems([]) }); return () => { ok = false } }, [cat, set.id])
@@ -286,7 +288,7 @@ function ProductGrid({ cat, set, onPick, onFree }: { cat: number; set: SetInfo; 
             const eur = toEur(x.price)
             return (
               <button key={x.id} type="button" className="scn-prod" onClick={() => onPick(x)}>
-                {x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="scn-noimg" />}
+                {x.image ? <img src={x.image} alt="" loading="lazy" /> : <PackArt className="scn-noimg" game={game} cat={catOf(x.name)} name={x.name} />}
                 <b>{x.name}</b>
                 <span>{eur != null ? fmt(eur) : tr('Prix inconnu')}</span>
               </button>
@@ -335,7 +337,7 @@ function SealedSummary({ x }: { x: Sealed }) {
   const ch = x.src && x.value != null && x.avg30 ? ((x.value - x.avg30) / x.avg30) * 100 : null
   return (
     <div className="sl-sum">
-      <span className="sl-sum-pic"><SealedPic x={x} size={130} label={x.setName ?? gameName(x.game)} /></span>
+      <span className="sl-sum-pic"><SealedPic x={x} label={x.setName ?? gameName(x.game)} /></span>
       <div className="sl-sum-txt">
         <span className="muted small">{x.name}</span>
         <b className="num">{fmt(unit * x.qty)}</b>

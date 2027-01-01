@@ -17,6 +17,8 @@ import { guessKind } from '../lib/sealedKind'
 import type { TcgSealed } from '../lib/tcg'
 import type { Card, Price } from '../lib/types'
 import { CardFace } from './CardFace'
+import { PackArt } from './PackArt'
+import { catOf } from '../lib/products'
 import { ICheck, IHeart } from './Icons'
 import { LangTag } from './Lang'
 import { langRead, PageResult } from './PageResult'
@@ -700,7 +702,7 @@ function SealedResult({ found, shot, log, onKept, onNext, onRetry, onPick, onHan
             <div className="scn-rail">
               {pack.items.map(x => (
                 <button key={x.id} type="button" aria-pressed={x.id === item.id} className={'scn-mini' + (x.id === item.id ? ' on' : '')} onClick={() => open(x, true)}>
-                  {x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="scn-noimg" />}<small>{x.id === FR_BLISTER ? tr('Sans carte promo') : label(x).match(/\(([^()]+)\)\s*$/)?.[1] ?? label(x)}</small><b>{show(x)}</b>
+                  {x.image ? <img src={x.image} alt="" loading="lazy" /> : <PackArt className="scn-noimg" game={found.game} cat={catOf(x.name)} name={label(x)} />}<small>{x.id === FR_BLISTER ? tr('Sans carte promo') : label(x).match(/\(([^()]+)\)\s*$/)?.[1] ?? label(x)}</small><b>{show(x)}</b>
                 </button>
               ))}
             </div>
@@ -727,7 +729,7 @@ function SealedResult({ found, shot, log, onKept, onNext, onRetry, onPick, onHan
       <div className="scn-grid">
         {found.items.slice(0, 24).map(x => (
           <button key={x.id} type="button" className="scn-prod" onClick={() => (onPick ? onPick(x) : open(x, true))}>
-            {x.image ? <img src={x.image} alt="" loading="lazy" /> : <span className="scn-noimg" />}
+            {x.image ? <img src={x.image} alt="" loading="lazy" /> : <PackArt className="scn-noimg" game={found.game} cat={catOf(x.name)} name={label(x)} />}
             <b>{label(x)}</b>
             <span>{show(x)}</span>
           </button>

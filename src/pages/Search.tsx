@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CardFace } from '../components/CardFace'
+import { PackArt } from '../components/PackArt'
 import { ISearch } from '../components/Icons'
 import { GameMark } from '../components/Logos'
 import { canFind, findCards, plain } from '../lib/cardSearch'
@@ -83,7 +84,7 @@ export default function Search() {
         <section className="stack" style={{ gap: 10 }}>
           <div className="sec-h"><h2>{tr('Produits')}</h2>{products.length > 2 && <Link to={`/produits/${game}?q=${encodeURIComponent(want)}`}>{tr('Tout voir')}</Link>}</div>
           <div className="rail">
-            {products.slice(0, 8).map(p => <Link key={p.id} to={unitUrl(game, p.set, p.id)} className="mini sq-p"><span className="sb-pic">{p.image ? <img src={p.image} alt="" loading="lazy" draggable={false} /> : <span className="muted tiny">{tr('Pas de photo')}</span>}</span><span className="nm">{p.name}</span></Link>)}
+            {products.slice(0, 8).map(p => <Link key={p.id} to={unitUrl(game, p.set, p.id)} className="mini sq-p"><span className="sb-pic">{p.image ? <img src={p.image} alt="" loading="lazy" draggable={false} /> : <PackArt game={game} cat={p.cat} name={p.name} />}</span><span className="nm">{p.name}</span></Link>)}
           </div>
         </section>
       )}

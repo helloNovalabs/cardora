@@ -102,7 +102,7 @@ export function SealedInfo({ x, onClose, bare }: { x: Sealed; onClose: () => voi
       {x.src && price && <div><PriceHistory cardKey={`sealed:${x.src}`} price={price} tracked sealed /></div>}
       {facts.length > 0 && <dl className="cp-facts">{facts.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>}
       <TopCards game={x.game} set={set} top={top} onClose={onClose} />
-      {!bare && <VendorButtons title={x.name} sub={x.setName} pic={<SealedPic x={x} size={90} />} links={buyLinks(x.game, x.name, frFirst(x.game), '', x.src?.split('/')[2], { sealed: true, en: ours && en ? en.replace(/\s*(sleeved )?booster( pack)?$/i, ' blister') : en?.replace(/\s*\[.*?\]\s*/g, ' ').trim() })} />}
+      {!bare && <VendorButtons title={x.name} sub={x.setName} pic={<SealedPic x={x} />} links={buyLinks(x.game, x.name, frFirst(x.game), '', x.src?.split('/')[2], { sealed: true, en: ours && en ? en.replace(/\s*(sleeved )?booster( pack)?$/i, ' blister') : en?.replace(/\s*\[.*?\]\s*/g, ' ').trim() })} />}
     </div>
   )
 }
