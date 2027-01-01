@@ -134,7 +134,7 @@ function Product({ game, data, unit, opt, kin }: { game: GameId; data: SetData; 
           <div className="cp-stage"><span className={'pp-pic' + (pic.includes('pokemon.com') ? ' wide' : '')}>{pic
             ? <img key={pic} src={full ? big(pic) : pic} alt={opt.name} onLoad={e => fitPic(e.currentTarget)} onError={() => setFull(false)} />
             : <span className="muted small">{tr('Pas de photo')}</span>}</span>
-            {x.src && !solo && game !== 'pokemonjp' && <PackLangs game={game} id={x.id} image={x.image} shown={pic} onPick={p => { setFull(true); setPic(p) }} />}</div>
+            {x.src && !solo && game !== 'pokemonjp' && <PackLangs game={game} id={x.id} name={x.name} image={x.image} shown={pic} onPick={p => { setFull(true); setPic(p) }} />}</div>
           {!phone && sheet}
         </div>
         <div className="cp-info">
