@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import '../formules.css'
 import { getAppLang, t as tr } from '../lib/i18n'
@@ -6,25 +6,13 @@ import { goStripe, goUltra, tierIn, usePlus } from '../lib/plus'
 import { FAIR_PAGES, FAIR_READS, PRICE, RIGHTS, SELLER, TIER_NAME, type Paid, type Tier } from '../lib/plusInfo'
 import { OFFER, offerPrice, party } from '../lib/fete'
 import { saveOffer, useAccount } from '../lib/sync'
-import { unitValue, useCollection } from '../lib/store'
 import { usePhone } from '../lib/usePhone'
-import { CardFace } from '../components/CardFace'
+import { PlanCards, TIERS, Yes, eur } from '../components/PlanCards'
 import { IChevron } from '../components/Icons'
 import '../fete.css'
 
-const eur = (cents: number) => (cents / 100).toLocaleString(getAppLang(), { style: 'currency', currency: 'EUR' })
 const day = (d: string) => new Date(d).toLocaleDateString(getAppLang(), { day: 'numeric', month: 'long', year: 'numeric' })
-const TIERS: Tier[] = ['free', 'plus', 'ultra']
-const Yes = () => <svg className="fo-yes" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={tr('Oui')}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
 const No = () => <span className="fo-no" role="img" aria-label={tr('Non')} />
-
-/** Les cartes montrées tant que la personne n'en a pas assez. */
-const DEMO = ['sv/sv03.5/199', 'sv/sv08.5/156', 'sv/sv06.5/082', 'me/me01/161', 'sv/sv08.5/166'].map(p => `https://assets.tcgdex.net/fr/${p}/high.webp`)
-/** Une carte, puis trois, puis cinq : on voit la formule grandir. Ce sont les plus belles cartes de la personne. */
-function Hand({ n }: { n: number }) {
-  const own = Object.values(useCollection().owned).filter(o => o.card.image).sort((a, b) => (unitValue(b) ?? 0) - (unitValue(a) ?? 0)).slice(0, 5)
-  return <div className="fo-hand" aria-hidden>{Array.from({ length: n }, (_, i) => <span key={i} style={{ '--i': i - (n - 1) / 2 } as CSSProperties}>{own.length === 5 ? <CardFace card={own[i].card} /> : <img src={DEMO[i]} alt="" draggable={false} />}</span>)}</div>
-}
 
 /** Gratuit, Pro, Ultra : trois cartes, puis le tableau complet. Seulement ce que l'appli fait vraiment. */
 export default function Formules() {
@@ -48,12 +36,6 @@ export default function Formules() {
     [tr('Export vers Excel'), t => yes(RIGHTS[t].csv)],
     [tr('Bénéfice par carte et listes de vente'), t => yes(RIGHTS[t].profit)],
   ]
-  const n = (k: 'reads' | 'pages' | 'alerts', x: Tier) => RIGHTS[x][k]
-  const points: Record<Tier, string[]> = {
-    free: [tr('Toutes tes cartes et leur prix du jour'), tr('Reconnaître une carte à son image, sans limite'), tr('{n} scans par IA par mois', { n: n('reads', 'free') }), tr('30 jours d’historique des prix')],
-    plus: [tr('{n} scans par IA par mois', { n: n('reads', 'plus') }), tr('{n} pages de classeur d’un coup par mois', { n: n('pages', 'plus') }), tr('6 mois d’historique des prix'), tr('Tes cartes gradées'), tr('{n} alertes de prix', { n: n('alerts', 'plus') })],
-    ultra: [tr('Scans, pages et alertes illimités'), tr('Tout l’historique des prix'), tr('Ton bénéfice, carte par carte'), tr('Tes listes de vente'), tr('Export vers Excel')],
-  }
   const buy = (x: Paid) => acc.email
     ? <button className="btn primary" disabled={busy || !data} onClick={() => run(async () => (offer && !kept ? await saveOffer(OFFER) : null) ?? goStripe('payer', x))}>{busy ? tr('Ouverture du paiement…') : offer ? tr('Prendre {f} et payer {p} maintenant', { f: TIER_NAME[x], p: eur(offerPrice(x)) }) : tr('Prendre {f} et payer {p} par mois', { f: TIER_NAME[x], p: eur(PRICE[x]) })}</button>
     : <Link className="btn primary" to="/compte?creer=1">{tr('Créer un compte pour s’abonner')}</Link>
@@ -76,22 +58,7 @@ export default function Formules() {
           : <Link className="ny-btn" to="/compte?creer=1">{tr('Créer un compte pour garder l’offre')}</Link>)}
       </section>}
 
-      {phone && <div className="fo-seg" role="group" aria-label={tr('Les formules')}>{TIERS.map(x => <button key={x} type="button" aria-pressed={on === x} onClick={() => setSee(x)}>{tr(TIER_NAME[x])}</button>)}</div>}
-      <div className="fo-cards">
-        {TIERS.filter(x => !phone || x === on).map(x => (
-          <article key={x} className={'fo-c ' + x}>
-            <Hand n={x === 'free' ? 1 : x === 'plus' ? 3 : 5} />
-            <div className="fo-in">
-              <h2>{tr(TIER_NAME[x])}{mine && tier === x && <em>{tr('Ta formule')}</em>}</h2>
-              <p className="fo-price"><b className="num">{x === 'free' ? '0 €' : eur(PRICE[x])}</b>{x !== 'free' && <span>{tr('par mois')}</span>}</p>
-              {offer && <p className="fo-first">{x === 'free' ? '' : tr('{p} le premier mois avec l’offre', { p: eur(offerPrice(x)) })}</p>}
-              {x !== 'free' && <p className="fo-plus">{x === 'plus' ? tr('Tout le gratuit, avec en plus :') : tr('Tout Pro, avec en plus :')}</p>}
-              <ul>{points[x].map(p => <li key={p}><Yes />{p}</li>)}</ul>
-              {!mine && data?.open && x !== 'free' && buy(x)}
-            </div>
-          </article>
-        ))}
-      </div>
+      <PlanCards on={on} pick={setSee} offer={offer} mine={mine ? tier : null} action={x => !mine && data?.open && x !== 'free' && buy(x)} />
 
       {mine && <div className="fo-pay">
         {tier === 'plus' && !mine.cancel && (sure
