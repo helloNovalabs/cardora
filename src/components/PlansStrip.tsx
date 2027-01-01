@@ -14,10 +14,10 @@ export function PlansStrip() {
   return (
     <section className="stack ps-f" style={{ gap: 10 }}>
       <div className="sec-h"><h2>{tr('Les formules')}</h2><Link to="/formules">{mine ? tr('Mon abonnement') : tr('Comparer')}</Link></div>
-      <Link to="/formules" className="ps-f-in">
+      <div className="ps-f-in">
         {(['free', 'plus', 'ultra'] as Tier[]).map(k => (
-          <span key={k} className={mine === k ? 'on' : ''}><b>{tr(TIER_NAME[k])}</b><strong className="num">{k === 'free' ? '0 €' : eur(PRICE[k])}</strong><small>{k === 'free' ? tr('pour commencer') : deal ? tr('1er mois {p}', { p: eur(offerPrice(k)) }) : tr('par mois')}</small></span>))}
-      </Link>
+          <Link key={k} to={'/formules?f=' + k} className={k + (mine === k ? ' on' : '')}><b>{tr(TIER_NAME[k])}</b><strong className="num">{k === 'free' ? '0 €' : eur(PRICE[k])}</strong><small>{k === 'free' ? tr('pour commencer') : deal ? tr('1er mois {p}', { p: eur(offerPrice(k)) }) : tr('par mois')}</small></Link>))}
+      </div>
     </section>
   )
 }
