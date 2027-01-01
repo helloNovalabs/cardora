@@ -140,13 +140,13 @@ url=memo('url.json',dict); todo=[f for f in sorted(set(file.values())) if f not 
 for i in range(0,len(todo),40):
     r=api(prop='imageinfo',iiprop='url|size',titles='|'.join('Fichier:'+f for f in todo[i:i+40])); norm={x['to']:x['from'] for x in r['query'].get('normalized',[])}
     for p in r['query']['pages'].values():
-        t=norm.get(p['title'],p['title'])[8:]; ii=(p.get('imageinfo') or [{}])[0]; u=ii.get('url',''); url[t]=u if ii.get('width',0)<=560 else u.replace('/images/','/images/thumb/')+'/560px-'+u.split('/')[-1]
+        t=norm.get(p['title'],p['title'])[8:]; ii=(p.get('imageinfo') or [{}])[0]; u=ii.get('url',''); url[t]=u if ii.get('width',0)<=1000 else u.replace('/images/','/images/thumb/')+'/1000px-'+u.split('/')[-1]
     json.dump(url,open(C+'url.json','w'),ensure_ascii=False); time.sleep(.2)
 os.makedirs(ROOT+'public/produits',exist_ok=True); pic={}; made={}
 def fetch(f):
     p=C+'img/'+flat(f)+'.img'
     if os.path.exists(p) or not url.get(f): return
-    for u in (url[f],re.sub(r'/thumb(/.*)/560px-[^/]+$',r'\1',url[f])):
+    for u in (url[f],re.sub(r'/thumb(/.*)/1000px-[^/]+$',r'\1',url[f])):
         try: b=open(p,'rb').read() if os.path.exists(p) else get(u); open(p,'wb').write(b); return
         except Exception as e: err=e
     print('raté',f,err)
@@ -161,7 +161,10 @@ for i,f in file.items():
         try: im=Image.open(p); im.load()
         except Exception as e: print('illisible',f,e); continue
         im=im.convert('RGBA'); bg=Image.new('RGBA',im.size,'white'); bg.alpha_composite(im); im=bg.convert('RGB')
-        im.thumbnail((440,440)); made[f]=f'{i}.webp'; im.save(ROOT+'public/produits/'+made[f],quality=80,method=6)
+        made[f]=f'{i}.webp'
+        # La fiche montre la même photo en grand (public/produits/grand), quand le scan le permet : télécharger l'original ou sa vignette de 1000 points
+        if max(im.size)>=560: os.makedirs(ROOT+'public/produits/grand',exist_ok=True); g=im.copy(); g.thumbnail((800,800)); g.save(ROOT+'public/produits/grand/'+made[f],quality=70,method=6)
+        im.thumbnail((440,440)); im.save(ROOT+'public/produits/'+made[f],quality=80,method=6)
     pic[i]=made[f]
 out={}
 for i in sorted(set(fr)|set(same)|set(name)):
@@ -174,5 +177,5 @@ for i,j in same.items():
 open(ROOT+'public/data/noms-produits.json','w').write('{\n'+',\n'.join(f'"{k}":'+json.dumps(v,ensure_ascii=False,separators=(',',':')) for k,v in out.items())+'\n}\n')
 keep=set(made.values())
 for f in os.listdir(ROOT+'public/produits'):
-    if f not in keep: os.remove(ROOT+'public/produits/'+f)
+    if f.endswith('.webp') and f not in keep: os.remove(ROOT+'public/produits/'+f)
 print(len(out),'produits',len(pic),'avec photo française',len(keep),'images',sum(os.path.getsize(ROOT+'public/produits/'+f) for f in keep)//1024,'Ko')

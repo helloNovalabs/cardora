@@ -42,7 +42,7 @@ export function setLabel(set: SetInfo, fr: (n: string) => string) { return fr(se
 /** Les noms français des extensions d'un jeu (Pokémon les a déjà dans la langue choisie). */
 export function useSetNames(game: GameId): (n: string) => string {
   const [m, setM] = useState<Map<string, string> | null>(null)
-  const on = isFr() && !['pokemon', 'pokemonjp', 'pokemonzh'].includes(game)
+  const on = isFr() && !['pokemon', 'pokemonzh'].includes(game)
   useEffect(() => {
     if (!on) return
     let live = true

@@ -20,7 +20,7 @@ import { currentMode } from '../lib/mode'
 import { PriceHistory, useHistory } from '../components/PriceHistory'
 import { SiteTable, StockHead } from '../components/StockHead'
 import { isSport, sportBrand } from '../lib/sport'
-import { EST_TEXT, PriceSource, priceText } from '../components/PriceSource'
+import { EST_TEXT, estLabel, PriceSource, priceText } from '../components/PriceSource'
 import { MyPrice } from '../components/MyPrice'
 import { YourPrice } from '../components/YourPrice'
 import { CardMarket } from '../components/CardMarket'
@@ -289,6 +289,7 @@ export default function CardPage() {
           {price?.value == null && !isSport(game) && !noted(held) && <p className="small muted">{tr('Pas de prix trouvé pour cette carte.')}</p>}
           {price?.value != null && (
             <div className="cp-price">
+              {estLabel(price) && <p className="est-top">{estLabel(price)}</p>}
               {price.thin ? <strong className="none">{tr('Pas de prix fiable')}</strong> : <><strong>{priceText(price)}</strong>{!price.est && !price.shaky && !price.unsure && <StockHead pts={hist} price={price} brief />}</>}
               <PriceSource price={price} />
               {price.thin && <p className="small unsure">{tr('Trop peu de ventes. La seule connue : {p}.', { p: fmt(price.value, price.currency) })}</p>}

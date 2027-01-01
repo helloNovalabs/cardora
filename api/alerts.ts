@@ -283,7 +283,7 @@ export function euP(row: CmRow | undefined, usd: number | null, foil: boolean, j
 }
 
 /** Produits fermés : catégorie TCGplayer → jeu relié à Cardmarket. Le même que BOX_GAME dans src/lib/euPrices.ts. */
-export const BOX_GAME: Record<number, string> = { 3: 'pokemon', 68: 'onepiece', 71: 'lorcana', 2: 'yugioh', 1: 'magic', 89: 'riftbound', 63: 'digimon', 86: 'gundam', 80: 'dbfw', 79: 'swu', 62: 'fab' }
+export const BOX_GAME: Record<number, string> = { 3: 'pokemon', 68: 'onepiece', 71: 'lorcana', 2: 'yugioh', 1: 'magic', 89: 'riftbound', 63: 'digimon', 86: 'gundam', 80: 'dbfw', 79: 'swu', 62: 'fab', 24: 'fftcg', 85: 'pokemonjp' }
 /** Le prix d'un produit fermé : le même calcul que boxPrice dans src/lib/priceAvg.ts. */
 export function boxP(row: CmRow | undefined, usd: number): P
 export function boxP(row: CmRow | undefined, usd: number | null): P | null
@@ -309,6 +309,8 @@ export async function extraPrices(followed: { game: string; setId: string }[], s
       const b = w.products.has(id) ? boxP(box?.[id], v) : null
       if (b) out.set(`sealed:${k}/${id}`, b)
     }
+    // Un produit sans aucun chiffre américain : le prix européen seul, comme dans l'appli
+    for (const id of w.products) if (!best.has(id)) { const b = boxP(box?.[id], null); if (b) out.set(`sealed:${k}/${id}`, b) }
   })
   return out
 }

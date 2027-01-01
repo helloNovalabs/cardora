@@ -27,3 +27,8 @@ a.sb-c { text-decoration: none; } .sb-c .sb-m { color: var(--muted); font-size: 
 .pdx-cats a:hover { border-color: var(--act); } :is(.pdx-cats, .pdx-games, .pdx-grid) a:focus-visible { outline: 2px solid var(--act); outline-offset: 3px; border-radius: var(--r-lg); }
 .pdx-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 22px 14px; }
 @media (max-width: 600px) { .pdx-cats, .pdx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .pdx-grid { row-gap: 18px; } .pdx-cats a { grid-template-rows: 112px auto; padding: 12px; } .pdx-cats b { font-size: 15px; } .pdx-games a { width: 96px; height: 50px; } }
+
+/* Ce qu'est le prix quand il n'est pas du jour */
+.cp-price .est-top { flex-basis: 100%; margin: 0; font-size: 14px; font-weight: 700; color: var(--text-2); }
+.pp-sold { display: inline-block; padding: 10px 0; font-size: 14px; font-weight: 700; color: var(--act); text-decoration: underline; text-underline-offset: 3px; }
+.pdt .pp-pic img { margin: auto; }

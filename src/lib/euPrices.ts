@@ -12,7 +12,7 @@ export const FLAT = new Set(['onepiece', 'digimon', 'fab', 'yugioh', 'pokemon', 
 export const shinyOnly = (cat: number, normal?: boolean) => normal === false && !FLAT.has(GAME[cat])
 type Row = number[]
 /** Produits fermés : catégorie TCGplayer → jeu relié à Cardmarket (scripts/scelle.py). Le même que dans api/alerts.ts. */
-export const BOX_GAME: Record<number, string> = { 3: 'pokemon', 68: 'onepiece', 71: 'lorcana', 2: 'yugioh', 1: 'magic', 89: 'riftbound', 63: 'digimon', 86: 'gundam', 80: 'dbfw', 79: 'swu', 62: 'fab' }
+export const BOX_GAME: Record<number, string> = { 3: 'pokemon', 68: 'onepiece', 71: 'lorcana', 2: 'yugioh', 1: 'magic', 89: 'riftbound', 63: 'digimon', 86: 'gundam', 80: 'dbfw', 79: 'swu', 62: 'fab', 24: 'fftcg', 85: 'pokemonjp' }
 /** Les prix européens des produits fermés d'un jeu, ou null. */
 export const boxRows = async (cat: number): Promise<Record<string, Row> | null> => (BOX_GAME[cat] ? cachedMap<Record<string, Row>, Record<string, Row>>(`/api/cm?g=scelle-${BOX_GAME[cat]}`, 6, d => d, false).catch(() => null) : null)
 /** Le jour du relevé Cardmarket, écrit dans le tableau (« _d ») : 20261223 → « 2026-12-23 ». */

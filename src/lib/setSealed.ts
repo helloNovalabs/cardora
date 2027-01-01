@@ -1,4 +1,5 @@
 import { cachedJson } from './cache'
+import { boxRows, euBox } from './euPrices'
 import { LEFT, seriesSealed, soldBadge, soldIn, soloBadge, soloSealed } from './coffrets'
 import { gameMeta, isPokeTcgSet, swapFrom, swapGroup, tcgdexAt, type SetData } from './games'
 import { frBoxes, boxPic } from './frBoxes'
@@ -113,9 +114,12 @@ export async function setSealed(game: GameId, d: SetData): Promise<Boxed[]> {
     for (const b of boxes) names.set(b.src, b.n)
     list = list.map(x => (pics.has(x.src) ? { ...x, image: pics.get(x.src)! } : x))
   }
-  const solo: Boxed[] = (game === 'pokemon' || game === 'pokemonzh' ? await soloSealed(lang, ids) : []).map(b => {
+  const alone = game === 'pokemon' || game === 'pokemonzh' ? await soloSealed(lang, ids) : []
+  // Un coffret vendu seulement en Europe n'est pas chez TCGplayer, mais souvent chez Cardmarket (scripts/scelle-a-la-main.json)
+  const eu = alone.length && game === 'pokemon' ? await boxRows(3) : null
+  const solo: Boxed[] = alone.map(b => {
     const card = b.c && d.cards.find(c => c.id === b.c)
-    return { x: { id: b.id, name: b.n, image: (card && card.image) || '', price: null, src: '' }, set: d.set, own: b.n, badge: soloBadge(lang), solo: { date: b.d, shop: b.m, card: card && card.image ? card.name : undefined } }
+    return { x: { id: b.id, name: b.n, image: (card && card.image) || '', price: euBox(eu, b.id, null), src: '' }, set: d.set, own: b.n, badge: soloBadge(lang), solo: { date: b.d, shop: b.m, card: card && card.image ? card.name : undefined } }
   })
   if (!list.length) return solo
   const cat = gameMeta(game)?.tcg

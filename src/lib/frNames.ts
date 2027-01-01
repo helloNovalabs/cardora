@@ -90,7 +90,7 @@ const isTcgPoke = (c: Card) => c.game === 'pokemon' && /^\d+$/.test(c.id)
 
 // ---------- Extensions ----------
 
-const clean = (s: string) => low(s).replace(/^[a-z0-9&.-]{1,9}:\s*/i, '').replace(/^(sm|xy) - /, '').replace(/ base set$/, '').replace(/^scarlet & violet 151$/, '151').replace(/^the /, '').trim()
+const clean = (s: string) => low(s).replace(/^[a-z0-9&.+-]{1,9}:\s*/i, '').replace(/^(sm|xy) - /, '').replace(/ base set$/, '').replace(/^scarlet & violet 151$/, '151').replace(/^the /, '').trim()
 /** Le nom sans le code de TCGplayer devant (« ME05: Pitch Black » → « Pitch Black »). */
 export const bareSet = (s: string) => s.replace(/^(?:(?:[A-Z]{2,4}[0-9.]*|[A-Z]+-?\d+):|(?:SM|XY) -)\s*/, '')
 
@@ -149,6 +149,13 @@ const SOON_FR: Partial<Record<GameId, Record<string, string>>> = {
 export async function frSets(game: GameId): Promise<Map<string, string>> {
   const out = new Map(Object.entries(SOON_FR[game] ?? {}).map(([e, f]) => [clean(e), f]))
   if (game === 'yugioh') { const o = await othersFile(); for (const [e, f] of Object.entries(o.yugioh)) out.set(clean(e), f); for (const [e, f] of Object.entries(o.cartes)) out.set('carte|' + low(e), f) }
+  // Les extensions japonaises n'ont pas de nom officiel français : le nom de l'extension française quand c'est la même, sinon une traduction. Le nom d'origine se cherche toujours
+  if (game === 'pokemonjp') {
+    const jp = await file<Record<'extensions' | 'noms', Record<string, string>>>('/data/pokemonjp-fr.json')
+    for (const [e, f] of Object.entries(jp.extensions)) out.set(clean(e), f)
+    // Les extensions qui sont un seul produit : leur nom à elles, sans toucher au nom du produit
+    for (const [e, f] of Object.entries(jp.noms)) out.set('nom|' + clean(e), f)
+  }
   if (game === 'pokemon') {
     type S = { id: string; name: string }
     const [en, fr] = await Promise.all(['en', 'fr'].map(l => cachedJson<S[]>(`https://api.tcgdex.net/v2/${l}/sets`, 72)))
@@ -173,6 +180,15 @@ export async function frSets(game: GameId): Promise<Map<string, string>> {
   return out
 }
 const SET_WORDS: [RegExp, string][] = [
+  // Yu-Gi-Oh! : les boîtes en métal et les decks, rangés comme des extensions
+  [/^2020 Tin of Lost Memories Mega Pack$/i, 'Méga-Pack des Souvenirs Perdus 2020'], [/^(\d{4}) Mega-Tins? Mega Pack$/i, 'Méga-Pack des Méga-Boîtes $1'], [/^(\d{4}) Mega-Tins?$/i, 'Méga-Boîtes $1'],
+  [/^(\d{4}) Collectible Tins Wave ([\d.]+)$/i, 'Boîtes Collector $1, vague $2'], [/^Collectible Tins (\d{4}) Wave ([\d.]+)$/i, 'Boîtes Collector $1, vague $2'], [/^Collectible Tins Exclusive (\d{4})$/i, 'Boîtes Collector exclusives $1'], [/^Collectible Tins (\d{4})$/i, 'Boîtes Collector $1'],
+  [/^Duelist Pack Collection Tin (\d{4})$/i, 'Boîtes Pack du Duelliste $1'], [/^(Zexal|Premium) Collection Tin$/i, 'Boîte Collection $1'], [/^Speed Duel Starter Decks: Match of the Millennium$/i, 'Speed Duel : Le Match du Millénium'], [/^Speed Duel Starter Decks: Twisted Nightmares$/i, 'Speed Duel : Les Cauchemars Tordus'], [/^Speed Duel Starter Decks: Ultimate Predators$/i, 'Speed Duel : Prédateurs Ultimes'],
+  [/^Speed Duel Starter Decks: Destiny Masters$/i, 'Speed Duel : Maîtres du Destin'], [/^Speed Duel Starter Decks: Duelists of Tomorrow$/i, 'Speed Duel : Duellistes de Demain'], [/^Speed Duel Tournament Pack (\d+)$/i, 'Pack de Tournoi Speed Duel $1'], [/^Yugi's Legendary Decks$/i, 'Decks Légendaires de Yugi'], [/^Legendary Collection 5D's Mega Pack$/i, 'Collection Légendaire 5D’s, Méga-Pack'], [/^Legendary Collection 3: Yugi's World Mega Pack$/i, 'Collection Légendaire 3 : Le Monde de Yugi, Méga-Pack'],
+  [/^Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack: Gold Edition$/i, 'Le Côté Obscur des Dimensions, édition Gold'], [/^Yu-Gi-Oh! The Dark Side of Dimensions Movie Pack$/i, 'Le Côté Obscur des Dimensions'], [/^Yu-Gi-Oh! 3D Bonds Beyond Time Movie Pack$/i, '3D, le film : Réunis au-delà du temps'], [/^McDonald's Promotional Cards (\d+)$/i, 'Cartes promo McDonald’s $1'], [/^Movie Pack$/i, 'Pack du film'], [/^Exclusive Pack$/i, 'Pack exclusif du film'],
+  [/^Tournament Pack: 1st Season$/i, 'Pack de Tournoi, saison 1'], [/^Super Starter: Space-Time Showdown$/i, 'Super Deck de Démarrage : La Confrontation de l’Espace-Temps'], [/^Super Starter: V for Victory$/i, 'Super Deck de Démarrage : V pour Victoire'], [/^Yu-Gi-Oh! Advent Calendar(?: \((\d{4})\))?$/i, 'Calendrier de l’Avent $1'], [/^Yugi & Kaiba Collector Box$/i, 'Coffret Collector Yugi et Kaiba'], [/^Noble Knights of the Round Table Box Set$/i, 'Coffret Les Nobles Chevaliers de la Table Ronde'],
+  [/^Realm of the Sea Emperor Structure Deck$/i, 'Deck de structure : Le Royaume de l’Empereur des Mers'], [/^War of the Giants: Round 2$/i, 'La Guerre des Géants, manche 2'],
+  [/^Extra Booster One Piece Heroines Edition$/i, 'Extra Booster One Piece Héroïnes'], [/^Extra Booster Anime 25th Collection$/i, 'Extra Booster 25 ans de l’anime'], [/^Curator's Collection: Heroines Edition$/i, 'Collection du conservateur : Héroïnes'], [/^Legacy Collection$/i, 'Collection Héritage'],
   [/^Starter Deck:? (\d+):? (.+)$/i, 'Deck de démarrage $1 : $2'], [/^Starter Deck:? /i, 'Deck de démarrage '], [/^Structure Deck:? /i, 'Deck de structure '],
   [/\s*[-:] Weekly Play Promos$/i, ' : promos de la semaine'], [/^Promo Set (\d+)$/i, 'Promos, série $1'], [/^Challenge Promo$/i, 'Promos des tournois'], [/^Sector and Regional Promos: Season /i, 'Promos régionales, saison '],
   [/^Event Exclusive Promos$/i, 'Promos des événements'], [/^Judge Promos$/i, 'Promos des arbitres'], [/^Organized Play Promos$/i, 'Promos des tournois'], [/^Prerelease Promos$/i, 'Promos d’avant-première'], [/^Deck Exclusive Cards$/i, 'Cartes exclusives des decks'],
@@ -183,7 +199,14 @@ const SET_WORDS: [RegExp, string][] = [
   [/^Boss Deck: /i, 'Deck Boss : '], [/^World Champion Decks /i, 'Decks des champions du monde '], [/^(FF|Flesh and Blood): Promo Cards$/i, 'Cartes promo'], [/ Promo Cards$/i, ' (cartes promo)'], [/^Demo Deck: /i, 'Deck de démonstration : '],
   [/\bPromotion Cards$/i, 'Cartes promo'], [/\bPromos$/i, 'Promos'], [/ \(All Foil Edition\)$/i, ' (tout en brillant)'],
 ]
-export const setToFr = (name: string, sets: Map<string, string>) => (sets.has(clean(name)) ? (/^Commander: /.test(name) ? 'Commander ' : '') + sets.get(clean(name))! : undefined) ?? SET_WORDS.reduce((s, [re, to]) => s.replace(re, to), bareSet(name))
+/** « Rise of Destiny: Special Edition » : le nom français de l'extension, puis l'édition. */
+const EDITION: Record<string, string> = { special: 'édition spéciale', deluxe: 'édition Deluxe', super: 'super édition' }
+export const setToFr = (name: string, sets: Map<string, string>): string => {
+  const own = sets.get('nom|' + clean(name)), ed = own || sets.has(clean(name)) ? null : name.match(/^(.+?)(?:: (Special|Deluxe|Super) Edition| \(25th Anniversary Edition\))$/)
+  if (own) return own
+  if (ed) return `${setToFr(ed[1], sets)} (${ed[2] ? EDITION[ed[2].toLowerCase()] : 'édition 25e anniversaire'})`
+  return (sets.has(clean(name)) ? (/^Commander: /.test(name) ? 'Commander ' : '') + sets.get(clean(name))! : undefined) ?? SET_WORDS.reduce((s, [re, to]) => s.replace(re, to), bareSet(name))
+}
 
 /** Les variantes écrites en anglais derrière le nom d'une carte (« (Alternate Art) »). */
 const VARIANTS: [RegExp, string][] = [

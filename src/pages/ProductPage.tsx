@@ -5,7 +5,7 @@ import { buyLinks, frFirst } from '../components/Lang'
 import { GameMark } from '../components/Logos'
 import { SetMark } from '../components/Marks'
 import { PriceHistory } from '../components/PriceHistory'
-import { EST_TEXT, PriceSource, priceText } from '../components/PriceSource'
+import { EST_TEXT, estLabel, PriceSource, priceText } from '../components/PriceSource'
 import { TopCards, useSealed } from '../components/SealedInfo'
 import { SealedSheet } from '../components/SealedSheet'
 import { VendorList } from '../components/Vendors'
@@ -25,7 +25,12 @@ import '../product.css'
 
 type Opt = Unit['opts'][number]
 const KIND = { coffret: 'Coffret', display: 'Display', booster: 'Booster', deck: 'Deck' } as const
-const big = (u: string) => u.replace('_400w', '_in_1000x1000')
+/** La même photo en plus grand : chez TCGplayer, ou nos scans français (scripts/noms-produits/faire.py). */
+const big = (u: string) => u.replace('_400w', '_in_1000x1000').replace(/^\/produits\/(?=[^/]+\.webp$)/, '/produits/grand/')
+/** Une petite photo n'est pas étirée : elle deviendrait floue. */
+const fitPic = (i: HTMLImageElement) => { const m = Math.max(i.naturalWidth, i.naturalHeight); i.style.maxWidth = i.style.maxHeight = m && m < 400 ? `${Math.round(m * 1.1)}px` : '' }
+/** Les ventes terminées de ce produit sur eBay, à regarder soi-même. */
+const soldOn = (q: string) => `https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent(q)}&LH_Sold=1&LH_Complete=1`
 
 /** Le nom du modèle seul : ce que les autres n'ont pas après le tiret. */
 const modelName = (u: Unit, kin: Unit[]) => (kin.every(k => k.title.includes(' – ')) ? u.title.split(' – ').slice(1).join(' – ') : modelOf({ ...u, title: '' }) || u.title)
@@ -126,7 +131,7 @@ function Product({ game, data, unit, opt, kin }: { game: GameId; data: SetData; 
       <div className="cp-grid">
         <div className="cp-left">
           <div className="cp-stage"><span className={'pp-pic' + (x.image.includes('pokemon.com') ? ' wide' : '')}>{x.image
-            ? <img src={full ? big(x.image) : x.image} alt={opt.name} onError={() => setFull(false)} />
+            ? <img src={full ? big(x.image) : x.image} alt={opt.name} onLoad={e => fitPic(e.currentTarget)} onError={() => setFull(false)} />
             : <span className="muted small">{tr('Pas de photo')}</span>}</span></div>
           {!phone && sheet}
         </div>
@@ -138,13 +143,15 @@ function Product({ game, data, unit, opt, kin }: { game: GameId; data: SetData; 
           </p>
           {price?.value != null ? (
             <div className="cp-price">
+              {estLabel(price) && <p className="est-top">{estLabel(price)}</p>}
               {price.thin ? <strong className="none">{tr('Pas de prix fiable')}</strong> : <strong>{priceText(price)}</strong>}
               <PriceSource price={price} />
               {price.est && <p className="small unsure">{tr(EST_TEXT[price.est])}</p>}
               {price.thin && <p className="small unsure">{tr('Trop peu de ventes. La seule connue : {p}.', { p: fmt(price.value, price.currency) })}</p>}
               {price.shaky && !price.thin && <p className="small unsure">{range ? tr('Prix instable : entre {a} et {b} ce mois-ci.', { a: fmt(range[0], price.currency), b: fmt(range[1], price.currency) }) : tr('Prix instable : il a beaucoup bougé ce mois-ci.')}</p>}
             </div>
-          ) : <p className="cp-noprice">{data.set.soon ? tr('Pas encore de prix : ce produit n’est pas sorti.') : tr('Pas de prix fiable pour ce produit. On préfère ne rien inventer.')}</p>}
+          ) : <p className="cp-noprice">{data.set.soon ? tr('Pas encore de prix : ce produit n’est pas sorti.') : tr('Aucune vente connue pour ce produit, en Europe ou aux États-Unis.')}</p>}
+          {(price?.value == null || price.est || price.thin) && !data.set.soon && <a className="pp-sold" href={soldOn(opt.q)} target="_blank" rel="noreferrer">{tr('Voir ses ventes terminées sur eBay')}</a>}
 
           <div className="cp-act">
             {mine ? (
