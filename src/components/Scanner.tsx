@@ -698,7 +698,7 @@ function SealedResult({ found, shot, log, onKept, onNext, onRetry, onPick, onHan
         )}
         {!done && ask && pack && pack.items.length > 1 && (
           <div className="scn-packs">
-            <p>{tr('Quelle carte promo ?')}</p>
+            <p>{pack.pack === 'blister' || pack.pack === 'tripack' ? tr('Quelle carte promo ?') : tr('Quel modèle ?')}</p>
             <div className="scn-rail">
               {pack.items.map(x => (
                 <button key={x.id} type="button" aria-pressed={x.id === item.id} className={'scn-mini' + (x.id === item.id ? ' on' : '')} onClick={() => open(x, true)}>

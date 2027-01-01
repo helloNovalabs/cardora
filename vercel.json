@@ -20,11 +20,45 @@
       "destination": "/api/tcg?p=:path*"
     },
     {
-      "source": "/((?!assets/|empreintes/|tcg/|photo/|api/|.*\\.(?:js|css|map|png|jpe?g|webp|avif|gif|svg|ico|json|webmanifest|txt|xml|woff2?|mp4)$).*)",
+      "source": "/((?:jeux|carte|produit|produits|chercher|ajouter|classeurs|collection|investir|envies|stats|boutique|compte|nouveautes|echange|vitrine|amis|sorties|formules|confidentialite|conditions|decouvrir)(?:/(?!.*\\.(?:js|css|map|png|jpe?g|webp|avif|gif|svg|ico|json|webmanifest|txt|xml|woff2?|mp4)$).*)?)",
       "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(self), geolocation=()"
+        }
+      ]
+    },
+    {
+      "source": "/(amis|echange|vitrine|compte|ajouter|classeurs|collection|investir|envies|stats)(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
     {
       "source": "/empreintes/((?!index).*)",
       "headers": [

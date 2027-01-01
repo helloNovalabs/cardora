@@ -1,3 +1,4 @@
+import { useTitle } from '../lib/title'
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { IBack, ICheck, IPlus, IShare } from '../components/Icons'
@@ -14,7 +15,7 @@ import { VendorList } from '../components/Vendors'
 import { BIT_TEXT } from '../lib/boxContent'
 import { isFr } from '../lib/frNames'
 import { setToFrName } from '../lib/frSetName'
-import { gameColor, loadSet, type SetData } from '../lib/games'
+import { gameColor, gameName, loadSet, type SetData } from '../lib/games'
 import { loc, t as tr } from '../lib/i18n'
 import { inBox } from '../lib/packs'
 import { withModel } from '../lib/packArt'
@@ -65,6 +66,7 @@ function Product({ game, data, unit, opt, kin }: { game: GameId; data: SetData; 
   // Les autres modèles (Mini-boîte Mew, Mentali…) et les autres versions du même (Europe, magasin)
   const others: Opt[] = kin.flatMap(u => (u === unit ? u.opts : [u.opts.find(o => o.x.id === u.x.id)!]).map(o => ({ ...o, label: (kin.length > 1 ? modelName(u, kin) : '') + (u === unit && u.opts.length > 1 && o.badge ? `${kin.length > 1 ? ', ' : ''}${tr(o.badge)}` : '') || o.label })))
   const nav = useNavigate(), phone = usePhone(), col = useCollection()
+  useTitle(`${opt.name}, ${gameName(game)}`)
   const { x, solo } = opt, [setLabel, setSetLabel] = useState(data.set.name)
   useEffect(() => { let live = true; setToFrName(game, data.set.name).then(n => { if (live) setSetLabel(n) }).catch(() => {}); return () => { live = false } }, [game, data.set.name])
   const eur = toEur(x.price)

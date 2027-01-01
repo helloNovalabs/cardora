@@ -1,3 +1,5 @@
+import { useTitle } from '../lib/title'
+import NotFound from './NotFound'
 import { parentSet } from '../lib/subSeries'
 import { LangMenu } from '../components/LangMenu'
 import { POKE_CARDS, getPokeLang, setPokeLang } from '../lib/pokeLang'
@@ -32,6 +34,7 @@ export default function Sets() {
   const [err, setErr] = useState(false)
   const [q, setQ] = useState('')
   const fr = useSetNames(game)
+  useTitle(gameMeta(game) && gameName(game))
   const [sort, setSort] = useState<Sort>('serie')
   const [shut, setShut] = useState<Record<string, boolean>>({})
   const [full, setFull] = useState<Record<string, boolean>>({}) // séries montrées en entier au téléphone
@@ -136,6 +139,8 @@ export default function Sets() {
       </Link>
     )
   }
+
+  if (!gameMeta(game)) return <NotFound />
 
   return (
     <div className="stack" style={{ gap: 16, ...gc }}>

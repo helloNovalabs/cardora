@@ -1,5 +1,11 @@
 /* Traductions générées : clé = texte français. */
 const d: Record<string, string> = {
+  "Quel modèle ?": "¿Qué modelo?",
+  "Produit": "Producto",
+  "Cardora : tes cartes, et leur prix chaque jour": "Cardora: tus cartas y su precio cada día",
+  "Page introuvable": "Página no encontrada",
+  "Cette adresse n’existe pas, ou plus. Vérifie le lien, ou repars d’ici.": "Esta dirección no existe, o ya no. Comprueba el enlace o vuelve a empezar desde aquí.",
+  "Retour à l’accueil": "Volver al inicio",
   "Toutes tes cartes et leur prix du jour": "Todas tus cartas y su precio del día",
   "Reconnaître une carte à son image, sans limite": "Reconocer una carta por su imagen, sin límite",
   "{n} scans par IA par mois": "{n} escaneos con IA al mes",

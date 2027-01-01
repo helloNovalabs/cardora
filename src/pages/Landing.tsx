@@ -1,3 +1,4 @@
+import { useTitle } from '../lib/title'
 import { SetLogo, setLabel, useSetNames } from '../components/SetLogo'
 import { Showcase } from '../components/Showcase'
 import { t } from '../lib/i18n'
@@ -197,7 +198,7 @@ export default function Landing({ onPass }: { onPass?: () => void }) {
   const small = useSmall(), [menu, setMenu] = useState(false), [more, setMore] = useState(false)
   const wall = useRef<HTMLElement>(null)
   useReveal()
-  useEffect(() => { document.title = t('Cardora : toutes tes cartes, un seul classeur'); return () => { document.title = 'Cardora' } }, [])
+  useTitle(t('Cardora : toutes tes cartes, un seul classeur'), true)
   // Arrivée avec une ancre (ex. « Découvrir l'appli » depuis le téléphone) : on descend jusqu'à la bonne partie
   useEffect(() => {
     const id = location.hash.slice(1)

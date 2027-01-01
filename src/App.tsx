@@ -18,6 +18,8 @@ import { t as tr, tn, useAppLang } from './lib/i18n'
 import { useMode } from './lib/mode'
 import { usePhone } from './lib/usePhone'
 import Home from './pages/Home'
+import NotFound from './pages/NotFound'
+import { usePageTitle } from './lib/title'
 import { Toaster } from './components/Toaster'
 import { GamePick } from './components/GamePick'
 import { NewYearOpening } from './components/NewYear'
@@ -187,6 +189,7 @@ export default function App() {
     if (email) wasIn = true
   }, [email])
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  usePageTitle(pathname)
   const col = useCollection()
   const value = totals(col).total
   // Retient d'où l'on vient (collection ou investissement) : la page d'une carte s'adapte
@@ -278,7 +281,7 @@ export default function App() {
           <Route path="/formules" element={<Formules />} />
           <Route path="/confidentialite" element={<Privacy />} />
           <Route path="/conditions" element={<Terms />} />
-          <Route path="*" element={<Home />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
         </Rescue>

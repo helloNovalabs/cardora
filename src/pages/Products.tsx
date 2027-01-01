@@ -1,3 +1,4 @@
+import { useTitle } from '../lib/title'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { IBack, ICheck, ISearch } from '../components/Icons'
@@ -78,6 +79,7 @@ export default function Products() {
   useEffect(() => { window.scrollTo(0, 0) }, [game, cat])
 
   const known = !cat || CATS.some(c => c[0] === cat)
+  useTitle(asked && `${cat && known ? tr(catLabel(cat, game)) : tr('Produits')}, ${gameName(game)}`)
   const total = (k: number) => tn(k, '{n} produit', '{n} produits').replace(String(k), k.toLocaleString(loc()))
 
   return (

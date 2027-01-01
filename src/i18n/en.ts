@@ -1,5 +1,11 @@
 /* Traductions générées : clé = texte français. */
 const d: Record<string, string> = {
+  "Quel modèle ?": "Which model?",
+  "Produit": "Product",
+  "Cardora : tes cartes, et leur prix chaque jour": "Cardora: your cards and their price every day",
+  "Page introuvable": "Page not found",
+  "Cette adresse n’existe pas, ou plus. Vérifie le lien, ou repars d’ici.": "This address doesn’t exist, or no longer does. Check the link, or start again from here.",
+  "Retour à l’accueil": "Back to home",
   "Toutes tes cartes et leur prix du jour": "All your cards and today’s prices",
   "Reconnaître une carte à son image, sans limite": "Recognise a card from its picture, no limit",
   "{n} scans par IA par mois": "{n} AI scans a month",

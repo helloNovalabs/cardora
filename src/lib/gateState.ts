@@ -1,3 +1,5 @@
+import { knownPath } from './routes'
+
 /** Ce qu'il faut savoir, sans rien charger de lourd, pour décider si l'écran d'entrée s'affiche au lancement.
  *  La même règle est écrite en court dans index.html (couleur du tout premier écran). */
 const GUEST = 'cardora-guest'
@@ -21,7 +23,7 @@ export function isMobileApp() {
 /** Les adresses qui s'ouvrent tout de suite, sans écran d'entrée : compte, présentation, et les liens reçus (vitrine, échange, invitation). */
 export function gateAllowed(pathname: string) {
   const received = ((pathname === '/vitrine' || pathname === '/echange') && location.hash.length > 3) || (pathname === '/amis' && /[?&][ig]=/.test(location.search))
-  return !received && !pathname.startsWith('/compte') && pathname !== '/decouvrir' && pathname !== '/confidentialite' && pathname !== '/conditions' && pathname !== '/formules'
+  return knownPath(pathname) && !received && !pathname.startsWith('/compte') && pathname !== '/decouvrir' && pathname !== '/confidentialite' && pathname !== '/conditions' && pathname !== '/formules'
 }
 /** Un lien de connexion reçu par e-mail : l'appli entière doit s'ouvrir pour le lire */
 const loginLink = () => /access_token=|error_description=/.test(location.hash) || /[?&](code|token_hash)=/.test(location.search)

@@ -1,3 +1,4 @@
+import { useTitle } from '../lib/title'
 import { isSold, priceRange } from '../lib/priceAvg'
 import { WishBox } from '../components/InvestTools'
 import { useAlertRoom, useRights } from '../lib/plus'
@@ -13,7 +14,7 @@ import { t as tr, loc } from '../lib/i18n'
 import { useMemo, useEffect, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { gameColor, imgLarge, isTcgOnly, loadCard, loadSet, picFallback, pokemonDetail, type PokeDetail } from '../lib/games'
+import { gameColor, gameName, imgLarge, isTcgOnly, loadCard, loadSet, picFallback, pokemonDetail, type PokeDetail } from '../lib/games'
 import { FEES, SellSheet } from '../components/SellSheet'
 import { GradeTag, SetMark } from '../components/Marks'
 import { currentMode } from '../lib/mode'
@@ -61,6 +62,7 @@ export default function CardPage() {
   const [tab, setTab] = useState<Tab>('price')
   const [bump, setBump] = useState(0)
   const phone = usePhone()
+  useTitle(card && [cardTitle(card), card.number].filter(Boolean).join(' ') + `, ${gameName(game)}`)
   const [row, setRow] = useState<Row | null>(null)
   const [more, setMore] = useState(false)
   const [selling, setSelling] = useState(false)

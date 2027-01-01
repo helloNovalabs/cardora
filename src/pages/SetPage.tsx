@@ -1,3 +1,4 @@
+import { useTitle } from '../lib/title'
 import { usePhone } from '../lib/usePhone'
 import { LEFT } from '../lib/coffrets'
 import { subLabel, subOf } from '../lib/subSeries'
@@ -8,7 +9,7 @@ import { VersionTags } from '../components/CopiesBox'
 import { ScanBadge } from '../components/ScanBadge'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { fillPrices, gameColor, loadSet, type SetData } from '../lib/games'
+import { fillPrices, gameColor, gameName, loadSet, type SetData } from '../lib/games'
 import { masterStats, withPatternPrices, type MasterInfo, withoutDear } from '../lib/master'
 import { MasterSet } from '../components/MasterSet'
 import { priceText } from '../components/PriceSource'
@@ -77,6 +78,7 @@ export default function SetPage() {
   const [patterns, setPatterns] = useState<Patterns>(NO_PATTERNS)
 
   const fr = useSetNames(game)
+  useTitle(data && `${fr(data.set.name)}, ${gameName(game)}`)
   useEffect(() => {
     let alive = true
     setData(null); setErr(false); setInfos({}); setPatterns(NO_PATTERNS); setPage(0); setRar(''); setOrder('num')
