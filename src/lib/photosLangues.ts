@@ -20,3 +20,9 @@ export async function langPics(lang: string): Promise<(id: number) => string> {
   const all = await file().catch((): LangPics => ({}))
   return id => picIn(all, lang, id)
 }
+/** Les langues où l'emballage de ce produit est en photo chez nous, avec son adresse. */
+export async function packPics(ids: number[]): Promise<Record<string, string>> {
+  const all = await file().catch((): LangPics => ({})), out: Record<string, string> = {}
+  for (const lang of Object.keys(all)) { const pic = ids.map(id => picIn(all, lang, id)).find(Boolean); if (pic) out[lang] = pic }
+  return out
+}

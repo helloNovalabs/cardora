@@ -550,6 +550,8 @@ const d: Record<string, string> = {
  "Autres coffrets": "Other boxes",
  "Coffrets et boosters": "Boxes and boosters",
  "Réduire": "Show less",
+ "Emballage": "Packaging",
+ "Photo de l’emballage anglais": "Photo of the English packaging",
  "Pas de photo": "No photo",
  "✓ Ajouté": "✓ Added",
  "Ajouter": "Add",

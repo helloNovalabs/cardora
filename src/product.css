@@ -33,3 +33,11 @@ a.sb-c { text-decoration: none; } .sb-c .sb-m { color: var(--muted); font-size: 
 .pp-sold { display: inline-block; padding: 10px 0; font-size: 14px; font-weight: 700; color: var(--act); text-decoration: underline; text-underline-offset: 3px; }
 .pdt .pp-pic img { margin: auto; }
 .pdx-far { display: grid; gap: 12px; margin-top: 14px; } .pdx-far > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .pdx-far h2 { font-size: 20px; }
+/* Les langues de l'emballage, en simple texte sous la photo */
+.pdt .cp-stage { flex-direction: column; align-items: center; }
+.pp-lang { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.pp-lang span { padding: 0 6px; }
+.pp-lang button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-underline-offset: 5px; }
+.pp-lang button:hover { text-decoration: underline; }
+.pp-lang button[aria-pressed="true"] { color: var(--ink, inherit); font-weight: 600; text-decoration: underline; }
+@media (max-width: 760px) { .pp-lang { margin-top: 2px; } .pp-lang:has(button) span { display: none; } .pp-lang button { padding: 0 7px; } }

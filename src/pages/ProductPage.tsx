@@ -7,6 +7,7 @@ import { SetMark } from '../components/Marks'
 import { PriceHistory } from '../components/PriceHistory'
 import { EST_TEXT, estLabel, PriceSource, priceText } from '../components/PriceSource'
 import { TopCards, useSealed } from '../components/SealedInfo'
+import { PackLangs } from '../components/PackLangs'
 import { SealedSheet } from '../components/SealedSheet'
 import { VendorList } from '../components/Vendors'
 import { BIT_TEXT } from '../lib/boxContent'
@@ -72,7 +73,7 @@ function Product({ game, data, unit, opt, kin }: { game: GameId; data: SetData; 
   const mine = (col.sealed ?? []).find(s => s.id === asSealed.id) ?? (asSealed.src ? (col.sealed ?? []).find(s => s.src === asSealed.src) : undefined)
   const [tab, setTab] = useState<'price' | 'buy' | 'in'>(price?.value != null ? 'price' : 'buy')
   const [row, setRow] = useState<string | null>(null)
-  const [edit, setEdit] = useState(false), [full, setFull] = useState(true)
+  const [edit, setEdit] = useState(false), [full, setFull] = useState(true), [pic, setPic] = useState(x.image)
 
   const add = () => { if (mine) saveSealed({ ...mine, qty: mine.qty + 1 }); else saveSealed(asSealed); toast(mine ? tr('Un exemplaire de plus') : tr('Ajouté à ton scellé'), { img: x.image || undefined }) }
   const less = () => { if (!mine) return; if (mine.qty > 1) saveSealed({ ...mine, qty: mine.qty - 1 }); else deleteSealed(mine.id); toast(mine.qty > 1 ? tr('Un exemplaire de moins') : tr('Retiré de ton scellé'), { action: { label: tr('Annuler'), run: () => saveSealed(mine) } }) }
@@ -130,9 +131,10 @@ function Product({ game, data, unit, opt, kin }: { game: GameId; data: SetData; 
       <div className="cp-top"><button className="back" onClick={() => (window.history.state?.idx > 0 ? nav(-1) : nav(`/jeux/${game}/${encodeURIComponent(data.set.id)}`))}><IBack />{tr('Retour')}</button></div>
       <div className="cp-grid">
         <div className="cp-left">
-          <div className="cp-stage"><span className={'pp-pic' + (x.image.includes('pokemon.com') ? ' wide' : '')}>{x.image
-            ? <img src={full ? big(x.image) : x.image} alt={opt.name} onLoad={e => fitPic(e.currentTarget)} onError={() => setFull(false)} />
-            : <span className="muted small">{tr('Pas de photo')}</span>}</span></div>
+          <div className="cp-stage"><span className={'pp-pic' + (pic.includes('pokemon.com') ? ' wide' : '')}>{pic
+            ? <img key={pic} src={full ? big(pic) : pic} alt={opt.name} onLoad={e => fitPic(e.currentTarget)} onError={() => setFull(false)} />
+            : <span className="muted small">{tr('Pas de photo')}</span>}</span>
+            {x.src && !solo && game !== 'pokemonjp' && <PackLangs game={game} id={x.id} image={x.image} shown={pic} onPick={p => { setFull(true); setPic(p) }} />}</div>
           {!phone && sheet}
         </div>
         <div className="cp-info">
