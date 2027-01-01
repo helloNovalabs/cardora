@@ -32,3 +32,4 @@ a.sb-c { text-decoration: none; } .sb-c .sb-m { color: var(--muted); font-size: 
 .cp-price .est-top { flex-basis: 100%; margin: 0; font-size: 14px; font-weight: 700; color: var(--text-2); }
 .pp-sold { display: inline-block; padding: 10px 0; font-size: 14px; font-weight: 700; color: var(--act); text-decoration: underline; text-underline-offset: 3px; }
 .pdt .pp-pic img { margin: auto; }
+.pdx-far { display: grid; gap: 12px; margin-top: 14px; } .pdx-far > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .pdx-far h2 { font-size: 20px; }

@@ -529,14 +529,6 @@ select.field { border-radius: 12px; }
 .pm-row.head { background: var(--card); color: var(--muted); font-size: 12px; font-weight: 700; }
 .pm-row b { font-size: 17px; display: grid; }
 .pm-row b small { font-family: var(--font); color: var(--muted); font-size: 11.5px; }
-.pm-grades { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
-.pm-grade { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); color: rgb(var(--ink)); }
-.pm-grade:hover { border-color: rgba(var(--ink), .35); }
-.pm-grade span { font-size: 12.5px; font-weight: 800; color: var(--muted); }
-.pm-grade b { font-size: 26px; line-height: 1.05; }
-.pm-grade small { font-size: 12px; color: var(--muted); }
-.pm-grade.mine { border-color: rgb(var(--ink)); }
-.pm-grade.mine span { color: rgb(var(--ink)); }
 
 /* ===== Deux espaces : Collection / Investissement ===== */
 .mode-sw { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: var(--r-btn); background: var(--card); border: 1px solid rgba(var(--ink), .12); flex: 1; max-width: 340px; }
@@ -801,30 +793,21 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 .cp-set { display: inline-flex; align-items: center; gap: 10px; }
 .cp-set span { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(var(--ink), .3); }
 
-.gtag { flex: none; display: inline-flex; align-items: stretch; border-radius: 5px; overflow: hidden; font-weight: 850; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: .02em; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); vertical-align: middle; }
-.gtag b, .gtag span { display: grid; place-items: center; }
-.gtag b { padding: 0 5px; color: #fff; background: #334155; font-weight: 900; }
-.gtag span { padding: 0 5px; background: #F8FAFC; color: #0F172A; }
-.gtag.xs { font-size: 9.5px; height: 16px; }
-.gtag.sm { font-size: 11px; height: 20px; }
-.gtag.md { font-size: 13px; height: 26px; }
-.gtag.md b, .gtag.md span { padding: 0 8px; }
-.gtag.psa b { background: #D7262E; }
-.gtag.cgc b { background: #1D4ED8; }
-.gtag.bgs b { background: linear-gradient(135deg, #1F2937, #4B5563); color: #E5E7EB; }
-.gtag.sgc b { background: #111; color: #fff; }
-.gtag.sgc span { box-shadow: inset 0 -2px 0 #16A34A; }
-.gtag.pca b { background: #6D28D9; }
-.gtag.collectaura b { background: #0284C7; }
-.gtag.tag b { background: #0F172A; }
-.gtag.ace b { background: #B45309; }
-.gtag.on-card { position: absolute; top: 5px; left: 5px; z-index: 4; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); }
-.chip-btn.gco { padding: 0 8px; }
-.chip-btn.gco .gtag { box-shadow: none; }
-.grade-link { display: inline-flex; padding: 4px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); transition: transform .15s, box-shadow .15s; }
-.grade-link:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
-.pm-grade-k { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.pm-grade-k em { font-style: normal; font-size: 11px; font-weight: 750; color: var(--muted); }
+/* Une note se lit comme du texte : « PSA 10 ». Une étiquette blanche seulement quand elle est posée sur une carte. */
+.gtag { flex: none; display: inline-flex; align-items: baseline; gap: .32em; font-size: 15px; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gtag b { font-weight: 600; } .gtag span { font-weight: 800; }
+
+.gtag.xs { font-size: 12.5px; }
+
+.gtag.on-card { position: absolute; top: 5px; left: 5px; z-index: 4; padding: 3px 6px; border-radius: 4px; background: #fff; color: #11141C; font-size: 11px; line-height: 1; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+.chip-btn.gco .gtag { color: inherit; }
+/* Le verdict de la gradation : une phrase, sans encadré */
+.gc-compare ~ .verdict { padding: 0; border: 0; background: none; }
+.gr-list { display: grid; } .gr-list.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); column-gap: 32px; }
+.gr-row { display: flex; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.gr-row > small { flex: 1; font-size: 13.5px; color: var(--muted); } .gr-row > small em { margin-right: 8px; font-style: normal; font-weight: 700; color: var(--act); } .gr-row > b { font-size: 17px; }
+.gr-go { font-size: 14.5px; color: var(--text-2); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-2); } .gr-row:hover .gr-go { color: var(--act); text-decoration-color: currentColor; }
+
 .sheet-preview .sealed-photo { max-height: 170px; width: auto; }
 
 .pchart { position: relative; }
@@ -838,10 +821,9 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 .pchart-ref text { font-size: 9.5px; font-weight: 750; fill: var(--muted); }
 .ph-title .muted { font-weight: 500; }
 
-.gc-compare { display: grid; gap: 6px; }
-.gc-row { display: grid; grid-template-columns: 92px 1fr auto 82px; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
-.gc-row:hover { border-color: rgba(var(--ink), .3); }
-.gc-row.on { border-color: rgb(var(--ink)); box-shadow: inset 0 0 0 1px rgb(var(--ink)); }
+.gc-compare { display: grid; } .gc-compare > p { margin-top: 10px; }
+.gc-row { display: grid; grid-template-columns: 130px 1fr auto 92px; align-items: center; gap: 10px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.gc-row > .gtag::before { content: ""; flex: none; align-self: center; width: 8px; height: 8px; margin-right: 8px; border: 1.5px solid var(--line-2); border-radius: 50%; } .gc-row.on > .gtag::before { border-color: var(--act); background: var(--act); box-shadow: inset 0 0 0 1.5px var(--bg, #fff); }
 .gc-cost { font-size: 12.5px; color: var(--muted); }
 .gc-val { text-align: right; font-weight: 750; font-size: 14px; display: grid; }
 .gc-val small { font-size: 11px; color: var(--muted); font-weight: 600; }
@@ -872,7 +854,7 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
   .inv-sell > div { grid-template-columns: 1fr 1fr 1fr; }
   .inv-sell > div > :nth-child(4) { grid-column: 1 / -1; text-align: left; font-size: 12.5px; color: var(--muted); }
   .inv-sell-h > :nth-child(4) { display: none; }
-  .gc-row { grid-template-columns: 80px 1fr 70px; }
+  .gc-row { grid-template-columns: 130px 1fr 84px; }
   .gc-cost { display: none; }
 }
 .cp-tabs.many { gap: clamp(12px, 2vw, 22px); }
@@ -952,8 +934,8 @@ html { scrollbar-color: rgba(var(--ink), .22) transparent; scrollbar-width: thin
 /* Vitrine des nouveautés (accueil, présentation) */
 
 /* Estimation de la valeur gradée */
-.est-tag { display: inline-grid; place-items: center; height: 18px; padding: 0 6px; border-radius: 4px; border: 1px dashed rgba(var(--ink), .45); font-size: 11px; font-weight: 750; letter-spacing: .02em; vertical-align: middle; }
-.est-tag.sm { height: 15px; font-size: 9.5px; margin-left: 5px; padding: 0 4px; }
+.est-tag { font-weight: 700; }
+.est-tag.sm { font-size: 11px; margin-left: 5px; }
 
 /* Accueil : les prochaines sorties */
 
@@ -1279,9 +1261,8 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
 .gk-note > b { font-size: 34px; line-height: 1; }
 .gc-net { display: grid; }
 .gc-net small { font-size: 11px; color: var(--muted); font-weight: 600; }
-.gk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
-.gk-cell { display: grid; gap: 4px; justify-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 14px; }
-.gk-cell.on { border-color: rgb(var(--ink)); box-shadow: inset 0 0 0 1px rgb(var(--ink)); }
+.gk-grid { display: grid; }
+.gk-cell { display: grid; grid-template-columns: 130px 1fr 92px; gap: 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; } .gk-cell > :not(:first-child) { text-align: right; } .gk-cell.on { font-weight: 800; }
 .gk-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
 .gk-fields .field { margin: 6px 0 4px; }
 @media (max-width: 720px) { .gk-row { grid-template-columns: minmax(0, 1fr); } .gk-opts .chip-btn { flex: 1 1 auto; padding-inline: 8px; } }
@@ -1296,7 +1277,7 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
 .gc-row .gtag, .gc-row > :first-child, .gk-cell > :first-child { justify-self: start; width: auto; }
 .shop .prod-act .btn:not(.buy) { padding-inline: 6px; font-size: 13.5px; }
 .vend-pic img { object-fit: contain; background: #fff; }
-@media (max-width: 720px) { .gk-grid { grid-template-columns: 1fr 1fr; } .shop .prod-act { gap: 8px 4px; } .shop .prod-act .btn:not(.buy) { font-size: 12.5px; } }
+@media (max-width: 720px) { .shop .prod-act { gap: 8px 4px; } .shop .prod-act .btn:not(.buy) { font-size: 12.5px; } }
 @media (max-width: 720px) { .dock-bar .tab { font-size: 10px; letter-spacing: -.01em; } }
 
 /* ---------- Tuiles d'extensions : vrai logo, marque, ou code en grand ---------- */
@@ -1776,7 +1757,6 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
 
 /* Les réglages, en lignes */
 
-
 /* ==========================================================================
    Ma collection (20/12/2026) : le même bloc noir en haut de Classeurs,
    Toutes mes cartes et Envies (valeur à gauche, détails à droite).
@@ -1913,7 +1893,6 @@ button.mk-item { font: inherit; color: inherit; text-align: left; cursor: pointe
 .sl-plate.art.whole { background: #fff; } .sl-plate.art.whole > img { scale: 1; padding: 6px; object-fit: contain; object-position: 50% 50%; }
 .sl-plate.art > b { position: absolute; left: 7px; bottom: 7px; width: auto; max-width: calc(100% - 14px); padding: 4px 9px 5px; border-radius: 9px; background: rgba(12, 12, 16, .84); color: #fff !important; font-size: 13.5px !important; font-weight: 750; letter-spacing: 0; line-height: 1.15; }
 .sl-plate.art.is-name > b, .sl-plate.art > small { display: none; }
-
 
 /* Page d'une extension : cartes secrètes et « Tout voir » */
 .set-hero .sh-sec { margin: 6px 0 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }

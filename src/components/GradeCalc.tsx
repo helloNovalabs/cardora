@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { CardFace } from './CardFace'
 import { GradeTag } from './Marks'
 import { Slab } from './Slab'
-import { IGrade } from './Icons'
 import { t as tr } from '../lib/i18n'
 import type { GradedSales } from '../lib/graded'
 import { CRITERIA, neededGrade, outcomes, probableGrade, type Checks, type Criterion, type Level } from '../lib/gradeCheck'
@@ -57,7 +56,7 @@ export function GradeCalc({ card, price, graded }: { card: Card; price: Price | 
 
   return (
     <section className="box stack" style={{ gap: 18 }}>
-      <div className="row" style={{ gap: 10 }}><span className="lav"><IGrade /></span><h2>{tr('Faut-il la faire grader ?')}</h2></div>
+      <h2>{tr('Faut-il la faire grader ?')}</h2>
 
       <div className="gk-top">
       <figure className="gk-see">

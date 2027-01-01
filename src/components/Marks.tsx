@@ -72,17 +72,11 @@ export function SetMark({ game, setId, name, big = false }: { game: GameId; setI
 
 /* ---------- Sociétés de gradation ---------- */
 
-const GRADE_CO: Record<string, string> = { PSA: 'psa', CGC: 'cgc', BGS: 'bgs', SGC: 'sgc', PCA: 'pca', CollectAura: 'collectaura', TAG: 'tag', ACE: 'ace' }
 const SHORT: Record<string, string> = { CollectAura: 'CA' }
 
-/** Une gradation dessinée comme l'étiquette de son boîtier, aux couleurs de la société : « PSA | 10 ». */
-export function GradeTag({ by, g, size = 'sm', className = '' }: { by: string; g?: string; size?: 'xs' | 'sm' | 'md'; className?: string }) {
-  const co = GRADE_CO[by] ?? 'other'
-  return (
-    <span className={`gtag ${co} ${size} ${className}`} title={g ? `${by} ${g}` : by}>
-      <b>{size === 'xs' ? SHORT[by] ?? by : by}</b>{g && <span>{g}</span>}
-    </span>
-  )
+/** Une gradation, écrite simplement : « PSA 10 ». */
+export function GradeTag({ by, g, size = 'sm', className = '' }: { by: string; g?: string; size?: 'xs' | 'sm'; className?: string }) {
+  return <span className={`gtag ${size} ${className}`} title={g ? `${by} ${g}` : by}><b>{size === 'xs' ? SHORT[by] ?? by : by}</b>{g && <span>{g}</span>}</span>
 }
 
 /* ---------- Photo des produits scellés ---------- */

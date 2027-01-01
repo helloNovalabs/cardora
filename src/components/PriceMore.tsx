@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { t as tr, loc } from '../lib/i18n'
 import type { Variant } from '../lib/games'
 import { fmt, money, USD_TO_EUR } from '../lib/store'
@@ -66,37 +66,30 @@ export function GradedPrices({ card, data, mine }: { card: Card; data: Resp | nu
   const pokemon = card.game === 'pokemon' || card.game === 'pokemonjp'
   const grades = Object.entries(data?.grades ?? {}).sort((a, b) => rank(a[0]) - rank(b[0]) || b[1].count - a[1].count)
   const shown = all ? grades : grades.slice(0, 6)
+  const row = (k: string, right: ReactNode, sub?: string) => (
+    <a key={k} className={'gr-row' + (k === mine ? ' mine' : '')} href={ebaySold(card, k)} target="_blank" rel="noreferrer" aria-label={tr('Ventes {g} sur eBay', { g: k })}>
+      <GradeTag by={k.split(' ')[0]} g={k.split(' ').slice(1).join(' ')} /><small>{k === mine && <em>{tr('la tienne')}</em>}{sub}</small>{right}
+    </a>
+  )
 
   return (
     <div className="pm-block">
       <h3 className="small">{tr('Gradée, elle vaut')}</h3>
-      {!pokemon ? (
-        <p className="muted small">{tr('Pas encore de prix gradés gratuits pour ce jeu. Regarde les ventes réelles sur eBay :')}</p>
-      ) : !data ? (
-        <div className="pm-grades">{Array.from({ length: 3 }, (_, i) => <div key={i} className="skel" style={{ height: 76, borderRadius: 12 }} />)}</div>
-      ) : grades.length === 0 ? (
-        <p className="muted small">
-          {data.missing || data.error || data.limit ? tr('Regarde à combien elle se vend gradée sur eBay :') : tr('Pas assez de ventes gradées de cette carte pour donner un prix. Regarde les ventes réelles sur eBay :')}
-        </p>
-      ) : (
+      {pokemon && !data ? (
+        <div className="skel" style={{ height: 150, borderRadius: 12 }} />
+      ) : pokemon && grades.length > 0 ? (
         <>
-          <div className="pm-grades">
-            {shown.map(([k, g]) => (
-              <a key={k} className={'pm-grade' + (k === mine ? ' mine' : '')} href={ebaySold(card, k)} target="_blank" rel="noreferrer">
-                <span className="pm-grade-k"><GradeTag by={k.split(' ')[0]} g={k.split(' ').slice(1).join(' ')} />{k === mine && <em>{tr('la tienne')}</em>}</span>
-                <b className="num">{fmt(g.median * USD_TO_EUR)}</b>
-                <small>{tr(g.count > 1 ? '{n} ventes' : '{n} vente', { n: g.count })}{g.last ? `, ${new Date(g.last + 'T12:00').toLocaleDateString(loc(), { day: 'numeric', month: 'short' })}` : ''}</small>
-              </a>
-            ))}
+          <div className="gr-list">
+            {shown.map(([k, g]) => row(k, <b className="num">{fmt(g.median * USD_TO_EUR)}</b>, tr(g.count > 1 ? '{n} ventes' : '{n} vente', { n: g.count }) + (g.last ? `, ${new Date(g.last + 'T12:00').toLocaleDateString(loc(), { day: 'numeric', month: 'short' })}` : '')))}
           </div>
           {grades.length > 6 && <button className="link small" onClick={() => setAll(a => !a)}>{all ? tr('Moins de notes') : tr('Toutes les notes ({n})', { n: grades.length })}</button>}
           <p className="muted tiny">{tr('Prix médian des ventes réelles sur eBay (dollars convertis en euros), source Pokémon Price Tracker. Touche une note pour voir les ventes.')}</p>
         </>
-      )}
-      {(!pokemon || grades.length === 0) && (
-        <div className="row wrap" style={{ gap: 8 }}>
-          {['PSA 10', 'PSA 9', 'CGC 10', 'BGS 9.5', 'SGC 10', 'PCA 10'].map(g => <a key={g} className="grade-link" href={ebaySold(card, g)} target="_blank" rel="noreferrer" aria-label={tr('Ventes {g} sur eBay', { g })}><GradeTag by={g.split(' ')[0]} g={g.split(' ')[1]} /></a>)}
-        </div>
+      ) : (
+        <>
+          <p className="muted small">{!pokemon ? tr('Pas encore de prix gradés gratuits pour ce jeu. Regarde les ventes réelles sur eBay :') : data?.missing || data?.error || data?.limit ? tr('Regarde à combien elle se vend gradée sur eBay :') : tr('Pas assez de ventes gradées de cette carte pour donner un prix. Regarde les ventes réelles sur eBay :')}</p>
+          <div className="gr-list two">{['PSA 10', 'PSA 9', 'CGC 10', 'BGS 9.5', 'SGC 10', 'PCA 10'].map(g => row(g, <span className="gr-go">{tr('Voir les ventes')}</span>))}</div>
+        </>
       )}
     </div>
   )

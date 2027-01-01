@@ -1,5 +1,6 @@
 import { cachedMap } from './cache'
 import { plain } from './cardSearch'
+import { esNamer } from './esNames'
 import { getAppLang } from './i18n'
 import { langPics, picLang } from './photosLangues'
 import { tcgImage } from './tcg'
@@ -51,12 +52,18 @@ export const fromRow = ([id, set, name, cat, img, date, en, others]: Row): Produ
 
 export async function loadProducts(game: GameId): Promise<Product[]> {
   const file = getAppLang() === 'fr' ? 'fr' : 'en'
-  const list = await cachedMap<Row[], Product[]>(`/data/produits/${file}/${game}.json`, 24, l => l.map(fromRow), false)
+  const [raw, es] = await Promise.all([cachedMap<Row[], Product[]>(`/data/produits/${file}/${game}.json`, 24, l => l.map(fromRow), false), esNamer(game)])
+  const list = es ? raw.map(p => ({ ...p, name: es(p.name) })) : raw
   // Les listes française et anglaise ont déjà leurs photos ; Pokémon montre celles de la langue choisie pour ses cartes, comme la fiche
   const pics = picLang(game)
   if (pics === file) return list
   const inLang = await langPics(pics)
   return list.map(p => ({ ...p, image: p.ids.map(inLang).find(Boolean) ?? p.image }))
+}
+
+/** Ce que les autres jeux ont pour les mêmes mots, jeu par jeu, dès que chaque liste est lue. */
+export async function findElsewhere(games: GameId[], q: string, each: (game: GameId, list: Product[]) => void): Promise<void> {
+  await Promise.all(games.map(g => loadProducts(g).then(l => { const list = findProducts(l, q); if (list.length) each(g, list) }, () => { /* ce jeu manque, les autres restent */ })))
 }
 
 const split = (s: string) => plain(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean)

@@ -36,4 +36,3 @@
 }
 
 /* L'étiquette garde sa forme dans une ligne de texte */
-.cp .gtag.xs :is(b, span) { font-size: 9.5px; line-height: 16px; letter-spacing: 0; }

@@ -39,7 +39,7 @@ import type { MasterInfo } from '../lib/master'
 import { cardTitle, foilInfo, jpTwins, jpVersion } from '../lib/mirror'
 import type { Card, GameId, Price, SetInfo } from '../lib/types'
 import { ShareTo } from '../components/ShareTo'
-import { IBack, IGrade, ILeft, IPlus, IRight, ISend, IShare, ISwap } from '../components/Icons'
+import { IBack, ILeft, IPlus, IRight, ISend, IShare, ISwap } from '../components/Icons'
 import { HoloCard, PriceChart } from '../components/Visuals'
 import { toast } from '../lib/toast'
 import { usePhone } from '../lib/usePhone'
@@ -440,7 +440,7 @@ function GradePicker({ card, grade, graded, raw }: { card: Card; grade: Grade | 
   const search = grade ? encodeURIComponent(`${card.name} ${card.number} ${grade.by} ${grade.g}`) : ''
   return (
     <section className="box stack" style={{ gap: 12 }}>
-      <div className="row" style={{ gap: 10 }}><span className="lav"><IGrade /></span><h2>{tr('Ma carte est gradée ?')}</h2></div>
+      <h2>{tr('Ma carte est gradée ?')}</h2>
       <div className="chips wrap" role="group" aria-label={tr('Société de gradation')}>
         <button className="chip-btn" aria-pressed={!grade} onClick={() => pick(null)}>{tr('Non gradée')}</button>
         {COMPANIES.map(c => <button key={c} className="chip-btn gco" aria-pressed={grade?.by === c} onClick={() => pick(c)} aria-label={c}><GradeTag by={c} /></button>)}

@@ -1,4 +1,5 @@
 import { plain } from './cardSearch'
+import { esNamer } from './esNames'
 import { frSets, isFr, loadMons, usOnly, sealedToFr, setToFr } from './frNames'
 import { gameMeta } from './games'
 import { guessKind } from './sealedKind'
@@ -22,7 +23,8 @@ export function kindOf(name: string): KindId {
 /** Comment nommer les articles d'un jeu : en français si l'appli l'est, sinon tels que TCGplayer les donne. */
 export type Namer = { item: (x: TcgSealed, set: SetInfo) => Item; set: (name: string) => string }
 export async function namer(game: GameId, fr: boolean): Promise<Namer> {
-  if (!fr) return { item: (x, set) => ({ x, set, setName: set.name, name: x.name, q: x.name.replace(/\s*\[.*?\]\s*/g, ' ').trim(), kind: kindOf(x.name) }), set: n => n }
+  const es = fr ? null : await esNamer(game)
+  if (!fr) return { item: (x, set) => ({ x, set, setName: set.name, name: es ? es(x.name) : x.name, q: x.name.replace(/\s*\[.*?\]\s*/g, ' ').trim(), kind: kindOf(x.name) }), set: n => n }
   const [sets] = await Promise.all([frSets(game).catch(() => new Map<string, string>()), game.startsWith('pokemon') ? loadMons().catch(() => {}) : null])
   return {
     item: (x, set) => ({ x, set, setName: setToFr(set.name, sets), kind: kindOf(x.name), ...sealedToFr(x.name, set.name, sets, game) }),

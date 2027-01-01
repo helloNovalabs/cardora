@@ -70,7 +70,7 @@ html { accent-color: var(--act); }
 .shell .co-b input { --ink: 31, 79, 224; }
 
 /* Rondeur : boutons et champs tout ronds, menu en pastilles douces */
-.shell :is(.btn, .chip-btn, .chip, .wish-btn, .tb-add, .lm-btn, .grade-link, .cp-nav, .seg, .seg button) { border-radius: 99px; }
+.shell :is(.btn, .chip-btn, .chip, .wish-btn, .tb-add, .lm-btn, .cp-nav, .seg, .seg button) { border-radius: 99px; }
 .shell .field { border-radius: 24px; }
 .shell textarea.field { border-radius: 20px; }
 .shell .btn.round { width: 48px; padding: 0; border-radius: 50%; }

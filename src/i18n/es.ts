@@ -16,6 +16,8 @@ const d: Record<string, string> = {
   "Ton premier mois à moitié prix": "Tu primer mes a mitad de precio",
   "Garde l’offre jusqu’au 10 janvier : c’est gratuit et ça ne t’engage à rien.": "Guarda la oferta hasta el 10 de enero: es gratis y no te compromete a nada.",
   "Ta formule": "Tu plan",
+  "Abonnement": "Suscripción",
+  "Voir les ventes": "Ver las ventas",
   "{p} le premier mois avec l’offre": "{p} el primer mes con la oferta",
   "Tout le gratuit, avec en plus :": "Todo lo gratuito, y además:",
   "Tout Pro, avec en plus :": "Todo Pro, y además:",

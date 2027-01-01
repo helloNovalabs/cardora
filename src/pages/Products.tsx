@@ -4,14 +4,14 @@ import { IBack, ICheck, ISearch } from '../components/Icons'
 import { GameLogo } from '../components/Logos'
 import { gameMeta, gameName, pickGames } from '../lib/games'
 import { loc, t as tr, tn, useAppLang } from '../lib/i18n'
-import { CATS, catLabel, findProducts, loadProducts, type CatId, type Product } from '../lib/products'
+import { CATS, catLabel, findElsewhere, findProducts, loadProducts, type CatId, type Product } from '../lib/products'
 import { unitUrl } from '../lib/sealedUnits'
 import { useCollection } from '../lib/store'
 import { useFavGames } from '../lib/sync'
 import type { GameId } from '../lib/types'
 import '../product.css'
 
-const STEP = 48
+const STEP = 48, MORE = 6
 const wide = (p: Product) => p.image.includes('pokemon.com')
 /** La photo d'une catégorie : un produit récent déjà sorti, détouré sur blanc, sinon le premier qui a une photo. */
 const face = (l: Product[]) => { const t = new Date().toISOString().slice(0, 10), pic = l.filter(p => p.image); return pic.find(p => !wide(p) && p.date && p.date <= t) ?? pic.find(p => !wide(p)) ?? pic[0] }
@@ -42,6 +42,28 @@ export default function Products() {
   const list = useMemo(() => findProducts(cat ? (all ?? []).filter(p => p.cat === cat) : all ?? [], q), [all, cat, q])
   const showList = !!cat || !!q.trim()
 
+  // Le mot cherché est peut-être dans un autre jeu : on regarde partout, sans gêner la frappe
+  const word = q.trim(), [far, setFar] = useState<{ q: string; done: boolean; by: Partial<Record<GameId, Product[]>> }>({ q: '', done: true, by: {} })
+  useEffect(() => {
+    if (word.length < 2) return
+    let live = true
+    const t = setTimeout(() => {
+      setFar({ q: word, done: false, by: {} })
+      void findElsewhere(pickGames().filter(g => g.tcg && g.id !== game).map(g => g.id), word, (g, l) => { if (live) setFar(f => ({ ...f, by: { ...f.by, [g]: l } })) })
+        .then(() => { if (live) setFar(f => ({ ...f, done: true })) })
+    }, 250)
+    return () => { live = false; clearTimeout(t) }
+  }, [word, game])
+  const fresh = word.length >= 2 && far.q === word
+  const others = fresh ? games.filter(g => g.id !== game && far.by[g.id]) : []
+  const wait = word.length >= 2 && !(fresh && far.done)
+  const tile = (p: Product, g: GameId) => (
+    <Link key={p.id} to={unitUrl(g, p.set, p.id)} className="sb-c">
+      <span className="sb-pic">{p.image ? <img src={p.image} className={wide(p) ? 'wide' : undefined} alt="" loading="lazy" draggable={false} /> : <span className="muted tiny">{tr('Pas de photo')}</span>}{p.ids.some(i => mine.has(`tcg-${i}`)) && <em title={tr('Dans mon scellé')}><ICheck /></em>}</span>
+      <span className="sb-n" title={p.name}>{p.name}</span>
+    </Link>
+  )
+
   // La suite sort quand le bas de page approche
   const [n, setN] = useState(STEP), end = useRef<HTMLDivElement>(null)
   useEffect(() => { setN(STEP) }, [game, cat, q])
@@ -62,7 +84,7 @@ export default function Products() {
       {cat && <button className="back" onClick={() => nav(`/produits/${game}`)}><IBack />{tr('Tous les produits')}</button>}
       <header className="pdx-h">
         <h1>{cat && known ? tr(catLabel(cat, game)) : tr('Produits')}</h1>
-        {all && <p className="muted">{cat ? `${gameName(game)}, ${total(list.length)}` : total(showList ? list.length : all.length)}</p>}
+        {all && !(wait && !list.length) && <p className="muted">{cat ? `${gameName(game)}, ${total(list.length)}` : total(showList ? list.length + others.reduce((n, g) => n + far.by[g.id]!.length, 0) : all.length)}</p>}
       </header>
       {!cat && (
         <nav className="pdx-games" aria-label={tr('Jeu')}>
@@ -92,16 +114,18 @@ export default function Products() {
       {all && showList && (list.length ? (
         <>
           <div className="sb-grid pdx-grid">
-            {list.slice(0, n).map(p => (
-              <Link key={p.id} to={unitUrl(game, p.set, p.id)} className="sb-c">
-                <span className="sb-pic">{p.image ? <img src={p.image} className={wide(p) ? 'wide' : undefined} alt="" loading="lazy" draggable={false} /> : <span className="muted tiny">{tr('Pas de photo')}</span>}{p.ids.some(i => mine.has(`tcg-${i}`)) && <em title={tr('Dans mon scellé')}><ICheck /></em>}</span>
-                <span className="sb-n" title={p.name}>{p.name}</span>
-              </Link>
-            ))}
+            {list.slice(0, n).map(p => tile(p, game))}
           </div>
           {list.length > n && <div ref={end} aria-hidden style={{ height: 1 }} />}
         </>
-      ) : <p className="muted small empty">{tr('Aucun produit ne correspond. Essaie un autre mot.')}</p>)}
+      ) : wait ? <div className="sb-grid">{Array.from({ length: 4 }, (_, i) => <div key={i} className="skel" style={{ height: 190 }} />)}</div>
+        : !others.length && <p className="muted small empty">{tr('Aucun produit ne correspond. Essaie un autre mot.')}</p>)}
+      {all && others.map(g => (
+        <section key={g.id} className="pdx-far">
+          <header><h2>{g.name}</h2>{far.by[g.id]!.length > MORE && <Link to={`/produits/${g.id}?q=${encodeURIComponent(word)}`} className="link">{tr('Tout voir')}</Link>}</header>
+          <div className="sb-grid pdx-grid">{far.by[g.id]!.slice(0, MORE).map(p => tile(p, g.id))}</div>
+        </section>
+      ))}
     </div>
   )
 }

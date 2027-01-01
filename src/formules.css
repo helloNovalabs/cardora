@@ -31,6 +31,7 @@
 /* Sur l'accueil public, toujours noir */
 .wl-plans { --card: #141417; --card-2: #232328; --text: #fff; --text-2: #B9BBC4; --act: #1F4FE0; --act-ink: #fff; } .wl-plans .fo-c { color: #fff; } .wl-plans .fo-c.ultra .fo-hand { background: #000; } .wl-plans :is(.fo-first, .fo-in li svg) { color: #A9BCFF !important; }
 /* Le rappel sur l'accueil et le compte : trois cases qui ouvrent chacune leur formule */
-.ps-f-in { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .ps-f-in > a { display: grid; gap: 4px; align-content: start; padding: 18px 20px; border-radius: 20px; background: var(--card-2); color: var(--text); text-decoration: none; } .ps-f-in > a.plus { background: #1F4FE0; color: #fff; } .ps-f-in > a.ultra { background: #08080A; color: #fff; } :root[data-theme='dark'] .ps-f-in > a.ultra { box-shadow: inset 0 0 0 1px var(--line-2); }
-.ps-f-in b { font-size: 16px; } .ps-f-in strong { font: 800 26px/1.1 var(--display); letter-spacing: -.02em; } .ps-f-in small { font-size: 14px; opacity: .85; } .ps-f-in .on { outline: 2px solid var(--act); outline-offset: 2px; }
-@media (max-width: 760px) { .ps-f-in { gap: 8px; } .ps-f-in > a { padding: 14px 12px; border-radius: 16px; } .ps-f-in strong { font-size: 20px; } .ps-f-in small { font-size: 12.5px; } }
+.ps-f { display: grid; gap: 6px; } .ps-f > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ps-f ul { margin: 0; padding: 0; list-style: none; } .ps-f li { border-bottom: 1px solid var(--line); } .ps-f li > a { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 15px 0; color: var(--text); text-decoration: none; }
+.ps-f li > a > span { display: grid; gap: 2px; } .ps-f li b { font-size: 16.5px; } .ps-f li small { font-size: 14px; color: var(--text-2); } .ps-f li em { margin-left: 8px; font-style: normal; font-weight: 600; font-size: 14px; color: var(--act); }
+.ps-f .ps-f-p { flex: none; text-align: right; } @media (hover: hover) { .ps-f li > a:hover > span:first-child b { text-decoration: underline; text-underline-offset: 4px; } }
