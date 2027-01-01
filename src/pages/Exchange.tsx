@@ -156,7 +156,7 @@ const packed = (s: Sides) => packTrade({ give: s.give.map(toLink), get: s.get.ma
 /** Échange : deux tas sur une balance, des prix qu'on peut corriger, de quoi équilibrer, et un lien à envoyer. */
 export default function Exchange() {
   const col = useCollection()
-  const { hash } = useLocation()
+  const { hash, state } = useLocation()
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   // Avec un ami : ?ami=<id>, et ?recu=<id de l'échange> pour ouvrir celui qu'on s'est envoyé
@@ -182,6 +182,15 @@ export default function Exchange() {
       // Ouvert depuis un groupe : la carte que je veux est déjà posée
       const want = params.get('prend'), one = want && r.cards.find(c => c.card.key === want)
       if (want) { if (one) change('get', l => (l.some(y => y.key === want) ? l : [...l, fromFriend(one)])); setParams({ ami: friend.id }, { replace: true }) }
+      // Ouvert depuis une extension de cet ami : les cartes choisies là-bas, des deux côtés
+      const put = (state as { poser?: { give?: string[]; get?: string[] } } | null)?.poser
+      if (put) {
+        const own = getState().owned
+        const sides = { give: (put.give ?? []).flatMap(k => (own[k] ? [fromOwned(own[k])] : [])), get: (put.get ?? []).flatMap(k => r.cards.find(c => c.card.key === k) ?? []).map(fromFriend) }
+        setS({ ...sides, cash: 0 })
+        for (const side of ['give', 'get'] as const) sides[side].forEach(x => seekPrice(side, x))
+        nav(`/echange?ami=${friend.id}`, { replace: true, state: null })
+      }
       // « Poser ces cartes sur la balance » : ce que chacun veut chez l'autre
       if (params.has('arranger')) {
         const c = getState(), d = arrange(r, Object.values(c.owned), new Set(Object.keys(c.wish ?? {})))
@@ -214,9 +223,13 @@ export default function Exchange() {
 
   const change = (side: Side, f: (l: Item[]) => Item[]) => setS(x => ({ ...x, [side]: f(x[side]) }))
   const maxOf = (side: Side, x: Item) => (side === 'get' ? his?.cards.find(c => c.card.key === x.key)?.qty ?? 99 : x.card ? col.owned[x.card.key]?.qty ?? 99 : col.sealed?.find(b => b.id === x.key)?.qty ?? 99)
+  /** Une carte sans prix connu : on va le chercher. */
+  const seekPrice = (side: Side, x: Item) => {
+    if (x.card && x.market == null && !x.tag) priceFor(x.card).then(p => { if (p) change(side, l => l.map(y => (y.key === x.key ? { ...y, price: p, market: toEur(p) } : y))) }).catch(() => {})
+  }
   const add = (side: Side, x: Item) => {
     change(side, l => (l.some(y => y.key === x.key) ? l.map(y => (y.key === x.key ? { ...y, qty: Math.min(maxOf(side, y), y.qty + 1) } : y)) : l.length >= 30 ? l : [...l, x]))
-    if (x.card && x.market == null && !x.tag) priceFor(x.card).then(p => { if (p) change(side, l => l.map(y => (y.key === x.key ? { ...y, price: p, market: toEur(p) } : y))) }).catch(() => {})
+    seekPrice(side, x)
   }
   // Ouvert depuis la fiche d'une carte : elle est déjà posée
   useEffect(() => {

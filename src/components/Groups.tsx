@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { t as tr, tn } from '../lib/i18n'
-import { safePic, type Group, type Person } from '../lib/friendData'
+import { safePic, type Friend, type Group, type Person } from '../lib/friendData'
 import { answerGroup, groupLink, newGroup, useBanner, useFriends } from '../lib/friends'
 import { shareUrl } from '../lib/share'
 import { unitValue, useCollection } from '../lib/store'
@@ -68,10 +68,10 @@ export async function shareGroup(g: { id: string; name: string }, myCode: string
 }
 
 /** Tout le monde dans un groupe, moi d'abord. */
-export function useMembers(g?: Group): Person[] {
+export function useMembers(g?: Group): Friend[] {
   const s = useFriends()
   if (!g) return []
-  const all = new Map([...s.mates, ...s.friends].map(p => [p.id, p as Person]))
+  const all = new Map([...s.mates, ...s.friends].map(p => [p.id, p]))
   return g.members.flatMap(id => { const p = all.get(id); return p ? [p] : [] })
 }
 const IDEAS = ['Le club', 'La famille', 'Les copains du lycée', 'Échanges du week-end']

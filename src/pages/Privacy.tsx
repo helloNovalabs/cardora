@@ -5,7 +5,7 @@ import { t as tr } from '../lib/i18n'
 const OWNER = 'BRILVA Labs'
 const CONTACT = 'contact@brilva.fr'
 /** À changer quand le texte change. */
-const UPDATED = '30 décembre 2026'
+const UPDATED = '1er janvier 2027'
 
 /**
  * Confidentialité : seulement ce que le code fait vraiment.
@@ -64,8 +64,8 @@ export default function Privacy() {
       <section>
         <h2>{tr('Qui peut voir quoi')}</h2>
         <dl className="cf-list">
-          <div><dt>{tr('Tes amis')}</dt><dd>{tr('Ton pseudo et ta photo. Si tu laisses la case cochée dans Mes amis, ils voient aussi tes cartes, leur nombre, leur note, leur prix du marché, le jour où tu les as ajoutées et tes envies. La page d’un ami ne montre jamais ton nom, ton e-mail, ce que tu as payé, tes ventes ni ton budget.')}</dd></div>
-          <div><dt>{tr('Les membres de tes groupes')}</dt><dd>{tr('La même chose que tes amis, même si vous n’êtes pas amis. Ils voient aussi tes échanges acceptés avec un membre, avec les prix notés, sauf si l’un de vous a décoché la case dans le groupe.')} {tr('Toute personne connectée qui a le lien du groupe voit son nom, son image et le nombre de membres, et peut le rejoindre. Celui qui gère le groupe peut changer ce lien.')}</dd></div>
+          <div><dt>{tr('Tes amis')}</dt><dd>{tr('Ton pseudo et ta photo. Si tu laisses la case cochée dans Mes amis, ils voient aussi tes cartes, leur nombre, leur version (Normale, Reverse…), leur langue, où tu en es dans chaque extension, leur note, leur prix du marché, le jour où tu les as ajoutées et tes envies. La page d’un ami ne montre jamais ton nom, ton e-mail, ce que tu as payé, tes ventes ni ton budget.')}</dd></div>
+          <div><dt>{tr('Les membres de tes groupes')}</dt><dd>{tr('La même chose que tes amis, même si vous n’êtes pas amis, et ta place dans le classement d’une extension. Si tu caches tes cartes, tu n’es pas classé. Ils voient aussi tes échanges acceptés avec un membre, avec les prix notés, sauf si l’un de vous a décoché la case dans le groupe.')} {tr('Toute personne connectée qui a le lien du groupe voit son nom, son image et le nombre de membres, et peut le rejoindre. Celui qui gère le groupe peut changer ce lien.')}</dd></div>
           <div><dt>{tr('Un ami que tu appelles, ou qui t’appelle')}</dt><dd>{tr('Vos appareils se connectent directement : quand un appel est lancé ou décroché, l’autre appareil reçoit ton adresse IP. N’appelle que des personnes que tu connais.')}</dd></div>
           <div><dt>{tr('Ceux qui lisent tes messages')}</dt><dd>{tr('La personne ou les membres du groupe à qui tu écris. Dans une discussion à deux, l’autre voit aussi quand tu as lu. Les messages ne sont pas chiffrés de bout en bout : la personne qui gère Cardora peut lire un message signalé.')}</dd></div>
           <div><dt>{tr('Quelqu’un à qui tu demandes d’être ami')}</dt><dd>{tr('Ton pseudo et ta photo, pour savoir qui demande.')}</dd></div>

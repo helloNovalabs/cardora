@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { NOBODY, NO_BANDS, newsCount, okPhoto, readBanner, readBonus, readPeek, readBands, readCircle, readFeed, readFriendCards, readGroup, readGroupCards, suggestPseudo, type Bands, type Bonus, type Circle, type Feed, type FriendCards, type GroupCard, type GroupData, type Peek } from './friendData'
+import { NOBODY, NO_BANDS, newsCount, okPhoto, readBanner, readBonus, readPeek, readBands, readCircle, readFeed, readFriendCards, readGroupSets, type SetCount, readGroup, readGroupCards, suggestPseudo, type Bands, type Bonus, type Circle, type Feed, type FriendCards, type GroupCard, type GroupData, type Peek } from './friendData'
 import type { Card } from './types'
 import { getAccount, onAccount, saveProfile } from './sync'
 import { toast } from './toast'
@@ -201,7 +201,7 @@ export async function friendCards(id: string): Promise<FriendCards | 'ferme' | '
   const got = r.bad ? null : readFriendCards(r.data)
   if (!got) return r.bad ? 'error' : 'ferme'
   const fr = await inFr([...got.cards, ...got.wish])
-  return { cards: got.cards.map(fr), wish: got.wish.map(fr) }
+  return { ...got, cards: got.cards.map(fr), wish: got.wish.map(fr) }
 }
 
 /** Les nouvelles de mes amis et les échanges possibles, en une seule lecture. Sans réseau, on garde ce qui est à l'écran. */
@@ -248,6 +248,9 @@ export const leaveGroup = async (id: string) => (await act('leave_group', { p_gr
 export const showInGroup = async (id: string, on: boolean) => (await act('show_group', { p_group: id, p_show: on })).bad ?? null
 export async function groupPage(id: string): Promise<GroupData | 'error'> { const r = await rpc('group_page', { p_group: id }); const g = r.bad ? null : readGroup(r.data); if (!g) return 'error'; const fr = await inFr([...g.get, ...g.give]); return { ...g, get: g.get.map(fr), give: g.give.map(fr) } }
 export async function findInGroup(id: string, q: string): Promise<GroupCard[] | 'error'> { const r = await rpc('group_find', { p_group: id, p_text: q }); return r.bad ? 'error' : readGroupCards(r.data) }
+
+/** Les extensions de chaque membre du groupe. null : pas de réponse, ou la base ne sait pas encore le faire ; la page s'en passe. */
+export async function groupSets(id: string): Promise<SetCount[] | null> { const r = await rpc('group_sets', { p_group: id }); return r.bad || !r.data ? null : readGroupSets(r.data) }
 
 /** Les réponses à mes échanges que j'ai vues (la pastille s'éteint). */
 export function seeTrades() {

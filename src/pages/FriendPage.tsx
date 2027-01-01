@@ -14,6 +14,7 @@ import { useChats } from '../lib/chat'
 import { CallButtons } from '../components/CallHost'
 import { IBubble, ISearch, IBack } from '../components/Icons'
 import { Go } from '../components/Go'
+import { FriendSets } from '../components/FriendSets'
 import { cardUrl as url, Fan } from '../components/Circle'
 
 const STEP = 60
@@ -89,6 +90,8 @@ export default function FriendPage() {
           </div>
         </section>
       )}
+
+      {open && <FriendSets f={f} his={open} />}
 
       {open && (
         <section className="stack" style={{ gap: 14 }}>

@@ -6,14 +6,22 @@ const b = await chromium.launch({ channel: 'chrome' })
 // Les liens d'échange sont fabriqués par le vrai code de l'appli
 const z = await b.newPage(); await z.goto((process.env.DEV ?? 'http://localhost:5191') + '/manifest.webmanifest').catch(() => {}); const packTrade = t => z.evaluate(async t => (await import('/src/lib/share.ts')).packTrade(t), t)
 const seed = JSON.parse(fs.readFileSync('docs/outils-essai/seed.json', 'utf8')), all = Object.values(seed.owned)
+// Des collections plus remplies (REMPLI=1) : les vraies cartes de trois extensions, une part pour moi, une part pour chaque ami
+const full = process.env.REMPLI ? await z.evaluate(async () => { const { loadSet } = await import('/src/lib/games.ts'); const l = await Promise.all(['sv03.5', 'sv08.5', 'sv01'].map(s => loadSet('pokemon', s))); return l.flatMap((d, i) => d.cards.map(c => ({ i, c: { ...c, setName: c.setName ?? d.set.name } }))) }) : []
+const luck = (k, who) => { let h = who * 7919; for (const x of k) h = (h * 31 + x.charCodeAt(0)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32 }
+const SHARE = [[.47, .22, .1], [.68, .41, .05], [.31, .66, .2], [.88, .12, .3], [.15, .3, 0]]
+const extra = who => full.filter(x => luck(x.c.key, who + 1) < SHARE[who][x.i]).map((x, j) => ({ card: x.c, qty: luck(x.c.key, who + 50) < .15 ? 2 : 1, price: null }))
 const U = n => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`
 const worth = [...all].sort((a, b) => (b.price?.value ?? 0) - (a.price?.value ?? 0)), pick = (l, n) => l.filter((_, i) => i % 5 === n)
 const pics = fs.existsSync(S + 'faces.json') ? JSON.parse(fs.readFileSync(S + 'faces.json', 'utf8')) : []
 const names = ['Lea', 'Tom_TCG', 'Nassim', 'Manon', 'Hugo92'], friends = names.map((p, i) => ({ id: U(10 + i), pseudo: p, photo: pics[i] ?? null, show: i !== 4 }))
 const mine = { ...seed, owned: Object.fromEntries(pick(worth, 0).concat(pick(worth, 4)).map(o => [o.card.key, { ...o, price: o.price && { ...o.price, updated: new Date().toISOString() } }])), wish: {} }
+for (const o of extra(0)) mine.owned[o.card.key] ??= { ...o, addedAt: 1, copies: [{ v: 'normal', lang: 'fr', qty: 1 }, ...(o.qty > 1 ? [{ v: 'reverse', lang: 'fr', qty: 1 }] : [])] }
 for (const o of [...pick(worth, 1).slice(0, 3), ...pick(worth, 2).slice(1, 2)]) mine.wish[o.card.key] = { card: o.card, price: o.price, target: null, addedAt: 1 }
-const small = o => ({ card: o.card, qty: 1, price: o.price }), li = o => ({ game: o.card.game, set: o.card.setId, id: o.card.id, qty: 1 })
-const cards = i => (i === 4 ? null : { cards: pick(worth, 1 + i % 3).map(small), wish: pick(worth, 0).slice(2 + i, 4 + i).map(small) })
+// Comme 016_progression.sql : les versions arrivent, sauf avec SANS_SQL=1 (base pas encore à jour) ; un quart des cartes en double
+const OLD = !!process.env.SANS_SQL, V = ['normal', 'reverse', 'holo', 'reverse-pokeball']
+const small = (o, i = 1) => { const qty = o.price ? i % 4 === 0 ? 2 : 1 : o.qty, v = V[i % 4]; return { card: o.card, qty, price: o.price, ...(OLD ? {} : { copies: qty > 1 ? [{ v: 'normal', lang: 'fr', qty: 1 }, { v: 'reverse', lang: 'fr', qty: 1 }] : [{ v, lang: 'fr', qty: 1 }] }) } }, li = o => ({ game: o.card.game, set: o.card.setId, id: o.card.id, qty: 1 })
+const cards = i => (i === 4 ? null : { ...(OLD ? {} : { versions: true }), cards: [...new Map([...extra(i + 1), ...pick(worth, 1 + i % 3)].map(o => [o.card.key, o])).values()].map(small), wish: pick(worth, 0).slice(2 + i, 4 + i).map(o => small(o)) })
 const now = Date.now(), at = h => new Date(now - h * 36e5).toISOString()
 const link = async (a, b) => packTrade({ give: a.map(li), get: b.map(li), cash: 0 })
 const msg = (id, who, h, body, o = {}) => ({ id, who, mine: false, kind: 'text', body, at: at(h), likes: [], ...o })
@@ -31,6 +39,9 @@ FULL.friends_feed = {
 // Deux échanges équilibrés (Manon, puis Nassim avec un peu d'argent), et la réponse de la base aux boutons
 FULL.friends_feed.give.push(...pick(worth, 0).slice(2, 4).map(o => ({ ...small(o), who: U(13) })), { ...small(pick(worth, 0)[2]), who: U(12) })
 FULL.friends_feed.get.push({ ...FULL.friends_feed.news.find(x => x.who === U(12)) })
+// Ce que rend group_sets : combien de cartes différentes par extension, pour les membres qui montrent leurs cartes
+FULL.group_page = { get: [], give: [], trades: [] }
+if (!OLD) FULL.group_sets = [0, 1, 2].flatMap(i => { const by = {}; for (const { card: c } of cards(i).cards) (by[c.game + ':' + c.setId] ??= { who: U(10 + i), game: c.game, set: c.setId, name: c.setName ?? '', n: 0 }).n++; return Object.values(by) })
 FULL.send_trade = 'envoye'; FULL.send_message = msg(50, U(1), 0, '❤️', { mine: true })
 const EMPTY = { ...FULL, my_friends: { ...FULL.my_friends, friends: [], asked: [], sent: [], trades: [] }, friends_feed: { news: [], get: [], give: [] }, my_groups: { groups: [], asked: [], people: [] }, my_group_pics: {}, my_chats: [] }
 const ONE = { ...FULL, my_friends: { ...FULL.my_friends, friends: friends.slice(0, 1), asked: [], sent: [], trades: [] }, my_groups: { groups: [], asked: [], people: [] }, my_group_pics: {}, my_chats: [] }
@@ -43,15 +54,16 @@ async function shot(tag, D, w, theme) {
     const q = r.request(), url = new URL(q.url()); if (q.method() === 'OPTIONS') return r.fulfill({ status: 200, headers: H })
     if (url.pathname.includes('/auth/')) return r.fulfill({ json: u, headers: H })
     const m = url.pathname.match(/\/rpc\/(\w+)/)?.[1], a = q.postDataJSON?.() ?? {}
+    if (m === 'group_sets' && OLD) return r.fulfill({ status: 404, json: { code: 'PGRST202', message: 'absent' }, headers: H })
     if (m === 'friend_cards') return r.fulfill({ json: cards(Number(a.p_id.slice(-2)) - 10), headers: H })
     return r.fulfill({ json: m ? D[m] ?? null : q.method() === 'GET' ? [] : null, headers: H })
   })
-  await c.addInitScript(([s, d, ses]) => { localStorage.setItem('cardora-collection-v1', s); localStorage.setItem('cardora-langue', 'fr'); localStorage.setItem('cardora-theme', d); localStorage.setItem('sb-rjnodshmmhdkfskmqwbf-auth-token', ses); localStorage.setItem('cardora-guest', '1'); sessionStorage.setItem('cardora-launch', '1') },
+  await c.addInitScript(([s, d, ses]) => { localStorage.setItem('cardora-collection-v1', s); localStorage.setItem('cardora-langue', 'fr'); localStorage.setItem('cardora-fete-vue', '2027'); localStorage.setItem('cardora-theme', d); localStorage.setItem('sb-rjnodshmmhdkfskmqwbf-auth-token', ses); localStorage.setItem('cardora-guest', '1'); sessionStorage.setItem('cardora-launch', '1') },
     [JSON.stringify(mine), theme, JSON.stringify({ access_token: jwt, refresh_token: 'x', token_type: 'bearer', expires_in: 9e8, expires_at: 4102444800, user: u })])
   const p = await c.newPage(); p.on('pageerror', e => console.log('ERR', tag, e.message))
   await p.goto(B + PATH); await p.waitForTimeout(Number(process.env.ATTENTE ?? 4500))
-  if (process.env.CLIC) { await p.locator(process.env.CLIC).first().click(); await p.waitForTimeout(1200) }
-  await p.screenshot({ path: S + NAME + '-' + tag + '.jpg', type: 'jpeg', quality: 80, fullPage: true })
+  for (const sel of (process.env.CLIC ?? '').split(' puis ').filter(Boolean)) { await p.locator(sel).first().click({ timeout: 8000 }); await p.waitForTimeout(Number(process.env.APRES ?? 1200)) }
+  await p.screenshot({ path: S + NAME + '-' + tag + '.jpg', type: 'jpeg', quality: 80, fullPage: !process.env.ECRAN })
   const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (o > 0) console.log('DEBORDE', tag, o)
   await c.close()
 }

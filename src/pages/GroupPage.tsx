@@ -1,13 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { loc, t as tr, tn } from '../lib/i18n'
-import { friendValue, tradeOf, type GroupCard, type GroupData, type GroupTrade, type Person } from '../lib/friendData'
-import { editGroup, findInGroup, groupLink, groupPage, inviteGroup, leaveGroup, setGroupPic, showInGroup, useFreshFriends, useFriends } from '../lib/friends'
+import { friendValue, tradeOf, type GroupCard, type GroupData, type GroupTrade, type Person, type SetCount } from '../lib/friendData'
+import { editGroup, findInGroup, groupLink, groupPage, groupSets, inviteGroup, leaveGroup, setGroupPic, showInGroup, useFreshFriends, useFriends } from '../lib/friends'
 import { fmt } from '../lib/store'
 import { toast } from '../lib/toast'
 import { CardFace } from '../components/CardFace'
 import { Face } from '../components/Face'
 import { Go } from '../components/Go'
+import { GroupRank } from '../components/GroupRank'
 import { Cover, Faces, PickCover, PickFriends, shareGroup, useMembers } from '../components/Groups'
 import { useChats } from '../lib/chat'
 import { IBack, IBubble, IChevron, ISearch, IShare, ISwap } from '../components/Icons'
@@ -69,6 +70,7 @@ export default function GroupPage() {
   const s = useFriends(), nav = useNavigate(), chat = useChats().status === 'ok'
   const g = s.groups.find(x => x.id === id), others = useMembers(g)
   const [d, setD] = useState<GroupData | 'error' | null>(null)
+  const [sets, setSets] = useState<SetCount[] | null>(null)
   const [again, setAgain] = useState(0)
   const [mode, setMode] = useState<'invite' | 'edit' | null>(null)
   const [on, setOn] = useState<Set<string>>(new Set())
@@ -79,6 +81,7 @@ export default function GroupPage() {
     if (!size) return
     let live = true
     groupPage(id).then(r => { if (live) setD(r) })
+    groupSets(id).then(r => { if (live) setSets(r) })
     return () => { live = false }
   }, [id, size, again])
 
@@ -120,6 +123,8 @@ export default function GroupPage() {
             : <p className="muted">{tr('Aucune de tes cartes n’est dans leurs envies.')}</p>}</div>
         </div>
       </section>}
+
+      {others.length > 0 && sets && <GroupRank counts={sets.filter(x => who(x.who))} me={me} others={others} />}
 
       {others.length > 0 && <Find id={g.id} who={who} />}
 

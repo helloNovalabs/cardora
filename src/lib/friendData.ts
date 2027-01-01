@@ -1,3 +1,4 @@
+import type { Copy } from './copies'
 import { GAMES } from './games'
 import { readTrade, type TradeLink } from './share'
 import { toEur } from './store'
@@ -117,14 +118,20 @@ function readPrice(v: unknown): Price | null {
   return value == null ? null : { value, currency: p.currency === 'USD' ? 'USD' : 'EUR', source: text(p.source, 40) }
 }
 
-/** Une carte d'un ami : combien il en a, son prix du jour, et sa note si elle est gradée. */
-export interface FriendCard { card: Card; qty: number; price: Price | null; tag?: string }
-export interface FriendCards { cards: FriendCard[]; wish: FriendCard[] }
+/** Une carte d'un ami : combien il en a, son prix du jour, sa note si elle est gradée, et la version de chaque exemplaire. */
+export interface FriendCard { card: Card; qty: number; price: Price | null; tag?: string; copies?: Copy[] }
+/** versions : la base envoie les versions (supabase/016_progression.sql) ; sans ça, pas de master set à comparer. */
+export interface FriendCards { cards: FriendCard[]; wish: FriendCard[]; versions?: boolean }
+const copy = (v: unknown): Copy | null => {
+  const x = bag(v), lang = text(x.lang, 8)
+  return typeof x.v === 'string' && /^[a-z0-9-]{1,40}$/.test(x.v) && typeof x.qty === 'number' && Number.isInteger(x.qty) && x.qty > 0 ? { v: x.v, lang: /^[a-z-]{2,7}$/i.test(lang) ? lang : '', qty: Math.min(999, x.qty) } : null
+}
 const one = (x: unknown): FriendCard | null => {
     const o = bag(x), card = readCard(o.card)
     if (!card) return null
+    const copies = some(list(o.copies, 40).map(copy))
     const by = text(o.by, 12), g = text(typeof o.g === 'number' ? String(o.g) : o.g, 6)
-    return { card, qty: typeof o.qty === 'number' && Number.isInteger(o.qty) ? Math.min(999, Math.max(1, o.qty)) : 1, price: readPrice(o.price), ...(by && g ? { tag: `${by} ${g}` } : {}) }
+    return { card, qty: typeof o.qty === 'number' && Number.isInteger(o.qty) ? Math.min(999, Math.max(1, o.qty)) : 1, price: readPrice(o.price), ...(by && g ? { tag: `${by} ${g}` } : {}), ...(copies.length ? { copies } : {}) }
 }
 /** null : ce n'est pas (ou plus) un ami, ou il garde ses cartes pour lui. */
 export function readFriendCards(v: unknown): FriendCards | null {
@@ -132,7 +139,7 @@ export function readFriendCards(v: unknown): FriendCards | null {
   // Une carte gradée n'a pas de prix ici (celui de la carte nue tromperait) : elle passe d'après son prix nu, mais il n'est pas affiché
   const worth = (x: FriendCard) => toEur(x.price) ?? 0
   const sorted = (l: unknown, n: number) => some(list(l, n).map(one)).sort((a, b) => worth(b) - worth(a))
-  return { cards: sorted(bag(v).cards, 5000), wish: sorted(bag(v).wish, 1000) }
+  return { cards: sorted(bag(v).cards, 5000), wish: sorted(bag(v).wish, 1000), ...(bag(v).versions === true ? { versions: true } : {}) }
 }
 /** Une carte dans un groupe, et la personne à qui elle est (ou qui la cherche). */
 export interface GroupCard extends FriendCard { who: string }
@@ -147,6 +154,12 @@ export function readGroup(v: unknown): GroupData | null {
     return isUuid(r.id) && isUuid(r.from) && isUuid(r.to) && typeof r.link === 'string' && readTrade(r.link) && Number.isFinite(at) ? { id: r.id, from: r.from, to: r.to, link: r.link, at } : null
   })) }
 }
+/** Dans un groupe : combien de cartes différentes un membre a dans une extension (supabase/016_progression.sql). */
+export interface SetCount { who: string; game: string; set: string; name: string; n: number }
+export const readGroupSets = (v: unknown): SetCount[] => some(list(v, 6000).map((x): SetCount | null => {
+  const r = bag(x), game = text(r.game, 40), set = ref(r.set), n = Math.floor(num(r.n) ?? 0)
+  return isUuid(r.who) && GAMES.some(g => g.id === game) && set && n > 0 ? { who: r.who, game, set, name: text(r.name, 120), n } : null
+}))
 /** Ce qui se passe chez mes amis : leurs ajouts récents, ce que je cherche chez eux, ce qu'ils cherchent chez moi. */
 export interface News extends GroupCard { at: number }
 export interface Feed { news: News[]; get: GroupCard[]; give: GroupCard[] }
